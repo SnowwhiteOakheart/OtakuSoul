@@ -59,7 +59,6 @@ export function usePacedText(id: string, text: string, live: boolean): string {
   useEffect(() => {
     if (pace === 'instant' || !shown.has(id)) {
       shown.delete(id);
-      setCount(length);
       return;
     }
     const letters = PACE_LETTERS[pace];
@@ -79,5 +78,6 @@ export function usePacedText(id: string, text: string, live: boolean): string {
     return () => cancelAnimationFrame(frame);
   }, [id, length, live, pace]);
 
-  return pace === 'instant' ? text : text.slice(0, Math.min(count, length));
+  // Not (or no longer) being revealed: the whole text.
+  return pace === 'instant' || !shown.has(id) ? text : text.slice(0, Math.min(count, length));
 }

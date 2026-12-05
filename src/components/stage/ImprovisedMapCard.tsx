@@ -22,7 +22,7 @@ export const ImprovisedMapCard: React.FC = () => {
     'stageState', 'isProcessingStageTurn', 'stageAutoPlay', 'isGeneratingSceneImage',
   );
   const { painters, current, painting, error, auto, loadPainters, refresh, paint, discard, image } = useBattleMaps();
-  const [picture, setPicture] = useState<string | null>(null);
+  const [loadedPicture, setPicture] = useState<{ key: string; url: string | null } | null>(null);
   const tried = useRef(new Set<string>());
   const scene = wantsImprovisedMaps(stageState) ? stageState : null;
   const sceneId = scene?.definition.id ?? '';
@@ -47,10 +47,17 @@ export const ImprovisedMapCard: React.FC = () => {
   }, [auto, sceneId, place, inFight, painting, isProcessingStageTurn, stageAutoPlay, isGeneratingSceneImage, painters, current, paint]);
 
   const shown = current && current.sceneId === sceneId && current.map.key === placeKey(place) ? current.map : null;
+  // The picture belongs to one map; a late answer for an earlier map is not shown.
+  const pictureKey = shown ? `${sceneId}|${shown.map.id}` : '';
   useEffect(() => {
-    setPicture(null);
-    if (shown) void image(sceneId, shown.map.id).then(setPicture);
-  }, [shown, sceneId, image]);
+    if (!shown) return;
+    let alive = true;
+    void image(sceneId, shown.map.id).then((url) => alive && setPicture({ key: pictureKey, url }));
+    return () => {
+      alive = false;
+    };
+  }, [shown, sceneId, image, pictureKey]);
+  const picture = loadedPicture?.key === pictureKey ? loadedPicture.url : null;
 
   if (!scene || inFight) return null;
   const busy = painting?.sceneId === sceneId;

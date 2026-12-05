@@ -24,9 +24,9 @@ function stop(error: string) {
   worker?.terminate();
   worker = null;
   warm = false;
-  for (const [id, call] of pending) {
-    clearTimeout(call.timer);
-    call.resolve({ ok: false, error });
+  for (const [id, waiting] of pending) {
+    clearTimeout(waiting.timer);
+    waiting.resolve({ ok: false, error });
     pending.delete(id);
   }
 }
@@ -35,12 +35,12 @@ function start(): Worker {
   const created = new Worker(new URL('./worker.ts', import.meta.url), { type: 'module' });
   created.onmessage = (event: MessageEvent<SandboxResponse>) => {
     const { id, ...result } = event.data;
-    const call = pending.get(id);
-    if (!call) return;
+    const waiting = pending.get(id);
+    if (!waiting) return;
     pending.delete(id);
-    clearTimeout(call.timer);
+    clearTimeout(waiting.timer);
     warm = true;
-    call.resolve(result as ScriptResult);
+    waiting.resolve(result as ScriptResult);
   };
   created.onerror = (event) => stop(event.message || 'script sandbox failed');
   return created;

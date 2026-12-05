@@ -155,16 +155,17 @@ export const StageBattleMap: React.FC<Props> = ({
   const { availableCharacters, stageAimedSpell, appLanguage } = useStoreFields('availableCharacters', 'stageAimedSpell', 'appLanguage');
   // An improvised map brings its painted picture (loaded once per map).
   const sceneId = useAppStore((s) => s.stageState?.definition.id ?? '');
-  const [picture, setPicture] = useState<string | null>(null);
+  const [loadedPicture, setPicture] = useState<{ key: string; url: string | null } | null>(null);
+  const pictureKey = sceneId && map.id.startsWith('improvised_') ? `${sceneId}|${map.id}` : '';
+  const picture = pictureKey && loadedPicture?.key === pictureKey ? loadedPicture.url : null;
   useEffect(() => {
-    setPicture(null);
-    if (!sceneId || !map.id.startsWith('improvised_')) return;
+    if (!pictureKey) return;
     let alive = true;
-    void useBattleMaps.getState().image(sceneId, map.id).then((url) => alive && setPicture(url));
+    void useBattleMaps.getState().image(sceneId, map.id).then((url) => alive && setPicture({ key: pictureKey, url }));
     return () => {
       alive = false;
     };
-  }, [sceneId, map.id]);
+  }, [sceneId, map.id, pictureKey]);
   const [hover, setHover] = useState<GridPos | null>(null);
   const [hoverLabel, setHoverLabel] = useState('');
   const [diorama, setDiorama] = usePersistentFlag('otakusoul.stage.diorama', false);
