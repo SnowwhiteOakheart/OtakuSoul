@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
+import React, { useState, useEffect, useRef, useCallback, useMemo, useSyncExternalStore } from 'react';
 import { useAppStore, useStoreFields } from '../../store/useAppStore';
 import { api } from '../../services/api';
 import { gestureForReply } from '../../utils/avatarGestures';
@@ -73,6 +73,10 @@ const AvatarCanvas = React.lazy(() => import('../avatar/AvatarCanvas').then((mod
 const TOOLBAR_TOGGLE =
   'flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs transition-colors border outline-hidden focus-visible:ring-2 focus-visible:ring-accent-400';
 
+// The portrait's mouth follows the audio player (an external store).
+const subscribePlayback = (notify: () => void) => audioPlayer.onPlaybackState(() => notify());
+const isPlaybackPlaying = () => audioPlayer.getPlaybackState() === 'playing';
+
 export const ChatView: React.FC = () => {
   const { t } = useTranslation();
   const {
@@ -142,7 +146,7 @@ export const ChatView: React.FC = () => {
   }, []);
   const [showVoiceModal, setShowVoiceModal] = useState(false);
   const [showPromptLog, setShowPromptLog] = useState(false);
-  const [isAudioSpeaking, setIsAudioSpeaking] = useState(false);
+  const isAudioSpeaking = useSyncExternalStore(subscribePlayback, isPlaybackPlaying, () => false);
 
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -282,12 +286,10 @@ export const ChatView: React.FC = () => {
 
   // Reset the buffer fed by native events when its generation/session changes.
   useEffect(() => {
+    // oxlint-disable-next-line react/set-state-in-effect -- Clearing the text belongs with cancelling its frames and buffers; a reset during render would let a pending frame write stale text back.
     resetStreamBuffers();
   }, [isGenerating, activeChatId, generationChatId, generationId, resetStreamBuffers]);
 
-  useEffect(() => audioPlayer.onPlaybackState((state) => {
-    setIsAudioSpeaking(state === 'playing');
-  }), []);
 
   // New messages scroll the message list; the live reply below it scrolls here without restarting smooth animations on every token.
   useEffect(() => {

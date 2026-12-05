@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useStoreFields } from '../../store/useAppStore';
 import { api } from '../../services/api';
 import { speakStageMessages } from '../../services/stageVoice';
@@ -52,8 +52,11 @@ export const StageChatLog: React.FC<{ visible?: boolean }> = ({ visible = true }
 
   const logRef = useRef<HTMLDivElement>(null);
   // Companions' pictures come from the library (the scene stores them only for NPCs).
-  const avatarOf = (url: string | null | undefined, name: string, role?: string) =>
-    url || (role === 'companion' ? findCharacterByName(availableCharacters, name)?.avatar_data_url : null) || null;
+  const avatarOf = useCallback(
+    (url: string | null | undefined, name: string, role?: string) =>
+      url || (role === 'companion' ? findCharacterByName(availableCharacters, name)?.avatar_data_url : null) || null,
+    [availableCharacters],
+  );
   const [editingMessageId, setEditingMessageId] = useState<string | null>(null);
   const [editDraft, setEditDraft] = useState('');
   // Translations of single messages into the app language, kept while the log is open.
@@ -219,6 +222,7 @@ export const StageChatLog: React.FC<{ visible?: boolean }> = ({ visible = true }
     }
   };
 
+  /* oxlint-disable react/memo-dependencies -- The history follows its data; the render helpers are new each render and would void the memo. */
   const renderedHistory = useMemo(() => (
     <>
       {messages.map((msg, index) => {
@@ -452,8 +456,9 @@ export const StageChatLog: React.FC<{ visible?: boolean }> = ({ visible = true }
         );
       })}
     </>
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  ), [messages, isProcessingStageTurn, editingMessageId, editDraft, translations, translatingId, availableCharacters, t]);
+    // oxlint-disable-next-line react/exhaustive-deps
+  ), [messages, isProcessingStageTurn, editingMessageId, editDraft, translations, translatingId, avatarOf, t]);
+  /* oxlint-enable react/memo-dependencies */
 
   if (!stageState) return null;
 

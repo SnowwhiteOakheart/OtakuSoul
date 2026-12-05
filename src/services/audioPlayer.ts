@@ -182,6 +182,10 @@ export class AudioPlaybackManager {
     };
   }
 
+  public getPlaybackState(): AudioPlaybackState {
+    return this.state;
+  }
+
   public onPlaybackState(callback: (state: AudioPlaybackState) => void) {
     this.onStateCallbacks.add(callback);
     callback(this.state);

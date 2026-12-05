@@ -203,7 +203,7 @@ export const GltfViewer = ({
     const stage = createAvatarStage(container, modelPath, { pet: !!petRef.current });
     stage.setTapHandler((touch) => onTouchRef.current?.(touch));
     petRef.current?.onStage(stage);
-    stage.useStudioEnvironment();
+    stage.applyStudioEnvironment();
     stageRef.current = stage;
     resetViewRef.current = stage.resetView;
 

@@ -36,7 +36,7 @@ export interface AvatarStage {
    * Soft studio reflections for PBR materials (plain glTF): without an environment, metallic
    * parts such as eyes render almost black. VRM (MToon) and MMD (toon) do not need it.
    */
-  useStudioEnvironment: () => void;
+  applyStudioEnvironment: () => void;
   /**
    * Cel-shaded look (glTF toon switch): outlines through `OutlineEffect` and neutral tone mapping,
    * which keeps anime colours instead of the filmic curve's washed-out skin.
@@ -468,7 +468,7 @@ export function createAvatarStage(container: HTMLElement, modelPath: string, opt
       clearVrmViewState(modelPath);
       applyView(defaultView);
     },
-    useStudioEnvironment: () => {
+    applyStudioEnvironment: () => {
       if (environment) return;
       const pmrem = new THREE.PMREMGenerator(renderer);
       environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;

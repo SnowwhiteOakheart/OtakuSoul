@@ -46,7 +46,9 @@ export function useAvatarMotions<Model>({
   loop = null,
   onLoops,
 }: Options<Model>): number {
-  const [count, setCount] = useState(0);
+  // Clips set for which model: a model without loaded clips (or none at all) counts 0.
+  const [loaded, setLoaded] = useState<{ model: Model | null; count: number }>({ model: null, count: 0 });
+  const count = model && loaded.model === model ? loaded.count : 0;
   // Only gestures requested after the viewer opened play; an old one is not replayed.
   const lastGesture = useRef(gesture?.id ?? 0);
   const used = motions.filter((m) => m.role && !ownClips?.get(m.role as MotionRole)?.length);
@@ -55,10 +57,7 @@ export function useAvatarMotions<Model>({
   const moodRef = useRef(mood);
 
   useEffect(() => {
-    if (!model) {
-      setCount(0);
-      return;
-    }
+    if (!model) return;
     let cancelled = false;
     void Promise.all(
       used.map((motion) =>
@@ -78,7 +77,7 @@ export function useAvatarMotions<Model>({
       });
       player.current.setMood(moodRef.current);
       player.current.setClips(byRole, extraClips);
-      setCount([...byRole.values()].reduce((sum, list) => sum + list.length, 0) + (extraClips?.length ?? 0));
+      setLoaded({ model, count: [...byRole.values()].reduce((sum, list) => sum + list.length, 0) + (extraClips?.length ?? 0) });
     });
     return () => {
       cancelled = true;
