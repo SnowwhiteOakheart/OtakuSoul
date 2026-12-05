@@ -67,12 +67,6 @@ export const ServerSettings = ({ onNavigate }: { onNavigate?: (section: Settings
     void refreshStarters();
     api.scanVisionProjectors().then(setProjectors).catch(() => undefined);
   };
-  // The recommendation (and the model's trained context) follows the chosen model.
-  useEffect(() => {
-    if (serverConfig.model_path) handleRecommendLayers();
-    // oxlint-disable-next-line react-hooks/exhaustive-deps -- only on a model change
-  }, [serverConfig.model_path]);
-
   const handleBrowseProjector = async () => {
     try {
       const selected = await open({
@@ -117,6 +111,11 @@ export const ServerSettings = ({ onNavigate }: { onNavigate?: (section: Settings
       ...kvCacheTypes(serverConfig)
     );
   };
+  // The recommendation (and the model's trained context) follows the chosen model.
+  useEffect(() => {
+    if (serverConfig.model_path) handleRecommendLayers();
+    // oxlint-disable-next-line react-hooks/exhaustive-deps -- only on a model change
+  }, [serverConfig.model_path]);
 
   const applyRecommendation = () => {
     if (layerRecommendation) {
