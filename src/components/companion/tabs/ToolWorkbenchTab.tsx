@@ -111,10 +111,11 @@ export const ToolWorkbenchTab: React.FC = () => {
 
           <form onSubmit={handleRunTool} className="space-y-3.5">
             <div>
-              <label className="text-xs font-semibold text-slate-400 block mb-1">
+              <label htmlFor="tool-select" className="text-xs font-semibold text-slate-400 block mb-1">
                 {t('comp.chooseTool')}
               </label>
               <select
+                id="tool-select"
                 value={selectedTool}
                 onChange={(e) => {
                   const val = e.target.value;
@@ -159,10 +160,11 @@ export const ToolWorkbenchTab: React.FC = () => {
             {/* Primary Argument */}
             {selectedTool !== 'get_system_info' && selectedTool !== 'get_environment_snapshot' && selectedTool !== 'read_clipboard' && selectedTool !== 'take_screenshot' && (
               <div>
-                <label className="text-xs font-semibold text-slate-400 block mb-1">
+                <label htmlFor="tool-arg-primary" className="text-xs font-semibold text-slate-400 block mb-1">
                   {t('comp.mainParam')}
                 </label>
                 <input
+                  id="tool-arg-primary"
                   type="text"
                   value={toolArgPrimary}
                   onChange={(e) => setToolArgPrimary(e.target.value)}
@@ -174,10 +176,11 @@ export const ToolWorkbenchTab: React.FC = () => {
             {/* Secondary Argument */}
             {(selectedTool === 'app_control' || selectedTool === 'gui_action' || selectedTool === 'set_timer') && (
               <div>
-                <label className="text-xs font-semibold text-slate-400 block mb-1">
+                <label htmlFor="tool-arg-secondary" className="text-xs font-semibold text-slate-400 block mb-1">
                   {t('comp.secondParam')}
                 </label>
                 <input
+                  id="tool-arg-secondary"
                   type="text"
                   value={toolArgSecondary}
                   onChange={(e) => setToolArgSecondary(e.target.value)}

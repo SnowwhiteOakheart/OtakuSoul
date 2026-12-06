@@ -75,7 +75,7 @@ export const AvatarDefaults = () => {
   };
 
   return (
-    <section className="space-y-4" aria-labelledby="setting-avatars">
+    <section className="shrink-0 space-y-4 border-t border-slate-800 pt-4" aria-labelledby="setting-avatars">
       <h2 id="setting-avatars" className="text-sm font-semibold text-slate-200">{t('settings.avatarDefaults')}</h2>
       {/* 3D Avatar (VRM) Standard-Auswahl */}
       <div className="rounded-card ui-card p-4 space-y-3">

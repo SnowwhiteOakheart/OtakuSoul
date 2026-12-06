@@ -398,7 +398,7 @@ export function AvatarManagerView() {
           <p className="mx-auto mt-1 max-w-md text-xs text-slate-400">{t('avatars.emptyText')}</p>
         </div>
       ) : (
-        <div className="grid min-h-0 gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(340px,420px)]">
+        <div className="grid shrink-0 gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(340px,420px)]">
           <ul className="grid content-start gap-3 [grid-template-columns:repeat(auto-fill,minmax(150px,1fr))]" aria-label={t('avatars.listLabel')}>
             {shown.length === 0 && <li className="col-span-full text-sm text-slate-400">{t('avatars.noMatch')}</li>}
             {shown.map((a) => {
