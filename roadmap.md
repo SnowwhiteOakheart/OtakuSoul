@@ -166,6 +166,9 @@ zugänglicher oder verlässlicher, und was baut auf schon Vorhandenem auf?*
   Dateien weiter zerlegen (`DesktopPet.tsx` ~79 KB, `petBehavior.ts` ~57 KB, `avatar/petHang.ts`; begonnen mit
   `companion/pet/`), damit Feinschliff kein Regressionsrisiko wird: Interaktion, Fensterphysik, Menü, Render-Hülle. Danach
   Bewegung, Sitzposen und Übergänge polieren und Windows/KDE angleichen; macOS und weitere Linux-Sitzungen über D1/D3.
+  Stand 06.12.2026: Bewegung, Sitzen, Springen, Klettern poliert. KDE Wayland hat jetzt auch Ignorierliste,
+  Fenster anschubsen und Leerlauf (Begrüßung/Pausenerinnerung) – gebaut und in WSL getestet, **in einer echten
+  Plasma-Sitzung noch ungeprüft**. Umgebungsfarben bleiben Windows-only.
 
 - [ ] **C1 · Zugriff von unterwegs:** Web-Client außerhalb des WLANs über eine verschlüsselte Relay-Verbindung ohne
   Portfreigabe, mit Push-Benachrichtigungen; danach eine eigene Handy-App über Tauri 2 (Android/iOS) prüfen. *Nutzen:*
