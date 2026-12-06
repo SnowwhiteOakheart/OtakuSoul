@@ -27,6 +27,7 @@ zugänglicher oder verlässlicher, und was baut auf schon Vorhandenem auf?*
 | **B** | **Als Nächstes – baut auf Vorhandenem auf** | | | |
 | B4 | Teilen: erster echter Durchlauf über ein Issue | ★★ | S | dein GitHub-Konto, Repo-Einstellung |
 | B7 | Benachrichtigungsklick unter macOS (Windows und Linux erledigt) | ★ | M | Mac |
+| B8 | Neue Oberfläche: Stile „Glas & Glow“ und „Pop“ zur Wahl, Ersteinrichtung in drei Stufen | ★★★ | L | Illustrationen (Grafikagent) |
 | **C** | **Später – größere Vorhaben** | | | |
 | C1 | Zugriff von unterwegs (Relay), danach Handy-App | ★★★ | XL | Relay-Dienst, Sicherheitskonzept |
 | C6 | Mehrere Pets gleichzeitig | ★ | L | – |
@@ -147,6 +148,27 @@ zugänglicher oder verlässlicher, und was baut auf schon Vorhandenem auf?*
   (15.11.2026: Plugin-Benachrichtigung mit `charId`/`chatId`, Klick über `on_action`/D-Bus, `register_notification_click`)
   erledigt. Unter Linux noch einmal in einer echten Sitzung (GNOME, KDE, dunst) klicken. macOS: das Plugin meldet Klicks
   dort ebenfalls über `on_action` – mit einem Mac ausprobieren, sonst `UNUserNotificationCenter`-Delegate.
+
+- [ ] **B8 · Neue Oberfläche mit zwei wählbaren Stilen und Ersteinrichtung in drei Stufen** (beschlossen 06.12.2026).
+  Entwürfe: <https://claude.ai/artifact/EH71n8jFSJ3U85zcf3LTvV> (Chat und Stufenwahl je Stil). Entscheidungen: zwei Stile
+  **Glas & Glow** (Symbolleiste links, Figur im Hintergrund, Glasflächen mit Leuchten) und **Pop** („Verspielt-Anime“:
+  Reiterleiste oben, Figurenkarte, Visual-Novel-Sprechblasen mit Namensschild) als neue Ebene `data-ui-style`, unabhängig
+  von Farbthema (`data-theme` bleibt als Akzent in beiden Stilen) und Hell/Dunkel (beide Stile in beiden Varianten; Glow
+  startet dunkel, Pop hell). Der heutige Stil bleibt als „Klassisch“ nur, bis Glow und Pop alle Ansichten abdecken.
+  Phasen, jede mit E2E und Screenshots in beiden Stilen:
+  1. **Grundlage:** Einstellung `ui_style` (Rust, Store, Sicherung/Sync), Design-Tokens je Stil in `App.css` (Flächen,
+     Radien, Schatten, Leuchten, Schriften), Schriften lokal gebündelt (Sora/Inter bzw. M PLUS Rounded 1c/Nunito über
+     Fontsource, OFL; kein Google-Fonts-Abruf zur Laufzeit), Stilwahl in den Einstellungen.
+  2. **App-Rahmen:** Navigation als Symbolleiste (Glow) bzw. Reiterleiste (Pop); Kopfzeile verschlanken.
+  3. **Chat:** Kopfzeile auf Figur, Stimmung und „…“-Menü reduzieren, Werte (Zuneigung, Gedächtnis) in ein eigenes
+     Feld, Eingabe mit einem „+“-Menü statt vier Knöpfen, Antwortvorschläge über der Eingabe, Sprechblasen je Stil.
+  4. **Ersteinrichtung:** Sprache und Stil, dann Stufe **Einsteiger** (drei Schritte, App wählt nach Hardware, keine
+     Fachbegriffe), **Normal** (heutiger Ablauf, aufgeräumt) oder **Profi** (eine Seite: Endpoint, Modell, Kontext, GPU,
+     Import von Karten und ST-Presets). `expert_mode` wird zur Stufe `experience_level` (Migration: an → Profi).
+  5. **Übrige Ansichten** (Start, Hub, Figuren, Stage, Studio, Einstellungen) auf die Tokens umstellen, danach
+     „Klassisch“ entfernen und README-Screenshots/Animation neu erzeugen.
+  Grafiken (Grafikagent): drei Stufenbilder, Maskottchen in 4–5 Posen für den Einsteigerweg, Bilder für leere Ansichten,
+  App-Zeichen in neuer Optik – je Stil passend (Glow: Halbschatten mit Leuchtkanten, Pop: flaches Cel-Shading).
 
 ## C. Später – größere Vorhaben
 
