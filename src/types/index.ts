@@ -69,7 +69,6 @@ import type { ChatSummaryRequest } from './generated/ChatSummaryRequest';
 import type { ConsequenceEntry } from './generated/ConsequenceEntry';
 import type { DcCheckResult } from './generated/DcCheckResult';
 import type { DiaryEntry } from './generated/DiaryEntry';
-import type { DiscordBotConfig } from './generated/DiscordBotConfig';
 import type { DoneEvent } from './generated/DoneEvent';
 import type { EmotionState } from './generated/EmotionState';
 import type { EpisodicMemory } from './generated/EpisodicMemory';
@@ -230,7 +229,6 @@ export type {
   AssembledPrompt,
   DcCheckResult,
   DiaryEntry,
-  DiscordBotConfig,
   DoneEvent,
   EmotionState,
   EpisodicMemory,
@@ -1144,7 +1142,7 @@ export interface CharacterImportResult {
   imported_lorebook?: string | null;
 }
 
-// --- Phase 17: Ecosystem, Backups, Image Generation, Discord & Web Client ---
+// --- Phase 17: Ecosystem, Backups, Image Generation & Web Client ---
 
 export interface BackupManifest {
   schema_version: number;
@@ -1184,13 +1182,6 @@ export interface ImageGenConfig {
   local_loras?: LoraSelection[];
   /** Download optional files too (Qwen-Image's vision weights for selfies). */
   reference_extras?: boolean;
-}
-
-export interface DiscordBotStatus {
-  is_running: boolean;
-  bot_user?: string | null;
-  connected_guilds: number;
-  uptime_secs: number;
 }
 
 export interface CharacterWizardInput {

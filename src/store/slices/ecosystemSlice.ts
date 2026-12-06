@@ -8,8 +8,6 @@ import type {
   CharacterReference,
   GeneratedImageResult,
   GeneratedImageInfo,
-  DiscordBotConfig,
-  DiscordBotStatus,
   WebServerConfig,
   WebServerStatus,
 } from '../../types';
@@ -20,7 +18,7 @@ import { translate } from '../../i18n';
 import { reportFailure } from '../reportFailure';
 import { DEFAULT_CHAT_STYLE } from '../../utils/settingDefaults';
 
-/** Profile backups, image generation, Discord and the mobile web server. */
+/** Profile backups, image generation and the mobile web server. */
 export interface EcosystemSlice {
   backups: BackupEntryInfo[];
   fetchBackups: () => Promise<void>;
@@ -65,12 +63,6 @@ export interface EcosystemSlice {
   setSceneImageAsBackground: (chatId: string) => Promise<void>;
   dismissChatSceneImage: (chatId: string) => void;
   fetchGeneratedImages: () => Promise<void>;
-  discordBotConfig: DiscordBotConfig | null;
-  discordBotStatus: DiscordBotStatus | null;
-  fetchDiscordStatus: () => Promise<void>;
-  saveDiscordBotConfig: (config: DiscordBotConfig) => Promise<void>;
-  startDiscordBot: () => Promise<void>;
-  stopDiscordBot: () => Promise<void>;
   webServerConfig: WebServerConfig | null;
   webServerStatus: WebServerStatus | null;
   fetchWebServerStatus: () => Promise<void>;
@@ -309,54 +301,7 @@ export const createEcosystemSlice: SliceCreator<EcosystemSlice> = (set, get) => 
   },
 
 
-  discordBotConfig: null,
 
-  discordBotStatus: null,
-
-  fetchDiscordStatus: async () => {
-    try {
-      const [botCfg, botStat] = await Promise.all([
-        api.getDiscordBotConfig(),
-        api.getDiscordBotStatus(),
-      ]);
-      set({
-        discordBotConfig: botCfg,
-        discordBotStatus: botStat,
-      });
-    } catch (e) {
-      console.error('Failed to fetch discord status:', e);
-    }
-  },
-
-  saveDiscordBotConfig: async (config) => {
-    try {
-      await api.saveDiscordBotConfig(config);
-      set({ discordBotConfig: config });
-      soundFx.playSave();
-    } catch (e) {
-      console.error('Failed to save discord bot config:', e);
-      throw e;
-    }
-  },
-
-  startDiscordBot: async () => {
-    try {
-      await api.startDiscordBot();
-      await get().fetchDiscordStatus();
-      soundFx.playStart();
-    } catch (e) {
-      reportFailure('Failed to start discord bot:', e);
-    }
-  },
-
-  stopDiscordBot: async () => {
-    try {
-      await api.stopDiscordBot();
-      await get().fetchDiscordStatus();
-    } catch (e) {
-      reportFailure('Failed to stop discord bot:', e);
-    }
-  },
 
   webServerConfig: null,
 

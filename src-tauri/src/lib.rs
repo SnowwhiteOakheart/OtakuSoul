@@ -631,7 +631,7 @@ pub fn run() {
             commands::hub::fetch_collections_gateway_registry,
             commands::hub::import_scene_from_gateway,
             commands::hub::list_installed_hub_items,
-            // Phase 17: Ecosystem, Backups, Image Gen, Discord, Web Client & AI Assistant
+            // Phase 17: Ecosystem, Backups, Image Gen, Web Client & AI Assistant
             commands::ecosystem::create_profile_backup,
             commands::ecosystem::list_profile_backups,
             commands::ecosystem::restore_profile_backup,
@@ -677,11 +677,6 @@ pub fn run() {
             commands::ecosystem::import_image_lora,
             commands::ecosystem::update_image_lora,
             commands::ecosystem::stop_local_image_server,
-            commands::ecosystem::get_discord_bot_config,
-            commands::ecosystem::save_discord_bot_config,
-            commands::ecosystem::start_discord_bot,
-            commands::ecosystem::stop_discord_bot,
-            commands::ecosystem::get_discord_bot_status,
             commands::ecosystem::get_web_server_config,
             commands::ecosystem::save_web_server_config,
             commands::ecosystem::start_web_server,

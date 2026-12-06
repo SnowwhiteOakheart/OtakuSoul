@@ -15,12 +15,10 @@ const ALLOWED_WORDS = new Set([
   // units and hardware
   'GB', 'MB', 'KB', 'ms', 'tok', 'CPU', 'GPU', 'RAM', 'VRAM', 'VRM', 'NPC', 'NSFW', 'URL', 'JSON', 'json',
   // products and services
-  'OtakuSoul', 'Discord', 'ElevenLabs', 'Edge-TTS', 'PrismML', 'ComfyUI', 'Automatic1111', 'WebUI', 'OpenAI',
+  'OtakuSoul', 'ElevenLabs', 'Edge-TTS', 'PrismML', 'ComfyUI', 'Automatic1111', 'WebUI', 'OpenAI',
   'DALL-E', 'NovelAI', 'Image', 'Gen', 'VRoid', 'Hub', 'Transport', 'SD',
   // VRoid Hub's own name for its terms (shown as pixiv writes it)
   'Model', 'Data', 'Conditions', 'of', 'Use',
-  // Discord bot commands are typed as they are
-  'ask', 'character', 'status', 'reset', 'Text', 'Name', 'run', 'user',
   // language names written in their own language
   'Deutsch', 'English', 'Français', 'Español',
 ]);
@@ -29,7 +27,6 @@ const ALLOWED_WORDS = new Set([
  * are let through on their own: they contain `.`, `_`, `/`, `\` or are one hyphenated token). */
 const ALLOWED_ATTRIBUTES = [
   /^https?:\/\//,
-  /^MTAx/, // Discord bot token prefix
   /^Avatar$/,
   /^Anime, Tsundere/,
   /^1girl, /,

@@ -12,7 +12,6 @@ import { ImageSettings } from './sections/ImageSettings';
 import { VoiceSettings } from './sections/VoiceSettings';
 import { BackupTab } from '../integrations/tabs/BackupTab';
 import { WebClientTab } from '../integrations/tabs/WebClientTab';
-import { DiscordTab } from '../integrations/tabs/DiscordTab';
 import { Button, Tabs, type TabItem } from '../ui';
 
 export const SettingsView = () => {
@@ -112,7 +111,6 @@ export const SettingsView = () => {
           {activeTab === 'connections' && (
             <div className="space-y-6 text-sm">
               <WebClientTab />
-              <DiscordTab />
             </div>
           )}
         </div>

@@ -70,7 +70,7 @@ Backend `src-tauri/src/`: `lib.rs` (Plugins, Command-Registrierung), `state.rs` 
 | Avatare | `avatar_library.rs`, `avatar_models.rs`, `avatar_motions.rs`, `motion_packs.rs`, `avatar_hub.rs`, `vroid_hub.rs` (OAuth/PKCE, verschlüsselte Modelle), `inochi2d.rs`, `live2d.rs`, `emotions.rs` |
 | Stimme, Musik, Bild | `voice/` (Edge-TTS, TTS/STT, Filter), `kokoro.rs`, `vad.rs` (Silero), `music_gen.rs`/`songs.rs` (ACE-Step), `image_studio.rs`, `studio_files.rs`, `image_generator.rs` |
 | Begleiter & Desktop | `companion.rs` (Hormone treiben das Pet), `companion_tools.rs` + `mcp_client.rs` (Websuche, MCP; kein Code-Ausführen), `desktop_windows.rs` (Fenster-Scan, Vollbild/Sperre), `kwin_bridge.rs` (KDE Wayland), `desktop_audio.rs`, `pet_remark.rs`, `pet_weather.rs` |
-| Hub & Verbindungen | `hub/` (Registries, Chub, Pins), `hub_installed.rs`, `models_hub.rs`, `model_catalog.rs`, `contribution.rs` (Beitrag per Issue), `nsfw.rs`, `ui_locales.rs`, `content_lang.rs`, `updater.rs`, `web_server.rs` + `mobile.rs` (Handy-Web-Client) + `overlay.rs` (OBS), `discord.rs` (nur noch Discord-Bot), `logger.rs` |
+| Hub & Verbindungen | `hub/` (Registries, Chub, Pins), `hub_installed.rs`, `models_hub.rs`, `model_catalog.rs`, `contribution.rs` (Beitrag per Issue), `nsfw.rs`, `ui_locales.rs`, `content_lang.rs`, `updater.rs`, `web_server.rs` + `mobile.rs` (Handy-Web-Client) + `overlay.rs` (OBS), `logger.rs` |
 
 Frontend `src/`: `services/api.ts` (Barrel über Domänenmodule `services/api/*.ts`, ein Wrapper je Command), `store/slices/*.ts` (Zustand, Zugriff per
 `useStoreFields('a','b')`; `chatSlice.ts` komponiert `store/slices/chat/*.ts`), `store/helpers.ts` (`resolvePromptWithLore`, `llmTarget`), `components/<bereich>/`,
@@ -91,7 +91,7 @@ heller Modus kehrt Slate um und dunkelt Statusfarben 100–300 ab (900/950 werde
 Einstellungen: `components/settings/sections/*` (Allgemein/Erscheinungsbild, Server inkl. Laufzeiten/`mmproj`, Provider,
 Sampler, Prompt, Bilder = `ImageSettings` mit lokalen Bildmodellen/LoRAs, Stimme = `VoiceSettings` bettet
 `CharacterVoiceModal` mit `embedded` ein, Modell-Downloads), dazu die Bereiche „Daten“ (Sicherung, Geräte-Sync) und
-„Verbindungen“ (Web-Client/OBS, Discord-Bot); deren Bausteine liegen unter `components/integrations/tabs/`, einen Reiter
+„Verbindungen“ (Web-Client/OBS); deren Bausteine liegen unter `components/integrations/tabs/`, einen Reiter
 „Integrationen“ gibt es nicht mehr. Der frühere Bildgenerator ist der Reiter „Schnellbild & Verlauf“ im Bild-Studio
 (`studio/ExternalImagePanel.tsx`); Standard-Avatare und -Bewegungen stehen am Ende des Avatar-Tabs (`avatars/AvatarDefaults.tsx`).
 
@@ -120,7 +120,7 @@ Stand 06.12.2026, Version 0.7.9. Erledigtes steht in `roadmap_abgeschlossen.md` 
 Offene in `roadmap.md` (einzige Liste; die frühere `Roadmap_DesktopPet.md` ist dort unter C8 aufgegangen).
 **Aktueller Schwerpunkt:** 0.8 als Absicherungs-Release – Ausgeliefertes unter echten Bedingungen prüfen (Roadmap A),
 Einsteiger-Stolpersteine beseitigen (V1–V4), danach Nutzertests (T1); daneben Feinschliff am Desktop-Pet (C8).
-Zuletzt entfernt (06.12.2026): sprechende Porträts (THA3/anime-seg) und Discord Rich Presence; Live2D bleibt.
+Zuletzt entfernt (06.12.2026): sprechende Porträts (THA3/anime-seg) und Discord (Rich Presence und Bot); Live2D bleibt.
 
 Mitgelieferte Figuren: `presets/characters/` (Shiori Amane, Sota Minase, Lirwen, Faelion) und `presets/crypt-of-shadows/`;
 weitere Figuren/Pakete (NGNL, Sakura Succubus 3 mit Ayu und Cosmos, Re:Zero mit Emilia, Einzelkarten) liegen in

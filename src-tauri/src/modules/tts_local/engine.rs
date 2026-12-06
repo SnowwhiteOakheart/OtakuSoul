@@ -31,7 +31,7 @@ pub struct LocalTtsEngine {
     reserved_vram_mb: AtomicU64,
 }
 
-/// The one speech engine of the app (synthesis is called from chat, web server and Discord).
+/// The one speech engine of the app (synthesis is called from chat and the web server).
 pub fn engine() -> &'static LocalTtsEngine {
     static ENGINE: OnceLock<LocalTtsEngine> = OnceLock::new();
     ENGINE.get_or_init(|| LocalTtsEngine {

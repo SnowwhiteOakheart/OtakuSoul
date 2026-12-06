@@ -5,8 +5,6 @@ import type {
   BackupEntryInfo,
   BackupGroupSelection,
   CharacterReference,
-  DiscordBotConfig,
-  DiscordBotStatus,
   GeneratedImageInfo,
   GeneratedImageResult,
   ImageGenConfig,
@@ -182,27 +180,6 @@ export const integrationsApi = {
 
   onLocalImageStatus: async (callback: (data: LocalImageStatus) => void): Promise<UnlistenFn> => {
     return await listen<LocalImageStatus>('local-image-status', (event) => callback(event.payload));
-  },
-
-  // Discord bot
-  getDiscordBotConfig: async (): Promise<DiscordBotConfig> => {
-    return await invoke<DiscordBotConfig>('get_discord_bot_config');
-  },
-
-  saveDiscordBotConfig: async (config: DiscordBotConfig): Promise<void> => {
-    return await invoke<void>('save_discord_bot_config', { config });
-  },
-
-  startDiscordBot: async (): Promise<void> => {
-    return await invoke<void>('start_discord_bot');
-  },
-
-  stopDiscordBot: async (): Promise<void> => {
-    return await invoke<void>('stop_discord_bot');
-  },
-
-  getDiscordBotStatus: async (): Promise<DiscordBotStatus> => {
-    return await invoke<DiscordBotStatus>('get_discord_bot_status');
   },
 
   // Web Server (Mobile Client) & OBS Overlay

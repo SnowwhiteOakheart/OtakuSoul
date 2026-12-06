@@ -64,7 +64,6 @@ import type { CharacterImportResult as RustCharacterImportResult } from './gener
 import type { BackupManifest as RustBackupManifest } from './generated/BackupManifest';
 import type { BackupEntryInfo as RustBackupEntryInfo } from './generated/BackupEntryInfo';
 import type { ImageGenConfig as RustImageGenConfig } from './generated/ImageGenConfig';
-import type { DiscordBotStatus as RustDiscordBotStatus } from './generated/DiscordBotStatus';
 import type { CharacterWizardInput as RustCharacterWizardInput } from './generated/CharacterWizardInput';
 import type { UpdateInfo as RustUpdateInfo } from './generated/UpdateInfo';
 
@@ -139,7 +138,6 @@ expectMatch<SameFields<Frontend.CharacterImportResult, RustCharacterImportResult
 expectMatch<SameFields<Frontend.BackupManifest, RustBackupManifest>>();
 expectMatch<SameFields<Frontend.BackupEntryInfo, RustBackupEntryInfo>>();
 expectMatch<SameFields<Frontend.ImageGenConfig, RustImageGenConfig>>();
-expectMatch<SameFields<Frontend.DiscordBotStatus, RustDiscordBotStatus>>();
 expectMatch<SameFields<Frontend.CharacterWizardInput, RustCharacterWizardInput>>();
 expectMatch<SameFields<Frontend.UpdateInfo, RustUpdateInfo>>();
 

@@ -290,7 +290,6 @@ zugänglicher oder verlässlicher, und was stärkt den Kern (Pet, Gedächtnis, P
 > Wird eine davon kaputt oder teuer in der Pflege, steht sie zur Streichung an.
 
 - **Export:** HTML/EPUB-Replay (`replay_export.rs`) und Webtoon (`webtoon.rs`) – zwei Exportwege genügen.
-- **Discord-Bot** (`discord.rs`, Einstellungen → Verbindungen): Nische, seit Oktober unverändert.
 - **LLM-Benchmark** (`llm_benchmark.rs`, Expertenmodus).
 - **Lokale Stimmen:** Edge-TTS, Kokoro, die CrispASR-Modelle, OmniVoice und VoxCPM2 decken alles ab. Statt weiterer
   Engines je Sprache eine empfohlene Stimme festlegen und in der Ersteinrichtung vorschlagen.
@@ -301,8 +300,9 @@ zugänglicher oder verlässlicher, und was stärkt den Kern (Pet, Gedächtnis, P
 
 - **Sprechende Porträts (THA3 + anime-seg)** – entfernt 06.12.2026: lief nicht so gut wie gedacht. Das lebendige
   Porträt (Atmen, Wippen beim Sprechen) bleibt. Alte Modelle und Mundformen unter `<Daten>` werden nicht mehr genutzt.
-- **Discord Rich Presence** – entfernt 06.12.2026: wurde nie mit einer Aktivität gefüttert und lief nur unter Unix.
-  Der Discord-Bot bleibt (siehe F).
+- **Discord (Rich Presence und Bot)** – entfernt 06.12.2026: Rich Presence wurde nie mit einer Aktivität gefüttert
+  und lief nur unter Unix; der Gateway-Bot war eine Nische ohne Pflege. Ein gespeichertes Bot-Token bleibt im
+  Schlüsselbund (`discord_bot_token`) und `discord_bot_config.json` unter `<Daten>` liegen.
 - **Libra-TTS** (früher E10) – verworfen 06.12.2026: keine weitere Stimm-Engine (Leitlinie 8).
 - **Hörbuch-Export** (früher E7) – verworfen 02.11.2026.
 - Früher schon entfernt (B12, 06.12.2026): `execute_code`/`file_organizer` des Companions, Bio-Monitor, Gedanken und

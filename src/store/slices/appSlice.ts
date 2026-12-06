@@ -329,10 +329,9 @@ export const createAppSlice: SliceCreator<AppSlice> = (set, get) => ({
       await get().fetchCompanionPlugins();
       await get().fetchEnvironmentSnapshot();
 
-      // 7. Initialize Phase 17 Ecosystem (Backups, ImageGen, Discord, WebServer)
+      // 7. Initialize Phase 17 Ecosystem (Backups, ImageGen, WebServer)
       await get().fetchBackups();
       await get().fetchImageGenConfig();
-      await get().fetchDiscordStatus();
       await get().fetchWebServerStatus();
       await get().fetchGeneratedImages();
     } catch (e) {

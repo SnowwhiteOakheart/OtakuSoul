@@ -1,4 +1,4 @@
-//! Profile backups, image generation, the Discord bot and the mobile web server.
+//! Profile backups, image generation and the mobile web server.
 
 use crate::state::AppState;
 use tauri::State;
@@ -263,38 +263,6 @@ pub async fn stop_local_image_server(state: State<'_, AppState>) -> Result<(), S
 pub fn list_generated_images()
 -> Result<Vec<crate::modules::image_generator::GeneratedImageInfo>, String> {
     Ok(crate::modules::image_generator::ImageGenerator::list_generated_images())
-}
-
-#[tauri::command]
-pub async fn get_discord_bot_config(
-    _state: State<'_, AppState>,
-) -> Result<crate::modules::discord::DiscordBotConfig, String> {
-    Ok(crate::modules::discord::DiscordBotManager::load_config())
-}
-
-#[tauri::command]
-pub async fn save_discord_bot_config(
-    state: State<'_, AppState>,
-    config: crate::modules::discord::DiscordBotConfig,
-) -> Result<(), String> {
-    state.discord_bot.save_config(config).await
-}
-
-#[tauri::command]
-pub async fn start_discord_bot(state: State<'_, AppState>) -> Result<(), String> {
-    state.discord_bot.start_bot().await
-}
-
-#[tauri::command]
-pub async fn stop_discord_bot(state: State<'_, AppState>) -> Result<(), String> {
-    state.discord_bot.stop_bot().await
-}
-
-#[tauri::command]
-pub async fn get_discord_bot_status(
-    state: State<'_, AppState>,
-) -> Result<crate::modules::discord::DiscordBotStatus, String> {
-    Ok(state.discord_bot.get_status().await)
 }
 
 #[tauri::command]

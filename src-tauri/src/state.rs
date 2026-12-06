@@ -1,5 +1,4 @@
 use crate::modules::companion::CompanionEngine;
-use crate::modules::discord::DiscordBotManager;
 use crate::modules::inference::InferenceClient;
 use crate::modules::llama_manager::LlamaServerManager;
 use crate::modules::local_image::LocalImageEngine;
@@ -24,7 +23,6 @@ pub struct AppState {
     pub memory_db: Arc<MemoryDb>,
     pub stage_engine: Arc<StageEngine>,
     pub companion_engine: Arc<CompanionEngine>,
-    pub discord_bot: Arc<DiscordBotManager>,
     pub web_server: Arc<WebServerManager>,
 }
 
@@ -63,7 +61,6 @@ impl AppState {
             memory_db: Arc::new(memory_db),
             stage_engine: Arc::new(StageEngine::new()),
             companion_engine: Arc::new(CompanionEngine::new()),
-            discord_bot: Arc::new(DiscordBotManager::new()),
             web_server: Arc::new(WebServerManager::new()),
         }
     }
