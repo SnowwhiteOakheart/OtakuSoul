@@ -24,5 +24,5 @@ pub use runner::{execute_memory_pipeline, execute_soul_memory_pipeline};
 #[cfg(test)]
 use runner::{
     HABITS_SOFT_CAP, ROUTER_MEMORY_CHARS, accept_habits_replace, consolidation_task,
-    router_memory_line, transcript_speaker,
+    remove_bounded, router_memory_line, transcript_speaker,
 };

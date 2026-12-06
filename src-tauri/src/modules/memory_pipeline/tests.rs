@@ -284,3 +284,26 @@ fn test_parse_router_json_full_patch() {
     .unwrap();
     assert_eq!(rated.topic_plan.unwrap().actions[0].significance, Some(5));
 }
+
+#[test]
+fn one_reflection_cannot_wipe_a_list() {
+    let mut habits: Vec<String> = (b'a'..=b'n')
+        .map(|c| format!("Gewohnheit {}", c as char))
+        .collect();
+    // A mass removal (all entries, or one short pattern hitting all) is refused.
+    let all = habits.clone();
+    assert_eq!(remove_bounded(&mut habits, &all), 0);
+    assert_eq!(habits.len(), 14);
+    // A few targeted removals still work.
+    let gone = vec![habits[0].clone(), habits[1].clone()];
+    assert_eq!(remove_bounded(&mut habits, &gone), 2);
+    assert_eq!(habits.len(), 12);
+    // Short lists: up to three entries may go.
+    let mut short = vec![
+        "Mag Tee".to_string(),
+        "Mag Regen".to_string(),
+        "Joggt".to_string(),
+    ];
+    assert_eq!(remove_bounded(&mut short, &["mag".to_string()]), 2);
+    assert_eq!(short, ["Joggt"]);
+}

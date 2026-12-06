@@ -1409,6 +1409,14 @@ async fn memory() {
     );
     // SAFETY: set once before anything reads the environment.
     unsafe { std::env::set_var("OTAKUSOUL_HOME", &home) };
+    // Shows when llama-server rejects the JSON schema (fallback without it).
+    let _ = tracing_subscriber::fmt()
+        .with_env_filter("otakusoul_lib::modules::inference=warn")
+        .try_init();
+    println!(
+        "JSON-Schema: {}",
+        std::env::var("OTAKUSOUL_JSON_SCHEMA").unwrap_or_else(|_| "an".into())
+    );
     let models: Vec<PathBuf> = std::env::var("OTAKUSOUL_E2E_LLMS")
         .expect("OTAKUSOUL_E2E_LLMS=/pfad/modell.gguf[,…]")
         .split(',')
@@ -1423,6 +1431,7 @@ async fn memory() {
     let today = chrono::Local::now().date_naive();
     let tomorrow = today.succ_opt().unwrap();
     let mut rows = Vec::new();
+    let cpu_moe = std::env::var("OTAKUSOUL_E2E_CPU_MOE").is_ok_and(|v| v == "1");
 
     for model in &models {
         let name = model.file_stem().unwrap().to_string_lossy().to_string();
@@ -1440,8 +1449,10 @@ async fn memory() {
             model_path: path,
             port,
             context_size: rec.recommended_context_size.min(16_384),
-            gpu_layers: rec.recommended_layers,
+            gpu_layers: if cpu_moe { 999 } else { rec.recommended_layers },
             flash_attn: true,
+            // MoE models larger than the free VRAM: experts in RAM, the rest on the GPU.
+            cpu_moe,
             ..Default::default()
         };
         if let Err(e) = llama.start(config).await {

@@ -43,6 +43,18 @@ fn clean(value: &mut Value) {
             if map.get("description").is_some_and(Value::is_string) {
                 map.remove("description");
             }
+            // Every field required ("strict"): without `required` llama.cpp's grammar lets the
+            // model answer `{}` and skip the work (measured: memory router lost every result).
+            // Empty stays possible through `null` and `[]`; `default` would only invite omission.
+            if let Some(Value::Object(props)) = map.get_mut("properties") {
+                let keys: Vec<Value> = props.keys().cloned().map(Value::String).collect();
+                for prop in props.values_mut() {
+                    if let Some(p) = prop.as_object_mut() {
+                        p.remove("default");
+                    }
+                }
+                map.insert("required".into(), Value::Array(keys));
+            }
             map.values_mut().for_each(clean);
         }
         Value::Array(items) => items.iter_mut().for_each(clean),
@@ -100,20 +112,55 @@ mod tests {
             "{text}"
         );
         assert!(text.contains("#/definitions/Inner"), "{text}");
-        assert_eq!(schema["required"], serde_json::json!(["count", "items"]));
+        assert_eq!(required(&schema), ["count", "items", "note"]);
+        assert_eq!(
+            required(&schema["definitions"]["Inner"]),
+            ["description", "id"]
+        );
         assert!(schema["definitions"]["Inner"]["properties"]["description"].is_object());
     }
 
     #[test]
     fn control_call_schemas_name_their_fields() {
         let plan = ResponseSchema::of::<crate::modules::stage::GmPlan>("gm_plan").schema;
-        assert_eq!(plan["required"], serde_json::json!(["narration_plan"]));
+        assert!(required(&plan).contains(&"narration_plan".to_string()));
+        assert!(required(&plan).contains(&"spawn_npcs".to_string()));
         assert!(plan["properties"]["spawn_npcs"].is_object());
         let router =
             ResponseSchema::of::<crate::modules::memory_pipeline::RouterResponse>("memory_router")
                 .schema;
         assert!(router["properties"]["topic_plan"].is_object());
         assert!(router["properties"]["intentions_patch"].is_object());
+        // Without `required` llama.cpp lets the model answer `{}`: every object names all fields.
+        fn strict(value: &Value) {
+            match value {
+                Value::Object(map) => {
+                    if let Some(Value::Object(props)) = map.get("properties") {
+                        assert_eq!(required(value).len(), props.len(), "{value}");
+                        assert!(
+                            props.values().all(|p| p.get("default").is_none()),
+                            "{value}"
+                        );
+                    }
+                    map.values().for_each(strict);
+                }
+                Value::Array(items) => items.iter().for_each(strict),
+                _ => {}
+            }
+        }
+        strict(&router);
+        strict(&plan);
+    }
+
+    fn required(schema: &Value) -> Vec<String> {
+        let mut keys: Vec<String> = schema["required"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .filter_map(|k| k.as_str().map(str::to_string))
+            .collect();
+        keys.sort();
+        keys
     }
 
     #[test]

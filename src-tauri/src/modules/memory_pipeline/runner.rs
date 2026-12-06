@@ -41,6 +41,23 @@ fn remove_matching(list: &mut Vec<String>, patterns: &[String]) -> usize {
     removed_count
 }
 
+/// Like `remove_matching`, but one reflection may not wipe a list: removing more than half of it
+/// (and more than three entries) is refused. Seen with a JSON schema: Qwen 3.6 "merged" 14 habits
+/// by removing all of them and adding one. Merging goes through the checked replace instead.
+pub(super) fn remove_bounded(list: &mut Vec<String>, patterns: &[String]) -> usize {
+    let mut kept = list.clone();
+    let removed = remove_matching(&mut kept, patterns);
+    if removed > (list.len() / 2).max(3) {
+        tracing::warn!(
+            "[SoulMemory] Entfernen verworfen: {removed} von {} Einträgen auf einmal.",
+            list.len()
+        );
+        return 0;
+    }
+    *list = kept;
+    removed
+}
+
 fn add_unique(list: &mut Vec<String>, items: &[String], max_cap: usize) {
     for item in items {
         let trimmed = item.trim();
@@ -446,7 +463,7 @@ pub async fn execute_memory_pipeline(
             updated_rel.preferences_habits = merged;
         }
         if !up.preferences_habits_remove.is_empty() {
-            remove_matching(
+            remove_bounded(
                 &mut updated_rel.preferences_habits,
                 &up.preferences_habits_remove,
             );
@@ -460,7 +477,7 @@ pub async fn execute_memory_pipeline(
         }
 
         if !up.shared_milestones_promises_remove.is_empty() {
-            remove_matching(
+            remove_bounded(
                 &mut updated_rel.shared_milestones,
                 &up.shared_milestones_promises_remove,
             );
