@@ -340,16 +340,17 @@ export function stepBody(
   // Still standing where it stood? A window that moved, closed or got covered there is gone.
   let standing: Platform | undefined;
   if (support !== null) {
-    standing = usable.find(
-      (p) => p.id === support && Math.abs(p.y - feetY) <= SUPPORT_TOLERANCE && feetX() >= p.left && feetX() <= p.right,
-    );
-    if (!standing && ride && edge) {
+    // Riding: the window moved (up, down or sideways, its width the same): it goes along.
+    if (ride && edge) {
       const moved = movedEdge(usable, support, edge, feetX());
-      if (moved) {
+      if (moved && (moved.dx !== 0 || Math.abs(moved.platform.y - feetY) > SUPPORT_TOLERANCE)) {
         x += moved.dx;
         standing = moved.platform;
       }
     }
+    standing ??= usable.find(
+      (p) => p.id === support && Math.abs(p.y - feetY) <= SUPPORT_TOLERANCE && feetX() >= p.left && feetX() <= p.right,
+    );
     if (!standing) support = null;
   }
 

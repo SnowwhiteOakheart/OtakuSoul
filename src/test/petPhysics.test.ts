@@ -176,6 +176,16 @@ describe('petPhysics on other windows', () => {
     expect(stepBody(standing, size, area, 1 / 30, 0, 1, [moved]).body.support).toBeNull();
   });
 
+  it('rides along with a window moved only sideways, and stays put without riding', () => {
+    const standing = at(700, 260, 'editor', { left: 400, right: 1400, y: 700 });
+    const moved: Platform = { id: 'editor', left: 440, right: 1440, y: 700 };
+    const step = stepBody(standing, size, area, 1 / 30, 0, 1, [moved], true);
+    expect(step.body).toMatchObject({ x: 740, y: 260, support: 'editor' });
+    expect(step.body.edge).toEqual({ left: 440, right: 1440, y: 700 });
+    // Without riding it keeps its place on the screen (the feet are still over the window).
+    expect(stepBody(standing, size, area, 1 / 30, 0, 1, [moved]).body).toMatchObject({ x: 700, support: 'editor' });
+  });
+
   it('falls off a ridden window that closes or is covered under the feet', () => {
     const standing = at(700, 260, 'editor', { left: 400, right: 1400, y: 700 });
     expect(stepBody(standing, size, area, 1 / 30, 0, 1, [], true).body.support).toBeNull();

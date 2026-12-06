@@ -42,6 +42,12 @@ import {
 const FLOOR_SLACK_PX = 10;
 /** A kick moves the window it stands on this far (logical px). */
 const KICK_PX = 24;
+/**
+ * The window edges come from the backend's watch, the first ones possibly before this webview
+ * listens and then only every 2 s: opened on a window (its remembered place), it would fall
+ * through it. So it waits for the first list, this long at most (systems without edges send none).
+ */
+const PLATFORMS_WAIT_MS = 2500;
 
 export interface DragState {
   startedAt: number;
@@ -91,6 +97,8 @@ export function usePetWindowPhysics({
   const walkDirection = useRef<-1 | 0 | 1>(0);
   /** Top edges of the other windows to stand on (empty outside Windows). */
   const platforms = useRef<Platform[]>([]);
+  /** The first list of window edges came (see `PLATFORMS_WAIT_MS`). */
+  const platformsSeen = useRef(false);
   const placementSavedAt = useRef(0);
   /** Last global pointer position (physical px), for "Komm her". */
   const lastCursor = useRef<{ x: number; y: number } | null>(null);
@@ -192,6 +200,7 @@ export function usePetWindowPhysics({
   // Desktop physics: falling to the floor above the taskbar, walking, turning at the walls.
   useEffect(() => {
     let last = performance.now();
+    const started = last;
     let moving = false;
     let jumpCheck = 0;
     // The edge seat's sink follows the same timeline as the figure sitting down (`sitTimeline.ts`).
@@ -212,7 +221,8 @@ export function usePetWindowPhysics({
         held.current ||
         resizing.current.busy ||
         !current ||
-        !area.current
+        !area.current ||
+        (!platformsSeen.current && now - started < PLATFORMS_WAIT_MS)
       ) {
         // Held, dragged or paused: it starts from standing afterwards.
         gait = 0;
@@ -466,6 +476,7 @@ export function usePetWindowPhysics({
 
   const setPlatforms = useCallback((next: Platform[]) => {
     platforms.current = next;
+    platformsSeen.current = true;
   }, []);
 
   const setWalkDirection = useCallback((dir: -1 | 0 | 1) => {
