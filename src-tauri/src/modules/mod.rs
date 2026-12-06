@@ -65,7 +65,6 @@ pub mod stage;
 pub mod stage_music;
 pub mod story_music;
 pub mod studio_files;
-pub mod talking_portrait;
 #[cfg(test)]
 pub mod test_dir;
 pub mod vad;

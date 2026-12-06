@@ -119,7 +119,7 @@ export const CommandPalette = ({ open, onOpen, onClose }: CommandPaletteProps) =
     })),
     ...([
       ['web', 'int.tabWeb', Globe, 'connections', 'web client mobile handy phone obs overlay stream веб'],
-      ['discord', 'Discord', Layers, 'connections', 'discord bot rpc'],
+      ['discord', 'Discord', Layers, 'connections', 'discord bot'],
       ['backup', 'int.tabBackup', Download, 'data', 'backup sicherung sync geräte profile export бэкап'],
     ] as const).map(([id, label, icon, section, keywords]) => ({
       id: `settings-${id}`,

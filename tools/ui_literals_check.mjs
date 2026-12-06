@@ -19,8 +19,8 @@ const ALLOWED_WORDS = new Set([
   'DALL-E', 'NovelAI', 'Image', 'Gen', 'VRoid', 'Hub', 'Transport', 'SD',
   // VRoid Hub's own name for its terms (shown as pixiv writes it)
   'Model', 'Data', 'Conditions', 'of', 'Use',
-  // Discord bot commands and the socket path are typed as they are
-  'ask', 'character', 'status', 'reset', 'Text', 'Name', 'run', 'user', 'UID', 'discord-ipc-0',
+  // Discord bot commands are typed as they are
+  'ask', 'character', 'status', 'reset', 'Text', 'Name', 'run', 'user',
   // language names written in their own language
   'Deutsch', 'English', 'Français', 'Español',
 ]);

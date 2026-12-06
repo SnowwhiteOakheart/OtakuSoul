@@ -52,7 +52,7 @@ mod tests {
 
     /// Actual sessions from different modules must coexist and survive detector re-opening.
     #[tokio::test]
-    #[ignore = "requires local Kokoro, Silero and portrait models"]
+    #[ignore = "requires local Kokoro and Silero models"]
     async fn live_onnx_modules_share_environment() {
         let owner = OnnxRuntime::shared();
         let other = OnnxRuntime::shared();
@@ -73,8 +73,6 @@ mod tests {
             assert_eq!(probabilities.len(), 2);
             assert!(probabilities.iter().all(|&p| p.is_finite() && p < 0.3));
         }
-        let picture = std::fs::read(std::env::var("TALKING_PORTRAIT_IMAGE").unwrap()).unwrap();
-        crate::modules::talking_portrait::guess_placement(&picture).unwrap();
         drop(first);
         drop(second);
         let mut reopened = crate::modules::vad::Detector::open(&model).unwrap();

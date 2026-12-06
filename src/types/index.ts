@@ -1186,13 +1186,6 @@ export interface ImageGenConfig {
   reference_extras?: boolean;
 }
 
-export interface DiscordRpcActivity {
-  details: string;
-  state: string;
-  character_name?: string | null;
-  start_timestamp?: number | null;
-}
-
 export interface DiscordBotStatus {
   is_running: boolean;
   bot_user?: string | null;

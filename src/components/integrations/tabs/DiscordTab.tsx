@@ -8,7 +8,6 @@ import {
   Play,
   Square,
   Save,
-  Gamepad2,
   Bot,
   Eye,
   EyeOff,
@@ -24,14 +23,12 @@ const DEFAULT_BOT_CONFIG: DiscordBotConfig = {
 };
 
 export const DiscordTab: React.FC = () => {
-  const { t, tEmotion } = useTranslation();
+  const { t } = useTranslation();
   const {
-    discordRpcEnabled, setDiscordRpcEnabled, discordBotConfig, discordBotStatus,
-    saveDiscordBotConfig, startDiscordBot, stopDiscordBot, activeCharacter, currentEmotion,
+    discordBotConfig, discordBotStatus, saveDiscordBotConfig, startDiscordBot, stopDiscordBot,
   } = useStoreFields(
-    'discordRpcEnabled', 'setDiscordRpcEnabled', 'discordBotConfig', 'discordBotStatus',
-    'saveDiscordBotConfig', 'startDiscordBot', 'stopDiscordBot', 'activeCharacter',
-    'currentEmotion',
+    'discordBotConfig', 'discordBotStatus', 'saveDiscordBotConfig', 'startDiscordBot',
+    'stopDiscordBot',
   );
 
   const [showBotToken, setShowBotToken] = useState(false);
@@ -50,59 +47,7 @@ export const DiscordTab: React.FC = () => {
   };
 
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-      {/* Left Col: Rich Presence (RPC) */}
-      <div className="bg-slate-900/80 border border-slate-800 rounded-2xl p-6 shadow-xl space-y-5">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-indigo-500/20 border border-indigo-500/40 flex items-center justify-center text-indigo-400">
-              <Gamepad2 className="w-5 h-5" />
-            </div>
-            <div>
-              <h2 className="text-sm font-bold text-slate-100">{t('int.rpcTitle')}</h2>
-              <p className="text-xs text-slate-400">
-                {t('int.rpcIntro')}
-              </p>
-            </div>
-          </div>
-
-          <label className="relative inline-flex items-center cursor-pointer">
-            <input
-              type="checkbox"
-              checked={discordRpcEnabled}
-              onChange={(e) => setDiscordRpcEnabled(e.target.checked)}
-              className="sr-only peer"
-            />
-            <div className="w-11 h-6 bg-slate-800 peer-focus:outline-hidden rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-indigo-600"></div>
-          </label>
-        </div>
-
-        {/* Status Preview Card */}
-        <div className="bg-app border border-indigo-500/30 rounded-xl p-4 space-y-3">
-          <div className="flex items-center gap-3">
-            <div className="w-12 h-12 rounded-xl bg-indigo-600/30 border border-indigo-400/40 flex items-center justify-center text-indigo-300 font-bold text-lg">
-              {activeCharacter?.card.data.name?.charAt(0) || 'O'}
-            </div>
-            <div className="text-xs">
-              <div className="font-bold text-slate-200">OtakuSoul</div>
-              <div className="text-indigo-300">
-                {t('int.discordPlaying', { name: activeCharacter?.card.data.name || t('int.discordSomeone') })}
-              </div>
-              <div className="text-slate-400 text-xs">
-                {t('int.discordEmotion', { emotion: tEmotion(currentEmotion?.emotion || 'neutral') })}
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <div className="text-xs text-slate-400 space-y-2">
-          <p className="leading-relaxed">
-            {t('int.rpcText1')}<code className="font-mono text-xs text-slate-300">/run/user/$UID/discord-ipc-0</code> {t('int.rpcText2')}
-          </p>
-        </div>
-      </div>
-
-      {/* Right Col: Discord Gateway Bot */}
+    <div className="max-w-2xl">
       <div className="bg-slate-900/80 border border-slate-800 rounded-2xl p-6 shadow-xl space-y-5">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-3">

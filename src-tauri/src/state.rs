@@ -1,5 +1,5 @@
 use crate::modules::companion::CompanionEngine;
-use crate::modules::discord::{DiscordBotManager, DiscordRpcClient};
+use crate::modules::discord::DiscordBotManager;
 use crate::modules::inference::InferenceClient;
 use crate::modules::llama_manager::LlamaServerManager;
 use crate::modules::local_image::LocalImageEngine;
@@ -24,7 +24,6 @@ pub struct AppState {
     pub memory_db: Arc<MemoryDb>,
     pub stage_engine: Arc<StageEngine>,
     pub companion_engine: Arc<CompanionEngine>,
-    pub discord_rpc: Arc<DiscordRpcClient>,
     pub discord_bot: Arc<DiscordBotManager>,
     pub web_server: Arc<WebServerManager>,
 }
@@ -50,8 +49,6 @@ impl AppState {
 
         let llama_manager = Arc::new(LlamaServerManager::new());
         crate::modules::llama_manager::register_shared(&llama_manager);
-        let discord_rpc = Arc::new(DiscordRpcClient::new(None));
-        discord_rpc.clone().start_background_worker();
 
         Self {
             onnx_runtime: crate::modules::onnx_runtime::OnnxRuntime::shared(),
@@ -66,7 +63,6 @@ impl AppState {
             memory_db: Arc::new(memory_db),
             stage_engine: Arc::new(StageEngine::new()),
             companion_engine: Arc::new(CompanionEngine::new()),
-            discord_rpc,
             discord_bot: Arc::new(DiscordBotManager::new()),
             web_server: Arc::new(WebServerManager::new()),
         }

@@ -116,7 +116,7 @@ Die Story-Galerie zeigt fertige Abenteuer mit Genre, Spieldauer und Schwierigkei
   <img src="docs/assets/screenshots/de/chat.png" alt="Chat mit Shiori: Porträt mit Gefühl, Stimmungsanzeige und Antwort" width="95%" />
 </p>
 
-* Das **Bild wechselt mit dem Gefühl** der Antwort – bis zu **15 Emotionsbilder** pro Figur: sechs Stimmungen plus Erröten, Necken, Angst, Ekel, Weinen und vier Romance-Bilder (die meisten Hub-Figuren bringen alle mit). Den Ausdruck wählt die KI selbst; das Porträt atmet leicht und bewegt sich beim Sprechen – und als **sprechendes Porträt** (Talking Head Anime 3 auf der CPU, ohne Grafikkartenlast) bewegt selbst ein einzelnes Standbild lippensynchron den Mund, blinzelt und zeigt Stimmungen. Alternativ ein **3D-Avatar** (VRM, MMD, glTF aus Spielen mit ladbaren Bewegungspaketen, VRoid-Hub-Modelle nach Anmeldung), **Live2D** oder eine freie **Inochi2D**-Puppe (.inp/.inx) mit Lippensynchronität und eigenen Animationen. Beispielmodelle aller Arten sind schon dabei, weitere findest du im Hub unter **Avatare**. Alle Modelle verwaltest du in der **Bibliothek → Avatare**: ansehen, Parameter und Ausschnitt anpassen, umbenennen und Charakteren per Haken zuweisen.
+* Das **Bild wechselt mit dem Gefühl** der Antwort – bis zu **15 Emotionsbilder** pro Figur: sechs Stimmungen plus Erröten, Necken, Angst, Ekel, Weinen und vier Romance-Bilder (die meisten Hub-Figuren bringen alle mit). Den Ausdruck wählt die KI selbst; das Porträt atmet leicht und bewegt sich beim Sprechen. Alternativ ein **3D-Avatar** (VRM, MMD, glTF aus Spielen mit ladbaren Bewegungspaketen, VRoid-Hub-Modelle nach Anmeldung), **Live2D** oder eine freie **Inochi2D**-Puppe (.inp/.inx) mit Lippensynchronität und eigenen Animationen. Beispielmodelle aller Arten sind schon dabei, weitere findest du im Hub unter **Avatare**. Alle Modelle verwaltest du in der **Bibliothek → Avatare**: ansehen, Parameter und Ausschnitt anpassen, umbenennen und Charakteren per Haken zuweisen.
 * **Zuneigung, Energie, Stimmung:** Die Leiste oben zeigt, wie es der Figur geht – die KI pflegt sie selbst.
 * **Antwort gefällt nicht?** Neu erzeugen (Swipe), bearbeiten oder ab einer beliebigen Nachricht als neuen Chat weiterführen.
 * **Streicheln & Stupsen:** Tipp den Avatar im Chat an – am Kopf wird er gestreichelt, sonst gestupst, und die Figur reagiert mit kurzer Verlegenheit oder Überraschung.
@@ -234,7 +234,7 @@ flowchart TD
     subgraph Frontend["Desktop-Frontend (React 19 + TypeScript + Tailwind 4)"]
         UI["Startseite, Geschichten, Chat, Charaktere, Einstellungen"]
         StageUI["Stage + 5e-Spielbrett"]
-        AvatarUI["Avatare (Three.js VRM/MMD/glTF, PixiJS Live2D, WebGL2 Inochi2D, THA3-Porträts)"]
+        AvatarUI["Avatare (Three.js VRM/MMD/glTF, PixiJS Live2D, WebGL2 Inochi2D)"]
         CompanionUI["Desktop-Pet & Companion (3D, Physik, MCP)"]
     end
 
@@ -360,7 +360,7 @@ Die README-Screenshots und die Animation oben entstehen mit `node e2e/readme-scr
 * **Desktop:** [Tauri 2](https://tauri.app/) · **Backend:** [Rust](https://www.rust-lang.org/), [Tokio](https://tokio.rs/), SQLite (`rusqlite`), `reqwest`, `axum`
 * **Frontend:** [React 19](https://react.dev/), [TypeScript](https://www.typescriptlang.org/), [Vite](https://vitejs.dev/), [Tailwind CSS 4](https://tailwindcss.com/), [Zustand](https://github.com/pmndrs/zustand); eigene Skripte laufen in [QuickJS](https://bellard.org/quickjs/) als WebAssembly ([quickjs-emscripten](https://github.com/justjake/quickjs-emscripten), MIT)
 * **Avatare:** [Three.js](https://threejs.org/), [@pixiv/three-vrm](https://github.com/pixiv/three-vrm), `@moeru/three-mmd`, [PixiJS](https://pixijs.com/) & Live2D Cubism Core, Inochi2D-Laufzeit portiert aus [Inox2D](https://github.com/Inochi2D/inox2d)
-* **Lokale KI:** llama.cpp & PrismML, stable-diffusion.cpp, CrispASR, whisper.cpp, ONNX Runtime (`ort`, für Kokoro & Talking Head Anime 3)
+* **Lokale KI:** llama.cpp & PrismML, stable-diffusion.cpp, CrispASR, whisper.cpp, ONNX Runtime (`ort`, für Kokoro & Silero VAD)
 * **Vibe-Coding & KI:** Größtenteils durch Vibe-Coding und Pair-Programming mit Unterstützung von Claude, ChatGPT und Gemini (Antigravity) entwickelt – abgesichert durch strenge Typensicherheit (`ts-rs`), Clippy, E2E-Tests und ein festes Architektur-Regelwerk ([`AI.md`](AI.md)).
 
 ---
@@ -400,7 +400,7 @@ Lizenziert unter der **GNU General Public License v3.0** (`GPL-3.0-only`).
 > This work includes material taken from the System Reference Document 5.1 ("SRD 5.1") by Wizards of the Coast LLC and available at https://dnd.wizards.com/resources/systems-reference-document. The SRD 5.1 is licensed under the Creative Commons Attribution 4.0 International License available at https://creativecommons.org/licenses/by/4.0/legalcode.
 
 **Modelle & Transparenz:**
-* Es werden keine Modellgewichte mitgeliefert. Laufzeiten und KI-Modelle (einschließlich Talking Head Anime 3 © Pramook Khungurn, CC BY 4.0, und anime-seg unter Apache-2.0 für sprechende Porträts) kommen bei Bedarf von ihrer Quelle und werden per **SHA-256** geprüft.
+* Es werden keine Modellgewichte mitgeliefert. Laufzeiten und KI-Modelle kommen bei Bedarf von ihrer Quelle und werden per **SHA-256** geprüft.
 * Chat-Modelle mit eingeschränkter oder nicht-kommerzieller Lizenz werden mit deutlichem Hinweis und Link zur Lizenz angeboten und nie automatisch empfohlen. Stimmmodelle mit nicht-kommerzieller Lizenz bleiben gesperrt, bis du sie freischaltest; nicht-kommerzielle Bildmodelle sowie Bild- und Chat-LoRAs ohne freie Lizenz sind deutlich gekennzeichnet (18+-Adapter nur nach Altersbestätigung).
 * **Verantwortungsvolles Stimmklonen:** Klonen setzt die Bestätigung der Einwilligung der sprechenden Person voraus. Erzeugte Sprache erhält über CrispASR ein Wasserzeichen (**EU AI Act, Art. 50**).
 

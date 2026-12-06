@@ -7,7 +7,6 @@ import type {
   CharacterReference,
   DiscordBotConfig,
   DiscordBotStatus,
-  DiscordRpcActivity,
   GeneratedImageInfo,
   GeneratedImageResult,
   ImageGenConfig,
@@ -185,19 +184,7 @@ export const integrationsApi = {
     return await listen<LocalImageStatus>('local-image-status', (event) => callback(event.payload));
   },
 
-  // Discord RPC & Bot
-  setDiscordRpcEnabled: async (enabled: boolean): Promise<void> => {
-    return await invoke<void>('set_discord_rpc_enabled', { enabled });
-  },
-
-  getDiscordRpcEnabled: async (): Promise<boolean> => {
-    return await invoke<boolean>('get_discord_rpc_enabled');
-  },
-
-  updateDiscordRpcActivity: async (activity: DiscordRpcActivity): Promise<void> => {
-    return await invoke<void>('update_discord_rpc_activity', { activity });
-  },
-
+  // Discord bot
   getDiscordBotConfig: async (): Promise<DiscordBotConfig> => {
     return await invoke<DiscordBotConfig>('get_discord_bot_config');
   },

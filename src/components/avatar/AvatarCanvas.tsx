@@ -1,9 +1,7 @@
 import React, { lazy, Suspense, useEffect, useRef, useState } from 'react';
-import { TalkingOverlay, useTalkingSet } from './TalkingPortrait';
-import { TalkingPortraitDialog } from './TalkingPortraitDialog';
 import { VrmViewer } from './VrmViewer';
 import { loadCubismCore } from '../../services/live2dRuntime';
-import { Box, Feather, Image, MessageCircle, Sparkles, Smile, ChevronDown, Wind } from 'lucide-react';
+import { Box, Feather, Image, Sparkles, Smile, ChevronDown, Wind } from 'lucide-react';
 import { CharacterProfile } from '../../types';
 import { PORTRAIT_MOODS, assetAsBlobUrl, getPortraitExpressions, loadDisplayableImage, selectCharacterPortrait } from '../../utils/characterPortraits';
 import { useAppStore, useStoreFields } from '../../store/useAppStore';
@@ -56,10 +54,6 @@ type PortraitLayer = { url: string; origin: string } | null;
 
 interface MorphingPortraitProps {
   src: string;
-  /** The character, for its speaking portrait (mouth shapes from THA3, if set up). */
-  characterId?: string;
-  /** VRM expression of the mood, shown by the speaking portrait on the main picture. */
-  expression?: string;
   fallbackSrc?: string | null;
   alt: string;
   isSpeaking: boolean;
@@ -69,8 +63,6 @@ interface MorphingPortraitProps {
 
 export const MorphingPortrait: React.FC<MorphingPortraitProps> = ({
   src,
-  characterId,
-  expression,
   fallbackSrc,
   alt,
   isSpeaking,
@@ -80,8 +72,6 @@ export const MorphingPortrait: React.FC<MorphingPortraitProps> = ({
   // picture bobs with the voice's level. Written straight to the layers at a low frame rate
   // (`PORTRAIT_FPS`), no re-render per frame.
   const alive = useAppStore((s) => s.portraitMotion);
-  // Speaking portrait: mouth shapes and blinking over the picture (once set up for the character).
-  const talking = useTalkingSet(characterId, src, fallbackSrc, expression);
   const swayRef = useRef<HTMLDivElement>(null);
   const breathRef = useRef<HTMLDivElement>(null);
   const speechRef = useRef<HTMLDivElement>(null);
@@ -210,7 +200,6 @@ export const MorphingPortrait: React.FC<MorphingPortraitProps> = ({
           } ${isSpeaking && index === visibleLayer ? `brightness-105 ${alive ? '' : 'scale-[1.02]'}` : ''}`}
         />
       ))}
-      {talking && <TalkingOverlay set={talking} isSpeaking={isSpeaking} />}
       </div>
       </div>
       </div>
@@ -249,7 +238,6 @@ export const AvatarCanvas: React.FC<AvatarCanvasProps> = ({
     'currentEmotion', 'setCurrentEmotion', 'avatarMotions', 'avatarGesture', 'scannedVrms',
   );
   const { t, tEmotion } = useTranslation();
-  const [talkingOpen, setTalkingOpen] = useState(false);
   const { flash, onTouch, clear: clearFlash } = useFigureTouch();
   const rootRef = useRef<HTMLDivElement>(null);
 
@@ -417,17 +405,6 @@ export const AvatarCanvas: React.FC<AvatarCanvasProps> = ({
             <Wind className="w-3 h-3" />
           </button>
         )}
-        {avatarMode === '2d' && character?.avatar_data_url && (
-          <button
-            id="setting-talking-portrait"
-            onClick={() => setTalkingOpen(true)}
-            aria-label={t('talkingPortrait.open')}
-            title={t('talkingPortrait.openHint')}
-            className="flex items-center gap-1 px-2 py-1 rounded-lg border text-xs backdrop-blur shadow-md transition-colors outline-hidden focus-visible:ring-2 focus-visible:ring-accent-400 bg-slate-900/80 border-slate-700/60 text-slate-400 hover:text-slate-200"
-          >
-            <MessageCircle className="w-3 h-3" />
-          </button>
-        )}
       </div>
 
       {/* Main Avatar Viewport */}
@@ -521,8 +498,6 @@ export const AvatarCanvas: React.FC<AvatarCanvasProps> = ({
           {emotionImage || character?.avatar_data_url ? (
             <MorphingPortrait
               key={character?.id || 'none'}
-              characterId={character?.id}
-              expression={currentEmotion.vrm_expression}
               src={emotionImage || character?.avatar_data_url || ''}
               fallbackSrc={character?.avatar_data_url}
               alt={charName}
@@ -538,14 +513,6 @@ export const AvatarCanvas: React.FC<AvatarCanvasProps> = ({
         </div>
       )}
       <FigureTouchFlash flash={flash} onDone={clearFlash} />
-      {talkingOpen && character?.avatar_data_url && (
-        <TalkingPortraitDialog
-          characterId={character.id}
-          name={charName}
-          src={character.avatar_data_url}
-          onClose={() => setTalkingOpen(false)}
-        />
-      )}
     </div>
   );
 };

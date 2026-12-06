@@ -133,19 +133,12 @@ const closeDialogEsc = async (browser, selector = '[role="dialog"]') => {
       await recordDialogs(browser, `Gedächtnis-Drawer (${sizeTag})`);
       await closeDialogEsc(browser);
 
-      // Avatar emotion menu & talking portrait dialog.
+      // Avatar emotion menu.
       await (await browser.$('button[aria-label^="Aktuelle Emotion"]')).click();
       await browser.$('[role="menu"]').waitForDisplayed({ timeout: 5000 });
       await recordBox(browser, '[role="menu"]', `Avatar-Emotionsmenü (${sizeTag})`);
       await browser.keys('Escape');
       await browser.$('[role="menu"]').waitForExist({ reverse: true, timeout: 3000 });
-
-      if (await browser.$('#setting-talking-portrait').isExisting()) {
-        await (await browser.$('#setting-talking-portrait')).click();
-        await waitVisible(browser, '[role="dialog"]');
-        await recordDialogs(browser, `Sprechendes Porträt (${sizeTag})`);
-        await closeDialogEsc(browser);
-      }
 
       // Chat sidebar box, its tabs, and the GuestPicker modal opened from inside ChatSidebar.
       await (await browser.$('button[title^="Gespräche, Author"]')).click();

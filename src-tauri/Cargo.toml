@@ -59,7 +59,7 @@ encoding_rs = "0.8"
 schemars = "1"
 zip = { version = "9", default-features = false, features = ["deflate"] }
 image = { version = "0.25", default-features = false, features = ["png", "jpeg", "webp"] }
-# Speaking portraits (THA3 + anime-seg as ONNX, `modules::talking_portrait`); the same ONNX Runtime as kokoro-en.
+# ONNX Runtime for Silero VAD (`modules::vad`); the same version as kokoro-en.
 ort = "=2.0.0-rc.15"
 ndarray = "0.17"
 arboard = "3.7"

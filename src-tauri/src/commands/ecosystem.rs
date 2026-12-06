@@ -1,4 +1,4 @@
-//! Profile backups, image generation, Discord and the mobile web server.
+//! Profile backups, image generation, the Discord bot and the mobile web server.
 
 use crate::state::AppState;
 use tauri::State;
@@ -263,26 +263,6 @@ pub async fn stop_local_image_server(state: State<'_, AppState>) -> Result<(), S
 pub fn list_generated_images()
 -> Result<Vec<crate::modules::image_generator::GeneratedImageInfo>, String> {
     Ok(crate::modules::image_generator::ImageGenerator::list_generated_images())
-}
-
-#[tauri::command]
-pub fn set_discord_rpc_enabled(state: State<'_, AppState>, enabled: bool) -> Result<(), String> {
-    state.discord_rpc.set_enabled(enabled);
-    Ok(())
-}
-
-#[tauri::command]
-pub fn get_discord_rpc_enabled(state: State<'_, AppState>) -> Result<bool, String> {
-    Ok(state.discord_rpc.is_enabled())
-}
-
-#[tauri::command]
-pub async fn update_discord_rpc_activity(
-    state: State<'_, AppState>,
-    activity: crate::modules::discord::DiscordRpcActivity,
-) -> Result<(), String> {
-    state.discord_rpc.update_activity(activity).await;
-    Ok(())
 }
 
 #[tauri::command]

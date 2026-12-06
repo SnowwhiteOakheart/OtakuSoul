@@ -116,7 +116,7 @@ The story gallery shows ready-made adventures with genre, playing time and diffi
   <img src="docs/assets/screenshots/en/chat.png" alt="Chat with Shiori: portrait with emotion, mood display and reply" width="95%" />
 </p>
 
-* The **picture changes with the emotion** of the reply – up to **15 emotion pictures** per character: six moods plus blushing, teasing, fear, disgust, crying and four romance pictures (most Hub characters bring the full set). The AI picks the expression itself; the portrait breathes gently and moves while speaking – and as a **speaking portrait** (Talking Head Anime 3 on the CPU, with no graphics card load) even a single still image moves its mouth in sync with speech, blinks and shows moods. Alternatively a **3D avatar** (VRM, MMD, glTF from games with downloadable motion packs, VRoid Hub models after signing in), **Live2D** or a free **Inochi2D** puppet (.inp/.inx) with lip sync and its own animations. Sample models of every kind are included, and more wait in the Hub under **Avatars**. All models live in **Library → Avatars**: look at them, adjust parameters and framing, rename them and give them to characters with a tick.
+* The **picture changes with the emotion** of the reply – up to **15 emotion pictures** per character: six moods plus blushing, teasing, fear, disgust, crying and four romance pictures (most Hub characters bring the full set). The AI picks the expression itself; the portrait breathes gently and moves while speaking. Alternatively a **3D avatar** (VRM, MMD, glTF from games with downloadable motion packs, VRoid Hub models after signing in), **Live2D** or a free **Inochi2D** puppet (.inp/.inx) with lip sync and its own animations. Sample models of every kind are included, and more wait in the Hub under **Avatars**. All models live in **Library → Avatars**: look at them, adjust parameters and framing, rename them and give them to characters with a tick.
 * **Affection, energy, mood:** the bar at the top shows how the character feels – the AI updates it itself.
 * **Replies you don't like?** Generate a new one (swipe), edit it or continue from any message as a new chat.
 * **Pats & pokes:** tap the avatar in the chat – a tap on the head is a headpat, anywhere else a poke, and the character reacts with a moment of embarrassment or surprise.
@@ -234,7 +234,7 @@ flowchart TD
     subgraph Frontend["Desktop frontend (React 19 + TypeScript + Tailwind 4)"]
         UI["Start page, stories, chat, characters, settings"]
         StageUI["Stage + 5e board"]
-        AvatarUI["Avatars (Three.js VRM/MMD/glTF, PixiJS Live2D, WebGL2 Inochi2D, THA3 portraits)"]
+        AvatarUI["Avatars (Three.js VRM/MMD/glTF, PixiJS Live2D, WebGL2 Inochi2D)"]
         CompanionUI["Desktop pet & companion (3D, physics, MCP)"]
     end
 
@@ -360,7 +360,7 @@ The README screenshots and the animation at the top are generated with `node e2e
 * **Desktop:** [Tauri 2](https://tauri.app/) · **Backend:** [Rust](https://www.rust-lang.org/), [Tokio](https://tokio.rs/), SQLite (`rusqlite`), `reqwest`, `axum`
 * **Frontend:** [React 19](https://react.dev/), [TypeScript](https://www.typescriptlang.org/), [Vite](https://vitejs.dev/), [Tailwind CSS 4](https://tailwindcss.com/), [Zustand](https://github.com/pmndrs/zustand); user scripts run in [QuickJS](https://bellard.org/quickjs/) as WebAssembly ([quickjs-emscripten](https://github.com/justjake/quickjs-emscripten), MIT)
 * **Avatars:** [Three.js](https://threejs.org/), [@pixiv/three-vrm](https://github.com/pixiv/three-vrm), `@moeru/three-mmd`, [PixiJS](https://pixijs.com/) & Live2D Cubism Core, Inochi2D runtime ported from [Inox2D](https://github.com/Inochi2D/inox2d)
-* **Local AI:** llama.cpp & PrismML, stable-diffusion.cpp, CrispASR, whisper.cpp, ONNX Runtime (`ort`, for Kokoro & Talking Head Anime 3)
+* **Local AI:** llama.cpp & PrismML, stable-diffusion.cpp, CrispASR, whisper.cpp, ONNX Runtime (`ort`, for Kokoro & Silero VAD)
 * **Vibe-coding & AI:** Built primarily through vibe-coding and AI pair-programming with assistance from Claude, ChatGPT, and Gemini (Antigravity) – reinforced by strict typing (`ts-rs`), clippy, e2e tests, and architectural guidelines ([`AI.md`](AI.md)).
 
 ---
@@ -400,7 +400,7 @@ Licensed under the **GNU General Public License v3.0** (`GPL-3.0-only`).
 > This work includes material taken from the System Reference Document 5.1 ("SRD 5.1") by Wizards of the Coast LLC and available at https://dnd.wizards.com/resources/systems-reference-document. The SRD 5.1 is licensed under the Creative Commons Attribution 4.0 International License available at https://creativecommons.org/licenses/by/4.0/legalcode.
 
 **Models & transparency:**
-* No model weights are bundled. Runtimes and AI models (including Talking Head Anime 3 © Pramook Khungurn, CC BY 4.0, and anime-seg under Apache-2.0 for speaking portraits) are downloaded on demand from their source and verified with **SHA-256**.
+* No model weights are bundled. Runtimes and AI models are downloaded on demand from their source and verified with **SHA-256**.
 * Chat models with a restricted or non-commercial licence are offered with a clear note and a link to the licence and are never recommended automatically. Speech models with a non-commercial licence stay locked until you unlock them; non-commercial image models and image or chat LoRAs without an open licence are clearly marked (18+ adapters require age confirmation).
 * **Responsible voice cloning:** cloning requires confirming the speaker's consent. Generated speech is watermarked by CrispASR (**EU AI Act, Art. 50**).
 

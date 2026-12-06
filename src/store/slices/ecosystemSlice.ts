@@ -65,10 +65,8 @@ export interface EcosystemSlice {
   setSceneImageAsBackground: (chatId: string) => Promise<void>;
   dismissChatSceneImage: (chatId: string) => void;
   fetchGeneratedImages: () => Promise<void>;
-  discordRpcEnabled: boolean;
   discordBotConfig: DiscordBotConfig | null;
   discordBotStatus: DiscordBotStatus | null;
-  setDiscordRpcEnabled: (enabled: boolean) => Promise<void>;
   fetchDiscordStatus: () => Promise<void>;
   saveDiscordBotConfig: (config: DiscordBotConfig) => Promise<void>;
   startDiscordBot: () => Promise<void>;
@@ -310,30 +308,18 @@ export const createEcosystemSlice: SliceCreator<EcosystemSlice> = (set, get) => 
     }
   },
 
-  discordRpcEnabled: false,
 
   discordBotConfig: null,
 
   discordBotStatus: null,
 
-  setDiscordRpcEnabled: async (enabled) => {
-    try {
-      await api.setDiscordRpcEnabled(enabled);
-      set({ discordRpcEnabled: enabled });
-    } catch (e) {
-      reportFailure('Failed to set discord rpc:', e);
-    }
-  },
-
   fetchDiscordStatus: async () => {
     try {
-      const [rpcEnabled, botCfg, botStat] = await Promise.all([
-        api.getDiscordRpcEnabled(),
+      const [botCfg, botStat] = await Promise.all([
         api.getDiscordBotConfig(),
         api.getDiscordBotStatus(),
       ]);
       set({
-        discordRpcEnabled: rpcEnabled,
         discordBotConfig: botCfg,
         discordBotStatus: botStat,
       });
