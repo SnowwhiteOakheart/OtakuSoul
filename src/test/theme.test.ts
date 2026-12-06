@@ -1,10 +1,18 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { applyColorMode, normalizeColorMode, resolveColorMode, syncColorMode } from '../services/theme';
+import {
+  applyColorMode,
+  applyUiStyle,
+  normalizeColorMode,
+  normalizeUiStyle,
+  resolveColorMode,
+  syncColorMode,
+} from '../services/theme';
 
 afterEach(() => {
   document.documentElement.removeAttribute('data-color-mode');
   document.documentElement.removeAttribute('data-color-mode-preference');
+  document.documentElement.removeAttribute('data-ui-style');
   vi.restoreAllMocks();
 });
 
@@ -51,5 +59,20 @@ describe('colour mode', () => {
     matches = true;
     changeHandler?.();
     expect(document.documentElement.dataset.colorMode).toBe('light');
+  });
+});
+
+describe('interface style', () => {
+  it('keeps known styles and falls back to classic', () => {
+    expect(normalizeUiStyle('glow')).toBe('glow');
+    expect(normalizeUiStyle('pop')).toBe('pop');
+    expect(normalizeUiStyle('classic')).toBe('classic');
+    expect(normalizeUiStyle('neon')).toBe('classic');
+    expect(normalizeUiStyle(undefined)).toBe('classic');
+  });
+
+  it('sets the style on the root element', () => {
+    applyUiStyle('pop');
+    expect(document.documentElement.dataset.uiStyle).toBe('pop');
   });
 });

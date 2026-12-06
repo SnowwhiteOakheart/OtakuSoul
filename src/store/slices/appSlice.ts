@@ -22,7 +22,14 @@ import { JOURNAL_DEFAULTS } from '../../utils/journal';
 import type { ProactiveSent } from '../../types/generated/ProactiveSent';
 import type { QuickReply } from '../../types/generated/QuickReply';
 import { PROACTIVE_DEFAULTS, PROACTIVE_SENT_KEPT } from '../../utils/proactive';
-import { normalizeColorMode, syncColorMode, type ColorModePreference } from '../../services/theme';
+import {
+  applyUiStyle,
+  normalizeColorMode,
+  normalizeUiStyle,
+  syncColorMode,
+  type ColorModePreference,
+  type UiStyle,
+} from '../../services/theme';
 
 export type HubSubTab = 'worlds' | 'characters' | 'scenes' | 'lorebooks' | 'chub_ai' | 'avatars';
 
@@ -58,6 +65,9 @@ export interface AppSlice {
   setTheme: (theme: string) => void;
   colorMode: ColorModePreference;
   setColorMode: (mode: ColorModePreference) => void;
+  /** Look of the interface (Glow, Pop or the old one), independent of theme and color mode. */
+  uiStyle: UiStyle;
+  setUiStyle: (style: UiStyle) => void;
   /** False only on a fresh install; shows the first-run wizard. */
   onboardingCompleted: boolean;
   completeOnboarding: () => void;
@@ -178,6 +188,7 @@ export const createAppSlice: SliceCreator<AppSlice> = (set, get) => ({
       }
 
       const colorMode = normalizeColorMode(settings.color_mode);
+      const uiStyle = normalizeUiStyle(settings.ui_style);
       // A missing language file falls back to German text.
       const listed = await api.listUiLanguages().catch(() => null);
       const languages = listed?.length ? listed : get().availableLanguages;
@@ -223,6 +234,7 @@ export const createAppSlice: SliceCreator<AppSlice> = (set, get) => ({
         appLanguage: settings.app_language || 'de',
         theme: settings.theme || 'obsidian',
         colorMode,
+        uiStyle,
         onboardingCompleted: settings.onboarding_completed !== false,
         closeToTray: settings.close_to_tray !== false,
         rerollRepeats: settings.reroll_repeats !== false,
@@ -249,6 +261,7 @@ export const createAppSlice: SliceCreator<AppSlice> = (set, get) => ({
         document.documentElement.lang = settings.app_language || 'de';
       }
       syncColorMode(colorMode);
+      applyUiStyle(uiStyle);
 
       // 3b. Load LLM Presets & listen to model downloads
       try {
@@ -356,6 +369,7 @@ export const createAppSlice: SliceCreator<AppSlice> = (set, get) => ({
         app_language: state.appLanguage,
         theme: state.theme,
         color_mode: state.colorMode,
+        ui_style: state.uiStyle,
         onboarding_completed: state.onboardingCompleted,
         close_to_tray: state.closeToTray,
         reroll_repeats: state.rerollRepeats,
@@ -443,6 +457,14 @@ export const createAppSlice: SliceCreator<AppSlice> = (set, get) => ({
   setColorMode: (colorMode) => {
     set({ colorMode });
     syncColorMode(colorMode);
+    get().saveCurrentSettings();
+  },
+
+  uiStyle: 'classic',
+
+  setUiStyle: (uiStyle) => {
+    set({ uiStyle });
+    applyUiStyle(uiStyle);
     get().saveCurrentSettings();
   },
 

@@ -1,0 +1,121 @@
+/*
+ * Interface styles (`data-ui-style` on <html>, see services/theme.ts): Glow and Pop, each in dark and
+ * light, with the color theme (`data-theme`) as accent. `classic` keeps the old look and only sets
+ * the defaults below. Components use the tokens through the utilities in App.css (`ui-surface`,
+ * `ui-glow`, `ui-press`, `font-display`, `rounded-card` …), never the raw values.
+ *
+ * Tokens:
+ *   --ui-font-body / --ui-font-display   text and heading fonts
+ *   --ui-radius-control / -card / -panel  buttons and fields / cards / large panels
+ *   --ui-surface, --ui-surface-strong     panel backgrounds (strong: menus, dialogs)
+ *   --ui-surface-border, --ui-border-width
+ *   --ui-backdrop                         backdrop-filter of panels (`none` outside Glow: any other value
+ *                                         makes the panel the containing block of fixed children)
+ *   --ui-shadow-card                      resting shadow of cards
+ *   --ui-glow                             accent glow of active elements (none in Pop)
+ *   --ui-press                            solid "pressable" bottom shadow (none in Glow)
+ *   --ui-app-backdrop                     background image of the app behind everything
+ */
+
+@layer base {
+:root {
+  --ui-font-body: ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol',
+    'Noto Color Emoji';
+  --ui-font-display: var(--ui-font-body);
+  --ui-radius-control: 0.5rem;
+  --ui-radius-card: 0.75rem;
+  --ui-radius-panel: 1rem;
+  --ui-surface: color-mix(in oklab, var(--color-slate-900) 60%, transparent);
+  --ui-surface-strong: var(--color-slate-900);
+  --ui-surface-border: var(--color-slate-800);
+  --ui-border-width: 1px;
+  --ui-backdrop: none;
+  --ui-shadow-card: none;
+  --ui-glow: none;
+  --ui-press: none;
+  --ui-app-backdrop: none;
+}
+
+/* Glow: dark glass with soft light in the accent colors. */
+[data-ui-style='glow'] {
+  --ui-font-body: 'Inter Variable', ui-sans-serif, system-ui, 'Hiragino Sans', 'Yu Gothic UI', 'Meiryo', sans-serif;
+  --ui-font-display: 'Sora Variable', 'Inter Variable', ui-sans-serif, system-ui, 'Hiragino Sans', 'Yu Gothic UI',
+    sans-serif;
+  --ui-radius-control: 0.875rem;
+  --ui-radius-card: 1.25rem;
+  --ui-radius-panel: 1.5rem;
+  --ui-surface: rgb(255 255 255 / 0.05);
+  --ui-surface-strong: color-mix(in oklab, var(--theme-bg) 82%, var(--theme-accent) 8%);
+  --ui-surface-border: rgb(255 255 255 / 0.09);
+  --ui-backdrop: blur(20px) saturate(1.2);
+  --ui-shadow-card: 0 20px 40px rgb(0 0 0 / 0.35);
+  --ui-glow: 0 0 0 1px color-mix(in oklab, var(--theme-accent) 45%, transparent),
+    0 0 32px color-mix(in oklab, var(--theme-accent) 40%, transparent);
+  --ui-app-backdrop: radial-gradient(1200px 700px at 85% 0%, color-mix(in oklab, var(--theme-accent) 26%, transparent), transparent 60%),
+    radial-gradient(900px 600px at 15% 100%, color-mix(in oklab, var(--theme-accent2) 16%, transparent), transparent 60%);
+}
+
+/* Glow, light: milky glass. */
+[data-ui-style='glow'][data-color-mode='light'] {
+  --ui-surface: rgb(255 255 255 / 0.62);
+  --ui-surface-strong: rgb(255 255 255 / 0.9);
+  --ui-surface-border: rgb(255 255 255 / 0.85);
+  --ui-shadow-card: 0 12px 32px color-mix(in oklab, var(--theme-accent) 14%, transparent);
+  --ui-glow: 0 0 0 1px color-mix(in oklab, var(--theme-accent) 40%, transparent),
+    0 0 28px color-mix(in oklab, var(--theme-accent) 28%, transparent);
+  --ui-app-backdrop: radial-gradient(1200px 700px at 85% 0%, color-mix(in oklab, var(--theme-accent) 18%, transparent), transparent 60%),
+    radial-gradient(900px 600px at 15% 100%, color-mix(in oklab, var(--theme-accent2) 14%, transparent), transparent 60%);
+}
+
+/* Pop: rounded, solid and pressable, with a dotted pastel background. */
+[data-ui-style='pop'] {
+  --ui-font-body: 'Nunito Variable', ui-rounded, ui-sans-serif, system-ui, 'Hiragino Maru Gothic ProN', 'Yu Gothic UI',
+    'Meiryo', sans-serif;
+  --ui-font-display: 'M PLUS Rounded 1c', 'Nunito Variable', ui-rounded, 'Hiragino Maru Gothic ProN', 'Yu Gothic UI',
+    'Meiryo', sans-serif;
+  --ui-radius-control: 1rem;
+  --ui-radius-card: 1.75rem;
+  --ui-radius-panel: 2rem;
+  --ui-border-width: 2px;
+  --ui-glow: none;
+  /* Dark ("night pastel") values; light mode overrides them below. */
+  --ui-surface: color-mix(in oklab, var(--theme-bg) 78%, var(--theme-accent) 10%);
+  --ui-surface-strong: color-mix(in oklab, var(--theme-bg) 70%, var(--theme-accent) 14%);
+  --ui-surface-border: color-mix(in oklab, var(--theme-accent2) 28%, transparent);
+  --ui-shadow-card: none;
+  --ui-press: 0 4px 0 rgb(0 0 0 / 0.4);
+  --ui-app-backdrop: radial-gradient(circle at 1px 1px, color-mix(in oklab, var(--theme-accent2) 22%, transparent) 1.5px, transparent 0) 0 0 / 22px 22px;
+}
+
+[data-ui-style='pop'][data-color-mode='light'] {
+  --ui-surface: #ffffff;
+  --ui-surface-strong: #ffffff;
+  --ui-surface-border: color-mix(in oklab, var(--theme-accent2) 24%, white);
+  --ui-press: 0 4px 0 color-mix(in oklab, var(--theme-accent2) 22%, white);
+  --ui-app-backdrop: radial-gradient(circle at 1px 1px, color-mix(in oklab, var(--theme-accent2) 14%, transparent) 1.5px, transparent 0) 0 0 / 22px 22px,
+    linear-gradient(160deg, color-mix(in oklab, var(--theme-accent2) 8%, white) 0%,
+      color-mix(in oklab, var(--theme-accent) 7%, white) 55%, #eefcf6 100%);
+}
+
+[data-ui-style='glow'] body,
+[data-ui-style='pop'] body {
+  background-image: var(--ui-app-backdrop);
+  background-attachment: fixed;
+}
+
+[data-ui-style='glow'] :is(h1, h2, h3),
+[data-ui-style='pop'] :is(h1, h2, h3) {
+  font-family: var(--ui-font-display);
+}
+
+[data-ui-style='pop'] :is(h1, h2, h3) {
+  font-weight: 800;
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  [data-ui-style='glow'] {
+    --ui-surface: var(--ui-surface-strong);
+    --ui-backdrop: none;
+  }
+}
+}

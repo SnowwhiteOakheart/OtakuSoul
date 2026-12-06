@@ -223,6 +223,10 @@ pub struct AppSettings {
     pub theme: String,
     #[serde(default = "default_color_mode")]
     pub color_mode: String,
+    /// Look of the whole interface (`data-ui-style`): "glow", "pop" or "classic", the old
+    /// look kept while the two new styles are being built. Independent of `theme` and `color_mode`.
+    #[serde(default = "default_ui_style")]
+    pub ui_style: String,
     /// False only on a fresh install, so the first-run wizard shows once. Settings files
     /// from before the wizard existed count as already set up.
     #[serde(default = "default_true")]
@@ -316,6 +320,10 @@ fn default_color_mode() -> String {
     "system".to_string()
 }
 
+fn default_ui_style() -> String {
+    "classic".to_string()
+}
+
 impl Default for AppSettings {
     fn default() -> Self {
         // Automatically discover defaults from scanned assets
@@ -360,6 +368,7 @@ impl Default for AppSettings {
             app_language: "de".to_string(),
             theme: "obsidian".to_string(),
             color_mode: "system".to_string(),
+            ui_style: default_ui_style(),
             onboarding_completed: false,
             close_to_tray: true,
             nsfw_enabled: false,
@@ -692,5 +701,13 @@ mod tests {
         legacy.as_object_mut().unwrap().remove("color_mode");
         let loaded: AppSettings = serde_json::from_value(legacy).unwrap();
         assert_eq!(loaded.color_mode, "system");
+    }
+
+    #[test]
+    fn test_ui_style_defaults_to_classic_for_legacy_settings() {
+        let mut legacy = serde_json::to_value(AppSettings::default()).unwrap();
+        legacy.as_object_mut().unwrap().remove("ui_style");
+        let loaded: AppSettings = serde_json::from_value(legacy).unwrap();
+        assert_eq!(loaded.ui_style, "classic");
     }
 }

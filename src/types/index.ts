@@ -968,6 +968,7 @@ export interface AppSettings {
   app_language?: string;
   theme?: 'obsidian' | 'cyberpunk' | 'sakura' | 'midnight' | 'emerald' | string;
   color_mode?: 'system' | 'light' | 'dark';
+  ui_style?: 'glow' | 'pop' | 'classic';
   onboarding_completed?: boolean;
   stage_last_scene?: string;
   /** Page the app opens with: start page or straight into the chat. */

@@ -943,6 +943,7 @@ export const DesktopPet: React.FC = () => {
         if (payload.appLanguage && payload.appLanguage !== store.appLanguage) store.setAppLanguage(payload.appLanguage);
         if (payload.theme && payload.theme !== store.theme) store.setTheme(payload.theme);
         if (payload.colorMode !== store.colorMode) store.setColorMode(payload.colorMode);
+        if (payload.uiStyle && payload.uiStyle !== store.uiStyle) store.setUiStyle(payload.uiStyle);
       }),
       listenOwn<PetAudioFrame>(PET_AUDIO_EVENT, ({ payload }) => {
         const speaking = payload.visemes !== null;

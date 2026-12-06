@@ -5,7 +5,7 @@ import { bubbleText } from '../components/companion/petBehavior';
 import { DEFAULT_PET_FRAMING, PET_LIFT_RANGE, PET_ZOOM_RANGE, type PetFraming } from './avatarViewState';
 import type { GestureRequest } from '../utils/avatarGestures';
 import type { Visemes } from './lipSync';
-import type { ColorModePreference } from './theme';
+import type { ColorModePreference, UiStyle } from './theme';
 import type { PetEvent } from '../types/generated/PetEvent';
 
 /**
@@ -167,6 +167,7 @@ export interface PetState {
   appLanguage: string;
   theme: string;
   colorMode: ColorModePreference;
+  uiStyle: UiStyle;
   /** A reply is being written in the main window. */
   thinking: boolean;
 }

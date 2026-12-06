@@ -66,6 +66,7 @@ function petState(s: StoreState): PetState {
     appLanguage: s.appLanguage,
     theme: s.theme,
     colorMode: s.colorMode,
+    uiStyle: s.uiStyle,
     thinking: s.isGenerating,
   };
 }
@@ -108,6 +109,7 @@ export function useDesktopPetBridge(enabled = true) {
         s.appLanguage !== prev.appLanguage ||
         s.theme !== prev.theme ||
         s.colorMode !== prev.colorMode ||
+        s.uiStyle !== prev.uiStyle ||
         s.isGenerating !== prev.isGenerating ||
         s.localeRevision !== prev.localeRevision
       ) {

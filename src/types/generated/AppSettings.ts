@@ -18,6 +18,11 @@ cloud_context_tokens: number, active_preset_id: string | null, reply_language: s
  */
 active_inochi2d_path: string | null, global_lorebooks: Array<string>, scene_tension_enabled: boolean, hidden_character_ids: Array<string>, avatar_mode: string, app_language: string, theme: string, color_mode: string, 
 /**
+ * Look of the whole interface (`data-ui-style`): "glow", "pop" or "classic", the old
+ * look kept while the two new styles are being built. Independent of `theme` and `color_mode`.
+ */
+ui_style: string, 
+/**
  * False only on a fresh install, so the first-run wizard shows once. Settings files
  * from before the wizard existed count as already set up.
  */

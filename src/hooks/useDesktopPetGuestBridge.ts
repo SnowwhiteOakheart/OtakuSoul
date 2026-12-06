@@ -33,6 +33,7 @@ export function guestState(s: StoreState, characterId: string): PetState | null 
     appLanguage: s.appLanguage,
     theme: s.theme,
     colorMode: s.colorMode,
+    uiStyle: s.uiStyle,
     thinking: false,
   };
 }
@@ -65,7 +66,8 @@ export function useDesktopPetGuestBridge(enabled = true) {
         s.avatarMotions !== prev.avatarMotions ||
         s.appLanguage !== prev.appLanguage ||
         s.theme !== prev.theme ||
-        s.colorMode !== prev.colorMode
+        s.colorMode !== prev.colorMode ||
+        s.uiStyle !== prev.uiStyle
       ) {
         send();
       }

@@ -1,8 +1,17 @@
 @import "tailwindcss";
+@import "./styles/fonts.css";
+@import "./styles/uiStyles.css";
 
 @theme {
   /* App background of the active theme (Obsidian: identical to slate-950). */
   --color-app: var(--theme-bg);
+
+  /* Fonts and shapes of the interface style (styles/uiStyles.css). */
+  --font-sans: var(--ui-font-body);
+  --font-display: var(--ui-font-display);
+  --radius-control: var(--ui-radius-control);
+  --radius-card: var(--ui-radius-card);
+  --radius-panel: var(--ui-radius-panel);
 
   /* Theme-aware accent scales; the defaults match the Obsidian theme. */
   --color-accent-50: var(--color-purple-50);
@@ -27,6 +36,31 @@
   --color-accent2-800: var(--color-pink-800);
   --color-accent2-900: var(--color-pink-900);
   --color-accent2-950: var(--color-pink-950);
+}
+
+/* Surfaces of the interface style; in Classic they look like the old slate panels. */
+@utility ui-surface {
+  background-color: var(--ui-surface);
+  border: var(--ui-border-width) solid var(--ui-surface-border);
+  backdrop-filter: var(--ui-backdrop);
+  box-shadow: var(--ui-shadow-card);
+}
+
+@utility ui-surface-strong {
+  background-color: var(--ui-surface-strong);
+  border: var(--ui-border-width) solid var(--ui-surface-border);
+  backdrop-filter: var(--ui-backdrop);
+  box-shadow: var(--ui-shadow-card);
+}
+
+/* Accent glow of an active element (Glow only). */
+@utility ui-glow {
+  box-shadow: var(--ui-glow);
+}
+
+/* Solid bottom shadow that makes an element look pressable (Pop only). */
+@utility ui-press {
+  box-shadow: var(--ui-press);
 }
 
 @layer base {

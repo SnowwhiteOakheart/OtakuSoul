@@ -156,7 +156,7 @@ zugänglicher oder verlässlicher, und was baut auf schon Vorhandenem auf?*
   von Farbthema (`data-theme` bleibt als Akzent in beiden Stilen) und Hell/Dunkel (beide Stile in beiden Varianten; Glow
   startet dunkel, Pop hell). Der heutige Stil bleibt als „Klassisch“ nur, bis Glow und Pop alle Ansichten abdecken.
   Phasen, jede mit E2E und Screenshots in beiden Stilen:
-  1. **Grundlage:** Einstellung `ui_style` (Rust, Store, Sicherung/Sync), Design-Tokens je Stil in `App.css` (Flächen,
+  1. ✓ (06.12.2026) **Grundlage:** Einstellung `ui_style` (Rust, Store, Sicherung/Sync), Design-Tokens je Stil in `App.css` (Flächen,
      Radien, Schatten, Leuchten, Schriften), Schriften lokal gebündelt (Sora/Inter bzw. M PLUS Rounded 1c/Nunito über
      Fontsource, OFL; kein Google-Fonts-Abruf zur Laufzeit), Stilwahl in den Einstellungen.
   2. **App-Rahmen:** Navigation als Symbolleiste (Glow) bzw. Reiterleiste (Pop); Kopfzeile verschlanken.

@@ -1,0 +1,22 @@
+/*
+ * Fonts of the Glow and Pop styles, bundled so the app works offline (all SIL OFL 1.1, via Fontsource).
+ * Glow: Sora (headings) and Inter (text). Pop: M PLUS Rounded 1c (headings) and Nunito (text).
+ * M PLUS Rounded 1c only in its Latin and Cyrillic subsets: the Japanese one would add ~18 MB to
+ * the installer, so Japanese text falls back to the system's rounded or gothic fonts (see App.css).
+ * Each file is only downloaded by the WebView when a glyph of its unicode-range is shown.
+ */
+@import '@fontsource-variable/inter/index.css';
+@import '@fontsource-variable/sora/index.css';
+@import '@fontsource-variable/nunito/index.css';
+@import '@fontsource/m-plus-rounded-1c/latin-500.css';
+@import '@fontsource/m-plus-rounded-1c/latin-700.css';
+@import '@fontsource/m-plus-rounded-1c/latin-800.css';
+@import '@fontsource/m-plus-rounded-1c/latin-ext-500.css';
+@import '@fontsource/m-plus-rounded-1c/latin-ext-700.css';
+@import '@fontsource/m-plus-rounded-1c/latin-ext-800.css';
+@import '@fontsource/m-plus-rounded-1c/cyrillic-500.css';
+@import '@fontsource/m-plus-rounded-1c/cyrillic-700.css';
+@import '@fontsource/m-plus-rounded-1c/cyrillic-800.css';
+@import '@fontsource/m-plus-rounded-1c/cyrillic-ext-500.css';
+@import '@fontsource/m-plus-rounded-1c/cyrillic-ext-700.css';
+@import '@fontsource/m-plus-rounded-1c/cyrillic-ext-800.css';

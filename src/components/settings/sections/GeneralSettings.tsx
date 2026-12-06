@@ -17,6 +17,7 @@ import { ProactiveSettings } from '../ProactiveSettings';
 import { JournalSettings } from '../JournalSettings';
 import { errorMessage } from '../../../utils/errors';
 import { APP_THEMES } from '../themes';
+import { UiStylePicker } from '../UiStylePicker';
 import {
   Terminal,
   FolderOpen,
@@ -46,13 +47,13 @@ const COLOR_MODES: { id: ColorModePreference; icon: typeof Monitor }[] = [
 export const GeneralSettings = () => {
   const { t } = useTranslation();
   const {
-    appPaths, theme, setTheme, colorMode, setColorMode, appLanguage, setAppLanguage, setIsLogViewerOpen, setIsUpdaterOpen,
+    appPaths, theme, setTheme, colorMode, setColorMode, uiStyle, setUiStyle, appLanguage, setAppLanguage, setIsLogViewerOpen, setIsUpdaterOpen,
     scannedVrms, activeVrmPath, setActiveVrmPath, refreshVrmModels, scannedLive2ds, activeLive2dPath,
     setActiveLive2dPath, refreshLive2dModels, replyLanguage, setReplyLanguage, closeToTray, setCloseToTray,
     setActiveTab, availableLanguages, refreshLanguages, importUiLanguage, removeUiLanguage,
     scannedInochi2ds, activeInochi2dPath, setActiveInochi2dPath, refreshInochi2dModels,
   } = useStoreFields(
-    'appPaths', 'theme', 'setTheme', 'colorMode', 'setColorMode', 'appLanguage', 'setAppLanguage', 'setIsLogViewerOpen', 'setIsUpdaterOpen',
+    'appPaths', 'theme', 'setTheme', 'colorMode', 'setColorMode', 'uiStyle', 'setUiStyle', 'appLanguage', 'setAppLanguage', 'setIsLogViewerOpen', 'setIsUpdaterOpen',
     'scannedVrms', 'activeVrmPath', 'setActiveVrmPath', 'refreshVrmModels', 'scannedLive2ds', 'activeLive2dPath',
     'setActiveLive2dPath', 'refreshLive2dModels', 'replyLanguage', 'setReplyLanguage', 'closeToTray', 'setCloseToTray',
     'setActiveTab', 'availableLanguages', 'refreshLanguages', 'importUiLanguage', 'removeUiLanguage',
@@ -137,18 +138,32 @@ export const GeneralSettings = () => {
           <div className="mt-1.5">
             <ResetSection
               area={t('settings.theme')}
-              changed={(theme !== APPEARANCE_DEFAULTS.theme ? 1 : 0) + (colorMode !== APPEARANCE_DEFAULTS.colorMode ? 1 : 0)}
+              changed={
+                (theme !== APPEARANCE_DEFAULTS.theme ? 1 : 0) +
+                (colorMode !== APPEARANCE_DEFAULTS.colorMode ? 1 : 0) +
+                (uiStyle !== APPEARANCE_DEFAULTS.uiStyle ? 1 : 0)
+              }
               reset={() => {
-                const [previousTheme, previousMode] = [theme, colorMode];
+                const [previousTheme, previousMode, previousStyle] = [theme, colorMode, uiStyle];
                 setTheme(APPEARANCE_DEFAULTS.theme);
                 setColorMode(APPEARANCE_DEFAULTS.colorMode);
+                setUiStyle(APPEARANCE_DEFAULTS.uiStyle);
                 return () => {
                   setTheme(previousTheme);
                   setColorMode(previousMode);
+                  setUiStyle(previousStyle);
                 };
               }}
             />
           </div>
+        </div>
+
+        <div id="setting-ui-style" className="space-y-2 border-t border-slate-800 pt-3">
+          <div>
+            <h3 className="text-xs font-semibold text-slate-200">{t('settings.uiStyle')}</h3>
+            <p className="text-xs text-slate-400 mt-0.5">{t('settings.uiStyleIntro')}</p>
+          </div>
+          <UiStylePicker />
         </div>
 
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-y border-slate-800 py-3">

@@ -112,7 +112,7 @@ export function settingsForNewModel(
   };
 }
 
-export const APPEARANCE_DEFAULTS = { theme: 'obsidian', colorMode: 'system' } as const;
+export const APPEARANCE_DEFAULTS = { theme: 'obsidian', colorMode: 'system', uiStyle: 'classic' } as const;
 
 const same = (a: unknown, b: unknown) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
 
