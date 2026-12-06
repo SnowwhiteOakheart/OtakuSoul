@@ -139,6 +139,9 @@ export interface AvatarStageOptions {
   pet?: boolean;
 }
 
+/** Desktop pet turning (walking direction, seated to the side): spring rate (1/s), settled in ~0.6 s. */
+const TURN_STIFFNESS = 8;
+
 /** Alpha above which a pixel counts as part of the model (soft hair edges stay click-through). */
 const PROBE_ALPHA = 24;
 /** Frame interval of the pet in power-saving mode (~12 FPS). */
@@ -210,6 +213,7 @@ export function createAvatarStage(container: HTMLElement, modelPath: string, opt
   const turnedOffset = new THREE.Vector3();
   const upAxis = new THREE.Vector3(0, 1, 0);
   let turn = 0;
+  let turnSpeed = 0;
   let turnTarget = 0;
   const applyView = (view: VrmViewState) => {
     camera.position.fromArray(view.camera);
@@ -217,10 +221,14 @@ export function createAvatarStage(container: HTMLElement, modelPath: string, opt
     controls.update();
     baseOffset.subVectors(camera.position, controls.target);
     turn = 0;
+    turnSpeed = 0;
   };
   const applyTurn = (delta: number) => {
-    if (!pet || baseOffset.lengthSq() === 0 || Math.abs(turnTarget - turn) < 1e-4) return;
-    turn += (turnTarget - turn) * Math.min(1, delta * 5);
+    if (!pet || baseOffset.lengthSq() === 0 || (Math.abs(turnTarget - turn) < 1e-4 && Math.abs(turnSpeed) < 1e-3)) return;
+    // A critically damped spring: the turn starts and ends softly instead of snapping round.
+    const dt = Math.min(delta, 0.1);
+    turnSpeed += (TURN_STIFFNESS ** 2 * (turnTarget - turn) - 2 * TURN_STIFFNESS * turnSpeed) * dt;
+    turn += turnSpeed * dt;
     // Turning the figure to the right is the camera going round to its left.
     turnedOffset.copy(baseOffset).applyAxisAngle(upAxis, -turn);
     camera.position.copy(controls.target).add(turnedOffset);
