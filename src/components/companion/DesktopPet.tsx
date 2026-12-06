@@ -9,7 +9,6 @@ import type { PetHands } from '../avatar/handTimeline';
 import { StrokeDetector } from './petStroke';
 import { openGuestMenu } from './pet/PetMenu';
 import { atMouth, EAT_DWELL_MS, FEED_TIMEOUT_MS, PET_FOODS, type PetFood } from './petFood';
-import { advance, loadTimer, saveTimer, startPomodoro, startTimer, type PetTimerState } from './petTimer';
 import type { PetEvent } from '../../types/generated/PetEvent';
 import { useAppStore, useStoreFields } from '../../store/useAppStore';
 import { useTranslation, type TranslationKey } from '../../i18n';
@@ -130,6 +129,7 @@ import { lacksPetMotions, recommendedMotionPack } from '../../utils/motionPacks'
 import { PetFigureCanvas } from './pet/PetFigureCanvas';
 import { usePetWindowPhysics } from './pet/usePetWindowPhysics';
 import { usePetLife } from './pet/usePetLife';
+import { usePetAlarm } from './pet/usePetAlarm';
 import { PetProps } from './pet/PetProps';
 import { closeAfterHang, grabbedAt, GROUND_DRAG_SHARE, handGrab, openForHang } from './pet/petHangWindow';
 import { PetMenuLayer, SETTINGS_WIDTH, spreadWindow, type MenuSpread } from './pet/PetMenuLayer';
@@ -487,43 +487,7 @@ export const DesktopPet: React.FC = () => {
   useEffect(() => {
     lifeRef.current = life;
   });
-  /** The alarm (timer or pomodoro), kept across restarts of the pet. */
-  const [alarm, setAlarm] = useState<PetTimerState | null>(loadTimer);
-  const timerRef = useRef(alarm);
-  const startAlarm = useCallback((kind: 'timer' | 'pomodoro', minutes = 0) => {
-    const next = kind === 'pomodoro' ? startPomodoro(Date.now()) : startTimer(minutes, Date.now());
-    timerRef.current = next;
-    saveTimer(next);
-    setAlarm(next);
-  }, []);
-  const stopAlarm = useCallback(() => {
-    timerRef.current = null;
-    saveTimer(null);
-    setAlarm(null);
-  }, []);
-  // When a phase ends the figure wakes up, waves and says so; during fullscreen it waits.
-  useEffect(() => {
-    if (IS_GUEST_PET) return undefined;
-    const check = window.setInterval(() => {
-      if (!timerRef.current || awayRef.current) return;
-      const { state, finished } = advance(timerRef.current, Date.now());
-      if (!finished) return;
-      timerRef.current = state;
-      saveTimer(state);
-      setAlarm(state);
-      // A work phase done: it closes its book and celebrates with the user.
-      if (finished === 'work') {
-        behavior.setFocus(false, performance.now());
-        behavior.celebrate(performance.now());
-        lifeRef.current.care('pomodoro');
-      } else {
-        behavior.announce(performance.now());
-      }
-      const key = finished === 'work' ? 'pet.pomodoroBreak' : finished === 'break' ? 'pet.pomodoroWork' : 'pet.timerDone';
-      say(tRef.current(key), PROACTIVE_BUBBLE_MS);
-    }, 2000);
-    return () => window.clearInterval(check);
-  }, [behavior, say]);
+  const { alarm, startAlarm, stopAlarm } = usePetAlarm({ behavior, say, awayRef, lifeRef, tRef });
   // Focus mode: in a pomodoro's work phase it sits down with a book and keeps quiet.
   const focus = !IS_GUEST_PET && prefs.focusMode && alarm?.phase === 'work';
   useEffect(() => {
