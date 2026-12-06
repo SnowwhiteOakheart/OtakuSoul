@@ -10,7 +10,7 @@ use ts_rs::TS;
 pub const CLEANUP_TOKENS: usize = 6000;
 
 /// Memories that become one, as proposed by the model and confirmed (or edited) by the user.
-#[derive(Debug, Clone, Default, Serialize, Deserialize, TS)]
+#[derive(Debug, Clone, Default, Serialize, Deserialize, TS, schemars::JsonSchema)]
 #[ts(export)]
 pub struct CleanupGroup {
     pub memory_ids: Vec<i64>,

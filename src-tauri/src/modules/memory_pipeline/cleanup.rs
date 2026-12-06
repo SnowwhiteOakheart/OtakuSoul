@@ -19,7 +19,7 @@ pub struct MemoryCleanupRequest {
     pub provider: Option<LlmProviderType>,
 }
 
-#[derive(Deserialize)]
+#[derive(Deserialize, schemars::JsonSchema)]
 struct CleanupAnswer {
     #[serde(default)]
     groups: Vec<crate::modules::memory::CleanupGroup>,
@@ -77,7 +77,10 @@ pub async fn propose_memory_cleanup(
         req.character_id,
         candidates.len()
     );
-    let raw = state.inference_client.generate_direct(request).await?;
+    let raw = state
+        .inference_client
+        .generate_json::<CleanupAnswer>(request, "memory_cleanup")
+        .await?;
     let json =
         extract_json_object(&raw).ok_or_else(|| crate::err!("backend.memory.cleanupNoJson"))?;
     let answer: CleanupAnswer = serde_json::from_str(&json)

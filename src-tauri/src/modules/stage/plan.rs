@@ -3,7 +3,7 @@
 use super::*;
 use ts_rs::TS;
 
-#[derive(Debug, Clone, Serialize, Deserialize, TS)]
+#[derive(Debug, Clone, Serialize, Deserialize, TS, schemars::JsonSchema)]
 #[ts(export)]
 pub struct PlanDiceCheck {
     pub formula: String,
@@ -11,14 +11,14 @@ pub struct PlanDiceCheck {
     pub skill_name: String,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize, TS)]
+#[derive(Debug, Clone, Serialize, Deserialize, TS, schemars::JsonSchema)]
 #[ts(export)]
 pub struct PlanClockUpdate {
     pub id: String,
     pub delta: i32,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize, TS)]
+#[derive(Debug, Clone, Serialize, Deserialize, TS, schemars::JsonSchema)]
 #[ts(export)]
 pub struct PlanResourceDelta {
     pub target: String,
@@ -29,7 +29,7 @@ pub struct PlanResourceDelta {
 }
 
 /// Changes to a character's place in the story; unset fields stay, facts set to null go.
-#[derive(Debug, Clone, Serialize, Deserialize, TS)]
+#[derive(Debug, Clone, Serialize, Deserialize, TS, schemars::JsonSchema)]
 #[ts(export)]
 pub struct PlanOverlayUpdate {
     pub name: String,
@@ -42,7 +42,7 @@ pub struct PlanOverlayUpdate {
 }
 
 /// New or changed scene lore (matched by title).
-#[derive(Debug, Clone, Serialize, Deserialize, TS)]
+#[derive(Debug, Clone, Serialize, Deserialize, TS, schemars::JsonSchema)]
 #[ts(export)]
 pub struct PlanLoreCard {
     pub title: String,
@@ -54,7 +54,7 @@ pub struct PlanLoreCard {
 }
 
 /// A new or changed secret behind the game master's screen (matched by `id`).
-#[derive(Debug, Clone, Serialize, Deserialize, TS)]
+#[derive(Debug, Clone, Serialize, Deserialize, TS, schemars::JsonSchema)]
 #[ts(export)]
 pub struct PlanSecretUpdate {
     pub id: String,
@@ -66,7 +66,7 @@ pub struct PlanSecretUpdate {
 }
 
 /// Adds or removes a condition (e.g. "Poisoned") on the player or a companion.
-#[derive(Debug, Clone, Serialize, Deserialize, TS)]
+#[derive(Debug, Clone, Serialize, Deserialize, TS, schemars::JsonSchema)]
 #[ts(export)]
 pub struct PlanConditionUpdate {
     pub target: String,
@@ -83,7 +83,7 @@ pub(super) fn default_condition_turns() -> u32 {
     3
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize, TS)]
+#[derive(Debug, Clone, Serialize, Deserialize, TS, schemars::JsonSchema)]
 #[ts(export)]
 pub struct PlanArcUpdate {
     pub id: String,
@@ -95,7 +95,7 @@ pub struct PlanArcUpdate {
     pub resolve: bool,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize, TS)]
+#[derive(Debug, Clone, Serialize, Deserialize, TS, schemars::JsonSchema)]
 #[ts(export)]
 pub struct PlanObjectiveUpdate {
     pub id: String,
@@ -111,7 +111,7 @@ pub struct PlanObjectiveUpdate {
     pub status: Option<String>,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize, TS)]
+#[derive(Debug, Clone, Serialize, Deserialize, TS, schemars::JsonSchema)]
 #[ts(export)]
 pub struct PlanInventoryAdd {
     #[serde(default)]
@@ -141,7 +141,7 @@ pub(super) fn default_inventory_type() -> String {
     "key".to_string()
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize, TS)]
+#[derive(Debug, Clone, Serialize, Deserialize, TS, schemars::JsonSchema)]
 #[ts(export)]
 pub struct PlanCombatant {
     #[serde(default)]
@@ -166,14 +166,14 @@ pub(super) fn default_enemy_role() -> String {
     "enemy".to_string()
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize, TS)]
+#[derive(Debug, Clone, Serialize, Deserialize, TS, schemars::JsonSchema)]
 #[ts(export)]
 pub struct PlanCombatDelta {
     pub target: String,
     pub hp_delta: i32,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize, TS)]
+#[derive(Debug, Clone, Serialize, Deserialize, TS, schemars::JsonSchema)]
 #[ts(export)]
 pub struct PlanEncounterUpdate {
     pub action: String,
@@ -191,7 +191,7 @@ pub struct PlanEncounterUpdate {
     pub hp_updates: Vec<PlanCombatDelta>,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize, Default, TS)]
+#[derive(Debug, Clone, Serialize, Deserialize, Default, TS, schemars::JsonSchema)]
 #[ts(export)]
 pub struct GmPlan {
     pub narration_plan: String,

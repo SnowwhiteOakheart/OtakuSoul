@@ -307,7 +307,10 @@ pub async fn execute_memory_pipeline(
     };
 
     info!("[SoulMemory] Router Agent ausführen für {}...", char_id);
-    let router_raw = state.inference_client.generate_direct(router_req).await?;
+    let router_raw = state
+        .inference_client
+        .generate_json::<super::models::RouterResponse>(router_req, "memory_router")
+        .await?;
     let parsed_router = parse_router_json(&router_raw)?;
 
     // 4. Check for No-Op

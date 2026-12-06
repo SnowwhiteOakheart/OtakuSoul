@@ -49,7 +49,7 @@ pub struct SoulMemoryPipelineResult {
 
 pub type MemoryPipelineResult = SoulMemoryPipelineResult;
 
-#[derive(Debug, Clone, Serialize, Deserialize, Default, TS)]
+#[derive(Debug, Clone, Serialize, Deserialize, Default, TS, schemars::JsonSchema)]
 #[ts(export)]
 pub struct RouterInternalStatePatch {
     #[serde(default, deserialize_with = "super::json::lenient::opt_text")]
@@ -62,7 +62,7 @@ pub struct RouterInternalStatePatch {
     pub emotion_active: Option<bool>,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize, Default, TS)]
+#[derive(Debug, Clone, Serialize, Deserialize, Default, TS, schemars::JsonSchema)]
 #[ts(export)]
 pub struct RouterCognitiveDrivePatch {
     #[serde(default, deserialize_with = "super::json::lenient::opt_text")]
@@ -71,7 +71,7 @@ pub struct RouterCognitiveDrivePatch {
     pub immediate_focus: Option<String>,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize, Default, TS)]
+#[derive(Debug, Clone, Serialize, Deserialize, Default, TS, schemars::JsonSchema)]
 #[ts(export)]
 pub struct RouterCharacterMemoryPatch {
     #[serde(default, deserialize_with = "super::json::lenient::text_list")]
@@ -84,7 +84,7 @@ pub struct RouterCharacterMemoryPatch {
     pub cognitive_dissonance: Option<String>,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize, Default, TS)]
+#[derive(Debug, Clone, Serialize, Deserialize, Default, TS, schemars::JsonSchema)]
 #[ts(export)]
 pub struct RouterUserIdentityPatch {
     #[serde(default, deserialize_with = "super::json::lenient::opt_text")]
@@ -93,7 +93,7 @@ pub struct RouterUserIdentityPatch {
     pub known_attributes: Option<String>,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize, Default, TS)]
+#[derive(Debug, Clone, Serialize, Deserialize, Default, TS, schemars::JsonSchema)]
 #[ts(export)]
 pub struct RouterRelationshipMetadataPatch {
     #[serde(default, deserialize_with = "super::json::lenient::opt_text")]
@@ -104,7 +104,7 @@ pub struct RouterRelationshipMetadataPatch {
     pub unspoken_tension: Option<String>,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize, Default, TS)]
+#[derive(Debug, Clone, Serialize, Deserialize, Default, TS, schemars::JsonSchema)]
 #[ts(export)]
 pub struct RouterUserMemoryPatch {
     pub user_identity_status: Option<RouterUserIdentityPatch>,
@@ -122,7 +122,7 @@ pub struct RouterUserMemoryPatch {
     pub shared_milestones_promises_remove: Vec<String>,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize, TS)]
+#[derive(Debug, Clone, Serialize, Deserialize, TS, schemars::JsonSchema)]
 #[ts(export)]
 pub struct TopicAction {
     #[serde(default, deserialize_with = "super::json::lenient::text")]
@@ -136,7 +136,7 @@ pub struct TopicAction {
     pub significance: Option<u32>,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize, Default, TS)]
+#[derive(Debug, Clone, Serialize, Deserialize, Default, TS, schemars::JsonSchema)]
 #[ts(export)]
 pub struct TopicPlan {
     #[serde(default, deserialize_with = "super::json::lenient::opt_text")]
@@ -145,7 +145,7 @@ pub struct TopicPlan {
     pub actions: Vec<TopicAction>,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize, Default, TS)]
+#[derive(Debug, Clone, Serialize, Deserialize, Default, TS, schemars::JsonSchema)]
 #[ts(export)]
 pub struct RouterResponse {
     #[serde(default, deserialize_with = "super::json::lenient::opt_bool")]
@@ -161,7 +161,7 @@ pub struct RouterResponse {
 }
 
 /// New and resolved intentions as the router writes them.
-#[derive(Debug, Clone, Serialize, Deserialize, Default, TS)]
+#[derive(Debug, Clone, Serialize, Deserialize, Default, TS, schemars::JsonSchema)]
 #[ts(export)]
 pub struct RouterIntentionsPatch {
     #[serde(default)]
@@ -170,7 +170,7 @@ pub struct RouterIntentionsPatch {
     pub resolve: Vec<RouterIntentionResolve>,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize, Default, TS)]
+#[derive(Debug, Clone, Serialize, Deserialize, Default, TS, schemars::JsonSchema)]
 #[ts(export)]
 pub struct RouterIntentionCreate {
     #[serde(default, deserialize_with = "super::json::lenient::text")]
@@ -186,7 +186,7 @@ pub struct RouterIntentionCreate {
     pub due: Option<String>,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize, Default, TS)]
+#[derive(Debug, Clone, Serialize, Deserialize, Default, TS, schemars::JsonSchema)]
 #[ts(export)]
 pub struct RouterIntentionResolve {
     #[serde(default, deserialize_with = "super::json::lenient::id")]
@@ -196,7 +196,7 @@ pub struct RouterIntentionResolve {
 }
 
 /// A memory the router found outdated.
-#[derive(Debug, Clone, Serialize, Deserialize, Default, TS)]
+#[derive(Debug, Clone, Serialize, Deserialize, Default, TS, schemars::JsonSchema)]
 #[ts(export)]
 pub struct RouterMemorySupersede {
     #[serde(default, deserialize_with = "super::json::lenient::id")]

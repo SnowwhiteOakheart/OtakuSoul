@@ -466,6 +466,26 @@ impl InferenceClient {
     /// Direct non-streaming completion for internal cognitive agents (Router, Archivist, Diary)
     /// Does not emit UI stream events.
     pub async fn generate_direct(&self, request: ChatRequest) -> Result<String, String> {
+        self.generate_direct_with(request, None).await
+    }
+
+    /// A control call whose answer must be JSON of type `T` (router, planner, cleanup): the
+    /// provider binds the output to `T`'s schema where it can. A server that rejects the
+    /// schema gets the same request once more without it; the caller's lenient parser stays.
+    pub async fn generate_json<T: schemars::JsonSchema>(
+        &self,
+        request: ChatRequest,
+        name: &'static str,
+    ) -> Result<String, String> {
+        let schema = crate::modules::structured_output::ResponseSchema::of::<T>(name);
+        self.generate_direct_with(request, Some(&schema)).await
+    }
+
+    async fn generate_direct_with(
+        &self,
+        request: ChatRequest,
+        schema: Option<&crate::modules::structured_output::ResponseSchema>,
+    ) -> Result<String, String> {
         let provider = crate::modules::providers::ProviderRegistry::detect_provider(
             &request.endpoint_url,
             request.provider.as_ref(),
@@ -473,12 +493,36 @@ impl InferenceClient {
 
         let client = reqwest::Client::new();
         let request = resolve_dry_window(&client, request, &provider).await;
-        let req_builder =
-            crate::modules::providers::ProviderRegistry::build_http_request(&client, &request)?;
-
-        let response = req_builder.send().await.map_err(|e| {
-            crate::err!("backend.llm.connect", url = request.endpoint_url, error = e)
-        })?;
+        let (client_ref, request_ref) = (&client, &request);
+        let send = move |schema| async move {
+            crate::modules::providers::ProviderRegistry::build_http_request_with(
+                client_ref,
+                request_ref,
+                schema,
+            )?
+            .send()
+            .await
+            .map_err(|e| {
+                crate::err!(
+                    "backend.llm.connect",
+                    url = request_ref.endpoint_url,
+                    error = e
+                )
+            })
+        };
+        let mut response = send(schema).await?;
+        if schema.is_some()
+            && matches!(
+                response.status(),
+                reqwest::StatusCode::BAD_REQUEST | reqwest::StatusCode::UNPROCESSABLE_ENTITY
+            )
+        {
+            tracing::warn!(
+                status = %response.status(),
+                "Server rejected the JSON schema; asking again without it"
+            );
+            response = send(None).await?;
+        }
 
         if !response.status().is_success() {
             let status = response.status();

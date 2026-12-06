@@ -99,11 +99,21 @@ impl ProviderRegistry {
         client: &reqwest::Client,
         request: &ChatRequest,
     ) -> Result<reqwest::RequestBuilder, String> {
+        Self::build_http_request_with(client, request, None)
+    }
+
+    /// Like `build_http_request`, with the answer bound to a JSON schema where the provider
+    /// supports it (`structured_output::response_format`).
+    pub fn build_http_request_with(
+        client: &reqwest::Client,
+        request: &ChatRequest,
+        schema: Option<&crate::modules::structured_output::ResponseSchema>,
+    ) -> Result<reqwest::RequestBuilder, String> {
         let provider = Self::detect_provider(&request.endpoint_url, request.provider.as_ref());
 
         match provider {
             LlmProviderType::Anthropic => Self::build_anthropic_request(client, request),
-            _ => Self::build_openai_compatible_request(client, request, &provider),
+            _ => Self::build_openai_compatible_request(client, request, &provider, schema),
         }
     }
 
@@ -197,6 +207,7 @@ impl ProviderRegistry {
         client: &reqwest::Client,
         request: &ChatRequest,
         provider: &LlmProviderType,
+        schema: Option<&crate::modules::structured_output::ResponseSchema>,
     ) -> Result<reqwest::RequestBuilder, String> {
         let mut req_builder = client
             .post(&request.endpoint_url)
@@ -322,6 +333,11 @@ impl ProviderRegistry {
             });
         }
 
+        if let Some(format) = schema
+            .and_then(|schema| crate::modules::structured_output::response_format(provider, schema))
+        {
+            body["response_format"] = format;
+        }
         Ok(req_builder.json(&body))
     }
 }

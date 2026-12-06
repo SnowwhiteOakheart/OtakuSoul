@@ -11,7 +11,7 @@ use ts_rs::TS;
 const MEMORY_LIMIT: usize = 200;
 const RECALL_LIMIT: usize = 5;
 
-#[derive(Debug, Clone, Serialize, Deserialize, TS)]
+#[derive(Debug, Clone, Serialize, Deserialize, TS, schemars::JsonSchema)]
 #[ts(export)]
 pub struct StageNpcDraft {
     pub name: String,

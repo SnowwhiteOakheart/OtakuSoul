@@ -373,7 +373,9 @@ RULES:
     let plan_req =
         super::history::prepare(state, inference, counter, Audience::Planner, plan_req).await?;
     let plan_raw = inference
-        .with_abort(inference.generate_direct(plan_req))
+        .with_abort(
+            inference.generate_json::<crate::modules::stage::plan::GmPlan>(plan_req, "gm_plan"),
+        )
         .await?;
     let plan_raw = plan_raw.unwrap_or_default();
     let mut gm_plan = repair_and_parse_gm_plan(&plan_raw);

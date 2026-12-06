@@ -177,7 +177,7 @@ pub enum StageEventCard {
     Offscreen { companions: Vec<String> },
 }
 
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS, schemars::JsonSchema)]
 #[ts(export)]
 pub struct TaggedChoice {
     pub text: String,

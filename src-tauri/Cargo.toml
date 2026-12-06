@@ -55,6 +55,8 @@ tokio-tungstenite = { version = "0.30", features = ["native-tls"] }
 hound = "3.5"
 kokoro-en = { path = "vendor/kokoro-en", version = "0.1.5", default-features = false, features = ["misaki-lean"] }
 encoding_rs = "0.8"
+# JSON schemas of control-call answers (`modules::structured_output`).
+schemars = "1"
 zip = { version = "9", default-features = false, features = ["deflate"] }
 image = { version = "0.25", default-features = false, features = ["png", "jpeg", "webp"] }
 # Speaking portraits (THA3 + anime-seg as ONNX, `modules::talking_portrait`); the same ONNX Runtime as kokoro-en.
