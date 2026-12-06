@@ -77,8 +77,10 @@ try {
   await browser.refresh();
   await browser.pause(1000);
   await browser.$('textarea[aria-label="Nachricht"]').waitForDisplayed({ timeout: 30_000 });
-  await browser.$('button[aria-label="Inochi2D"]').waitForClickable({ timeout: 10_000 });
-  await browser.$('button[aria-label="Inochi2D"]').click();
+  await browser.$('button[aria-label^="Avatar-Darstellung"]').waitForClickable({ timeout: 10_000 });
+  await browser.$('button[aria-label^="Avatar-Darstellung"]').click();
+  await browser.$('[data-menu-item="avatar-mode-inochi2d"]').waitForClickable({ timeout: 5000 });
+  await browser.$('[data-menu-item="avatar-mode-inochi2d"]').click();
   const viewer = await browser.$('[data-inochi2d-viewer]');
   await browser.waitUntil(async () => (await viewer.getAttribute('data-inochi2d-viewer')) !== 'loading', { timeout: 30_000, timeoutMsg: 'Puppe lädt nicht' });
   assert.equal(await viewer.getAttribute('data-inochi2d-viewer'), 'ready', await browser.$('[data-inochi2d-viewer] .text-rose-300').getText().catch(() => 'Fehler'));
@@ -113,6 +115,7 @@ try {
 
   // Avatar library: filter, preview picture, give to a character.
   await browser.$('button=Einstellungen').click();
+  await browser.$('#settings-tab-general').click();
   await browser.$('[data-open-avatar-manager]').waitForDisplayed({ timeout: 10_000 });
   await browser.$('[data-open-avatar-manager]').click();
   await browser.$('[data-avatar-manager]').waitForDisplayed({ timeout: 10_000 });

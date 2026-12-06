@@ -289,6 +289,14 @@ export const AvatarCanvas: React.FC<AvatarCanvasProps> = ({
     setCurrentEmotion({ ...useAppStore.getState().currentEmotion, portrait: key });
   };
 
+  const avatarModes = [
+    { key: '2d' as const, label: t('avatar.modeImage'), hint: t('avatar.modeImageHint'), icon: Image },
+    { key: '3d' as const, label: t('avatar.mode3d'), hint: t('avatar.mode3dHint'), icon: Box },
+    { key: 'live2d' as const, label: t('avatar.modeLive2d'), hint: t('avatar.modeLive2dHint'), icon: Smile },
+    { key: 'inochi2d' as const, label: t('avatar.modeInochi2d'), hint: t('avatar.modeInochi2dHint'), icon: Feather },
+  ];
+  const currentMode = avatarModes.find((mode) => mode.key === avatarMode) ?? avatarModes[0]!;
+
   return (
     <div ref={rootRef} className="@container relative w-full h-full flex flex-col items-center justify-center overflow-hidden border-r border-slate-800 bg-app/80">
       {/* Top Controls: 3-way Mode Selector & Emotion Badge; wraps instead of leaving narrow columns */}
@@ -324,72 +332,28 @@ export const AvatarCanvas: React.FC<AvatarCanvasProps> = ({
         />
 
 
-        {/* 3-way Avatar Mode Selector */}
-        <div
-          role="group"
-          aria-label={t('avatar.modeLabel')}
-          className="flex items-center bg-slate-900/80 p-0.5 rounded-lg border border-slate-700/60 text-xs backdrop-blur shadow-md"
-        >
-          <button
-            onClick={() => setAvatarMode('3d')}
-            aria-pressed={avatarMode === '3d'}
-            className={`flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-medium whitespace-nowrap transition-all outline-hidden focus-visible:ring-2 focus-visible:ring-accent-400 ${
-              avatarMode === '3d'
-                ? 'bg-accent-600 text-white shadow-sm'
-                : 'text-slate-400 hover:text-slate-200'
-            }`}
-            title={t('avatar.mode3dHint')}
-            aria-label={t('avatar.mode3d')}
-          >
-            <Box className="w-3 h-3" />
-            <span className="hidden @sm:inline">{t('avatar.mode3d')}</span>
-          </button>
-
-          <button
-            onClick={() => setAvatarMode('live2d')}
-            aria-pressed={avatarMode === 'live2d'}
-            className={`flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-medium whitespace-nowrap transition-all outline-hidden focus-visible:ring-2 focus-visible:ring-accent-400 ${
-              avatarMode === 'live2d'
-                ? 'bg-accent-600 text-white shadow-sm'
-                : 'text-slate-400 hover:text-slate-200'
-            }`}
-            title={t('avatar.modeLive2dHint')}
-            aria-label={t('avatar.modeLive2d')}
-          >
-            <Smile className="w-3 h-3" />
-            <span className="hidden @sm:inline">{t('avatar.modeLive2d')}</span>
-          </button>
-
-          <button
-            onClick={() => setAvatarMode('inochi2d')}
-            aria-pressed={avatarMode === 'inochi2d'}
-            className={`flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-medium whitespace-nowrap transition-all outline-hidden focus-visible:ring-2 focus-visible:ring-accent-400 ${
-              avatarMode === 'inochi2d'
-                ? 'bg-accent-600 text-white shadow-sm'
-                : 'text-slate-400 hover:text-slate-200'
-            }`}
-            title={t('avatar.modeInochi2dHint')}
-            aria-label={t('avatar.modeInochi2d')}
-          >
-            <Feather className="w-3 h-3" />
-            <span className="hidden @sm:inline">{t('avatar.modeInochi2d')}</span>
-          </button>
-
-          <button
-            onClick={() => setAvatarMode('2d')}
-            aria-pressed={avatarMode === '2d'}
-            className={`flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-medium whitespace-nowrap transition-all outline-hidden focus-visible:ring-2 focus-visible:ring-accent-400 ${
-              avatarMode === '2d'
-                ? 'bg-accent-600 text-white shadow-sm'
-                : 'text-slate-400 hover:text-slate-200'
-            }`}
-            title={t('avatar.modeImageHint')}
-            aria-label={t('avatar.modeImage')}
-          >
-            <Image className="w-3 h-3" />
-            <span className="hidden @sm:inline">{t('avatar.modeImage')}</span>
-          </button>
-        </div>
+        {/* Avatar kind: one menu instead of a row of format names (simple first, formats inside) */}
+        <DropdownMenu
+          triggerLabel={`${t('avatar.modeLabel')}: ${currentMode.label}`}
+          triggerClassName="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-900/80 border border-slate-700/60 text-xs text-slate-200 backdrop-blur shadow-md hover:bg-slate-800 transition-all outline-hidden focus-visible:ring-2 focus-visible:ring-accent-400"
+          trigger={
+            <>
+              <currentMode.icon className="w-3 h-3 text-accent-300" />
+              <span className="hidden @sm:inline">{currentMode.label}</span>
+              <ChevronDown className="w-3 h-3 text-slate-400" />
+            </>
+          }
+          heading={t('avatar.modeLabel')}
+          menuClassName="min-w-0! w-64 max-w-[calc(100cqw-1.5rem)]!"
+          items={avatarModes.map((mode) => ({
+            id: `avatar-mode-${mode.key}`,
+            label: mode.label,
+            description: mode.hint,
+            icon: mode.icon,
+            checked: avatarMode === mode.key,
+            onSelect: () => setAvatarMode(mode.key),
+          }))}
+        />
 
         {avatarMode === '2d' && (
           <button

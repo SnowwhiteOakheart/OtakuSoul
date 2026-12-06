@@ -36,8 +36,9 @@ try {
   assert.equal(await tagRule(), 'neutral, happy, sad, angry, surprised, relaxed', '3D bietet die Grundstimmungen nicht an');
 
   // Image mode without any portrait picture: no tag at all.
-  await jsClick(await browser.$('button[aria-label="Bild"]'));
-  await browser.waitUntil(async () => (await browser.$('button[aria-label="Bild"]').getAttribute('aria-pressed')) === 'true', {
+  await jsClick(await browser.$('button[aria-label^="Avatar-Darstellung"]'));
+  await jsClick(await browser.$('[data-menu-item="avatar-mode-2d"]'));
+  await browser.waitUntil(async () => (await browser.$('button[aria-label^="Avatar-Darstellung"]').getAttribute('aria-label')) === 'Avatar-Darstellung: Bild', {
     timeout: 5000,
     timeoutMsg: 'Bildmodus nicht aktiv',
   });
