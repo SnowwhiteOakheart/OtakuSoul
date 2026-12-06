@@ -29,12 +29,12 @@ zugänglicher oder verlässlicher, und was stärkt den Kern (Pet, Gedächtnis, P
 | A2 | Musik: Rest des Prüfstands (Klang, Überblenden, frische Installation) | ★★ | S | GPU, Zeit zum Anhören |
 | A3 | Sync zwischen Geräten und Sprechblasen im Alltag prüfen | ★★ | S | zwei Geräte, Nextcloud o. Ä. |
 | A5 | Signierte Installer (Windows, macOS) | ★★★ | S–M | Zertifikat bzw. Apple-Konto (Kosten) |
-| A6 | Feedback-Knopf: vorbefülltes GitHub-Issue mit Version, System, GPU, Protokollauszug | ★★ | S | – |
-| A7 | Kleiner Prüf-Workflow bei jedem Push (`check:fast` + Vitest, Linux) | ★★ | S | Entscheidung „doch CI“ |
-| A8 | Live2D: Lizenzbedingungen der mitgelieferten Cubism Core prüfen | ★★ | S | Lesen der Live2D-Lizenz |
+| A7 | Feedback-Knopf: vorbefülltes GitHub-Issue mit Version, System, GPU, Protokollauszug | ★★ | S | – |
+| A8 | Kleiner Prüf-Workflow bei jedem Push (`check:fast` + Vitest, Linux) | ★★ | S | Entscheidung „doch CI“ |
+| A9 | Live2D: Lizenzbedingungen der mitgelieferten Cubism Core prüfen | ★★ | S | Lesen der Live2D-Lizenz |
 | **V** | **Verfeinern – Einsteigersicht und Verlässlichkeit** | | | |
 | V1 | Stage: Rückfall-Vorschläge passend zum Genre statt Dungeon-Text | ★★ | S | – |
-| V2 | Stage: 5e-Anzeigen nur in 5e-Geschichten, Kopfleiste entschlacken | ★★ | S–M | – |
+| V2 | Stage: Werte, Rasten und Taktik-Reiter nur in Geschichten, die sie brauchen; Kopfleiste entschlacken | ★★ | S–M | – |
 | V3 | Chat: Avatar-Art-Umschalter (3D/Live2D/Inochi2D/Bild) aus der Kopfzeile nehmen | ★★ | S | – |
 | V4 | Einstellungen: KI-Reiter zuerst, „Lokale Chat-KI“ und „Chat-Modelle herunterladen“ zusammenlegen | ★★ | S | – |
 | V5 | Strukturierte Ausgabe: Rest (Routing, Faktenprüfung, Messung) | ★★ | S–M | GPU für die Messung |
@@ -95,7 +95,7 @@ zugänglicher oder verlässlicher, und was stärkt den Kern (Pet, Gedächtnis, P
 ## A. Absichern – Ausgeliefertes unter echten Bedingungen prüfen (0.8)
 
 > Diese Funktionen sind seit 0.7.2–0.7.9 enthalten, aber noch nicht unter echten Bedingungen geprüft. Ein Fehler hier
-> trifft sofort Nutzer, deshalb zuerst. Mit A, V1–V4 und T1 ist 0.8 fertig.
+> trifft sofort Nutzer, deshalb zuerst. Mit A, V1–V4 und T1 ist 0.8 fertig. (A4 ist jetzt T1, A6 war „Kleine Altlasten“ und ist erledigt.)
 
 - [ ] **A1 · VRoid Hub mit echtem Konto testen, dann bei pixiv melden.** Nur mit Secret möglich
   (`VROID_CLIENT_SECRET=… npm run tauri:linux` oder Release-Build): Anmeldung, Liste, Hinzufügen, Laden im Chat und im
@@ -117,15 +117,15 @@ zugänglicher oder verlässlicher, und was stärkt den Kern (Pet, Gedächtnis, P
 - [ ] **A5 · Signierte Installer:** Windows-Code-Signierung (gegen die SmartScreen-Warnung) und macOS-Notarisierung (statt
   Rechtsklick → Öffnen bzw. `xattr`) im Release-Workflow. *Nutzen:* Die Warnungen sind die größte Hürde beim ersten Start –
   und verfälschen sonst auch T1. *Kosten:* Zertifikat bzw. Apple Developer Account (~99 $/Jahr) – Entscheidung des Nutzers.
-- [ ] **A6 · Feedback-Knopf** (neu 06.12.2026): Im Hilfe- bzw. Über-Dialog „Problem melden / Feedback geben“ öffnet ein
+- [ ] **A7 · Feedback-Knopf** (neu 06.12.2026): Im Hilfe- bzw. Über-Dialog „Problem melden / Feedback geben“ öffnet ein
   vorbefülltes GitHub-Issue (Version, Betriebssystem, GPU, gewählter Anbieter, optional die letzten Protokollzeilen – vorher
   angezeigt, Pfade und Schlüssel geschwärzt). Baut auf dem vorbefüllten Issue aus B4 auf. *Nutzen:* Befunde kommen ohne
   organisierte Testtermine; entlastet T1.
-- [ ] **A7 · Kleiner Prüf-Workflow** (neu 06.12.2026): Bisher gibt es nur `release.yml`, `release-notes.yml` und
+- [ ] **A8 · Kleiner Prüf-Workflow** (neu 06.12.2026): Bisher gibt es nur `release.yml`, `release-notes.yml` und
   `acestep.yml`; über 900 Commits gingen ohne automatische Prüfung direkt auf `main`. Ein Workflow bei jedem Push (Linux,
   `npm run check:fast` + Vitest, optional `cargo test` mit Cache) kostet bei einem öffentlichen Repo nichts. *Entscheidung
   des Nutzers:* `AI.md` sagt bisher „Kein GitHub-CI“ – bleibt es dabei, Punkt streichen.
-- [ ] **A8 · Live2D-Lizenz prüfen** (neu 06.12.2026, Live2D bleibt – Entscheidung 06.12.2026): Die Cubism Core liegt als
+- [ ] **A9 · Live2D-Lizenz prüfen** (neu 06.12.2026, Live2D bleibt – Entscheidung 06.12.2026): Die Cubism Core liegt als
   `public/live2d/live2dcubismcore.min.js` im öffentlichen Repo und in jedem Installer. Ihr Dateikopf verweist auf die
   *Live2D Proprietary Software License Agreement*. Nachlesen, welche Bedingungen für Weitergabe in einer kostenlosen
   Open-Source-App gelten (Hinweis- oder Anzeigepflichten, Umsatzgrenzen), und `LICENSE`/README/Über-Dialog entsprechend
@@ -141,10 +141,12 @@ zugänglicher oder verlässlicher, und was stärkt den Kern (Pet, Gedächtnis, P
   `docs/assets/screenshots/de/story-play.png` – mitten in der Alltagskomödie „Lesung unter Kirschblüten“. Rückfall je
   Genre/Stimmung der Szene (Alltag, Romanze, Abenteuer, Rätsel, Horror …) oder neutral formulieren („Weiter zuhören“,
   „Jemanden ansprechen“, „Sich umsehen“), Fertigkeits-Abzeichen nur im 5e-Modus. Screenshots danach neu erzeugen.
-- [ ] **V2 · 5e-Anzeigen nur in 5e-Geschichten.** Im selben Screenshot zeigt die Alltagskomödie Lebenspunkte (50/50,
-  40/40), „Kurze Rast“/„Lange Rast“, die Reiter „Taktik & Würfel“ und „Kampagne & Inventar“ sowie acht Knöpfe in der
-  Kopfleiste. Ohne 5e-Modus: Gruppe ohne Lebenspunkte und Rasten, 5e-Reiter ausblenden, Atmosphäre/Musik/Vorlesen/
-  Lautstärke in ein Menü „Klang“ bündeln. Leitlinie 2.
+- [ ] **V2 · Werte, Rasten und Taktik nur, wo sie gebraucht werden.** Im selben Screenshot zeigt die Alltagskomödie
+  Lebens- und Energiebalken der Gruppe (50/50, 40/40), „Kurze Rast“/„Lange Rast“ (`stage/PartyHeader.tsx`), die Reiter
+  „Taktik & Würfel“ und „Kampagne & Inventar“ (`StageView.tsx`) sowie acht Knöpfe in der Kopfleiste. Das ist Teil der
+  Basis-Stage, nicht nur des 5e-Modus (`rules.ruleset === '5e'` schaltet nur das Spielbrett). Vorschlag: ein
+  Szenen-Merkmal (z. B. aus Genre oder `rules`: „ohne Kampf“), das Werte, Rasten und Taktik-Reiter ausblendet;
+  Atmosphäre/Musik/Vorlesen/Lautstärke in ein Menü „Klang“ bündeln. Leitlinie 2.
 - [ ] **V3 · Avatar-Art-Umschalter im Chat.** Über dem Avatar stehen „3D | Live2D | Inochi2D | Bild“ – Fachbegriffe als
   erste Bedienleiste im Chat. Vorschlag: ein Knopf „Darstellung“ mit Menü (Bild, 3D-Figur, 2D-Figur), Formatnamen nur im
   Menü bzw. im Avatar-Manager. Leitlinien 1 und 2.
@@ -292,7 +294,7 @@ zugänglicher oder verlässlicher, und was stärkt den Kern (Pet, Gedächtnis, P
 - **LLM-Benchmark** (`llm_benchmark.rs`, Expertenmodus).
 - **Lokale Stimmen:** Edge-TTS, Kokoro, die CrispASR-Modelle, OmniVoice und VoxCPM2 decken alles ab. Statt weiterer
   Engines je Sprache eine empfohlene Stimme festlegen und in der Ersteinrichtung vorschlagen.
-- **Live2D** bleibt als Avatar-Art (Entscheidung 06.12.2026), Lizenzprüfung in A8; neue Darstellungsfunktionen gehen
+- **Live2D** bleibt als Avatar-Art (Entscheidung 06.12.2026), Lizenzprüfung in A9; neue Darstellungsfunktionen gehen
   zuerst an 3D und Inochi2D.
 
 ## X. Verworfen bzw. entfernt

@@ -14,7 +14,7 @@ Nutzer mit „Du“ ansprechen. Antworten, Commits und Doku auf Deutsch.
   oder konkretem Regressionsverdacht ausführen. UI-Verhalten gezielt per E2E prüfen und relevante Screenshots
   in `e2e/screenshots/` ansehen. Bereits bestandene Prüfungen nur bei relevanten Änderungen erneut starten.
 - Thematische Commits direkt auf `main`, `feat(bereich): …` auf Deutsch, danach sofort `git push`. Kein GitHub-CI für
-  Prüfungen (nur Release-Workflows; Vorschlag dazu: Roadmap A7).
+  Prüfungen (nur Release-Workflows; Vorschlag dazu: Roadmap A8).
   Der Nutzer erlaubt Commit und Push für die beauftragte Projektarbeit dauerhaft; keine erneute Rückfrage nötig.
 - Der Nutzer arbeitet parallel im Repo: fremde uncommittete Änderungen nie mitcommitten.
 - `roadmap.md` (offene Punkte, einzige Liste) im selben Commit abhaken, Erledigtes nach `roadmap_abgeschlossen.md`
@@ -22,8 +22,6 @@ Nutzer mit „Du“ ansprechen. Antworten, Commits und Doku auf Deutsch.
   `docs/ai/` / `ARCHITECTURE_INDEX.md` bei neuen oder entfernten Modulen/Features anpassen.
 - **„Gebaut“ ist nicht „erledigt“:** Was nur durch Unit-Tests, Typprüfung oder WSL geprüft ist, beim Abhaken mit
   „nicht unter echten Bedingungen geprüft“ vermerken und einen offenen Prüfpunkt in `roadmap.md` lassen.
-- **Bis 0.8 („Absicherungs-Release“)** keine neuen Funktionen außerhalb der Roadmap-Abschnitte A, V und C8; neue
-  Funktionen allgemein nur mit Bezug zum Kern (Pet, Gedächtnis, Proaktivität, Geschichten) – Leitlinien in `roadmap.md`.
 - Pfade nur über `paths::base_dirs()` (Re-Export aus `crates/otakusoul-paths`; ProjectDirs bzw. `$OTAKUSOUL_HOME/config|data`); OS-Code mit `#[cfg]`.
 - Gemeinsame Crates ohne Tauri (`crates/`): `otakusoul-paths`, `otakusoul-stream` (SSE/`<think>`), `otakusoul-macros`,
   `otakusoul-prompt` (Golden-Prompts `tests/fixtures/rich-*.txt`, nie zur Anpassung neu erzeugen), `otakusoul-lore`,
@@ -36,7 +34,7 @@ Nutzer mit „Du“ ansprechen. Antworten, Commits und Doku auf Deutsch.
   Chat-Modelle (LLM) nur ohne Login an der Quelle, eingeschränkte oder fehlende Lizenzen nur gekennzeichnet (`license_kind`,
   automatische Empfehlung nur frei lizenziert); Bildmodelle und LoRAs nur gekennzeichnet (Bilder bleiben privat in der App,
   Entscheidung des Nutzers).
-  Stimmklonen nur mit Einwilligung. Die Live2D Cubism Core (`public/live2d/`) ist proprietär – Prüfung in Roadmap A8.
+  Stimmklonen nur mit Einwilligung. Die Live2D Cubism Core (`public/live2d/`) ist proprietär – Prüfung in Roadmap A9.
 
 ## Befehle
 
