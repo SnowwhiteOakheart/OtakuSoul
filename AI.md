@@ -82,15 +82,19 @@ Prompt-Protokoll und Token-Zahlen der Kontextanzeige ein; neue Fachoptionen dort
 Figuren-Vorschau `characters/CharacterPreviewModal.tsx` (`isStarterCharacter` = Pfad unter `presets/characters`).
 Startseite `components/HomeView.tsx` (Reiter `home`, `AppSettings.start_tab` = `home`/`chat`, E2E-Harness setzt `chat`).
 Chat-UI: `ChatView.tsx` → `MessageList.tsx` (virtualisiert, `ChatMessageItem`) + `ChatComposer.tsx` + `ChatSidebar.tsx`.
-Avatar im Chat: `avatar/AvatarCanvas.tsx` (3D, Live2D, Inochi2D oder Bild; das Bild ist ein lebendiges Porträt `MorphingPortrait`).
+Avatar im Chat: `avatar/AvatarCanvas.tsx` (Menü „Avatar-Darstellung“: Bild, 3D, Live2D oder Inochi2D; das Bild ist ein lebendiges Porträt `MorphingPortrait`).
 Desktop-Pet: `companion/DesktopPet.tsx`, `petBehavior.ts`, `petPhysics.ts`, Teilmodule in `companion/pet/`, Hängen/Klettern in `avatar/petHang.ts`.
-Stage: `stage/StageView.tsx`, 5e-Panels, Spielbrett, `StoryGallery.tsx`; Studios: `studio/` (Song- und Bild-Studio).
+Stage: `stage/StageView.tsx` (Klang-Menü über `ui/VolumePopover`), 5e-Panels, Spielbrett, `StoryGallery.tsx`; ruhige
+Geschichten (`stage/storyKind.ts`: Alltag, Komödie, Romanze ohne 5e) ohne Werte, Rasten und Taktik-Reiter, Rückfallvorschläge
+nach Genre in `modules/stage/turn/fallback.rs`; Studios: `studio/` (Song- und Bild-Studio).
 Ansichtsvorlieben pro Gerät über `hooks/usePersistentFlag.ts` (Kompakt = `data-density="compact"`, CSS in `App.css` über
 `.chat-row`/`.chat-bubble`; HUD-Zustandswerte einklappbar). Zwei Oberflächenstile („Glas & Glow“, „Pop“) mit Farb-Themes;
 heller Modus kehrt Slate um und dunkelt Statusfarben 100–300 ab (900/950 werden helle Flächen) – neue Farbtöne dort ergänzen.
-Einstellungen: `components/settings/sections/*` (Allgemein/Erscheinungsbild, Server inkl. Laufzeiten/`mmproj`, Provider,
-Sampler, Prompt, Bilder = `ImageSettings` mit lokalen Bildmodellen/LoRAs, Stimme = `VoiceSettings` bettet
-`CharacterVoiceModal` mit `embedded` ein, Modell-Downloads), dazu die Bereiche „Daten“ (Sicherung, Geräte-Sync) und
+Einstellungen: `components/settings/sections/*`, Reiterfolge in `SettingsView.tsx`: „Lokale Chat-KI“ zuerst und als
+Standard (Server inkl. Laufzeiten/`mmproj`, darunter die Modell-Downloads `ModelHubSettings` als `#settings-model-hub`;
+der Abschnitt `hub` ist nur noch ein Sprungziel), Provider, Sampler, Prompt, Bilder = `ImageSettings` mit lokalen
+Bildmodellen/LoRAs, Stimme = `VoiceSettings` bettet `CharacterVoiceModal` mit `embedded` ein, zuletzt
+Erscheinungsbild (`GeneralSettings`), dazu die Bereiche „Daten“ (Sicherung, Geräte-Sync) und
 „Verbindungen“ (Web-Client/OBS); deren Bausteine liegen unter `components/integrations/tabs/`, einen Reiter
 „Integrationen“ gibt es nicht mehr. Der frühere Bildgenerator ist der Reiter „Schnellbild & Verlauf“ im Bild-Studio
 (`studio/ExternalImagePanel.tsx`); Standard-Avatare und -Bewegungen stehen am Ende des Avatar-Tabs (`avatars/AvatarDefaults.tsx`).

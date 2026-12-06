@@ -28,17 +28,13 @@ zugänglicher oder verlässlicher, und was stärkt den Kern (Pet, Gedächtnis, P
 | A1 | VRoid Hub mit echtem Konto testen, dann bei pixiv melden | ★★★ | S | Release-Build, VRoid-Konto |
 | A2 | Musik: Rest des Prüfstands (Klang, Überblenden, frische Installation) | ★★ | S | GPU, Zeit zum Anhören |
 | A3 | Sync zwischen Geräten und Sprechblasen im Alltag prüfen | ★★ | S | zwei Geräte, Nextcloud o. Ä. |
-| A5 | Signierte Installer (Windows, macOS) | ★★★ | S–M | Zertifikat bzw. Apple-Konto (Kosten) |
 | A7 | Feedback-Knopf: vorbefülltes GitHub-Issue mit Version, System, GPU, Protokollauszug | ★★ | S | – |
 | A8 | Kleiner Prüf-Workflow bei jedem Push (`check:fast` + Vitest, Linux) | ★★ | S | Entscheidung „doch CI“ |
 | A9 | Live2D: Lizenzbedingungen der mitgelieferten Cubism Core prüfen | ★★ | S | Lesen der Live2D-Lizenz |
 | **V** | **Verfeinern – Einsteigersicht und Verlässlichkeit** | | | |
-| V1 | Stage: Rückfall-Vorschläge passend zum Genre statt Dungeon-Text | ★★ | S | – |
-| V2 | Stage: Werte, Rasten und Taktik-Reiter nur in Geschichten, die sie brauchen; Kopfleiste entschlacken | ★★ | S–M | – |
-| V3 | Chat: Avatar-Art-Umschalter (3D/Live2D/Inochi2D/Bild) aus der Kopfzeile nehmen | ★★ | S | – |
-| V4 | Einstellungen: KI-Reiter zuerst, „Lokale Chat-KI“ und „Chat-Modelle herunterladen“ zusammenlegen | ★★ | S | – |
 | V5 | Strukturierte Ausgabe: Rest (Routing, Faktenprüfung, Messung) | ★★ | S–M | GPU für die Messung |
 | V6 | Große Dateien außerhalb des Pets zerlegen | ★ | M | – |
+| V7 | Zwei rote E2E-Tests reparieren (`settings-hints`, `settings-palette`) | ★★ | S | – |
 | **T** | **Wartet auf Tester – erst nach deren Rückmeldung** | | | |
 | T1 | Nutzertests mit 2–3 Einsteigern | ★★★ | S | Testpersonen |
 | T2 | Stage: separates Spielleiter-Modell – erst nach V5-Messung entscheiden | – | M–L | Messung, Nutzerfeedback |
@@ -66,6 +62,7 @@ zugänglicher oder verlässlicher, und was stärkt den Kern (Pet, Gedächtnis, P
 | E6 | VRoid-Anmeldung über `otakusoul://`-Link | – | S | Berichte über belegten Port |
 | E9 | Linux-Abhängigkeiten ohne Wartung: wartet auf zbus-6-Plugins, keyring bzw. Tauri 3 | ★★ | M | stabile Upstream-Versionen |
 | E11 | Mehrere Pets gleichzeitig (früher C6, herabgestuft) | ★ | L | C8 fertig |
+| E12 | Signierte Installer (früher A5) – kein Zertifikat, solange die App unbekannt ist | ★★★ | S–M | Zertifikat bzw. Apple-Konto (Kosten) |
 | **F** | **Eingefroren – bleibt, wird aber nicht ausgebaut** (siehe unten) | | | |
 | **X** | **Verworfen bzw. entfernt** (siehe unten) | | | |
 
@@ -95,7 +92,8 @@ zugänglicher oder verlässlicher, und was stärkt den Kern (Pet, Gedächtnis, P
 ## A. Absichern – Ausgeliefertes unter echten Bedingungen prüfen (0.8)
 
 > Diese Funktionen sind seit 0.7.2–0.7.9 enthalten, aber noch nicht unter echten Bedingungen geprüft. Ein Fehler hier
-> trifft sofort Nutzer, deshalb zuerst. Mit A, V1–V4 und T1 ist 0.8 fertig. (A4 ist jetzt T1, A6 war „Kleine Altlasten“ und ist erledigt.)
+> trifft sofort Nutzer, deshalb zuerst. Mit A, V5 und T1 ist 0.8 fertig. (A4 ist jetzt T1, A6 war „Kleine Altlasten“ und ist erledigt; V1–V4 erledigt 06.12.2026;
+> A5 als E12 geparkt.)
 
 - [ ] **A1 · VRoid Hub mit echtem Konto testen, dann bei pixiv melden.** Nur mit Secret möglich
   (`VROID_CLIENT_SECRET=… npm run tauri:linux` oder Release-Build): Anmeldung, Liste, Hinzufügen, Laden im Chat und im
@@ -114,9 +112,6 @@ zugänglicher oder verlässlicher, und was stärkt den Kern (Pet, Gedächtnis, P
   es schon). Protokoll-Test gegen eigene Nextcloud: `cargo test --lib real_webdav_server -- --ignored` (siehe
   `docs/ai/memory-sqlite.md`). Sprechblasen: passt die Satzaufteilung nach Textlänge zur echten Stimme, auch bei
   Erzählerstimme für Aktionen?
-- [ ] **A5 · Signierte Installer:** Windows-Code-Signierung (gegen die SmartScreen-Warnung) und macOS-Notarisierung (statt
-  Rechtsklick → Öffnen bzw. `xattr`) im Release-Workflow. *Nutzen:* Die Warnungen sind die größte Hürde beim ersten Start –
-  und verfälschen sonst auch T1. *Kosten:* Zertifikat bzw. Apple Developer Account (~99 $/Jahr) – Entscheidung des Nutzers.
 - [ ] **A7 · Feedback-Knopf** (neu 06.12.2026): Im Hilfe- bzw. Über-Dialog „Problem melden / Feedback geben“ öffnet ein
   vorbefülltes GitHub-Issue (Version, Betriebssystem, GPU, gewählter Anbieter, optional die letzten Protokollzeilen – vorher
   angezeigt, Pfade und Schlüssel geschwärzt). Baut auf dem vorbefüllten Issue aus B4 auf. *Nutzen:* Befunde kommen ohne
@@ -133,28 +128,9 @@ zugänglicher oder verlässlicher, und was stärkt den Kern (Pet, Gedächtnis, P
 
 ## V. Verfeinern – Einsteigersicht und Verlässlichkeit
 
-> Gefunden bei der Durchsicht am 06.12.2026. Alles klein und ohne Hardware machbar; V1–V4 gehören in 0.8.
+> Gefunden bei der Durchsicht am 06.12.2026. V1–V4 sind erledigt (06.12.2026, siehe `roadmap_abgeschlossen.md`);
+> offen: README-Screenshots neu erzeugen (`story-play.png`, `chat.png`, `settings.png` zeigen noch den alten Stand).
 
-- [ ] **V1 · Stage-Rückfallvorschläge passend zum Genre.** Liefert das Modell keine Vorschläge, setzt
-  `stage/turn/mod.rs` (um Zeile 174) immer „Vorsichtig weiter vorrücken“, „Umgebung absichern und untersuchen
-  [Wahrnehmung]“ und „Mit den Gefährten die nächste Aktion abstimmen“. Das steht so im README-Screenshot
-  `docs/assets/screenshots/de/story-play.png` – mitten in der Alltagskomödie „Lesung unter Kirschblüten“. Rückfall je
-  Genre/Stimmung der Szene (Alltag, Romanze, Abenteuer, Rätsel, Horror …) oder neutral formulieren („Weiter zuhören“,
-  „Jemanden ansprechen“, „Sich umsehen“), Fertigkeits-Abzeichen nur im 5e-Modus. Screenshots danach neu erzeugen.
-- [ ] **V2 · Werte, Rasten und Taktik nur, wo sie gebraucht werden.** Im selben Screenshot zeigt die Alltagskomödie
-  Lebens- und Energiebalken der Gruppe (50/50, 40/40), „Kurze Rast“/„Lange Rast“ (`stage/PartyHeader.tsx`), die Reiter
-  „Taktik & Würfel“ und „Kampagne & Inventar“ (`StageView.tsx`) sowie acht Knöpfe in der Kopfleiste. Das ist Teil der
-  Basis-Stage, nicht nur des 5e-Modus (`rules.ruleset === '5e'` schaltet nur das Spielbrett). Vorschlag: ein
-  Szenen-Merkmal (z. B. aus Genre oder `rules`: „ohne Kampf“), das Werte, Rasten und Taktik-Reiter ausblendet;
-  Atmosphäre/Musik/Vorlesen/Lautstärke in ein Menü „Klang“ bündeln. Leitlinie 2.
-- [ ] **V3 · Avatar-Art-Umschalter im Chat.** Über dem Avatar stehen „3D | Live2D | Inochi2D | Bild“ – Fachbegriffe als
-  erste Bedienleiste im Chat. Vorschlag: ein Knopf „Darstellung“ mit Menü (Bild, 3D-Figur, 2D-Figur), Formatnamen nur im
-  Menü bzw. im Avatar-Manager. Leitlinien 1 und 2.
-- [ ] **V4 · Reihenfolge der Einstellungen.** Der erste Reiter ist „Erscheinungsbild & Theme“, die KI kommt danach;
-  „Lokale Chat-KI“ und „Chat-Modelle herunterladen“ sind getrennte Reiter für dieselbe Aufgabe. Vorschlag: KI-Auswahl
-  (lokal/Cloud) zuerst, Modell-Downloads als Abschnitt in „Lokale Chat-KI“, Theme nach hinten. Befehlspalette, Hilfe und
-  E2E mitziehen. Die Seitenleiste hat Tooltips mit Tastenkürzel; ob Einsteiger trotzdem dauerhafte Beschriftungen
-  brauchen, zeigt T1 (dann mit T3).
 - [ ] **V5 · Strukturierte Ausgabe – Rest von B9.** Umgesetzt für Gedächtnis-Router, Aufräumen und Stage-Planer
   (`structured_output.rs`). Offen: Stage-Routing und Faktenprüfung ebenfalls auf JSON-Schema umstellen; Vorher/Nachher
   mit `gpu_e2e` messen (Reparatur-/Fehlerquote, Ersatzwahl beim Routing, Latenz je Modell). Das Ergebnis entscheidet T2.
@@ -163,12 +139,16 @@ zugänglicher oder verlässlicher, und was stärkt den Kern (Pet, Gedächtnis, P
   `voice/CharacterVoiceModal.tsx` (~42 KB), `stage/SceneLobbyModal.tsx` (~40 KB); im Backend `local_image.rs`,
   `runtimes.rs`, `models_hub.rs`, `llama_manager.rs` (je ~50 KB). Nur bei Gelegenheit: jeweils dann, wenn ohnehin an der
   Datei gearbeitet wird, und nur entlang klarer Nähte (Reiter, Abschnitte, Download vs. Prozess).
+- [ ] **V7 · Zwei rote E2E-Tests reparieren.** Scheitern schon vor V1–V4 (Gegenprobe am 06.12.2026):
+  `settings-hints.mjs` findet in „Daten“ (Sicherungsauswahl, 8 Optionen) und „Verbindungen“ (Port, Sicherheitstoken)
+  Optionen ohne erklärenden Satz; `settings-palette.mjs` erwartet nach dem Paletteneintrag „galerie“ den Knopf
+  „Bild-Einstellungen“, der nur noch im Bild-Studio (externe Bilder) steht.
 
 ## T. Wartet auf Tester – erst nach deren Rückmeldung
 
 > Diese Punkte brauchen andere Menschen. Sie ruhen, bis die Tester Rückmeldung gegeben haben; Befunde dann als neue
-> Punkte in A/V eintragen. Vor T1 sollten A5 (keine Warnung beim Start) und V1–V4 erledigt sein, sonst testen die
-> Einsteiger bekannte Stolpersteine.
+> Punkte in A/V eintragen. Ohne signierte Installer (E12) gehört die Warnung beim ersten Start zur Aufgabe 1:
+> vorher kurz erklären, sonst misst T1 nur die Warnung.
 
 - [ ] **T1 · Nutzertests mit 2–3 Einsteigern** anhand einer Aufgabenliste; Befunde hier als neue Punkte eintragen.
   Ohne Hilfe vorlesen, beobachten, wo gezögert wird, Zeit pro Aufgabe notieren:
@@ -283,6 +263,12 @@ zugänglicher oder verlässlicher, und was stärkt den Kern (Pet, Gedächtnis, P
 - [ ] **E11 · Mehrere Pets** (früher C6, herabgestuft 06.12.2026): Bei Gruppenchats mehrere Figuren gleichzeitig, die sich
   anschauen und nacheinander sprechen (eigene Fenster, gemeinsame Physik). Das dekorative Gast-Pet gibt es schon. Speicher
   je Pet-Webview ~57 MB JS-Heap mit VRM-Figur; erst wenn C8 abgeschlossen ist.
+
+- [ ] **E12 · Signierte Installer** (früher A5; zurückgestellt 06.12.2026, Entscheidung des Nutzers: kein Zertifikat,
+  solange die App noch unbekannt ist): Windows-Code-Signierung (gegen die SmartScreen-Warnung) und macOS-Notarisierung
+  (statt Rechtsklick → Öffnen bzw. `xattr`) im Release-Workflow. *Kosten:* Zertifikat bzw. Apple Developer Account
+  (~99 $/Jahr). Wiederaufnehmen, wenn die Nutzerzahl wächst; bis dahin erklären README und Installationsanleitung die
+  Warnung.
 
 ## F. Eingefroren – bleibt, wird aber nicht ausgebaut
 
