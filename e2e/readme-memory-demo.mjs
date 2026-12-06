@@ -91,18 +91,17 @@ try {
     });
     await caption(laterCaption);
     await browser.$('button[title="' + t['chat.sessionsTooltip'] + '"]').click();
-    // Two buttons carry this text (sidebar and chat view): take the one that can be clicked.
-    let newChat;
-    await browser.waitUntil(async () => {
-      for (const button of await browser.$$('button=' + t['chatSidebar.newChat'])) {
-        if (await button.isClickable().catch(() => false)) newChat = button;
-      }
-      return !!newChat;
-    }, { timeout: 10_000, timeoutMsg: 'Knopf „Neuer Chat“ nicht klickbar' });
+    // The sessions button shows the chat's title, which can be „Neuer Chat“ too: take the sidebar's.
+    const newChat = await browser.$('aside[aria-label="' + t['chatSidebar.title'] + '"]').$('button=' + t['chatSidebar.newChat']);
+    await newChat.waitForClickable({ timeout: 10_000, timeoutMsg: 'Knopf „Neuer Chat“ nicht klickbar' });
     await capture(0.9);
     await newChat.click();
-    const closeSidebar = await browser.$('button[title="' + t['common.close'] + '"]');
-    if (await closeSidebar.isDisplayed()) await closeSidebar.click();
+    // The new chat opens empty: wait for that before sending, or the message lands in the old one.
+    await browser.waitUntil(() => browser.execute((text) => ![...document.querySelectorAll('[data-message-id]')].some((el) => el.innerText.includes(text)), first), {
+      timeout: 10_000, timeoutMsg: 'Neuer Chat wurde nicht geöffnet',
+    });
+    const closeSidebar = await browser.$('aside[aria-label="' + t['chatSidebar.title'] + '"] button[aria-label="' + t['common.close'] + '"]');
+    if (await closeSidebar.isDisplayed().catch(() => false)) await closeSidebar.click();
     await send(later, recall, true);
     const prompt = mock.stats.lastChatMessages.map(({ content }) => content).join('\n');
     assert.ok(prompt.includes(memory), 'Der neue Chat hat Shioris Erinnerung nicht erhalten');

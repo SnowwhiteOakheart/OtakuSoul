@@ -167,8 +167,9 @@ zugänglicher oder verlässlicher, und was baut auf schon Vorhandenem auf?*
      Maskottchen, ohne Stimme/Bilder), **Normal** (bisheriger Ablauf) oder **Profi** (Verbindung auf einer Seite mit
      Endpunkt und Kontext, Karten-Import, Server, Presets; Expertenmodus an). `experience_level` neben `expert_mode`
      (Profi ⇔ Expertenmodus; alte Einstellungen: an → Profi, sonst Normal).
-  5. **Übrige Ansichten** (Start, Hub, Figuren, Stage, Studio, Einstellungen) auf die Tokens umstellen, danach
-     „Klassisch“ entfernen und README-Screenshots/Animation neu erzeugen.
+  5. ✓ (06.12.2026) **Übrige Ansichten** (Start, Hub, Figuren, Stage, Studio, Einstellungen) auf die Tokens umstellen, danach
+     „Klassisch“ entfernen (alte Einstellungen laden als Glow) und README-Screenshots/Animation neu erzeugen.
+  Offen ist nur noch der Grafik-Teil unten.
   Grafiken (Grafikagent): drei Stufenbilder, Maskottchen in 4–5 Posen für den Einsteigerweg, Bilder für leere Ansichten,
   App-Zeichen in neuer Optik – je Stil passend (Glow: Halbschatten mit Leuchtkanten, Pop: flaches Cel-Shading).
 
