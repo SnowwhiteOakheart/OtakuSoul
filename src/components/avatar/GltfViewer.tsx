@@ -11,6 +11,7 @@ import { translate, useTranslation } from '../../i18n';
 import { errorMessage } from '../../utils/errors';
 import type { AvatarMotion } from '../../types';
 import { AvatarMotionPlayer } from './vrmMotions';
+import { GaitMeter } from './gait';
 import { createAvatarStage, createBlinker, neverCull, type AvatarStage } from './avatarStage';
 import { applyToonLook } from './toonLook';
 import { BoneFace } from './boneFace';
@@ -294,6 +295,8 @@ export const GltfViewer = ({
     const euler = new THREE.Euler();
     const turn = new THREE.Quaternion();
 
+    // Desktop pet: a walk motion keeps time with how fast the window really goes.
+    const gaitMeter = new GaitMeter();
     stage.start((delta, elapsed) => {
       if (!root) return;
       const player = motionPlayerRef.current;
@@ -302,6 +305,7 @@ export const GltfViewer = ({
       for (const { bone, rest } of posed) bone.quaternion.copy(rest);
       const face = faceRef.current;
       face?.restore?.();
+      player?.setLoopSpeed(gaitMeter.update(stage.takeWindowMove().dx, delta));
       player?.update(delta);
       if (animated > 0.001 && animated < 0.999) for (const { bone, rest } of posed) bone.quaternion.slerp(rest, 1 - animated);
       lookX = THREE.MathUtils.lerp(lookX, stage.mouse.x, 0.05);

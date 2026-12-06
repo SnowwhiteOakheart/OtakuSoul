@@ -11,6 +11,7 @@ import { translate, useTranslation } from '../../i18n';
 import { errorMessage } from '../../utils/errors';
 import type { AvatarMotion } from '../../types';
 import { AvatarMotionPlayer } from './vrmMotions';
+import { GaitMeter } from './gait';
 import { createAvatarStage, createBlinker, neverCull } from './avatarStage';
 import { loweredArm } from './avatarPose';
 import { AvatarViewerChrome } from './AvatarViewerChrome';
@@ -174,6 +175,8 @@ export const MmdViewer = ({
       if (index !== undefined && mmd?.mesh.morphTargetInfluences) mmd.mesh.morphTargetInfluences[index] = value;
     };
 
+    // Desktop pet: a walk motion keeps time with how fast the window really goes.
+    const gaitMeter = new GaitMeter();
     stage.start((delta, elapsed) => {
       if (!mmd) return;
       // MMD order: restore the last animated pose, run the mixer, then our pose on top, then
@@ -183,6 +186,7 @@ export const MmdViewer = ({
       const player = motionPlayerRef.current;
       const animated = player?.bodyWeight ?? 0;
       for (const { bone, rest } of posed) bone.quaternion.copy(rest);
+      player?.setLoopSpeed(gaitMeter.update(stage.takeWindowMove().dx, delta));
       player?.update(delta);
       if (animated > 0.001) {
         // Motions drive the body; only blend the rest pose back in while they fade.

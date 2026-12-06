@@ -135,6 +135,11 @@ export class AvatarMotionPlayer {
     return true;
   }
 
+  /** Desktop pet walking: the walk loop plays at this share of its speed (other loops always at 1). */
+  setLoopSpeed(scale: number) {
+    if (this.loop) this.loop.timeScale = this.loopRole === 'walk' ? scale : 1;
+  }
+
   /** The avatar's mood changed: switch to the idle loop that fits it best. */
   setMood(mood: string) {
     this.mood = mood;

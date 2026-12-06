@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { GaitMeter } from '../components/avatar/gait';
 import {
   bounds,
   MAX_THROW,
@@ -279,5 +280,17 @@ describe('getting going and stopping', () => {
     for (let i = 0; i < 25; i++) seen.push((gait = rampWalk(gait, -1, dt)));
     expect(seen.some((g) => Math.abs(g) < 1e-9)).toBe(true);
     expect(gait).toBe(-1);
+  });
+});
+
+describe('step rhythm', () => {
+  it('follows the window: full pace in 33 ms steps reads as a stroll, a stop as standing', () => {
+    const meter = new GaitMeter();
+    // 60 frames/s, the window moves every other frame by two frames' worth.
+    for (let i = 0; i < 120; i++) meter.update(i % 2 ? 0 : (2 * WALK_PACE) / 60, 1 / 60);
+    expect(meter.gait).toBeGreaterThan(0.85);
+    expect(meter.gait).toBeLessThan(1.15);
+    for (let i = 0; i < 60; i++) meter.update(0, 1 / 60);
+    expect(meter.gait).toBeLessThan(0.01);
   });
 });
