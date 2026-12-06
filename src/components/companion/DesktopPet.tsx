@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type React from 'react';
 import { emitTo, listen } from '@tauri-apps/api/event';
-import { currentMonitor, getCurrentWindow, LogicalSize, PhysicalPosition } from '@tauri-apps/api/window';
+import { getCurrentWindow, LogicalSize, PhysicalPosition } from '@tauri-apps/api/window';
 import type { PetFigure } from '../avatar/avatarStage';
 import type { HangHold } from '../avatar/hangTimeline';
 import { EAT_BITES_S, EAT_TOTAL_S, type PetEat } from '../avatar/eatTimeline';
@@ -28,7 +28,6 @@ import { splitSmileys } from './petSmileys';
 import {
   bubbleMs,
   eyeLine,
-  gripAt,
   hangAnchor,
   headZoneEnd,
   HOLD_HAND_MS,
@@ -126,14 +125,14 @@ import { PetComposeForm } from './pet/PetComposeForm';
 import { PetStatusCard } from './pet/PetStatusCard';
 import { openPetContextMenu } from './pet/PetMenu';
 import { buildPetMenu, type PetMenuArgs, type PetMenuItem } from './pet/petMenuModel';
-import { PetRadialMenu } from './pet/PetRadialMenu';
-import { PetSettingsCard } from './pet/PetSettingsCard';
-import { MIN_OPEN_SPAN, openArc, radialRings, radialWidth, type VisibleBox } from './pet/radialLayout';
+import { MIN_OPEN_SPAN, openArc, radialRings, radialWidth } from './pet/radialLayout';
 import { lacksPetMotions, recommendedMotionPack } from '../../utils/motionPacks';
 import { PetFigureCanvas } from './pet/PetFigureCanvas';
 import { usePetWindowPhysics } from './pet/usePetWindowPhysics';
 import { usePetLife } from './pet/usePetLife';
 import { PetProps } from './pet/PetProps';
+import { closeAfterHang, grabbedAt, GROUND_DRAG_SHARE, handGrab, openForHang } from './pet/petHangWindow';
+import { PetMenuLayer, SETTINGS_WIDTH, spreadWindow, type MenuSpread } from './pet/PetMenuLayer';
 
 /** Pointer flitting past faster than this (logical px/s) may start a chase. */
 const CHASE_SPEED = 1800;
@@ -142,112 +141,6 @@ const CHASE_GAP_MS = 40_000;
 /** Footprints: one per step (ms) while it walks, each fading over this long (ms). */
 const STEP_MS = 420;
 const FOOTPRINT_MS = 1600;
-
-/** The grip on a hand (dragged from it): the arm stretches up, the body dangles below. */
-function handGrab(press: { cx: number; cy: number }, framing: PetFraming): PetHang {
-  const { innerWidth: width, innerHeight: height } = window;
-  const at = { x: (press.cx - width / 2) / height, y: press.cy / height };
-  return { grip: 'hand', at, anchor: hangAnchor('hand', at, petFigureTop(framing)) };
-}
-
-/** The grip at a press (logical px in the window) and where the grabbed part then hangs (see `HangPoint`). */
-function grabbedAt(press: { cx: number; cy: number }, framing: PetFraming, drop: number): PetHang {
-  const { innerWidth: width, innerHeight: height } = window;
-  const at = { x: (press.cx - width / 2) / height, y: press.cy / height };
-  const top = petFigureTop(framing);
-  // Seated, the figure is drawn lower (and squatter): the grip is read as if it stood.
-  const grip = gripAt(at.y - drop, top, 1 - PET_FEET_SHARE - framing.lift - drop);
-  return { grip, at, anchor: hangAnchor(grip, at, top) };
-}
-
-/**
- * Makes room for the hanging figure and puts the grabbed part under the pointer: the window
- * widens to `HANG_ASPECT` (same height, so the figure keeps its size and stays in the middle;
- * it swings and turns over sideways) and moves by the way from the grip to where that part is
- * drawn. Returns the width it had (logical px) when it widened, to go back to it later.
- */
-async function openForHang(held: PetHang | null): Promise<number | null> {
-  if (!held) return null;
-  const { innerWidth: width, innerHeight: height } = window;
-  const wide = Math.max(width, Math.round(height * HANG_ASPECT));
-  const win = getCurrentWindow();
-  const [position, factor, monitor] = await within(
-    Promise.all([win.outerPosition(), win.scaleFactor(), currentMonitor().catch(() => null)]),
-  );
-  if (wide > width) await within(win.setSize(new LogicalSize(wide, height)));
-  const dx = width / 2 + held.at.x * height - (wide / 2 + held.anchor.x * height);
-  const dy = (held.at.y - held.anchor.y) * height;
-  let nextX = Math.round(position.x + dx * factor);
-  let nextY = Math.round(position.y + dy * factor);
-  if (monitor) {
-    const { position: at, size: extent } = monitor.workArea;
-    const maxX = Math.max(at.x, at.x + extent.width - wide * factor);
-    const maxY = Math.max(at.y, at.y + extent.height - height * factor);
-    nextX = Math.round(Math.max(at.x, Math.min(maxX, nextX)));
-    nextY = Math.round(Math.max(at.y, Math.min(maxY, nextY)));
-  }
-  await within(win.setPosition(new PhysicalPosition(nextX, nextY)));
-  return wide > width ? width : null;
-}
-
-/** Back to the width before hanging, keeping the middle where it is. */
-async function closeAfterHang(width: number) {
-  const win = getCurrentWindow();
-  const [position, size, factor] = await within(Promise.all([win.outerPosition(), win.innerSize(), win.scaleFactor()]));
-  await within(win.setSize(new LogicalSize(width, size.height / factor)));
-  await within(win.setPosition(new PhysicalPosition(Math.round(position.x + (size.width - width * factor) / 2), position.y)));
-}
-
-/**
- * Held by a foot, the body counts as lying on (or leaning against) the floor when the foot is
- * less than this share of the body's length above it.
- */
-const GROUND_DRAG_SHARE = 0.8;
-
-/** The settings card wants at least this much window width (logical px). */
-const SETTINGS_WIDTH = 300;
-/** The settings card is at most this wide (logical px). */
-const SETTINGS_CARD_MAX = 284;
-
-/** The window as the menu widened it: its width and height and the part on the screen (logical px). */
-interface MenuSpread {
-  /** The pet's own width before; the figure keeps it, centred. */
-  baseWidth: number;
-  width: number;
-  height: number;
-  visible: VisibleBox;
-}
-
-/**
- * Widens (or narrows) the window to `target` around its middle, keeping its height, so the
- * figure stays where it is on the screen. Not kept inside the work area (like peeking): the part
- * off the screen is reported instead, and the ring opens towards the rest.
- */
-async function spreadWindow(target: number): Promise<Omit<MenuSpread, 'baseWidth'>> {
-  const win = getCurrentWindow();
-  const [position, size, factor, monitor] = await within(
-    Promise.all([win.outerPosition(), win.innerSize(), win.scaleFactor(), currentMonitor().catch(() => null)]),
-  );
-  const width = size.width / factor;
-  const height = size.height / factor;
-  const shift = Math.round(((target - width) / 2) * factor);
-  if (Math.abs(target - width) >= 1) {
-    await within(win.setSize(new LogicalSize(target, height)));
-    await within(win.setPosition(new PhysicalPosition(position.x - shift, position.y)));
-  }
-  const x = position.x - shift;
-  let visible: VisibleBox = { left: 0, top: 0, right: target, bottom: height };
-  if (monitor) {
-    const { position: at, size: extent } = monitor.workArea;
-    visible = {
-      left: Math.max(0, (at.x - x) / factor),
-      top: Math.max(0, (at.y - position.y) / factor),
-      right: Math.min(target, (at.x + extent.width - x) / factor),
-      bottom: Math.min(height, (at.y + extent.height - position.y) / factor),
-    };
-  }
-  return { width: target, height, visible };
-}
 
 /**
  * The desktop pet window (`index.html?pet=true`): the active avatar on a transparent window.
@@ -1867,45 +1760,3 @@ export const DesktopPet: React.FC = () => {
   );
 };
 
-/** The ring or the settings card over the widened window (geometry from its size and the screen). */
-function PetMenuLayer({
-  overlay,
-  spread,
-  args,
-  t,
-  onRun,
-  onBack,
-  onClose,
-}: {
-  overlay: 'radial' | 'settings';
-  spread: MenuSpread;
-  args: PetMenuArgs;
-  t: (key: TranslationKey, vars?: Record<string, string | number>) => string;
-  onRun: (item: PetMenuItem) => void;
-  onBack: () => void;
-  onClose: () => void;
-}) {
-  const model = buildPetMenu(args);
-  const rings = useMemo(() => radialRings(spread.height, spread.width / 2), [spread.height, spread.width]);
-  const arc = useMemo(() => (rings ? openArc(rings, spread.visible) : null), [rings, spread.visible]);
-  if (overlay === 'settings') {
-    // Centred on the figure, kept on the visible part of the window.
-    const width = Math.min(SETTINGS_CARD_MAX, spread.width - 16);
-    const low = Math.max(8, spread.visible.left + 8);
-    const high = Math.max(low, Math.min(spread.width - width - 8, spread.visible.right - width - 8));
-    const left = Math.min(high, Math.max(low, (spread.width - width) / 2));
-    return <PetSettingsCard model={model} left={left} width={width} t={t} onBack={onBack} onClose={onClose} />;
-  }
-  if (!rings || !arc) return null;
-  return (
-    <PetRadialMenu
-      items={model.actions}
-      rings={rings}
-      arc={arc}
-      title={model.title}
-      ariaLabel={t('pet.menuLabel')}
-      onRun={onRun}
-      onClose={onClose}
-    />
-  );
-}
