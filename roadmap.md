@@ -227,6 +227,12 @@ zugänglicher oder verlässlicher, und was baut auf schon Vorhandenem auf?*
   eine davon stabil ist; dann zusammen mit dem Umbau auf zbus 6, das keine blockierende API mehr hat (Sperrbildschirm in
   `desktop_windows.rs`, KWin-Brücke `kwin_bridge.rs`). Details und Prüfliste: `docs/ungepflegte-abhaengigkeiten-2026-11-07.md`.
 
+- [ ] **E10 · Libra-TTS als lokale Stimme** (06.12.2026, niedrige Priorität): `Ekam/Libra-TTS` – 0,3 B, Apache 2.0,
+  Deutsch, 8 Stimmen und 12 Stile, kein Klonen, ca. 2,4 GB VRAM. Läuft nicht über `crispasr --server` (kein Backend, kein
+  GGUF; nur safetensors, ONNX, Python). Weg: die ONNX-Graphen über `ort` (wie Kokoro/VAD) und Textaufbereitung plus
+  Sampling-Schleife nach Rust portieren; Codec und Tokenizer stammen von Qwen3-TTS 12Hz. Alternativ abwarten, ob CrispASR
+  ein Backend bekommt.
+
 ---
 
 ## Referenz: VRoid Hub
