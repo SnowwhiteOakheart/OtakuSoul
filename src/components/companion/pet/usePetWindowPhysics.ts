@@ -23,7 +23,7 @@ import {
   type PetPrefs,
 } from '../../../services/desktopPet';
 import { bubbleSide, type BubbleSide, type PetBehavior, type PetSeat } from '../petBehavior';
-import { planJump, stepBody, throwVelocity, walkArea, type Body, type Platform, type Rect } from '../petPhysics';
+import { planJump, rampWalk, stepBody, throwVelocity, walkArea, type Body, type Platform, type Rect } from '../petPhysics';
 import {
   AREA_REFRESH_MS,
   COME_NEAR_PX,
@@ -198,6 +198,8 @@ export function usePetWindowPhysics({
     const sinkEase = new SeatEase();
     const fullSink = () => PET_EDGE_SINK * windowSize.current.height;
     if (fullSink() > 0) sinkEase.set(sink.current / fullSink());
+    /** Walking speed (share of `WALK_PACE`, signed): it gets going and stops over `WALK_RAMP_S`. */
+    let gait = 0;
     const step = window.setInterval(() => {
       const now = performance.now();
       const dt = Math.min(0.1, (now - last) / 1000);
@@ -210,17 +212,21 @@ export function usePetWindowPhysics({
         held.current ||
         resizing.current.busy ||
         !current ||
-        !area.current ||
-        moving
+        !area.current
       ) {
+        // Held, dragged or paused: it starts from standing afterwards.
+        gait = 0;
         return;
       }
+      // The last move is still on its way (one `setPosition` at a time).
+      if (moving) return;
+      gait = rampWalk(gait, walkDirection.current, dt);
       const result = stepBody(
         current,
         windowSize.current,
         walkArea(monitors.current, current.x + windowSize.current.width / 2, area.current),
         dt,
-        walkDirection.current,
+        gait,
         monitorScale.current,
         platforms.current,
         prefsRef.current.rideWindows,
@@ -253,7 +259,11 @@ export function usePetWindowPhysics({
           ) !== null,
         );
       }
-      if (result.wall) behavior.bumped(result.wall, now);
+      if (result.wall) {
+        // Ran into a wall: it stands still there before it turns and walks back.
+        gait = 0;
+        behavior.bumped(result.wall, now);
+      }
       // Sitting on an edge: the window sinks below it so the hanging legs show (eased like the pose).
       sink.current = sinkEase.update(seatRef.current === 'edge', dt) * fullSink();
       const [x, y] = [Math.round(result.body.x), Math.round(result.body.y + sink.current)];

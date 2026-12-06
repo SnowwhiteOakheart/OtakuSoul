@@ -31,6 +31,7 @@ import { reachWithArm } from './armReach';
 import { eatReach, type PetEat } from './eatTimeline';
 import { climbLift, handWeight, stretchArch, type PetHands } from './handTimeline';
 import { HangRig, isSkirtJoint } from './petHang';
+import { WALK_PACE } from '../companion/petPhysics';
 import type { Hang, Recover } from './hangTimeline';
 import { useAvatarMotions } from './useAvatarMotions';
 
@@ -93,6 +94,9 @@ const SEAT_BELOW_ANKLES = 0.02;
  * to keep the heels/soles grounded without cutting shoes below the window edge.
  */
 const FEET_BELOW_ANKLES = 0.015;
+/** The step rhythm follows the window's speed at this rate (1/s), at most this share faster than a stroll. */
+const GAIT_FOLLOW = 8;
+const GAIT_MAX = 1.3;
 /** Extra pull down on skirt springs while getting up (fully up: this much). */
 const SKIRT_HOLD = 1.5;
 const VISEME_KEYS = Object.keys(SILENT_VISEMES) as (keyof Visemes)[];
@@ -334,6 +338,8 @@ export const VrmViewer = ({
     const blink = createBlinker();
     const sway = new BodySway();
     let walkPhase = 0;
+    /** Walking speed as share of `WALK_PACE`, from the window's own moves (smoothed). */
+    let gait = 0;
     /** Model height (top of its bounds) and the hips' rest height, for the dip while walking. */
     let modelHeight = 0;
     let hipsRestY: number | null = null;
@@ -439,7 +445,11 @@ export const VrmViewer = ({
       sway.update(moved.dx, moved.dy, delta);
       // Walking without a walk motion: a stepping cycle (with one, the motion walks).
       const walking = loopRef.current === 'walk';
-      if (walking) walkPhase += delta * WALK_CYCLE_HZ * Math.PI * 2;
+      // The steps keep time with how fast the window really goes (getting going, stopping, at a
+      // wall), so the feet never slide; the window moves in ~33 ms steps, hence the smoothing.
+      const pace = delta > 0 ? Math.min(GAIT_MAX, Math.abs(moved.dx) / delta / WALK_PACE) : gait;
+      gait += (pace - gait) * Math.min(1, delta * GAIT_FOLLOW);
+      if (walking) walkPhase += delta * WALK_CYCLE_HZ * Math.PI * 2 * gait;
       const body = bodyPose({
         t: elapsed,
         leftArm: leftArmDirection,

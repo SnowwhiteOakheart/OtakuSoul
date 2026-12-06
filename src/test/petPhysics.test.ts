@@ -3,11 +3,13 @@ import {
   bounds,
   MAX_THROW,
   planJump,
+  rampWalk,
   stepBody,
   throwVelocity,
   usablePlatforms,
   walkArea,
   WALK_PACE,
+  WALK_RAMP_S,
   type Body,
   type Platform,
 } from '../components/companion/petPhysics';
@@ -262,5 +264,20 @@ describe('dancing at the screen edge', () => {
     expect(first.x).toBeLessThan(-90);
     for (let i = 0; i < 40; i++) body = stepBody(body, win, field, 0.05, 0, 1, [], false, {}).body;
     expect(body.x).toBe(-90);
+  });
+});
+
+describe('getting going and stopping', () => {
+  it('reaches full pace over WALK_RAMP_S and turns around through standing', () => {
+    let gait = 0;
+    const dt = WALK_RAMP_S / 10;
+    for (let i = 0; i < 5; i++) gait = rampWalk(gait, 1, dt);
+    expect(gait).toBeCloseTo(0.5);
+    for (let i = 0; i < 10; i++) gait = rampWalk(gait, 1, dt);
+    expect(gait).toBe(1);
+    const seen: number[] = [];
+    for (let i = 0; i < 25; i++) seen.push((gait = rampWalk(gait, -1, dt)));
+    expect(seen.some((g) => Math.abs(g) < 1e-9)).toBe(true);
+    expect(gait).toBe(-1);
   });
 });

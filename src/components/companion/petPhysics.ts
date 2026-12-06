@@ -73,6 +73,14 @@ export const GRAVITY = 2600;
  * steps (`WALK_CYCLE_HZ` in `proceduralBody`) fit the ground at every size.
  */
 export const WALK_PACE = 0.2;
+/** Walking starts and stops over this long (s): a step to get going, a step to stop. */
+export const WALK_RAMP_S = 0.3;
+
+/** The walking speed (share of `WALK_PACE`, signed) after `dt` seconds towards `direction`. */
+export const rampWalk = (gait: number, direction: -1 | 0 | 1, dt: number) => {
+  const step = dt / WALK_RAMP_S;
+  return gait + Math.max(-step, Math.min(step, direction - gait));
+};
 /** Fastest fall, logical px/s. */
 const MAX_FALL = 2400;
 /** Fastest throw, logical px/s (a flick of the mouse should not shoot it off the screen). */
@@ -274,7 +282,8 @@ export function planJump(
 }
 
 /**
- * Advances the body by `dt` seconds; `walk` is the walking direction (0 = stand). With `ride`
+ * Advances the body by `dt` seconds; `walk` is the walking speed and direction (−1 … 1 of `WALK_PACE`,
+ * 0 = stand). With `ride`
  * the figure moves along with the window it stands on instead of falling off it.
  */
 export function stepBody(
@@ -282,7 +291,7 @@ export function stepBody(
   size: Size,
   area: Rect,
   dt: number,
-  walk: -1 | 0 | 1,
+  walk: number,
   scale: number,
   platforms: Platform[] = [],
   ride = false,
@@ -415,7 +424,7 @@ export function stepBody(
   const right = standing ? Math.min(maxX, standing.right - size.width / 2) : maxX;
   const pan = DANCE_PAN * size.height * dt;
   // A walking step that runs a little past the wall is a wall hit, not something to glide back from.
-  const walked = grounded && walk !== 0 ? WALK_PACE * size.height * dt : 0;
+  const walked = grounded && walk !== 0 ? Math.abs(walk) * WALK_PACE * size.height * dt : 0;
   const glideMin = Math.max(GLIDE_MIN * scale, walked * 1.5);
   if (x < left && grounded && left - x > glideMin) {
     // Far beyond the wall (dancing at the edge, peek ended, dropped there): glide back, don't snap.
