@@ -9,6 +9,10 @@ import { ChatSidebar } from './ChatSidebar';
 import { MessageList } from './MessageList';
 import { ChatComposer } from './ChatComposer';
 import { ChatSearchBar } from './ChatSearchBar';
+import { ModernChatBar } from './ModernChatBar';
+import { ChatFigureCaption } from './ChatValues';
+import { CognitiveMemoryDrawer } from './CognitiveMemoryDrawer';
+import { localizeCard } from '../../utils/cardI18n';
 import {
   Sparkles,
   Brain,
@@ -78,7 +82,13 @@ const subscribePlayback = (notify: () => void) => audioPlayer.onPlaybackState(()
 const isPlaybackPlaying = () => audioPlayer.getPlaybackState() === 'playing';
 
 export const ChatView: React.FC = () => {
-  const { t } = useTranslation();
+  const { t, currentLanguage } = useTranslation();
+  const uiStyle = useAppStore((s) => s.uiStyle);
+  // Glow and Pop: one slim bar inside the chat column and the values as a chip (roadmap B8);
+  // Classic keeps its toolbar and HUD until it is removed.
+  const modern = uiStyle !== 'classic' ? uiStyle : null;
+  const isMemoryDrawerOpen = useAppStore((s) => s.isMemoryDrawerOpen);
+  const setMemoryDrawerOpen = useAppStore((s) => s.setMemoryDrawerOpen);
   const {
     messages,
     storedMessages,
@@ -417,11 +427,8 @@ export const ChatView: React.FC = () => {
     attachments: m.attachments ?? [],
   })), [storedMessages, messages, activeChatId]);
 
-  return (
-    <div className="flex-1 flex flex-col h-full min-h-0 bg-app overflow-hidden relative">
-      {/* Slide-out Chat Sidebar */}
-      <ChatSidebar isOpen={chatSidebarOpen} onClose={() => setChatSidebarOpen(false)} />
-
+  const classicBar = (
+    <>
       {/* Top Chat Bar: Backend Switcher, Session Info & Actions. z-30: its menus open over the
           character bar below, the slide-out sidebar (z-45) still covers it. */}
       {/* Above the HUD (z-20) so the toolbar's dropdown menus open over it, yet below modals. */}
@@ -624,13 +631,47 @@ export const ChatView: React.FC = () => {
 
       {/* Adaptive HUD Bar */}
       <AdaptiveHud compact={compact} />
+    </>
+  );
+
+  const modernBar = modern && (
+    <ModernChatBar
+      variant={modern}
+      sessionsOpen={chatSidebarOpen}
+      onToggleSessions={() => setChatSidebarOpen(!chatSidebarOpen)}
+      searchOpen={showSearch}
+      onToggleSearch={() => setShowSearch((open) => !open)}
+      avatar={{ on: showAvatar, set: setShowAvatar }}
+      avatarRight={{ on: avatarRight, set: setAvatarRight }}
+      everyone={speakers.length > 1 ? { on: showEveryone, set: setShowEveryone } : null}
+      compact={{ on: compact, set: setCompact }}
+      onVoice={() => setShowVoiceModal(true)}
+      onPromptLog={() => setShowPromptLog(true)}
+      onSelfie={activeChatId && activeCharacter && !isGeneratingSceneImage ? () => void requestSelfie() : null}
+      onDelete={activeChatId ? () => void handleClearSession() : null}
+    />
+  );
+  const figureCard = activeCharacter ? localizeCard(activeCharacter.card.data, currentLanguage) : null;
+
+  return (
+    <div className="flex-1 flex flex-col h-full min-h-0 bg-app overflow-hidden relative" data-chat-layout={modern ?? 'classic'}>
+      {/* Slide-out Chat Sidebar */}
+      <ChatSidebar isOpen={chatSidebarOpen} onClose={() => setChatSidebarOpen(false)} />
+
+      {!modern && classicBar}
 
       {/* Main Split Layout: avatar beside the chat, left by default or right on request */}
       <div ref={splitRef} className={`relative z-10 flex-1 flex overflow-hidden ${avatarRight ? 'flex-row-reverse' : ''}`}>
         {showAvatar && activeCharacter && (
           <div
             data-avatar-panel
-            className={`hidden md:flex h-full shrink-0 ${avatarWidth === null ? 'w-5/12 lg:w-1/3' : ''}`}
+            className={`hidden md:flex shrink-0 ${avatarWidth === null ? 'w-5/12 lg:w-1/3' : ''} ${
+              modern === 'pop'
+                ? `relative my-4 overflow-hidden rounded-panel ui-surface ui-press ${avatarRight ? 'mr-4' : 'ml-4'}`
+                : modern === 'glow'
+                  ? `relative h-full chat-figure-glow ${avatarRight ? 'chat-figure-right' : ''}`
+                  : 'h-full'
+            }`}
             style={avatarWidth === null ? undefined : { width: `${avatarWidth}%` }}
             data-avatar-speaker={shownSpeaker.id || 'host'}
           >
@@ -644,6 +685,13 @@ export const ChatView: React.FC = () => {
                 />
               </React.Suspense>
             )}
+            {modern && figureCard && !(showEveryone && speakers.length > 1) && (
+              <ChatFigureCaption
+                variant={modern}
+                name={figureCard.name}
+                subtitle={(figureCard.extensions?.custom_title as string) || (figureCard.extensions?.sow_title as string) || figureCard.tags?.[0] || ''}
+              />
+            )}
           </div>
         )}
         {showAvatar && activeCharacter && (
@@ -656,7 +704,13 @@ export const ChatView: React.FC = () => {
         )}
 
         {/* Chat Area */}
-        <div className="relative isolate flex-1 flex flex-col h-full overflow-hidden bg-app">
+        <div
+          className={`relative isolate flex-1 flex flex-col overflow-hidden ${
+            modern === 'pop' ? 'm-4 rounded-panel ui-surface-strong' : modern === 'glow' ? 'h-full' : 'h-full bg-app'
+          }`}
+          style={modern === 'pop' ? { backdropFilter: 'none' } : undefined}
+        >
+          {modernBar}
           {backgroundUrl && (
             <>
               <div aria-hidden className="pointer-events-none absolute inset-0 -z-10 bg-cover bg-center" style={{ backgroundImage: `url("${backgroundUrl}")` }} />
@@ -779,7 +833,7 @@ export const ChatView: React.FC = () => {
 
                 {/* Live Streaming Text Bubble */}
                 {streamText && (
-                  <div className="max-w-[85%] rounded-2xl px-4 py-2.5 text-sm leading-relaxed bg-slate-900 border border-accent-500/30 text-slate-100 shadow-md">
+                  <div data-from="char" className="chat-bubble max-w-[85%] rounded-2xl px-4 py-2.5 text-sm leading-relaxed bg-slate-900 border border-accent-500/30 text-slate-100 shadow-md">
                     <RoleplayMessage 
                       content={applyScripts(extractStateUpdates(withoutEmotionTag(applyReplacements(streamText, replyReplacements))).cleanedText,
                         replyReplacements, 'assistant', 'display')}
@@ -801,6 +855,8 @@ export const ChatView: React.FC = () => {
         <CharacterVoiceModal onClose={() => setShowVoiceModal(false)} />
       )}
       {showPromptLog && <PromptLogModal onClose={() => setShowPromptLog(false)} />}
+      {/* Classic opens the drawer from its HUD, which mounts it; the new styles have no HUD. */}
+      {modern && <CognitiveMemoryDrawer isOpen={isMemoryDrawerOpen} onClose={() => setMemoryDrawerOpen(false)} />}
     </div>
   );
 };

@@ -136,3 +136,62 @@
     background-color: transparent;
   }
 }
+
+/* Chat in Glow and Pop (roadmap B8). Unlayered, so the rules win over the bubble's utility classes;
+   the style sits in :where() so a chat's own look ([data-bubbles] in App.css, read later) still wins. */
+:where([data-ui-style='glow']) .chat-bubble[data-from='char'] {
+  background: var(--ui-surface);
+  border: var(--ui-border-width) solid var(--ui-surface-border);
+  border-radius: 1.25rem 1.25rem 1.25rem 0.375rem;
+  box-shadow: none;
+  font-size: 0.9375rem;
+  line-height: 1.6;
+}
+:where([data-ui-style='glow']) .chat-bubble[data-from='user'] {
+  background: linear-gradient(135deg, var(--ui-accent-solid), color-mix(in oklab, var(--theme-accent2) 70%, black));
+  border-radius: 1.25rem 1.25rem 0.375rem 1.25rem;
+  box-shadow: 0 8px 30px color-mix(in oklab, var(--theme-accent) 35%, transparent);
+  font-size: 0.9375rem;
+}
+:where([data-ui-style='pop']) .chat-bubble[data-from='char'] {
+  background: color-mix(in oklab, var(--theme-accent2) 7%, var(--ui-surface-strong));
+  border: 2px solid color-mix(in oklab, var(--theme-accent2) 30%, transparent);
+  border-radius: 0.375rem 1.5rem 1.5rem 1.5rem;
+  box-shadow: none;
+  font-size: 0.9375rem;
+  line-height: 1.6;
+}
+:where([data-ui-style='pop']) .chat-bubble[data-from='user'] {
+  background: var(--ui-accent-solid);
+  border: 0;
+  border-radius: 1.5rem 0.375rem 1.5rem 1.5rem;
+  box-shadow: 0 4px 0 color-mix(in oklab, var(--ui-accent-solid) 65%, black);
+  font-size: 0.9375rem;
+}
+/* Pop: the speaker's name as a tag over the bubble, like a visual novel. */
+:where([data-ui-style='pop']) .chat-sender-name[data-from='char'] {
+  border-radius: 999px;
+  background: var(--ui-accent-solid);
+  color: #fff;
+  padding: 0.125rem 0.625rem;
+  font-family: var(--ui-font-display);
+  font-weight: 800;
+}
+:where([data-ui-style='glow'], [data-ui-style='pop']) .chat-idea {
+  border-radius: 999px;
+}
+:where([data-ui-style='pop']) .chat-idea {
+  border-width: 2px;
+  border-style: dashed;
+}
+/* Glow: the figure fades into the backdrop towards the chat. */
+.chat-figure-glow {
+  mask-image: linear-gradient(to right, #000 78%, transparent);
+}
+.chat-figure-glow.chat-figure-right {
+  mask-image: linear-gradient(to left, #000 78%, transparent);
+}
+/* The chat's figure caption names the character; the portrait's own line would repeat it. */
+:where([data-chat-layout='glow'], [data-chat-layout='pop']) .avatar-portrait-caption {
+  display: none;
+}

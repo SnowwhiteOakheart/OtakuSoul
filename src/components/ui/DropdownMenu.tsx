@@ -12,6 +12,13 @@ export interface DropdownMenuItem {
   hint?: string;
   /** Set on every item to make the menu a single-choice list (menuitemradio). */
   checked?: boolean;
+  /** An on/off option (menuitemcheckbox); the menu shows a tick while it is on. */
+  toggled?: boolean;
+  disabled?: boolean;
+  /** Draws a divider above the item (groups in a long menu). */
+  separatorBefore?: boolean;
+  /** Stable marker for tests (`data-menu-item`), independent of the language. */
+  id?: string;
 }
 
 interface DropdownMenuProps {
@@ -56,6 +63,8 @@ export const DropdownMenu: React.FC<DropdownMenuProps> = ({
     menu.style.bottom = '';
     menu.style.marginTop = '';
     menu.style.marginBottom = '';
+    menu.style.maxHeight = '';
+    menu.style.overflowY = '';
 
     // Clip against the viewport and any overflow-clipping ancestor so wrapped toolbars don't hide menus.
     let minLeft = 4;
@@ -124,6 +133,13 @@ export const DropdownMenu: React.FC<DropdownMenuProps> = ({
         menu.style.marginTop = '';
         menu.style.marginBottom = '';
       }
+      // Neither side has room: cap the height to the space left and let the menu scroll.
+      rect = menu.getBoundingClientRect();
+      if (overflowsY(rect) > 0) {
+        const room = rect.top < minTop ? rect.bottom - minTop : maxBottom - rect.top;
+        menu.style.maxHeight = `${Math.max(120, Math.floor(room))}px`;
+        menu.style.overflowY = 'auto';
+      }
     }
   }, [open, align, placement]);
 
@@ -138,7 +154,7 @@ export const DropdownMenu: React.FC<DropdownMenuProps> = ({
 
   useEffect(() => {
     if (!open) return;
-    const checkedIndex = itemsRef.current.findIndex((item) => item.checked);
+    const checkedIndex = itemsRef.current.findIndex((item) => item.checked && !item.disabled);
     itemRefs.current[Math.max(checkedIndex, 0)]?.focus();
     const handlePointerDown = (event: MouseEvent) => {
       if (!rootRef.current?.contains(event.target as Node)) setOpen(false);
@@ -148,7 +164,7 @@ export const DropdownMenu: React.FC<DropdownMenuProps> = ({
   }, [open]);
 
   const handleMenuKeyDown = (event: React.KeyboardEvent) => {
-    const focusable = itemRefs.current.filter(Boolean) as HTMLButtonElement[];
+    const focusable = (itemRefs.current.filter(Boolean) as HTMLButtonElement[]).filter((el) => !el.disabled);
     const index = focusable.indexOf(document.activeElement as HTMLButtonElement);
     if (event.key === 'Escape') {
       event.preventDefault();
@@ -203,29 +219,34 @@ export const DropdownMenu: React.FC<DropdownMenuProps> = ({
           )}
           {items.map((item, index) => {
             const Icon = item.icon;
+            const ticked = item.checked ?? item.toggled;
             return (
+              <React.Fragment key={item.id ?? item.label}>
+              {item.separatorBefore && index > 0 && <div aria-hidden className="my-1 border-t border-slate-800" />}
               <button
-                key={item.label}
                 ref={(el) => {
                   itemRefs.current[index] = el;
                 }}
                 type="button"
-                role={item.checked === undefined ? 'menuitem' : 'menuitemradio'}
-                aria-checked={item.checked}
+                role={item.checked !== undefined ? 'menuitemradio' : item.toggled !== undefined ? 'menuitemcheckbox' : 'menuitem'}
+                aria-checked={ticked}
+                disabled={item.disabled}
+                data-menu-item={item.id}
                 title={item.hint}
                 onClick={() => {
                   close(true);
                   item.onSelect();
                 }}
-                className="w-full flex items-center gap-2.5 rounded-lg px-3 py-2 text-left text-sm text-slate-300 outline-hidden hover:bg-slate-800 hover:text-slate-100 focus-visible:bg-slate-800 focus-visible:text-slate-100"
+                className="w-full flex items-center gap-2.5 rounded-lg px-3 py-2 text-left text-sm text-slate-300 outline-hidden hover:bg-slate-800 hover:text-slate-100 focus-visible:bg-slate-800 focus-visible:text-slate-100 disabled:opacity-40 disabled:pointer-events-none"
               >
                 {item.leading ?? (Icon && <Icon className="w-4 h-4 shrink-0 text-slate-400" />)}
                 <span className="flex-1 min-w-0">
                   <span className="block truncate">{item.label}</span>
                   {item.description && <span className="block truncate text-xs text-slate-400">{item.description}</span>}
                 </span>
-                {item.checked && <Check className="w-3.5 h-3.5 shrink-0 text-accent-400" />}
+                {ticked && <Check className="w-3.5 h-3.5 shrink-0 text-accent-400" />}
               </button>
+              </React.Fragment>
             );
           })}
         </div>

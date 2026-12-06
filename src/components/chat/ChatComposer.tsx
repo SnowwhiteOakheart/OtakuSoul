@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Clapperboard, FileText, Lightbulb, Loader2, Paperclip, PenLine, Send, Square, X } from 'lucide-react';
+import { Clapperboard, FileText, Lightbulb, Loader2, Paperclip, PenLine, Plus, Send, Square, X } from 'lucide-react';
+import { DropdownMenu } from '../ui/DropdownMenu';
 import { useAppStore, useStoreFields } from '../../store/useAppStore';
 import { errorFix } from '../../utils/errorFixes';
 import { streamingTts } from '../../services/streamingTts';
@@ -25,12 +26,14 @@ export const ChatComposer: React.FC = () => {
   const {
     sendMessage, suggestReplies, draftReply, isGenerating, abortGeneration, activeVoiceConfig, setAutoTtsEnabled, contextUsage,
     selectedBackend, serverConfig, generationFailure, retryGeneration, activeChatId, isChatLoading, chatLoadError, retryChatLoad,
-    markReplyInterrupted, openSettingsSection, startServer, reopenOnboarding,
+    markReplyInterrupted, openSettingsSection, startServer, reopenOnboarding, uiStyle,
   } = useStoreFields(
     'sendMessage', 'suggestReplies', 'draftReply', 'isGenerating', 'abortGeneration', 'activeVoiceConfig', 'setAutoTtsEnabled', 'contextUsage',
     'selectedBackend', 'serverConfig', 'generationFailure', 'retryGeneration', 'activeChatId', 'isChatLoading', 'chatLoadError', 'retryChatLoad',
-    'markReplyInterrupted', 'openSettingsSection', 'startServer', 'reopenOnboarding',
+    'markReplyInterrupted', 'openSettingsSection', 'startServer', 'reopenOnboarding', 'uiStyle',
   );
+  // Glow and Pop: one "+" menu for attaching, ideas, writing and directions, the field as a card.
+  const modern = uiStyle !== 'classic';
   // The text of each chat survives switching chats and restarts (files don't).
   const draftKey = activeChatId ? `composer:${activeChatId}` : null;
   const [input, setInput] = useState(() => (draftKey ? readDraft(draftKey) ?? '' : ''));
@@ -153,7 +156,7 @@ export const ChatComposer: React.FC = () => {
   const failureFix = generationFailure ? errorFix(generationFailure.cause ?? generationFailure.message,
     { selectedBackend, serverConfig, openSettingsSection, startServer, reopenOnboarding }) : null;
   return (
-    <div className="p-4 border-t border-slate-800 bg-slate-900/60 backdrop-blur">
+    <div className={modern ? 'px-4 pb-4 pt-2' : 'p-4 border-t border-slate-800 bg-slate-900/60 backdrop-blur'} data-composer={uiStyle}>
       {isChatLoading && <p role="status" className="max-w-4xl mx-auto mb-2 text-sm text-slate-300">{t('chat.historyLoading')}</p>}
       {chatLoadError && (
         <div role="alert" className="max-w-4xl mx-auto mb-3 rounded-lg border border-rose-500/40 bg-rose-950/30 p-3 text-sm text-rose-200">
@@ -203,7 +206,7 @@ export const ChatComposer: React.FC = () => {
                   type="button"
                   onClick={() => pickIdea(idea)}
                   title={t('chat.replyIdeasUse')}
-                  className="max-w-full rounded-xl border border-accent-500/40 bg-accent-500/10 px-3 py-1.5 text-left text-sm text-slate-100 hover:bg-accent-500/20 transition-colors"
+                  className="chat-idea max-w-full rounded-xl border border-accent-500/40 bg-accent-500/10 px-3 py-1.5 text-left text-sm text-slate-100 hover:bg-accent-500/20 transition-colors"
                 >
                   {idea}
                 </button>
@@ -226,7 +229,11 @@ export const ChatComposer: React.FC = () => {
       {imagesWithoutVision && (
         <p className="max-w-4xl mx-auto mb-2 text-xs text-amber-300">{t('chat.noVisionHint')}</p>
       )}
-      <div className="flex items-end gap-2 max-w-4xl mx-auto">
+      <div
+        className={`flex items-end gap-2 max-w-4xl mx-auto ${modern ? 'rounded-panel ui-surface-strong p-2 ui-glow' : ''}`}
+        style={modern ? { backdropFilter: 'none' } : undefined}
+        data-composer-field
+      >
         <input
           ref={fileInput}
           type="file"
@@ -238,6 +245,32 @@ export const ChatComposer: React.FC = () => {
             e.target.value = '';
           }}
         />
+        {modern ? (
+          <DropdownMenu
+            align="left"
+            placement="top"
+            triggerLabel={t('chat.composerMore')}
+            triggerClassName={`grid h-11 w-11 shrink-0 place-items-center rounded-control ${directing ? 'bg-amber-500/20 text-amber-200' : 'bg-accent-500/10 text-accent-200 hover:bg-accent-500/20'} outline-hidden focus-visible:ring-2 focus-visible:ring-accent-400`}
+            trigger={<Plus className="h-5 w-5" />}
+            items={[
+              { id: 'attach', label: t('chat.attach'), icon: Paperclip, hint: t('chat.attachHint'), disabled: files.length >= MAX_FILES, onSelect: () => fileInput.current?.click() },
+              { id: 'reply-ideas', label: t('chat.replyIdeas'), icon: Lightbulb, hint: t('chat.replyIdeasHint'), disabled: !activeChatId || isChatLoading || !!chatLoadError || isGenerating || helpKind !== null, onSelect: () => void askForIdeas() },
+              { id: 'write-for-me', label: t('chat.writeForMe'), icon: PenLine, hint: t('chat.writeForMeHint'), disabled: !activeChatId || isChatLoading || !!chatLoadError || isGenerating || helpKind !== null, onSelect: () => void writeForMe() },
+              {
+                id: 'direction',
+                label: t('chat.directionLabel'),
+                icon: Clapperboard,
+                hint: t('chat.directionHint'),
+                toggled: directing,
+                onSelect: () => {
+                  setDirecting((on) => !on);
+                  textInput.current?.focus();
+                },
+              },
+            ]}
+          />
+        ) : (
+          <>
         <button
           type="button"
           onClick={() => fileInput.current?.click()}
@@ -288,6 +321,8 @@ export const ChatComposer: React.FC = () => {
         >
           <Clapperboard className="w-4 h-4" />
         </button>
+          </>
+        )}
         <textarea
           ref={textInput}
           value={input}
@@ -311,7 +346,9 @@ export const ChatComposer: React.FC = () => {
           placeholder={t(directing ? 'chat.directionPlaceholder' : 'chat.inputPlaceholder')}
           title={t('chat.inputHint')}
           aria-label={t('chat.inputLabel')}
-          className={`flex-1 bg-app/80 border ${directing ? 'border-amber-500/70 border-dashed' : 'border-slate-700/80'} rounded-xl px-4 py-2.5 text-sm text-slate-100 placeholder-slate-500 focus:outline-hidden focus:border-accent-500 focus:ring-1 focus:ring-accent-500 resize-none max-h-32 transition-colors`}
+          className={modern
+            ? `flex-1 self-center bg-transparent border-0 ${directing ? 'rounded-lg outline-dashed outline-1 outline-amber-500/70' : ''} px-2 py-2.5 text-[15px] text-slate-100 placeholder-slate-400 focus:outline-hidden resize-none max-h-32`
+            : `flex-1 bg-app/80 border ${directing ? 'border-amber-500/70 border-dashed' : 'border-slate-700/80'} rounded-xl px-4 py-2.5 text-sm text-slate-100 placeholder-slate-500 focus:outline-hidden focus:border-accent-500 focus:ring-1 focus:ring-accent-500 resize-none max-h-32 transition-colors`}
           rows={1}
         />
 
@@ -328,11 +365,14 @@ export const ChatComposer: React.FC = () => {
           <button
             onClick={() => handleSend()}
             disabled={!activeChatId || isChatLoading || !!chatLoadError || (!input.trim() && files.length === 0)}
-            className="p-2.5 rounded-xl bg-accent-600 hover:bg-accent-500 disabled:opacity-40 disabled:cursor-not-allowed text-white transition-all shadow-md flex items-center justify-center"
+            className={modern
+              ? 'h-11 shrink-0 rounded-control bg-accent-solid px-4 text-white font-display font-bold ui-glow ui-press disabled:opacity-40 disabled:cursor-not-allowed flex items-center justify-center gap-2 transition-all'
+              : 'p-2.5 rounded-xl bg-accent-600 hover:bg-accent-500 disabled:opacity-40 disabled:cursor-not-allowed text-white transition-all shadow-md flex items-center justify-center'}
             title={t('chat.send')}
             aria-label={t('chat.send')}
           >
-            <Send className="w-4 h-4" />
+            <Send className={modern ? 'w-5 h-5' : 'w-4 h-4'} />
+            {uiStyle === 'pop' && <span className="hidden sm:inline">{t('chat.sendButton')}</span>}
           </button>
         )}
         <VoiceCallControls

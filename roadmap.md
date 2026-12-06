@@ -160,7 +160,7 @@ zugänglicher oder verlässlicher, und was baut auf schon Vorhandenem auf?*
      Radien, Schatten, Leuchten, Schriften), Schriften lokal gebündelt (Sora/Inter bzw. M PLUS Rounded 1c/Nunito über
      Fontsource, OFL; kein Google-Fonts-Abruf zur Laufzeit), Stilwahl in den Einstellungen.
   2. ✓ (06.12.2026) **App-Rahmen:** Navigation als Symbolleiste (Glow) bzw. Reiterleiste (Pop); Kopfzeile verschlanken.
-  3. **Chat:** Kopfzeile auf Figur, Stimmung und „…“-Menü reduzieren, Werte (Zuneigung, Gedächtnis) in ein eigenes
+  3. ✓ (06.12.2026) **Chat:** Kopfzeile auf Figur, Stimmung und „…“-Menü reduzieren, Werte (Zuneigung, Gedächtnis) in ein eigenes
      Feld, Eingabe mit einem „+“-Menü statt vier Knöpfen, Antwortvorschläge über der Eingabe, Sprechblasen je Stil.
   4. ✓ (06.12.2026) **Ersteinrichtung:** Sprache und Stil (Glow dunkel, Pop hell; Neuinstallationen starten in Glow),
      dann Stufe mit Bildkarten: **Einsteiger** (ein Weg nach Hardware: Ein-Klick-Modell oder OpenRouter-Anmeldung,

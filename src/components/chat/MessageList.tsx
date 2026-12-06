@@ -283,7 +283,7 @@ const ChatMessageItem = React.memo<ChatMessageItemProps>(
         <div className="chat-sender flex items-center gap-2 mb-1 px-1">
           {isUser && <PersonaAvatar persona={persona} className="w-5 h-5 text-[10px]" />}
           {portrait && <img src={portrait} alt="" decoding="async" className="w-5 h-5 rounded-full object-cover" />}
-          <span className="text-xs font-semibold text-slate-400">
+          <span className="chat-sender-name text-xs font-semibold text-slate-400" data-from={isUser ? 'user' : 'char'}>
             {isUser ? t('chat.you') : speakerName}
           </span>
 
@@ -385,6 +385,7 @@ const ChatMessageItem = React.memo<ChatMessageItemProps>(
         ) : (
           <div className="chat-bubble-wrap relative group/bubble max-w-[85%]">
             <div
+              data-from={isUser ? 'user' : 'char'}
               className={`chat-bubble rounded-2xl px-4 py-2.5 text-sm leading-relaxed ${
                 isUser
                   ? 'bg-linear-to-r from-accent-600 to-indigo-600 text-white shadow-md'

@@ -15,7 +15,7 @@ import { chatGuests, presentedAs } from '../../utils/groupChat';
  * badge) fold away; `compact` makes the bar denser.
  */
 /** State values the app ships (names stay as the AI writes them); shown in the interface language. */
-const STATE_LABELS: Record<string, TranslationKey> = {
+export const STATE_LABELS: Record<string, TranslationKey> = {
   affection: 'hud.var.affection',
   zuneigung: 'hud.var.affection',
   energy: 'hud.var.energy',

@@ -537,7 +537,8 @@ export const AvatarCanvas: React.FC<AvatarCanvasProps> = ({
             </div>
           )}
 
-          <div className="mt-4 text-center">
+          {/* Glow and Pop name the character on the panel's own caption (ChatFigureCaption). */}
+          <div className="avatar-portrait-caption mt-4 text-center">
             <h3 className="text-lg font-bold text-slate-100">{charName}</h3>
             <ScrollText
               label={t('avatar.traits', { name: charName })}
