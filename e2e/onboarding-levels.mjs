@@ -62,6 +62,10 @@ try {
   await next();
   await browser.$('[data-beginner-model]').waitForDisplayed({ timeout: 10_000, timeoutMsg: 'Kein Einsteiger-Modellschritt' });
   assert.equal(await dialog().$('#onboarding-api-key').isExisting(), false, 'Einsteiger sieht ein Schlüsselfeld');
+  // No technical terms on the beginner's way, also once the recommended model has loaded.
+  await browser.pause(1500);
+  const text = await dialog().getText();
+  for (const word of ['llama', 'PATH', 'GGUF', 'Tokens', 'Builds']) assert.ok(!text.includes(word), `Einsteiger sieht Fachbegriff „${word}“`);
   await browser.pause(400);
   await shot('onboarding-beginner-glow');
   await jsClick(await dialog().$('[data-beginner-choose-myself]'));

@@ -300,7 +300,7 @@ export const StarterModelList = ({ starters, withVision, onChanged, exclude = []
  * The local path in one place: detected GPU, a one-click setup of the recommended starter
  * (runtime and model) and, for those who want to choose, the runtimes and all starter models.
  */
-export const LocalModelSetup = ({ express: showExpress = true }: { express?: boolean } = {}) => {
+export const LocalModelSetup = ({ express: showExpress = true, simple = false }: { express?: boolean; simple?: boolean } = {}) => {
   const { t } = useTranslation();
   const { hardware, scannedModels, serverConfig, selectLocalModel, downloadVisionProjector, downloadProgress } = useStoreFields(
     'hardware', 'scannedModels', 'serverConfig', 'selectLocalModel', 'downloadVisionProjector', 'downloadProgress',
@@ -401,7 +401,14 @@ export const LocalModelSetup = ({ express: showExpress = true }: { express?: boo
         </div>
       )}
 
-      <details className="space-y-3" open={!recommended && showExpress}>
+      {/* Beginners see the one-click card only: runtimes and model lists are behind "choose myself". */}
+      {simple && starters === null && (
+        <p role="status" className="flex items-center gap-1.5 text-xs text-slate-400">
+          <Loader2 className="h-3.5 w-3.5 animate-spin" />
+          {t('onboarding.starterLoading')}
+        </p>
+      )}
+      {!simple && <details className="space-y-3" open={!recommended && showExpress}>
         <summary className="cursor-pointer text-xs font-semibold text-slate-300">{t('onboarding.chooseYourself')}</summary>
         <p className="flex items-center gap-1.5 text-xs text-slate-400">
           <Cpu className="h-3.5 w-3.5" />
@@ -414,7 +421,7 @@ export const LocalModelSetup = ({ express: showExpress = true }: { express?: boo
         {needsPrism && <RuntimeCard kind="prism" />}
 
         <StarterModelList starters={starters} withVision={withVision} onChanged={() => void refresh()} />
-      </details>
+      </details>}
     </div>
   );
 };
