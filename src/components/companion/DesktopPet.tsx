@@ -84,10 +84,8 @@ import {
   loadHiddenParts,
   saveHiddenParts,
   savePetPrefs,
-  smoothColor,
   toggledPart,
   watchOnBattery,
-  type PetAmbient,
   type PetAudioFrame,
   type PetCursor,
   type PetFramingChange,
@@ -107,11 +105,8 @@ import {
   DRAG_THRESHOLD,
   PROACTIVE_BUBBLE_MS,
   REMARK_GAP_MS,
-  AMBIENT_POLL_MS,
   PEEK_MS,
   GUEST_ASK_MS,
-  PROGRAM_DWELL_MS,
-  PROGRAM_GAP_MS,
   FLOOR_SIT_DROP,
   HANG_ASPECT,
   SIT_DROP,
@@ -130,6 +125,7 @@ import { PetFigureCanvas } from './pet/PetFigureCanvas';
 import { usePetWindowPhysics } from './pet/usePetWindowPhysics';
 import { usePetLife } from './pet/usePetLife';
 import { usePetFeeding } from './pet/usePetFeeding';
+import { usePetSurroundings } from './pet/usePetSurroundings';
 import { usePetAlarm } from './pet/usePetAlarm';
 import { PetProps } from './pet/PetProps';
 import { closeAfterHang, grabbedAt, GROUND_DRAG_SHARE, handGrab, openForHang } from './pet/petHangWindow';
@@ -494,34 +490,7 @@ export const DesktopPet: React.FC = () => {
   useEffect(() => {
     behavior.setFocus(focus, performance.now());
   }, [behavior, focus]);
-  // The lights take the desktop's colours (only while shown, a second apart; off: studio colours).
-  useEffect(() => {
-    if (!prefs.ambientLight) {
-      stageRef.current?.setAmbientTint?.(null, null);
-      return undefined;
-    }
-    let colors: PetAmbient | null = null;
-    let live = true;
-    const read = () => {
-      if (awayRef.current) return;
-      void api
-        .samplePetAmbient()
-        .then((next) => {
-          if (!live || !next) return;
-          colors = colors
-            ? { left: smoothColor(colors.left, next.left, 0.5), right: smoothColor(colors.right, next.right, 0.5) }
-            : next;
-          stageRef.current?.setAmbientTint?.(colors.left, colors.right);
-        })
-        .catch(() => {});
-    };
-    read();
-    const timer = window.setInterval(read, AMBIENT_POLL_MS);
-    return () => {
-      live = false;
-      window.clearInterval(timer);
-    };
-  }, [prefs.ambientLight]);
+  usePetSurroundings({ behavior, prefs, screen, stageRef, awayRef, speakingRef, prefsRef });
   // The guest asks the main window for its figure until it has one (an answer sent while it was
   // still loading is lost; asking again is cheap, the main window sends the figure each time).
   const hasFigure = pet !== null;
@@ -553,28 +522,6 @@ export const DesktopPet: React.FC = () => {
     const timer = window.setTimeout(endPeek, PEEK_MS);
     return () => window.clearTimeout(timer);
   }, [peeking, endPeek]);
-  // The same program in front for a while (never its title or content): the pet may comment on it.
-  const lastProgramAt = useRef(Number.NEGATIVE_INFINITY);
-  const lastProgram = useRef('');
-  useEffect(() => {
-    if (IS_GUEST_PET || !prefs.commentPrograms || !prefs.chatBubbles || screen.ignored || screen.locked || screen.focus === 0) {
-      return undefined;
-    }
-    const timer = window.setTimeout(() => {
-      const now = performance.now();
-      if (awayRef.current || speakingRef.current || behavior.focused || now - lastProgramAt.current < PROGRAM_GAP_MS) return;
-      void api
-        .getPetLastApp()
-        .then((app) => {
-          if (!app || app === lastProgram.current || !prefsRef.current.commentPrograms) return;
-          lastProgram.current = app;
-          lastProgramAt.current = performance.now();
-          void emitTo('main', PET_REMARK_EVENT, { event: 'program', detail: app } satisfies PetRemark).catch(() => {});
-        })
-        .catch(() => {});
-    }, PROGRAM_DWELL_MS);
-    return () => window.clearTimeout(timer);
-  }, [behavior, prefs.commentPrograms, prefs.chatBubbles, screen.focus, screen.ignored, screen.locked]);
   const { isFeeding, feedView, meal, startFeeding, stopFeeding, eatFood, hasFood, feedPointer } = usePetFeeding({
     behavior,
     say,
