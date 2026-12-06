@@ -119,17 +119,17 @@ import { PetComposeForm } from './pet/PetComposeForm';
 import { PetStatusCard } from './pet/PetStatusCard';
 import { openPetContextMenu } from './pet/PetMenu';
 import { buildPetMenu, type PetMenuArgs, type PetMenuItem } from './pet/petMenuModel';
-import { MIN_OPEN_SPAN, openArc, radialRings, radialWidth } from './pet/radialLayout';
 import { lacksPetMotions, recommendedMotionPack } from '../../utils/motionPacks';
 import { PetFigureCanvas } from './pet/PetFigureCanvas';
 import { usePetWindowPhysics } from './pet/usePetWindowPhysics';
 import { usePetLife } from './pet/usePetLife';
 import { usePetFeeding } from './pet/usePetFeeding';
 import { usePetSurroundings } from './pet/usePetSurroundings';
+import { usePetMenuWindow } from './pet/usePetMenuWindow';
 import { usePetAlarm } from './pet/usePetAlarm';
 import { PetProps } from './pet/PetProps';
 import { closeAfterHang, grabbedAt, GROUND_DRAG_SHARE, handGrab, openForHang } from './pet/petHangWindow';
-import { PetMenuLayer, SETTINGS_WIDTH, spreadWindow, type MenuSpread } from './pet/PetMenuLayer';
+import { PetMenuLayer } from './pet/PetMenuLayer';
 
 /** Pointer flitting past faster than this (logical px/s) may start a chase. */
 const CHASE_SPEED = 1800;
@@ -324,48 +324,10 @@ export const DesktopPet: React.FC = () => {
     setGesture({ role, id: localGestureId.current });
   }, []);
 
-  // The menu around the figure (ring, then the settings card behind "More"). For it the window
-  // widens around the figure and holds still; closing restores its width and lets the physics on.
-  const [overlay, setOverlay] = useState<'radial' | 'settings' | null>(null);
-  const overlayRef = useRef<'radial' | 'settings' | null>(null);
-  const [spread, setSpread] = useState<MenuSpread | null>(null);
-  /** Set from the moment the menu starts opening until the window has its own width again. */
-  const spreadRef = useRef<MenuSpread | null>(null);
-  /** Opening and closing run one after the other (each moves the window). */
-  const menuQueue = useRef<Promise<unknown>>(Promise.resolve());
-  const menuClosing = useRef(false);
-  /** A resize asked for while the menu holds the window; done after it closes. */
-  const pendingHeight = useRef<number | null>(null);
+  const { overlay, spread, overlayRef, spreadRef, isClosing, closeMenu, resizePet, openRadial, openSettings, backToRing } =
+    usePetMenuWindow({ behavior, holdWindow, resizeTo, syncWindow, awayRef, away });
   /** The left button's last state, to see a new click outside the menu. */
   const lastButton = useRef<boolean | null>(null);
-  const queueMenu = useCallback(<T,>(job: () => Promise<T>): Promise<T> => {
-    const next = menuQueue.current.then(job, job);
-    menuQueue.current = next.catch(() => {});
-    return next;
-  }, []);
-
-  const closeMenu = useCallback(
-    (): Promise<void> => {
-      if (!spreadRef.current || menuClosing.current) return menuQueue.current.then(() => {});
-      menuClosing.current = true;
-      overlayRef.current = null;
-      setOverlay(null);
-      return queueMenu(async () => {
-        const held = spreadRef.current;
-        if (held) await spreadWindow(held.baseWidth).catch(() => {});
-        spreadRef.current = null;
-        setSpread(null);
-        holdWindow(false);
-        behavior.endAttend(performance.now());
-        menuClosing.current = false;
-        await syncWindow().catch(() => {});
-        const height = pendingHeight.current;
-        pendingHeight.current = null;
-        if (height !== null) await resizeTo(height);
-      });
-    },
-    [behavior, holdWindow, queueMenu, resizeTo, syncWindow],
-  );
 
   /**
    * Held by a foot (VRM): the pet moves its window with the pointer itself (no system drag), so
@@ -426,18 +388,6 @@ export const DesktopPet: React.FC = () => {
       })();
     },
     [behavior, floorBelow],
-  );
-
-  /** Resizes now, or after the menu let go of the window. */
-  const resizePet = useCallback(
-    async (height: number) => {
-      if (spreadRef.current) {
-        pendingHeight.current = height;
-        return;
-      }
-      await resizeTo(height);
-    },
-    [resizeTo],
   );
 
   useEffect(() => {
@@ -889,7 +839,8 @@ export const DesktopPet: React.FC = () => {
         }
         // Sitting draws the figure lower than the window: probe where it really is. While the
         // menu widened the window, the figure keeps its own width in the middle.
-        const shift = spreadRef.current ? (w - spreadRef.current.baseWidth) / 2 : 0;
+        const held = spreadRef.current;
+        const shift = held ? (w - held.baseWidth) / 2 : 0;
         stage.probe(x - shift, sittingRef.current ? y - h * SIT_DROP : y, (hit) => setIgnore(!hit));
       }),
     ];
@@ -920,6 +871,8 @@ export const DesktopPet: React.FC = () => {
     hasFood,
     feedPointer,
     closeMenu,
+    overlayRef,
+    spreadRef,
     isDragging,
     placeFoot,
     windowAt,
@@ -1061,67 +1014,6 @@ export const DesktopPet: React.FC = () => {
     await openPetContextMenu(model, t);
   };
 
-  /**
-   * Opens the ring around the figure: the window widens around it (its height and the figure
-   * stay), holds still, and the figure stops what it was doing. Too small a pet, or no room on
-   * the screen, gets the native menu instead.
-   */
-  const openRadial = () =>
-    queueMenu(async () => {
-      if (spreadRef.current || awayRef.current) return;
-      const { innerWidth: baseWidth, innerHeight: height } = window;
-      const sized = radialRings(height, 0);
-      if (!sized) {
-        void openNativeMenu();
-        return;
-      }
-      await loadMenuContext();
-      const opening: MenuSpread = {
-        baseWidth,
-        width: baseWidth,
-        height,
-        visible: { left: 0, top: 0, right: baseWidth, bottom: height },
-      };
-      spreadRef.current = opening;
-      setSpread(opening);
-      holdWindow(true);
-      behavior.attend(performance.now());
-      let placed: MenuSpread | null = null;
-      try {
-        placed = { baseWidth, ...(await spreadWindow(Math.max(baseWidth, radialWidth(sized)))) };
-      } catch {
-        placed = null;
-      }
-      const rings = placed ? radialRings(placed.height, placed.width / 2) : null;
-      const arc = placed && rings ? openArc(rings, placed.visible) : null;
-      if (!placed || !arc || arc.span < MIN_OPEN_SPAN) {
-        // Restored by the close below; the native menu follows it.
-        overlayRef.current = 'radial';
-        void closeMenu().then(() => openNativeMenu());
-        return;
-      }
-      spreadRef.current = placed;
-      setSpread(placed);
-      overlayRef.current = 'radial';
-      setOverlay('radial');
-      // Arrow keys and Escape need the focus (the pet window opens without it).
-      void getCurrentWindow().setFocus().catch(() => {});
-    });
-
-  /** "More" in the ring: the settings card, with the window wide enough for it. */
-  const openSettings = () =>
-    queueMenu(async () => {
-      const held = spreadRef.current;
-      if (!held || menuClosing.current) return;
-      overlayRef.current = 'settings';
-      setOverlay('settings');
-      if (held.width >= SETTINGS_WIDTH) return;
-      const placed = { baseWidth: held.baseWidth, ...(await spreadWindow(SETTINGS_WIDTH).catch(() => held)) };
-      if (spreadRef.current !== held) return;
-      spreadRef.current = placed;
-      setSpread(placed);
-    });
-
   /** A ring entry: "More" turns the ring into the card; anything else closes the ring first. */
   const runMenuItem = (item: PetMenuItem) => {
     if (item.id === 'more') item.action?.();
@@ -1134,22 +1026,10 @@ export const DesktopPet: React.FC = () => {
       void openNativeMenu();
     } else if (overlayRef.current) {
       void closeMenu();
-    } else if (!menuClosing.current) {
-      void openRadial();
+    } else if (!isClosing()) {
+      void openRadial(loadMenuContext, () => void openNativeMenu());
     }
   };
-
-  // Stepping back (fullscreen, lock screen) or being dragged away closes the menu.
-  useEffect(() => {
-    if (away) void closeMenu();
-  }, [away, closeMenu]);
-  // Another program in front: the menu goes (like a native one).
-  useEffect(() => {
-    const stop = getCurrentWindow().onFocusChanged(({ payload: focused }) => {
-      if (!focused && overlayRef.current) void closeMenu();
-    });
-    return () => void stop.then((unlisten) => unlisten());
-  }, [closeMenu]);
 
   /** A quick click on a hand. */
   const highFive = async () => {
@@ -1586,10 +1466,7 @@ export const DesktopPet: React.FC = () => {
           args={menuArgs}
           t={t}
           onRun={runMenuItem}
-          onBack={() => {
-            overlayRef.current = 'radial';
-            setOverlay('radial');
-          }}
+          onBack={backToRing}
           onClose={() => void closeMenu()}
         />
       )}
