@@ -2,6 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { openMenuItem, pickMenuItem } from './menu';
 vi.mock('../services/api', async () => (await import('./mockApi')).apiModule);
 vi.mock('../components/voice/VoiceCallControls', () => ({ VoiceCallControls: () => null }));
 import { useAppStore } from '../store/useAppStore';
@@ -41,12 +42,12 @@ describe('directions to the AI ((…))', () => {
     const sendMessage = vi.fn().mockResolvedValue(undefined);
     useAppStore.setState({ sendMessage });
     render(<ChatComposer />);
-    const toggle = screen.getByRole('button', { name: 'Direction' });
-    await user.click(toggle);
-    expect(toggle).toHaveAttribute('aria-pressed', 'true');
+    await pickMenuItem(user, 'Attach, ideas and directions', 'Direction');
+    expect(await openMenuItem(user, 'Attach, ideas and directions', 'Direction')).toHaveAttribute('aria-checked', 'true');
+    await user.keyboard('{Escape}');
     expect(screen.getByRole('textbox')).toHaveAttribute('placeholder', expect.stringContaining('Direction for the AI'));
     await user.type(screen.getByRole('textbox'), 'Lass es regnen{Enter}');
     expect(sendMessage).toHaveBeenCalledWith('((Lass es regnen))', []);
-    expect(toggle).toHaveAttribute('aria-pressed', 'false');
+    expect(await openMenuItem(user, 'Attach, ideas and directions', 'Direction')).toHaveAttribute('aria-checked', 'false');
   });
 });

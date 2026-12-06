@@ -2,7 +2,7 @@
 // dann ist der Nutzer dran. Variante bleibt beim Sprecher, „Jetzt antwortet …“ lässt eine Figur gezielt sprechen.
 import assert from 'node:assert/strict';
 import path from 'node:path';
-import { clickSend, launch, screenshotDir } from './harness.mjs';
+import { CHAT_MENU, clickSend, launch, pickMenuItem, screenshotDir } from './harness.mjs';
 
 const { browser, mock, close } = await launch();
 // oxlint-disable-next-line no-underscore-dangle -- Tauri IPC in a disposable profile
@@ -73,7 +73,7 @@ try {
     { timeout: 5000, timeoutMsg: 'Avatar folgt nicht dem Sprecher' });
 
   // "Show everyone": all characters as portraits, the last speaker highlighted.
-  await jsClick(await browser.$('button[aria-label="Alle zeigen"]'));
+  await pickMenuItem(browser, CHAT_MENU, 'everyone');
   const tiles = await browser.$$('[data-group-portraits] [data-portrait-speaker]');
   assert.equal(tiles.length, 2);
   assert.equal(await browser.$(`[data-portrait-speaker="${lirwen.id}"]`).getAttribute('aria-current'), 'true');

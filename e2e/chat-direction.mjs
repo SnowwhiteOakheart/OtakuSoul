@@ -1,16 +1,15 @@
-// Regieanweisung: Umschalter im Composer, die Nachricht geht als ((…)) an das Modell, der System-Prompt
+// Regieanweisung: Umschalter im „+“-Menü des Eingabefelds, die Nachricht geht als ((…)) an das Modell, der System-Prompt
 // erklärt die Klammern, der Verlauf zeigt sie als Anweisung.
 import assert from 'node:assert/strict';
 import path from 'node:path';
-import { clickSend, launch, screenshotDir } from './harness.mjs';
+import { clickSend, COMPOSER_MENU, launch, openMenuItem, pickMenuItem, screenshotDir } from './harness.mjs';
 
 const { browser, mock, close } = await launch();
-const jsClick = (element) => browser.execute((el) => el.click(), element);
 
 try {
   const input = await browser.$('textarea[aria-label="Nachricht"]');
   await input.waitForDisplayed({ timeout: 30_000 });
-  await jsClick(await browser.$('button[aria-label="Regieanweisung"]'));
+  await pickMenuItem(browser, COMPOSER_MENU, 'direction');
   await input.setValue('Lass es anfangen zu regnen');
   const before = mock.stats.chat;
   await clickSend(browser);
@@ -23,7 +22,8 @@ try {
   const note = await browser.$('[data-ooc]');
   await note.waitForDisplayed({ timeout: 5000 });
   assert.ok((await note.getText()).includes('Lass es anfangen zu regnen'));
-  assert.equal(await browser.$('button[aria-label="Regieanweisung"]').getAttribute('aria-pressed'), 'false');
+  assert.equal(await (await openMenuItem(browser, COMPOSER_MENU, 'direction')).getAttribute('aria-checked'), 'false');
+  await browser.keys('Escape');
   await browser.saveScreenshot(path.join(screenshotDir, '93-regieanweisung.png'));
   console.log('Regieanweisung: Umschalter, ((…)) in der Anfrage, Regel im Prompt und Darstellung bestanden.');
 } finally {

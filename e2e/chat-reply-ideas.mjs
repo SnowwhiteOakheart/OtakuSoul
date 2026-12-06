@@ -2,7 +2,7 @@
 // „Schreib für mich“: aus Stichworten im Eingabefeld wird eine Nachricht, „Rückgängig“ holt die Stichworte zurück.
 import assert from 'node:assert/strict';
 import path from 'node:path';
-import { clickSend, launch, screenshotDir } from './harness.mjs';
+import { clickSend, COMPOSER_MENU, launch, pickMenuItem, screenshotDir } from './harness.mjs';
 import { REPLY_IDEAS, USER_DRAFT } from './mock-llm.mjs';
 
 const { browser, mock, close } = await launch();
@@ -17,9 +17,7 @@ try {
   await browser.waitUntil(() => mock.stats.chat > before, { timeout: 20_000 });
   await browser.$('button[aria-label="Nachricht senden"]').waitForExist({ timeout: 20_000 });
 
-  const ideasButton = await browser.$('button[aria-label="Was könnte ich sagen?"]');
-  await browser.waitUntil(() => ideasButton.isEnabled(), { timeout: 20_000, timeoutMsg: 'Ideen-Knopf bleibt gesperrt' });
-  await jsClick(ideasButton);
+  await pickMenuItem(browser, COMPOSER_MENU, 'reply-ideas');
   const group = await browser.$('[data-reply-ideas]');
   await browser.waitUntil(async () => (await group.$$('button[title="In das Eingabefeld übernehmen"]')).length === REPLY_IDEAS.length,
     { timeout: 20_000, timeoutMsg: 'Vorschläge erscheinen nicht' });
@@ -41,9 +39,7 @@ try {
 
   const notes = 'nach dem Weg fragen';
   await input.setValue(notes);
-  const writeButton = await browser.$('button[aria-label="Schreib für mich"]');
-  await browser.waitUntil(() => writeButton.isEnabled(), { timeout: 20_000, timeoutMsg: 'Schreib-Knopf bleibt gesperrt' });
-  await jsClick(writeButton);
+  await pickMenuItem(browser, COMPOSER_MENU, 'write-for-me');
   await browser.waitUntil(async () => (await input.getValue()) === USER_DRAFT, { timeout: 20_000, timeoutMsg: 'Entwurf fehlt im Eingabefeld' });
   assert.equal(mock.stats.userDraftRequests, 1);
   assert.ok(mock.stats.lastUserDraftSystem.includes(notes), 'Stichworte fehlen in der Anfrage');

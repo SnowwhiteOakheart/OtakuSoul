@@ -50,9 +50,6 @@ const STEPS_BY_LEVEL: Record<ExperienceLevel, readonly Step[]> = {
   pro: ['welcome', 'level', 'model', 'done'],
 };
 
-/** The wizard offers the two new styles; each brings its own colour mode. */
-const WIZARD_STYLES = ['glow', 'pop'] as const;
-
 const STEP_LABEL_KEYS = {
   welcome: 'onboarding.stepWelcome',
   level: 'onboarding.stepLevel',
@@ -300,7 +297,6 @@ export const FirstRunWizard: React.FC = () => {
                   {t('onboarding.styleLabel')}
                 </legend>
                 <UiStylePicker
-                  options={WIZARD_STYLES}
                   onPick={(style) => store.setColorMode(style === 'pop' ? 'light' : 'dark')}
                 />
               </fieldset>

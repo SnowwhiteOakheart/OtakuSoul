@@ -10,7 +10,7 @@ import { streamingTts } from '../../services/streamingTts';
 import { localizeCard } from '../../utils/cardI18n';
 import { toast } from '../ui/feedback';
 import { errorMessage } from '../../utils/errors';
-import { ChatValuesChip } from './ChatValues';
+import { ChatValuesChip, GuestAvatars } from './ChatValues';
 import type { UiStyle } from '../../services/theme';
 
 interface Toggle {
@@ -19,7 +19,7 @@ interface Toggle {
 }
 
 export interface ModernChatBarProps {
-  variant: Exclude<UiStyle, 'classic'>;
+  variant: UiStyle;
   sessionsOpen: boolean;
   onToggleSessions: () => void;
   searchOpen: boolean;
@@ -108,7 +108,6 @@ export const ModernChatBar = (props: ModernChatBarProps) => {
       separatorBefore: true,
       onSelect: () => setServerConfig({ reasoning_mode: !serverConfig.reasoning_mode }),
     },
-    { id: 'memory', label: t('hud.memory'), icon: Brain, hint: t('hud.memoryHint'), onSelect: () => setMemoryDrawerOpen(true) },
     { id: 'scene-image', label: t('hud.photo'), icon: Camera, hint: t('hud.photoHint'), disabled: isGeneratingSceneImage, onSelect: () => void sceneImage() },
     ...(props.onSelfie ? [{ id: 'selfie', label: t('selfie.request'), icon: Camera, onSelect: props.onSelfie }] : []),
     ...(proactive.enabled && activeCharacter
@@ -141,14 +140,14 @@ export const ModernChatBar = (props: ModernChatBarProps) => {
     </button>
   );
 
-  const characterSwitch = activeCharacter && card && (
+  const characterSwitch = (nameClass: string) => activeCharacter && card && (
     <DropdownMenu
       align="left"
       triggerLabel={t('hud.switchCharacter')}
       triggerClassName={`flex items-center gap-1.5 rounded text-left ${FOCUS}`}
       trigger={
         <>
-          <span className="truncate font-display text-xl font-semibold text-slate-50">{card.name}</span>
+          <span className={`truncate font-display ${nameClass}`}>{card.name}</span>
           <ChevronDown className="h-4 w-4 shrink-0 text-slate-400" />
         </>
       }
@@ -204,6 +203,17 @@ export const ModernChatBar = (props: ModernChatBarProps) => {
         </button>
       )}
       <ChatValuesChip className={`px-3 py-1.5 text-xs font-medium ${chip}`} />
+      {/* The memory is used often enough for its own button (it is also in the values card). */}
+      <button
+        type="button"
+        onClick={() => setMemoryDrawerOpen(true)}
+        title={t('hud.memoryHint')}
+        aria-label={t('hud.memoryHint')}
+        className={`flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium ${chip}`}
+      >
+        <Brain className="h-3.5 w-3.5 text-accent-300" />
+        <span className="hidden xl:inline">{t('hud.memory')}</span>
+      </button>
       <VolumePopover triggerClassName={`flex items-center gap-1.5 p-2 text-xs ${chip}`} labelClassName="hidden" />
       <DropdownMenu
         triggerLabel={t('chat.moreActions')}
@@ -218,6 +228,12 @@ export const ModernChatBar = (props: ModernChatBarProps) => {
   if (variant === 'pop') {
     return (
       <div className="relative z-30 flex flex-wrap items-center gap-3 border-b-2 border-dashed border-accent-500/20 px-5 py-3" data-chat-bar="pop">
+        {activeCharacter && (
+          <div className="flex min-w-0 items-center gap-2">
+            {characterSwitch('text-base font-extrabold text-slate-50')}
+            <GuestAvatars />
+          </div>
+        )}
         {sessionsButton}
         <div className="flex-1" />
         {actions}
@@ -238,8 +254,9 @@ export const ModernChatBar = (props: ModernChatBarProps) => {
           ) : (
             <span className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-accent-700 font-display text-lg font-bold text-white ui-glow">{card.name.charAt(0)}</span>
           )}
+          <GuestAvatars />
           <div className="min-w-0">
-            {characterSwitch}
+            {characterSwitch('text-xl font-semibold text-slate-50')}
             {subtitle && <p className="truncate text-xs text-slate-400">{subtitle}</p>}
           </div>
         </div>

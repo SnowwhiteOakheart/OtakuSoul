@@ -2,7 +2,6 @@ import React, { useState, useEffect, useRef, useCallback, useMemo, useSyncExtern
 import { useAppStore, useStoreFields } from '../../store/useAppStore';
 import { api } from '../../services/api';
 import { gestureForReply } from '../../utils/avatarGestures';
-import { AdaptiveHud } from './AdaptiveHud';
 import { SceneImageCard } from './SceneImageCard';
 import { RoleplayMessage } from './RoleplayMessage';
 import { ChatSidebar } from './ChatSidebar';
@@ -18,31 +17,12 @@ import {
   Brain,
   ChevronDown,
   ChevronRight,
-  Search,
-  Trash2,
-  Cpu,
   Cloud,
-  Eye,
-  EyeOff,
-  MessageSquare,
   MessageCircle,
   Settings,
   Users,
   PlugZap,
-  Volume2,
-  VolumeX,
-  Rows3,
-  MoreHorizontal,
-  FileText,
-  Wrench,
-  BellRing,
-  BellOff,
-  Camera,
-  PanelLeft,
-  PanelRight,
 } from 'lucide-react';
-import { DropdownMenu } from '../ui/DropdownMenu';
-import { VolumePopover } from '../ui/VolumePopover';
 import { usePersistentFlag } from '../../hooks/usePersistentFlag';
 import { useAmbientSound } from '../../hooks/useAmbientSound';
 import { audioPlayer, gainFromVoiceVolume } from '../../services/audioPlayer';
@@ -74,9 +54,6 @@ const AvatarCanvas = React.lazy(() => import('../avatar/AvatarCanvas').then((mod
   default: module.AvatarCanvas,
 })));
 
-const TOOLBAR_TOGGLE =
-  'flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs transition-colors border outline-hidden focus-visible:ring-2 focus-visible:ring-accent-400';
-
 // The portrait's mouth follows the audio player (an external store).
 const subscribePlayback = (notify: () => void) => audioPlayer.onPlaybackState(() => notify());
 const isPlaybackPlaying = () => audioPlayer.getPlaybackState() === 'playing';
@@ -84,9 +61,8 @@ const isPlaybackPlaying = () => audioPlayer.getPlaybackState() === 'playing';
 export const ChatView: React.FC = () => {
   const { t, currentLanguage } = useTranslation();
   const uiStyle = useAppStore((s) => s.uiStyle);
-  // Glow and Pop: one slim bar inside the chat column and the values as a chip (roadmap B8);
-  // Classic keeps its toolbar and HUD until it is removed.
-  const modern = uiStyle !== 'classic' ? uiStyle : null;
+  // One slim bar inside the chat column and the values as a chip (roadmap B8).
+  const modern = uiStyle;
   const isMemoryDrawerOpen = useAppStore((s) => s.isMemoryDrawerOpen);
   const setMemoryDrawerOpen = useAppStore((s) => s.setMemoryDrawerOpen);
   const {
@@ -100,7 +76,6 @@ export const ChatView: React.FC = () => {
     clearChat,
     selectedBackend,
     setSelectedBackend,
-    expertMode,
     serverStatus,
     serverConfig,
     openSettingsSection,
@@ -111,20 +86,16 @@ export const ChatView: React.FC = () => {
     setChatSidebarOpen,
     chatSessions,
     activeChatId,
-    autoTtsEnabled,
-    setAutoTtsEnabled,
     activeVoiceConfig,
     setActiveTab,
     replyReplacements,
-    proactive,
-    setProactiveMuted,
     sendSelfie,
     isGeneratingSceneImage,
   } = useStoreFields(
-    'messages', 'storedMessages', 'isGenerating', 'generationChatId', 'generationId', 'isChatLoading', 'chatLoadError', 'clearChat', 'selectedBackend', 'setSelectedBackend', 'expertMode',
+    'messages', 'storedMessages', 'isGenerating', 'generationChatId', 'generationId', 'isChatLoading', 'chatLoadError', 'clearChat', 'selectedBackend', 'setSelectedBackend',
     'serverStatus', 'serverConfig', 'openSettingsSection', 'activeCharacter', 'activePersona', 'loadPresetCharacters', 'chatSidebarOpen',
-    'setChatSidebarOpen', 'chatSessions', 'activeChatId', 'autoTtsEnabled', 'setAutoTtsEnabled',
-    'activeVoiceConfig', 'setActiveTab', 'replyReplacements', 'proactive', 'setProactiveMuted', 'sendSelfie', 'isGeneratingSceneImage',
+    'setChatSidebarOpen', 'chatSessions', 'activeChatId',
+    'activeVoiceConfig', 'setActiveTab', 'replyReplacements', 'sendSelfie', 'isGeneratingSceneImage',
   );
 
   const [streamText, setStreamText] = useState('');
@@ -138,8 +109,6 @@ export const ChatView: React.FC = () => {
   const [compact, setCompact] = usePersistentFlag('otakusoul.chat.compact', false);
   // Group chat: everyone as portraits, or (default) only who speaks or spoke last.
   const [showEveryone, setShowEveryone] = usePersistentFlag('otakusoul.chat.groupEveryone', false);
-  const chatTools = useAppStore((s) => s.chatTools);
-  const setChatTools = useAppStore((s) => s.setChatTools);
   const [showSearch, setShowSearch] = useState(false);
   const chatJumpTarget = useAppStore((s) => s.chatJumpTarget);
 
@@ -427,214 +396,7 @@ export const ChatView: React.FC = () => {
     attachments: m.attachments ?? [],
   })), [storedMessages, messages, activeChatId]);
 
-  const classicBar = (
-    <>
-      {/* Top Chat Bar: Backend Switcher, Session Info & Actions. z-30: its menus open over the
-          character bar below, the slide-out sidebar (z-45) still covers it. */}
-      {/* Above the HUD (z-20) so the toolbar's dropdown menus open over it, yet below modals. */}
-      <div className="relative z-30 h-11 border-b border-slate-800/80 bg-slate-900/40 px-4 flex items-center justify-between">
-        <div className="flex items-center gap-3">
-          {/* Chat Sessions Sidebar Toggle */}
-          <button
-            onClick={() => setChatSidebarOpen(!chatSidebarOpen)}
-            aria-expanded={chatSidebarOpen}
-            className={`flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium border transition-all outline-hidden focus-visible:ring-2 focus-visible:ring-accent-400 ${
-              chatSidebarOpen
-                ? 'bg-accent-600/30 text-accent-300 border-accent-500/50'
-                : 'bg-slate-800/80 text-slate-300 border-slate-700/60 hover:text-white hover:bg-slate-700/80'
-            }`}
-            title={t('chat.sessionsTooltip')}
-          >
-            <MessageSquare className="w-3.5 h-3.5 text-accent-400" />
-            <span className="font-semibold max-w-40 truncate">{currentSession?.title || t('chat.sessions')}</span>
-          </button>
-
-          {/* Backend Selector (experts; the start page shows which AI answers) */}
-          {expertMode && <div
-            role="group"
-            aria-label={t('chat.backendLabel')}
-            className="flex items-center bg-slate-800/80 p-0.5 rounded-lg border border-slate-700/60 text-xs font-medium"
-          >
-            <button
-              onClick={() => setSelectedBackend('local')}
-              aria-pressed={selectedBackend === 'local'}
-              className={`flex items-center gap-1.5 px-2.5 py-1 rounded-md transition-all ${
-                selectedBackend === 'local'
-                  ? 'bg-accent-600 text-white shadow-sm'
-                  : 'text-slate-400 hover:text-slate-200'
-              }`}
-            >
-              <Cpu className="w-3.5 h-3.5" />
-              <span className="whitespace-nowrap">{t('chat.localLlm')}</span>
-            </button>
-            <button
-              onClick={() => setSelectedBackend('cloud')}
-              aria-pressed={selectedBackend === 'cloud'}
-              className={`flex items-center gap-1.5 px-2.5 py-1 rounded-md transition-all ${
-                selectedBackend === 'cloud'
-                  ? 'bg-accent-600 text-white shadow-sm'
-                  : 'text-slate-400 hover:text-slate-200'
-              }`}
-            >
-              <Cloud className="w-3.5 h-3.5" />
-              <span className="whitespace-nowrap">{t('chat.cloudApi')}</span>
-            </button>
-          </div>}
-
-          {selectedBackend === 'local' && serverStatus.state !== 'running' && (
-            // With a model the first message starts the server: no alarm, just how it works.
-            serverConfig.model_path ? (
-              <button
-                onClick={() => openSettingsSection('server')}
-                title={t('chat.openSettings')}
-                data-chat-ai-badge="on-demand"
-                className="hidden lg:flex items-center gap-1.5 text-xs text-slate-300 bg-slate-800/60 border border-slate-700 px-2 py-0.5 rounded-md whitespace-nowrap hover:bg-slate-800 outline-hidden focus-visible:ring-2 focus-visible:ring-accent-400"
-              >
-                <PlugZap className="w-3.5 h-3.5" />
-                {t('chat.serverOnDemand')}
-              </button>
-            ) : (
-              <button
-                onClick={() => openSettingsSection('hub')}
-                title={t('chat.openSettings')}
-                data-chat-ai-badge="missing"
-                className="hidden lg:flex items-center gap-1.5 text-xs text-amber-300 bg-amber-500/10 border border-amber-500/30 px-2 py-0.5 rounded-md whitespace-nowrap hover:bg-amber-500/20 outline-hidden focus-visible:ring-2 focus-visible:ring-amber-400"
-              >
-                <PlugZap className="w-3.5 h-3.5" />
-                {t('chat.noModelBadge')}
-              </button>
-            )
-          )}
-        </div>
-
-        <div className="flex items-center gap-2">
-          <button
-            onClick={() => setShowSearch((open) => !open)}
-            aria-pressed={showSearch}
-            className={`${TOOLBAR_TOGGLE} bg-slate-800/60 text-slate-400 border-slate-700/60 hover:text-slate-200`}
-            title={t('chat.searchTooltip')}
-            aria-label={t('chat.search')}
-          >
-            <Search className="w-3.5 h-3.5" />
-          </button>
-          {activeVoiceConfig && activeVoiceConfig.engine !== 'disabled' && (
-            <button
-              onClick={() => {
-                const enabled = !autoTtsEnabled;
-                setAutoTtsEnabled(enabled);
-                if (!enabled) streamingTts.cancel();
-              }}
-              aria-pressed={autoTtsEnabled}
-              className={`${TOOLBAR_TOGGLE} ${
-                autoTtsEnabled
-                  ? 'bg-emerald-950/40 text-emerald-300 border-emerald-500/40'
-                  : 'bg-slate-800/60 text-slate-400 border-slate-700/60 hover:text-slate-200'
-              }`}
-              title={autoTtsEnabled ? t('chat.autoTtsOn') : t('chat.autoTtsOff')}
-              aria-label={t('chat.autoTts')}
-            >
-              {autoTtsEnabled ? <Volume2 className="w-3.5 h-3.5" /> : <VolumeX className="w-3.5 h-3.5" />}
-              <span className="hidden xl:inline">{t('chat.autoTts')}</span>
-            </button>
-          )}
-          <VolumePopover triggerClassName={TOOLBAR_TOGGLE} labelClassName="hidden xl:inline" />
-          <button
-            onClick={() => setShowAvatar(!showAvatar)}
-            aria-pressed={showAvatar}
-            aria-label={t('chat.avatar')}
-            className={`${TOOLBAR_TOGGLE} ${
-              showAvatar
-                ? 'bg-accent-950/40 text-accent-300 border-accent-500/40'
-                : 'bg-slate-800/60 text-slate-400 border-slate-700/60 hover:text-slate-200'
-            }`}
-            title={showAvatar ? t('chat.hideAvatar') : t('chat.showAvatar')}
-          >
-            {showAvatar ? <Eye className="w-3.5 h-3.5" /> : <EyeOff className="w-3.5 h-3.5" />}
-            <span className="hidden xl:inline">{t('chat.avatar')}</span>
-          </button>
-          {showAvatar && speakers.length > 1 && (
-            <button
-              onClick={() => setShowEveryone(!showEveryone)}
-              aria-pressed={showEveryone}
-              aria-label={t('group.showEveryone')}
-              className={`${TOOLBAR_TOGGLE} ${
-                showEveryone
-                  ? 'bg-accent-950/40 text-accent-300 border-accent-500/40'
-                  : 'bg-slate-800/60 text-slate-400 border-slate-700/60 hover:text-slate-200'
-              }`}
-              title={t('group.showEveryoneHint')}
-            >
-              <Users className="w-3.5 h-3.5" />
-              <span className="hidden xl:inline">{t('group.showEveryone')}</span>
-            </button>
-          )}
-
-          {expertMode && (
-          <button
-            onClick={() => setChatTools(!chatTools)}
-            aria-pressed={chatTools}
-            aria-label={t('chat.tools')}
-            className={`${TOOLBAR_TOGGLE} ${
-              chatTools
-                ? 'bg-accent-950/40 text-accent-300 border-accent-500/40'
-                : 'bg-slate-800/60 text-slate-400 border-slate-700/60 hover:text-slate-200'
-            }`}
-            title={t('chat.toolsHint')}
-          >
-            <Wrench className="w-3.5 h-3.5" />
-            <span className="hidden xl:inline">{t('chat.tools')}</span>
-          </button>
-          )}
-
-          <button
-            onClick={() => setCompact(!compact)}
-            aria-pressed={compact}
-            aria-label={t('chat.compact')}
-            className={`${TOOLBAR_TOGGLE} ${
-              compact
-                ? 'bg-accent-950/40 text-accent-300 border-accent-500/40'
-                : 'bg-slate-800/60 text-slate-400 border-slate-700/60 hover:text-slate-200'
-            }`}
-            title={t('chat.compactHint')}
-          >
-            <Rows3 className="w-3.5 h-3.5" />
-            <span className="hidden xl:inline">{t('chat.compact')}</span>
-          </button>
-
-          {/* Rarely used actions stay out of the way. */}
-          <DropdownMenu
-            triggerLabel={t('chat.moreActions')}
-            triggerClassName={`${TOOLBAR_TOGGLE} bg-slate-800/60 text-slate-400 border-slate-700/60 hover:text-slate-200`}
-            trigger={<MoreHorizontal className="w-3.5 h-3.5" />}
-            items={[
-              { label: t('chat.voiceTooltip'), icon: Volume2, onSelect: () => setShowVoiceModal(true) },
-              ...(showAvatar && activeCharacter
-                ? [avatarRight
-                  ? { label: t('chat.avatarLeft'), icon: PanelLeft, onSelect: () => setAvatarRight(false) }
-                  : { label: t('chat.avatarRight'), icon: PanelRight, onSelect: () => setAvatarRight(true) }]
-                : []),
-              ...(activeChatId && activeCharacter && !isGeneratingSceneImage
-                ? [{ label: t('selfie.request'), icon: Camera, onSelect: () => void requestSelfie() }]
-                : []),
-              // Only with "write on their own" on: whether this character may do it.
-              ...(proactive.enabled && activeCharacter
-                ? [proactive.muted_character_ids.includes(activeCharacter.id)
-                  ? { label: t('proactive.allowCharacter'), icon: BellRing, onSelect: () => setProactiveMuted(activeCharacter.id, false) }
-                  : { label: t('proactive.muteCharacter'), icon: BellOff, onSelect: () => setProactiveMuted(activeCharacter.id, true) }]
-                : []),
-              ...(expertMode ? [{ label: t('promptLog.open'), icon: FileText, onSelect: () => setShowPromptLog(true) }] : []),
-              ...(activeChatId ? [{ label: t('chat.deleteSession'), icon: Trash2, onSelect: () => void handleClearSession() }] : []),
-            ]}
-          />
-        </div>
-      </div>
-
-      {/* Adaptive HUD Bar */}
-      <AdaptiveHud compact={compact} />
-    </>
-  );
-
-  const modernBar = modern && (
+  const chatBar = (
     <ModernChatBar
       variant={modern}
       sessionsOpen={chatSidebarOpen}
@@ -654,11 +416,9 @@ export const ChatView: React.FC = () => {
   const figureCard = activeCharacter ? localizeCard(activeCharacter.card.data, currentLanguage) : null;
 
   return (
-    <div className="flex-1 flex flex-col h-full min-h-0 bg-app overflow-hidden relative" data-chat-layout={modern ?? 'classic'}>
+    <div className="flex-1 flex flex-col h-full min-h-0 bg-app overflow-hidden relative" data-chat-layout={modern}>
       {/* Slide-out Chat Sidebar */}
       <ChatSidebar isOpen={chatSidebarOpen} onClose={() => setChatSidebarOpen(false)} />
-
-      {!modern && classicBar}
 
       {/* Main Split Layout: avatar beside the chat, left by default or right on request */}
       <div ref={splitRef} className={`relative z-10 flex-1 flex overflow-hidden ${avatarRight ? 'flex-row-reverse' : ''}`}>
@@ -668,9 +428,7 @@ export const ChatView: React.FC = () => {
             className={`hidden md:flex shrink-0 ${avatarWidth === null ? 'w-5/12 lg:w-1/3' : ''} ${
               modern === 'pop'
                 ? `relative my-4 overflow-hidden rounded-panel ui-surface ui-press ${avatarRight ? 'mr-4' : 'ml-4'}`
-                : modern === 'glow'
-                  ? `relative h-full chat-figure-glow ${avatarRight ? 'chat-figure-right' : ''}`
-                  : 'h-full'
+                : `relative h-full chat-figure-glow ${avatarRight ? 'chat-figure-right' : ''}`
             }`}
             style={avatarWidth === null ? undefined : { width: `${avatarWidth}%` }}
             data-avatar-speaker={shownSpeaker.id || 'host'}
@@ -685,11 +443,12 @@ export const ChatView: React.FC = () => {
                 />
               </React.Suspense>
             )}
-            {modern && figureCard && !(showEveryone && speakers.length > 1) && (
+            {figureCard && !(showEveryone && speakers.length > 1) && (
               <ChatFigureCaption
                 variant={modern}
                 name={figureCard.name}
                 subtitle={(figureCard.extensions?.custom_title as string) || (figureCard.extensions?.sow_title as string) || figureCard.tags?.[0] || ''}
+                traits={figureCard.personality}
               />
             )}
           </div>
@@ -706,11 +465,11 @@ export const ChatView: React.FC = () => {
         {/* Chat Area */}
         <div
           className={`relative isolate flex-1 flex flex-col overflow-hidden ${
-            modern === 'pop' ? 'm-4 rounded-panel ui-surface-strong' : modern === 'glow' ? 'h-full' : 'h-full bg-app'
+            modern === 'pop' ? 'm-4 rounded-panel ui-surface-strong' : 'h-full'
           }`}
           style={modern === 'pop' ? { backdropFilter: 'none' } : undefined}
         >
-          {modernBar}
+          {chatBar}
           {backgroundUrl && (
             <>
               <div aria-hidden className="pointer-events-none absolute inset-0 -z-10 bg-cover bg-center" style={{ backgroundImage: `url("${backgroundUrl}")` }} />
@@ -855,8 +614,8 @@ export const ChatView: React.FC = () => {
         <CharacterVoiceModal onClose={() => setShowVoiceModal(false)} />
       )}
       {showPromptLog && <PromptLogModal onClose={() => setShowPromptLog(false)} />}
-      {/* Classic opens the drawer from its HUD, which mounts it; the new styles have no HUD. */}
-      {modern && <CognitiveMemoryDrawer isOpen={isMemoryDrawerOpen} onClose={() => setMemoryDrawerOpen(false)} />}
+      {/* The memory drawer, opened from the chat bar and the values card. */}
+      <CognitiveMemoryDrawer isOpen={isMemoryDrawerOpen} onClose={() => setMemoryDrawerOpen(false)} />
     </div>
   );
 };

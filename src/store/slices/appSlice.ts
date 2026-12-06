@@ -466,7 +466,7 @@ export const createAppSlice: SliceCreator<AppSlice> = (set, get) => ({
     get().saveCurrentSettings();
   },
 
-  uiStyle: 'classic',
+  uiStyle: 'glow',
 
   setUiStyle: (uiStyle) => {
     set({ uiStyle });

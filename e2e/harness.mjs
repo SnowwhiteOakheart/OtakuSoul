@@ -38,6 +38,8 @@ const waitForPort = async (port, timeoutMs = 20_000) => {
 const removeHome = (home) => rmSync(home, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
 
 /** `hubFiles`: files the mock serves as the data repository from the start (e.g. catalogs fetched at launch). */
+const uiStyle = process.env.OTAKUSOUL_E2E_UI_STYLE ?? 'glow';
+
 export async function launch(settings = {}, { hubFiles, homeFiles = {} } = {}) {
   const mock = await startMockLlm();
   if (hubFiles) mock.stats.hubFiles = hubFiles;
@@ -59,6 +61,9 @@ export async function launch(settings = {}, { hubFiles, homeFiles = {} } = {}) {
       start_tab: 'chat',
       // The mock answers every chat with the same text: no automatic rewrite (own test: chat-repeats).
       reroll_repeats: false,
+      // Glow like a fresh install; OTAKUSOUL_E2E_UI_STYLE=pop runs the suite in Pop (light).
+      ui_style: uiStyle,
+      color_mode: uiStyle === 'pop' ? 'light' : 'dark',
       ...settings,
     }),
   );
@@ -180,6 +185,32 @@ export async function clickSend(browser) {
   // A toast in the corner (e.g. "System-Prompt gespeichert") can cover the button for a moment.
   await button.waitForClickable({ timeout: 20_000 });
   await button.click();
+}
+
+/** The chat's menus: the "+" in the input field and "…" in the chat bar. */
+export const COMPOSER_MENU = 'Anhängen, Ideen und Regie';
+export const CHAT_MENU = 'Weitere Chat-Aktionen';
+
+/** Opens a menu by its trigger's label and returns the item with the `data-menu-item` id (still open). */
+export async function openMenuItem(browser, trigger, id) {
+  const button = await browser.$(`button[aria-label="${trigger}"]`);
+  await button.waitForExist({ timeout: 20_000, timeoutMsg: `Menü ${trigger} fehlt` });
+  await browser.execute((el) => el.click(), button);
+  const item = await browser.$(`[role="menu"] [data-menu-item="${id}"]`);
+  await item.waitForDisplayed({ timeout: 5000, timeoutMsg: `Menüpunkt ${id} fehlt` });
+  return item;
+}
+
+/** Clicks a menu item by its id once it is enabled; the menu closes with the click. */
+export async function pickMenuItem(browser, trigger, id, { timeout = 20_000 } = {}) {
+  await browser.waitUntil(async () => {
+    const item = await openMenuItem(browser, trigger, id);
+    if (await item.isEnabled()) return true;
+    await browser.keys('Escape');
+    await browser.pause(300);
+    return false;
+  }, { timeout, timeoutMsg: `Menüpunkt ${id} bleibt gesperrt` });
+  await browser.execute((el) => el.click(), await browser.$(`[role="menu"] [data-menu-item="${id}"]`));
 }
 
 /** Opens the scene management of Stage: story gallery → "Szenen verwalten". */

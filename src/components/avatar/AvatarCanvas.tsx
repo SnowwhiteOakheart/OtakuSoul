@@ -11,8 +11,7 @@ import { translate, useTranslation, type TranslationKey } from '../../i18n';
 import { DropdownMenu } from '../ui/DropdownMenu';
 import { characterInochi2d, manualEmotion, resolveInochi2dPath, resolveLive2dPath, resolveVrmPath, usesInochi2d } from '../avatars/avatarMatch';
 import { MissingPuppetHint } from '../avatars/MissingPuppetHint';
-import { AvatarSkeleton, ScrollText } from '../ui';
-import { languageCode, localizeCard } from '../../utils/cardI18n';
+import { AvatarSkeleton } from '../ui';
 import { audioPlayer } from '../../services/audioPlayer';
 import { FigureTouchFlash, useFigureTouch } from './FigureTouchReaction';
 import { zoneInViewer } from './avatarTouch';
@@ -244,11 +243,10 @@ export const AvatarCanvas: React.FC<AvatarCanvasProps> = ({
     setCurrentEmotion,
     avatarMotions,
     avatarGesture,
-    replyLanguage,
     scannedVrms,
   } = useStoreFields(
     'activeVrmPath', 'activeLive2dPath', 'activeInochi2dPath', 'scannedInochi2ds', 'avatarMode', 'setAvatarMode', 'scannedLive2ds', 'portraitMotion', 'setPortraitMotion',
-    'currentEmotion', 'setCurrentEmotion', 'avatarMotions', 'avatarGesture', 'replyLanguage', 'scannedVrms',
+    'currentEmotion', 'setCurrentEmotion', 'avatarMotions', 'avatarGesture', 'scannedVrms',
   );
   const { t, tEmotion } = useTranslation();
   const [talkingOpen, setTalkingOpen] = useState(false);
@@ -537,16 +535,6 @@ export const AvatarCanvas: React.FC<AvatarCanvasProps> = ({
             </div>
           )}
 
-          {/* Glow and Pop name the character on the panel's own caption (ChatFigureCaption). */}
-          <div className="avatar-portrait-caption mt-4 text-center">
-            <h3 className="text-lg font-bold text-slate-100">{charName}</h3>
-            <ScrollText
-              label={t('avatar.traits', { name: charName })}
-              className="text-xs text-accent-300/80 font-mono mt-0.5 max-w-sm mx-auto"
-            >
-              {(character && localizeCard(character.card.data, languageCode(replyLanguage)).personality) || t('avatar.portraitMode')}
-            </ScrollText>
-          </div>
         </div>
       )}
       <FigureTouchFlash flash={flash} onDone={clearFlash} />

@@ -4,6 +4,6 @@ const FILES = import.meta.glob<string>('../../assets/illustrations/{mascot,level
 
 export type MascotPose = 'hello' | 'explain' | 'think' | 'wait' | 'cheer';
 
-/** URL of an illustration in the style's variant; Classic uses the Glow pictures. */
+/** URL of an illustration in the style's variant (Glow or Pop). */
 export const illustration = (name: `mascot-${MascotPose}` | `level-${'beginner' | 'normal' | 'pro'}`, style: UiStyle) =>
   FILES[`../../assets/illustrations/${name}-${style === 'pop' ? 'pop' : 'glow'}.webp`] ?? '';

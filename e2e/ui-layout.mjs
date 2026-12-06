@@ -2,7 +2,7 @@
 // toolbar works by keyboard, and small windows and other themes render without overflow.
 import assert from 'node:assert/strict';
 import path from 'node:path';
-import { launch, screenshotDir } from './harness.mjs';
+import { CHAT_MENU, launch, pickMenuItem, screenshotDir } from './harness.mjs';
 import { assertBoxClean } from './layout-checks.mjs';
 
 const { browser, close } = await launch();
@@ -25,18 +25,16 @@ try {
   await browser.$('textarea[aria-label="Nachricht"]').waitForDisplayed({ timeout: 30_000 });
   await browser.setWindowSize(1280, 840);
 
-  // Compact view and folded story values.
-  await browser.$('button[aria-label="Kompakt"]').click();
+  // Compact view from the "…" menu.
+  await pickMenuItem(browser, CHAT_MENU, 'compact');
   await browser.$('[data-density="compact"]').waitForExist();
-  await browser.$('button[aria-label="Zustandswerte ausblenden"]').click();
-  await browser.$('button[aria-label="Zustandswerte einblenden"]').waitForExist();
   await shot('48-chat-kompakt');
 
-  // Both survive leaving the chat and coming back.
-  await browser.$('button*=Einstellungen').click();
-  await browser.$('button=Chat').click();
+  // It survives leaving the chat and coming back.
+  await browser.keys(['Control', ',']);
+  await browser.$('[data-ui-style-option="glow"]').waitForDisplayed({ timeout: 10_000 });
+  await browser.keys(['Control', '2']);
   await browser.$('[data-density="compact"]').waitForExist({ timeout: 10_000 });
-  assert.equal(await browser.$('button[aria-label="Zustandswerte einblenden"]').isExisting(), true);
 
   // Keyboard: the overflow menu opens with Enter, arrows move, Escape returns focus.
   const more = await browser.$('button[aria-label="Weitere Chat-Aktionen"]');
@@ -51,15 +49,15 @@ try {
   assert.equal(await activeLabel(), 'Weitere Chat-Aktionen');
 
   // Back to the normal view for the other checks.
-  await browser.$('button[aria-label="Kompakt"]').click();
-  await browser.$('button[aria-label="Zustandswerte einblenden"]').click();
+  await pickMenuItem(browser, CHAT_MENU, 'compact');
+  await browser.$('[data-density="compact"]').waitForExist({ reverse: true, timeout: 5000 });
 
   // Small window.
   await browser.setWindowSize(820, 600);
   await browser.pause(300);
   await assertNoOverflow('Kleines Fenster');
-  // The HUD wraps instead of cutting off its last buttons.
-  assert.ok(await browser.$('button[aria-label="Situationsbild des aktuellen Charakters generieren"]').isDisplayed({ withinViewport: true }), 'HUD abgeschnitten');
+  // The chat bar wraps instead of cutting off its last buttons.
+  assert.ok(await browser.$(`button[aria-label="${CHAT_MENU}"]`).isDisplayed({ withinViewport: true }), 'Chat-Leiste abgeschnitten');
   // The avatar controls wrap inside their column instead of being cut off at its left edge.
   const clipped = await browser.execute(() => {
     const emotionButton = document.querySelector('button[aria-label^="Aktuelle Emotion"]');
@@ -106,7 +104,7 @@ try {
     await assertNoOverflow(theme);
     await shot(`50-theme-${theme}-${mode}`);
   }
-  console.log('Oberfläche: Kompaktansicht, einklappbares HUD, Tastaturmenü, Menüs über den Leisten, Seitenleisten-Tabs, kleines Fenster und Themes bestanden.');
+  console.log('Oberfläche: Kompaktansicht, Tastaturmenü, Menüs über den Leisten, Seitenleisten-Tabs, kleines Fenster und Themes bestanden.');
 } finally {
   await close();
 }

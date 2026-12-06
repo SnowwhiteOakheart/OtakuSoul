@@ -1,12 +1,23 @@
 import { useEffect, useRef, useState } from 'react';
 import { BookOpen, Brain, Camera, Heart, Loader2, Smile, Zap } from 'lucide-react';
 import { useStoreFields } from '../../store/useAppStore';
-import { translate, useTranslation } from '../../i18n';
+import { translate, useTranslation, type TranslationKey } from '../../i18n';
 import { chatLorebooks } from '../../utils/lorebookUsage';
-import { chatGuests } from '../../utils/groupChat';
+import { chatGuests, presentedAs } from '../../utils/groupChat';
 import { toast } from '../ui/feedback';
 import { errorMessage } from '../../utils/errors';
-import { STATE_LABELS } from './AdaptiveHud';
+import { ScrollText } from '../ui/ScrollText';
+
+/** State values the app ships (names stay as the AI writes them); shown in the interface language. */
+export const STATE_LABELS: Record<string, TranslationKey> = {
+  affection: 'hud.var.affection',
+  zuneigung: 'hud.var.affection',
+  energy: 'hud.var.energy',
+  mood: 'hud.var.mood',
+  trust: 'hud.var.trust',
+  intimacy: 'hud.var.intimacy',
+  sanity: 'hud.var.sanity',
+};
 
 const AFFECTION = ['affection', 'zuneigung'];
 const MOOD = ['mood', 'stimmung'];
@@ -49,7 +60,7 @@ export function useChatValues() {
   return { values, affection, mood, memoryPercent, lore, loreLabel };
 }
 
-/** Values, memory and the lorebook of the chat as one card (Glow and Pop; Classic shows the HUD bar). */
+/** Values, memory and the lorebook of the chat as one card. */
 export const ChatValuesCard = () => {
   const { t } = useTranslation();
   const { values, memoryPercent, lore, loreLabel } = useChatValues();
@@ -189,7 +200,8 @@ export const ChatValuesChip = ({ className = '' }: { className?: string }) => {
  * Name, mood and affection over the lower edge of the avatar panel: Pop's character card, Glow's
  * glass caption. Clicks go through to the avatar.
  */
-export const ChatFigureCaption = ({ variant, name, subtitle }: { variant: 'glow' | 'pop'; name: string; subtitle: string }) => {
+export const ChatFigureCaption = ({ variant, name, subtitle, traits }: { variant: 'glow' | 'pop'; name: string; subtitle: string; traits?: string }) => {
+  const { t } = useTranslation();
   const { affection, mood } = useChatValues();
   return (
     <div
@@ -209,6 +221,14 @@ export const ChatFigureCaption = ({ variant, name, subtitle }: { variant: 'glow'
       )}
       <p className="truncate font-display text-xl font-extrabold text-slate-50">{name}</p>
       {subtitle && <p className="truncate text-xs text-slate-300">{subtitle}</p>}
+      {traits && (
+        // The caption lets clicks through to the figure; the traits scroll, so they take them.
+        <div className="pointer-events-auto mt-1.5">
+          <ScrollText label={t('avatar.traits', { name })} className="text-xs text-accent-200/80">
+            {traits}
+          </ScrollText>
+        </div>
+      )}
       {affection?.percent !== undefined && (
         <div className="mt-2 flex items-center gap-2 text-xs font-bold">
           <Heart className="h-4 w-4 shrink-0 fill-accent2-500 text-accent2-500" />
@@ -217,6 +237,32 @@ export const ChatFigureCaption = ({ variant, name, subtitle }: { variant: 'glow'
           </div>
           <span className="text-accent2-300">{affection.percent} %</span>
         </div>
+      )}
+    </div>
+  );
+};
+
+/** Group chat: the invited characters next to the chat's own one. */
+export const GuestAvatars = () => {
+  const { t } = useTranslation();
+  // Read the fields, then derive: a selector returning a new array would re-render forever.
+  const { chatSessions, activeChatId, availableCharacters, replyLanguage } = useStoreFields(
+    'chatSessions', 'activeChatId', 'availableCharacters', 'replyLanguage',
+  );
+  const guests = chatGuests(chatSessions.find((c) => c.id === activeChatId), availableCharacters);
+  if (guests.length === 0) return null;
+  const names = guests.map((g) => presentedAs(g, replyLanguage).name);
+  const label = t('group.presentLabel', { names: names.join(', ') });
+  return (
+    <div className="flex shrink-0 -space-x-2" role="img" aria-label={label} title={label} data-guest-avatars>
+      {guests.map((guest, i) =>
+        guest.avatar_data_url ? (
+          <img key={guest.id} src={guest.avatar_data_url} alt="" className="h-8 w-8 rounded-full border-2 border-slate-900 object-cover" />
+        ) : (
+          <span key={guest.id} className="grid h-8 w-8 place-items-center rounded-full border-2 border-slate-900 bg-slate-700 text-xs font-bold text-slate-100">
+            {names[i]?.charAt(0)}
+          </span>
+        ),
       )}
     </div>
   );

@@ -32,8 +32,6 @@ export const ChatComposer: React.FC = () => {
     'selectedBackend', 'serverConfig', 'generationFailure', 'retryGeneration', 'activeChatId', 'isChatLoading', 'chatLoadError', 'retryChatLoad',
     'markReplyInterrupted', 'openSettingsSection', 'startServer', 'reopenOnboarding', 'uiStyle',
   );
-  // Glow and Pop: one "+" menu for attaching, ideas, writing and directions, the field as a card.
-  const modern = uiStyle !== 'classic';
   // The text of each chat survives switching chats and restarts (files don't).
   const draftKey = activeChatId ? `composer:${activeChatId}` : null;
   const [input, setInput] = useState(() => (draftKey ? readDraft(draftKey) ?? '' : ''));
@@ -156,7 +154,7 @@ export const ChatComposer: React.FC = () => {
   const failureFix = generationFailure ? errorFix(generationFailure.cause ?? generationFailure.message,
     { selectedBackend, serverConfig, openSettingsSection, startServer, reopenOnboarding }) : null;
   return (
-    <div className={modern ? 'px-4 pb-4 pt-2' : 'p-4 border-t border-slate-800 bg-slate-900/60 backdrop-blur'} data-composer={uiStyle}>
+    <div className="px-4 pb-4 pt-2" data-composer={uiStyle}>
       {isChatLoading && <p role="status" className="max-w-4xl mx-auto mb-2 text-sm text-slate-300">{t('chat.historyLoading')}</p>}
       {chatLoadError && (
         <div role="alert" className="max-w-4xl mx-auto mb-3 rounded-lg border border-rose-500/40 bg-rose-950/30 p-3 text-sm text-rose-200">
@@ -230,8 +228,8 @@ export const ChatComposer: React.FC = () => {
         <p className="max-w-4xl mx-auto mb-2 text-xs text-amber-300">{t('chat.noVisionHint')}</p>
       )}
       <div
-        className={`flex items-end gap-2 max-w-4xl mx-auto ${modern ? 'rounded-panel ui-surface-strong p-2 ui-glow' : ''}`}
-        style={modern ? { backdropFilter: 'none' } : undefined}
+        className="flex items-end gap-2 max-w-4xl mx-auto rounded-panel ui-surface-strong p-2 ui-glow"
+        style={{ backdropFilter: 'none' }}
         data-composer-field
       >
         <input
@@ -245,8 +243,7 @@ export const ChatComposer: React.FC = () => {
             e.target.value = '';
           }}
         />
-        {modern ? (
-          <DropdownMenu
+        <DropdownMenu
             align="left"
             placement="top"
             triggerLabel={t('chat.composerMore')}
@@ -269,60 +266,6 @@ export const ChatComposer: React.FC = () => {
               },
             ]}
           />
-        ) : (
-          <>
-        <button
-          type="button"
-          onClick={() => fileInput.current?.click()}
-          disabled={files.length >= MAX_FILES}
-          className="p-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 disabled:opacity-40 text-slate-300 transition-colors border border-slate-700/80"
-          title={t('chat.attachHint')}
-          aria-label={t('chat.attach')}
-        >
-          <Paperclip className="w-4 h-4" />
-        </button>
-        <button
-          type="button"
-          onClick={() => void askForIdeas()}
-          disabled={!activeChatId || isChatLoading || !!chatLoadError || isGenerating || helpKind !== null}
-          className="p-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 disabled:opacity-40 text-slate-300 transition-colors border border-slate-700/80"
-          title={t('chat.replyIdeasHint')}
-          aria-label={t('chat.replyIdeas')}
-          data-reply-ideas-button
-        >
-          <Lightbulb className="w-4 h-4" />
-        </button>
-        <button
-          type="button"
-          onClick={() => void writeForMe()}
-          disabled={!activeChatId || isChatLoading || !!chatLoadError || isGenerating || helpKind !== null}
-          className="p-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 disabled:opacity-40 text-slate-300 transition-colors border border-slate-700/80"
-          title={t('chat.writeForMeHint')}
-          aria-label={t('chat.writeForMe')}
-          data-write-for-me
-        >
-          <PenLine className="w-4 h-4" />
-        </button>
-        <button
-          type="button"
-          onClick={() => {
-            setDirecting((on) => !on);
-            textInput.current?.focus();
-          }}
-          aria-pressed={directing}
-          className={`p-2.5 rounded-xl border transition-colors ${
-            directing
-              ? 'bg-amber-500/20 border-amber-500/60 text-amber-200'
-              : 'bg-slate-800 hover:bg-slate-700 border-slate-700/80 text-slate-300'
-          }`}
-          title={t('chat.directionHint')}
-          aria-label={t('chat.directionLabel')}
-          data-direction-toggle
-        >
-          <Clapperboard className="w-4 h-4" />
-        </button>
-          </>
-        )}
         <textarea
           ref={textInput}
           value={input}
@@ -346,9 +289,7 @@ export const ChatComposer: React.FC = () => {
           placeholder={t(directing ? 'chat.directionPlaceholder' : 'chat.inputPlaceholder')}
           title={t('chat.inputHint')}
           aria-label={t('chat.inputLabel')}
-          className={modern
-            ? `flex-1 self-center bg-transparent border-0 ${directing ? 'rounded-lg outline-dashed outline-1 outline-amber-500/70' : ''} px-2 py-2.5 text-[15px] text-slate-100 placeholder-slate-400 focus:outline-hidden resize-none max-h-32`
-            : `flex-1 bg-app/80 border ${directing ? 'border-amber-500/70 border-dashed' : 'border-slate-700/80'} rounded-xl px-4 py-2.5 text-sm text-slate-100 placeholder-slate-500 focus:outline-hidden focus:border-accent-500 focus:ring-1 focus:ring-accent-500 resize-none max-h-32 transition-colors`}
+          className={`flex-1 self-center bg-transparent border-0 ${directing ? 'rounded-lg outline-dashed outline-1 outline-amber-500/70' : ''} px-2 py-2.5 text-[15px] text-slate-100 placeholder-slate-400 focus:outline-hidden resize-none max-h-32`}
           rows={1}
         />
 
@@ -365,13 +306,11 @@ export const ChatComposer: React.FC = () => {
           <button
             onClick={() => handleSend()}
             disabled={!activeChatId || isChatLoading || !!chatLoadError || (!input.trim() && files.length === 0)}
-            className={modern
-              ? 'h-11 shrink-0 rounded-control bg-accent-solid px-4 text-white font-display font-bold ui-glow ui-press disabled:opacity-40 disabled:cursor-not-allowed flex items-center justify-center gap-2 transition-all'
-              : 'p-2.5 rounded-xl bg-accent-600 hover:bg-accent-500 disabled:opacity-40 disabled:cursor-not-allowed text-white transition-all shadow-md flex items-center justify-center'}
+            className="h-11 shrink-0 rounded-control bg-accent-solid px-4 text-white font-display font-bold ui-glow ui-press disabled:opacity-40 disabled:cursor-not-allowed flex items-center justify-center gap-2 transition-all"
             title={t('chat.send')}
             aria-label={t('chat.send')}
           >
-            <Send className={modern ? 'w-5 h-5' : 'w-4 h-4'} />
+            <Send className="w-5 h-5" />
             {uiStyle === 'pop' && <span className="hidden sm:inline">{t('chat.sendButton')}</span>}
           </button>
         )}

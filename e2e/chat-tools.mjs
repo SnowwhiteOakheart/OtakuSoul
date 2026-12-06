@@ -2,7 +2,7 @@
 // reply uses the result and the reasoning block names the tool.
 import assert from 'node:assert/strict';
 import path from 'node:path';
-import { launch, screenshotDir } from './harness.mjs';
+import { CHAT_MENU, launch, openMenuItem, pickMenuItem, screenshotDir } from './harness.mjs';
 
 const { browser, mock, close } = await launch({ expert_mode: true });
 const jsClick = (element) => browser.execute((el) => el.click(), element);
@@ -11,10 +11,10 @@ const bodyText = () => browser.execute(() => document.body.textContent ?? '');
 try {
   const input = await browser.$('textarea[aria-label="Nachricht"]');
   await input.waitForDisplayed({ timeout: 30_000 });
-  const toggle = await browser.$('button[aria-label="Werkzeuge"]');
-  await toggle.waitForDisplayed({ timeout: 15_000 });
-  await jsClick(toggle);
-  await browser.waitUntil(async () => (await toggle.getAttribute('aria-pressed')) === 'true', { timeout: 5000 });
+  // "Tools" is an on/off item of the "…" menu (expert mode).
+  await pickMenuItem(browser, CHAT_MENU, 'tools');
+  assert.equal(await (await openMenuItem(browser, CHAT_MENU, 'tools')).getAttribute('aria-checked'), 'true');
+  await browser.keys('Escape');
 
   await input.setValue('Was ist 19 mal 21?');
   // The first chat is created a moment after the window; sending waits for it.

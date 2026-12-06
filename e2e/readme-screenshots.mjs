@@ -8,7 +8,9 @@ import { launch } from './harness.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const lang = process.argv[2] ?? 'en';
-const outDir = path.join(root, 'docs', 'assets', 'screenshots', lang);
+// OTAKUSOUL_SHOT_STYLE=pop (default glow) and OTAKUSOUL_SHOT_DIR for a look at a style outside the README folder.
+const uiStyle = process.env.OTAKUSOUL_SHOT_STYLE ?? 'glow';
+const outDir = process.env.OTAKUSOUL_SHOT_DIR ?? path.join(root, 'docs', 'assets', 'screenshots', lang);
 mkdirSync(outDir, { recursive: true });
 
 // UI texts straight from the bundled locale file, so selectors follow the chosen language.
@@ -91,7 +93,13 @@ const TEXT = {
 if (!TEXT) throw new Error(`Nur de oder en, nicht ${lang}`);
 
 // A neutral model name instead of "mock" in the title bar; the mock answers whatever is asked for.
-const base = { app_language: lang, reply_language: TEXT.reply, cloud_model: 'mistral-small' };
+const base = {
+  app_language: lang,
+  reply_language: TEXT.reply,
+  cloud_model: 'mistral-small',
+  ui_style: uiStyle,
+  color_mode: uiStyle === 'pop' ? 'light' : 'dark',
+};
 
 /** One fresh app per scene group; `run` gets helpers for screenshots, clicks and tabs. */
 async function session(settings, run) {
@@ -106,7 +114,7 @@ async function session(settings, run) {
       console.log(`  ${lang}/${name}.png`);
     },
     click: (element) => browser.execute((el) => el.click(), element),
-    // Ctrl+1 … 9 in the order of the sidebar (home, chat, stage, companion, characters, lorebooks, hub, integrations, settings).
+    // Ctrl+1 … 9 in the order of the navigation (home, chat, stage, companion, characters, persona, lorebooks, hub, songs).
     tab: (n) => browser.execute((key) => window.dispatchEvent(new KeyboardEvent('keydown', { key, ctrlKey: true })), String(n)),
     // oxlint-disable-next-line no-underscore-dangle -- Tauri IPC in a disposable profile
     invoke: (command, args = {}) => browser.execute((cmd, payload) => window.__TAURI_INTERNALS__.invoke(cmd, payload), command, args),
@@ -188,7 +196,9 @@ await session({ start_tab: 'home', stage_last_scene: '', active_character_id: 's
   await shot('help-glossary');
   await browser.keys('Escape');
 
-  await tab(9);
+  // Ctrl+, rather than a number: the studios sit before the settings in the navigation.
+  await browser.keys(['Control', ',']);
+  await browser.$('[data-ui-style-option="glow"]').waitForDisplayed({ timeout: 10_000 });
   await browser.pause(800);
   await shot('settings');
 });

@@ -1,5 +1,4 @@
-// Interface styles (roadmap B8): Glow brings the icon rail, Pop the tab bar in the header, Classic
-// the old sidebar. The choice in the settings applies at once and is saved; navigation and shortcuts
+// Interface styles (roadmap B8): Glow brings the icon rail, Pop the tab bar in the header. The choice in the settings applies at once and is saved; navigation and shortcuts
 // work in every style.
 import assert from 'node:assert/strict';
 import path from 'node:path';
@@ -45,15 +44,16 @@ try {
   await browser.keys(['Control', '2']);
   await browser.waitUntil(async () => (await activeTab()) === 'Chat', { timeout: 5000, timeoutMsg: 'Strg+2 öffnet den Chat nicht' });
 
-  // Classic brings the old sidebar back.
+  // Back to Glow; the retired Classic look is no longer offered.
   await openTab('Einstellungen');
-  const classic = await browser.$('[data-ui-style-option="classic"]');
-  await classic.waitForDisplayed({ timeout: 10_000 });
-  await jsClick(classic);
-  await browser.waitUntil(async () => (await navVariant()) === 'sidebar', { timeout: 5000, timeoutMsg: 'Klassisch zeigt die Seitenleiste nicht' });
-  assert.equal(await style(), 'classic');
+  const glow = await browser.$('[data-ui-style-option="glow"]');
+  await glow.waitForDisplayed({ timeout: 10_000 });
+  assert.equal(await browser.$('[data-ui-style-option="classic"]').isExisting(), false, 'Klassisch wird noch angeboten');
+  await jsClick(glow);
+  await browser.waitUntil(async () => (await navVariant()) === 'rail', { timeout: 5000, timeoutMsg: 'Glow zeigt die Symbolleiste nicht' });
+  assert.equal(await style(), 'glow');
 
-  console.log('Oberflächenstile: Glow-Leiste, Pop-Reiter, Klassisch, Speichern und Tastenkürzel bestanden.');
+  console.log('Oberflächenstile: Glow-Leiste, Pop-Reiter, Rückweg zu Glow, Speichern und Tastenkürzel bestanden.');
 } finally {
   await close();
 }

@@ -2,6 +2,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { pickMenuItem } from './menu';
 vi.mock('../services/api', async () => (await import('./mockApi')).apiModule);
 vi.mock('../components/chat/AdaptiveHud', () => ({ AdaptiveHud: () => null }));
 vi.mock('../components/chat/SceneImageCard', () => ({ SceneImageCard: () => null }));
@@ -72,7 +73,7 @@ describe('avatars in a group chat', () => {
     const user = userEvent.setup();
     useAppStore.setState({ generationSpeakerId: 'sora' });
     await mount();
-    await user.click(screen.getByRole('button', { name: 'Show everyone' }));
+    await pickMenuItem(user, 'More chat actions', 'Show everyone');
     const tiles = screen.getAllByRole('listitem');
     expect(tiles.map((t) => t.getAttribute('data-portrait-speaker'))).toEqual(['host', 'sora']);
     expect(tiles[1]).toHaveAttribute('aria-current', 'true');
@@ -84,7 +85,9 @@ describe('avatars in a group chat', () => {
   it('offers no group options in a normal chat', async () => {
     useAppStore.setState({ chatSessions: [{ ...session, members: [], memory_branch: '' }] });
     await mount();
-    expect(screen.queryByRole('button', { name: 'Show everyone' })).toBeNull();
+    await userEvent.setup().click(screen.getByRole('button', { name: 'More chat actions' }));
+    expect(await screen.findByRole('menu')).toBeInTheDocument();
+    expect(screen.queryByRole('menuitemcheckbox', { name: 'Show everyone' })).toBeNull();
     expect((await screen.findByTestId('avatar')).textContent).toBe('ayu');
   });
 });

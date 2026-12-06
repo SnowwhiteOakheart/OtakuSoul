@@ -24,34 +24,27 @@ const PREVIEWS: Record<UiStyle, { tile: CSSProperties; panel: CSSProperties; bub
     bubble: { background: '#8b5cf6', borderRadius: 10, boxShadow: '0 3px 0 #6d28d9' },
     font: "'M PLUS Rounded 1c', sans-serif",
   },
-  classic: {
-    tile: { background: '#020617' },
-    panel: { background: '#0f172a', border: '1px solid #1e293b', borderRadius: 6 },
-    bubble: { background: '#7e22ce', borderRadius: 6 },
-    font: 'system-ui, sans-serif',
-  },
 };
 
 const LABELS: Record<UiStyle, { name: TranslationKey; hint: TranslationKey }> = {
   glow: { name: 'settings.uiStyle.glow', hint: 'settings.uiStyle.glowHint' },
   pop: { name: 'settings.uiStyle.pop', hint: 'settings.uiStyle.popHint' },
-  classic: { name: 'settings.uiStyle.classic', hint: 'settings.uiStyle.classicHint' },
 };
 
 interface UiStylePickerProps {
-  /** Styles offered; the first-run wizard leaves Classic out. */
+  /** Styles offered (default: all). */
   options?: readonly UiStyle[];
   /** Called after a click on a style (the wizard sets the style's colour mode with it). */
   onPick?: (style: UiStyle) => void;
 }
 
-/** Choice of the interface style (Glow, Pop, Classic) with a small preview of each. */
+/** Choice of the interface style (Glow or Pop) with a small preview of each. */
 export const UiStylePicker = ({ options = UI_STYLES, onPick }: UiStylePickerProps = {}) => {
   const { t } = useTranslation();
   const { uiStyle, setUiStyle } = useStoreFields('uiStyle', 'setUiStyle');
 
   return (
-    <div role="radiogroup" aria-label={t('settings.uiStyle')} className={`grid grid-cols-1 gap-3 ${options.length === 2 ? 'sm:grid-cols-2' : 'sm:grid-cols-3'}`}>
+    <div role="radiogroup" aria-label={t('settings.uiStyle')} className={`grid grid-cols-1 gap-3 sm:grid-cols-2`}>
       {options.map((id) => {
         const selected = uiStyle === id;
         const preview = PREVIEWS[id];

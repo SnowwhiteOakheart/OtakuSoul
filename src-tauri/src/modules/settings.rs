@@ -223,8 +223,8 @@ pub struct AppSettings {
     pub theme: String,
     #[serde(default = "default_color_mode")]
     pub color_mode: String,
-    /// Look of the whole interface (`data-ui-style`): "glow", "pop" or "classic", the old
-    /// look kept while the two new styles are being built. Independent of `theme` and `color_mode`.
+    /// Look of the whole interface (`data-ui-style`): "glow" or "pop". Older files may still
+    /// say "classic", which loads as Glow. Independent of `theme` and `color_mode`.
     #[serde(default = "default_ui_style")]
     pub ui_style: String,
     /// False only on a fresh install, so the first-run wizard shows once. Settings files
@@ -326,7 +326,14 @@ fn default_color_mode() -> String {
 }
 
 fn default_ui_style() -> String {
-    "classic".to_string()
+    "glow".to_string()
+}
+
+/// Glow or Pop; the retired "classic" look and anything unknown become Glow.
+pub fn normalize_ui_style(settings: &mut AppSettings) {
+    if !matches!(settings.ui_style.as_str(), "glow" | "pop") {
+        settings.ui_style = default_ui_style();
+    }
 }
 
 impl Default for AppSettings {
@@ -417,11 +424,10 @@ pub fn nsfw_allowed() -> bool {
     flag("nsfw_enabled") && flag("adult_confirmed")
 }
 
-/// Settings of a new installation: the new interface (Glow, dark) instead of Classic, which
-/// `AppSettings::default()` keeps for older settings files and unreadable ones.
+/// Settings of a new installation: Glow starts dark, while `AppSettings::default()` keeps the
+/// system colour mode for older settings files and unreadable ones.
 pub fn fresh_install_settings() -> AppSettings {
     AppSettings {
-        ui_style: "glow".to_string(),
         color_mode: "dark".to_string(),
         ..AppSettings::default()
     }
@@ -438,6 +444,7 @@ pub fn load_app_settings() -> AppSettings {
             }
         };
         if let Ok(mut settings) = serde_json::from_str::<AppSettings>(&content) {
+            normalize_ui_style(&mut settings);
             if secrets::hydrate(CLOUD_API_KEY_ACCOUNT, &mut settings.cloud_api_key) {
                 let _ = save_app_settings(&settings);
             }
@@ -737,10 +744,27 @@ mod tests {
     }
 
     #[test]
-    fn test_ui_style_defaults_to_classic_for_legacy_settings() {
+    fn test_ui_style_defaults_to_glow_for_legacy_settings() {
         let mut legacy = serde_json::to_value(AppSettings::default()).unwrap();
         legacy.as_object_mut().unwrap().remove("ui_style");
         let loaded: AppSettings = serde_json::from_value(legacy).unwrap();
-        assert_eq!(loaded.ui_style, "classic");
+        assert_eq!(loaded.ui_style, "glow");
+    }
+
+    #[test]
+    fn test_retired_classic_style_loads_as_glow() {
+        for (saved, expected) in [
+            ("classic", "glow"),
+            ("", "glow"),
+            ("pop", "pop"),
+            ("glow", "glow"),
+        ] {
+            let mut settings = AppSettings {
+                ui_style: saved.to_string(),
+                ..AppSettings::default()
+            };
+            normalize_ui_style(&mut settings);
+            assert_eq!(settings.ui_style, expected);
+        }
     }
 }

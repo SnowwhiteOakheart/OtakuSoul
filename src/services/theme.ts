@@ -38,12 +38,12 @@ export const syncColorMode = (preference: ColorModePreference) => {
   removeSystemListener = () => query.removeEventListener('change', handleChange);
 };
 
-/** Look of the whole interface; `classic` is the old look, kept until Glow and Pop cover every view. */
-export const UI_STYLES = ['glow', 'pop', 'classic'] as const;
+/** Look of the whole interface: Glow (glass and light) or Pop (rounded and pressable). */
+export const UI_STYLES = ['glow', 'pop'] as const;
 export type UiStyle = (typeof UI_STYLES)[number];
 
 export const normalizeUiStyle = (value: unknown): UiStyle =>
-  UI_STYLES.includes(value as UiStyle) ? (value as UiStyle) : 'classic';
+  UI_STYLES.includes(value as UiStyle) ? (value as UiStyle) : 'glow';
 
 /** Sets `data-ui-style` on the root element; App.css switches fonts, surfaces and shapes by it. */
 export const applyUiStyle = (style: UiStyle) => {

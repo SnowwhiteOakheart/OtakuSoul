@@ -63,12 +63,12 @@ describe('colour mode', () => {
 });
 
 describe('interface style', () => {
-  it('keeps known styles and falls back to classic', () => {
+  it('keeps known styles and turns the retired classic look into glow', () => {
     expect(normalizeUiStyle('glow')).toBe('glow');
     expect(normalizeUiStyle('pop')).toBe('pop');
-    expect(normalizeUiStyle('classic')).toBe('classic');
-    expect(normalizeUiStyle('neon')).toBe('classic');
-    expect(normalizeUiStyle(undefined)).toBe('classic');
+    expect(normalizeUiStyle('classic')).toBe('glow');
+    expect(normalizeUiStyle('neon')).toBe('glow');
+    expect(normalizeUiStyle(undefined)).toBe('glow');
   });
 
   it('sets the style on the root element', () => {

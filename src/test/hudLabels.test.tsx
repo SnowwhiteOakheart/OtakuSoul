@@ -5,7 +5,7 @@ import { render, screen } from '@testing-library/react';
 vi.mock('../services/api', async () => (await import('./mockApi')).apiModule);
 
 import { useAppStore } from '../store/useAppStore';
-import { AdaptiveHud } from '../components/chat/AdaptiveHud';
+import { ChatValuesCard } from '../components/chat/ChatValues';
 import { resetApiMocks } from './mockApi';
 import type { CharacterProfile } from '../types';
 
@@ -16,7 +16,7 @@ beforeEach(() => {
   useAppStore.setState({ ...initial, appLanguage: 'de' }, true);
 });
 
-describe('HUD state values', () => {
+describe('Chat values', () => {
   it('shows the shipped values in the interface language and keeps own names', () => {
     useAppStore.setState({
       activeCharacter: { id: 'a', card: { data: { name: 'Althea', tags: [] } }, avatar_data_url: null } as unknown as CharacterProfile,
@@ -27,11 +27,13 @@ describe('HUD state values', () => {
         { name: 'Gold', value: '12', var_type: 'progress', max_value: 50 },
       ],
     });
-    render(<AdaptiveHud />);
-    expect(screen.getByText('Zuneigung:')).toBeInTheDocument();
-    expect(screen.getByText('Energie:')).toBeInTheDocument();
-    expect(screen.getByText('Stimmung:')).toBeInTheDocument();
-    expect(screen.getByText('Gold:')).toBeInTheDocument();
-    expect(screen.queryByText('Affection:')).not.toBeInTheDocument();
+    render(<ChatValuesCard />);
+    expect(screen.getByText('Zuneigung')).toBeInTheDocument();
+    expect(screen.getByText('Energie')).toBeInTheDocument();
+    expect(screen.getByText('Stimmung')).toBeInTheDocument();
+    expect(screen.getByText('Gold')).toBeInTheDocument();
+    expect(screen.queryByText('Affection')).not.toBeInTheDocument();
+    // The preset start mood is German and shown in the interface language.
+    expect(screen.getByText('Glücklich')).toBeInTheDocument();
   });
 });

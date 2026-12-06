@@ -1,7 +1,6 @@
 import { HomeView } from './components/HomeView';
 import { lazy, Suspense, useState } from 'react';
 import { Header } from './components/Header';
-import { Sidebar } from './components/Sidebar';
 import { NavRail } from './components/nav/NavRail';
 import { SafetyCountdownBanner } from './components/companion/SafetyCountdownBanner';
 import { useAppStore } from './store/useAppStore';
@@ -95,7 +94,7 @@ export function App() {
 
   return (
     // Glow and Pop show the style's backdrop (body) through the shell and the views (App.css).
-    <div className={`app-shell flex w-screen h-screen text-slate-100 overflow-hidden font-sans relative ${uiStyle === 'glow' ? 'flex-row' : 'flex-col'} ${uiStyle === 'classic' ? 'bg-app' : ''}`}>
+    <div className={`app-shell flex w-screen h-screen text-slate-100 overflow-hidden font-sans relative ${uiStyle === 'glow' ? 'flex-row' : 'flex-col'}`}>
       {uiStyle === 'glow' ? (
         <>
           <NavRail />
@@ -107,10 +106,7 @@ export function App() {
       ) : (
         <>
           {header}
-          <div className="flex-1 flex min-h-0">
-            {uiStyle === 'classic' && <Sidebar />}
-            {content}
-          </div>
+          <div className="flex-1 flex min-h-0">{content}</div>
         </>
       )}
       <SafetyCountdownBanner />

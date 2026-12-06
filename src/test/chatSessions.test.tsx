@@ -2,6 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { openMenuItem, pickMenuItem } from './menu';
 vi.mock('../services/api', async () => (await import('./mockApi')).apiModule);
 vi.mock('../components/voice/VoiceCallControls', () => ({ VoiceCallControls: () => null }));
 import { api } from '../services/api';
@@ -129,7 +130,7 @@ describe('chat session loading', () => {
     useAppStore.setState({ ensureLocalAi: vi.fn().mockResolvedValue(undefined), activePersona: { ...initial.activePersona, name: 'Kai', description: 'Reisender' } });
     vi.mocked(api.suggestChatReplies).mockResolvedValueOnce(['*nickt*', 'Wohin?']);
     render(<ChatComposer />);
-    await user.click(screen.getByRole('button', { name: 'What could I say?' }));
+    await pickMenuItem(user, 'Attach, ideas and directions', 'What could I say?');
     expect(api.suggestChatReplies).toHaveBeenCalledWith(expect.objectContaining({ chat_id: 'chat-1', char_name: 'Ayu', user_name: 'Kai', user_description: 'Reisender' }));
     await user.click(await screen.findByRole('button', { name: 'Wohin?' }));
     expect(screen.getByRole('textbox')).toHaveValue('Wohin?');
@@ -137,7 +138,7 @@ describe('chat session loading', () => {
 
     // Ideas belong to their chat: another chat doesn't show them.
     vi.mocked(api.suggestChatReplies).mockResolvedValueOnce(['Hallo?']);
-    await user.click(screen.getByRole('button', { name: 'What could I say?' }));
+    await pickMenuItem(user, 'Attach, ideas and directions', 'What could I say?');
     await screen.findByRole('button', { name: 'Hallo?' });
     vi.mocked(api.getChatMessages).mockResolvedValueOnce([other]);
     await useAppStore.getState().switchChatSession('chat-2');
@@ -150,10 +151,11 @@ describe('chat session loading', () => {
     vi.mocked(api.draftChatReply).mockImplementationOnce(() => new Promise((resolve) => { finish = resolve; }));
     render(<ChatComposer />);
     await user.type(screen.getByRole('textbox'), 'Weg fragen');
-    await user.click(screen.getByRole('button', { name: 'Write for me' }));
+    await pickMenuItem(user, 'Attach, ideas and directions', 'Write for me');
     expect(api.draftChatReply).toHaveBeenCalledWith(expect.objectContaining({ chat_id: 'chat-1', notes: 'Weg fragen' }));
     expect(screen.getByRole('textbox')).toHaveAttribute('readonly');
-    expect(screen.getByRole('button', { name: 'What could I say?' })).toBeDisabled();
+    expect(await openMenuItem(user, 'Attach, ideas and directions', 'What could I say?')).toBeDisabled();
+    await user.keyboard('{Escape}');
     finish('*zeigt auf die Karte* "Wohin geht es?"');
     await waitFor(() => expect(screen.getByRole('textbox')).toHaveValue('*zeigt auf die Karte* "Wohin geht es?"'));
     expect(screen.getByRole('textbox')).not.toHaveAttribute('readonly');
@@ -164,7 +166,7 @@ describe('chat session loading', () => {
     let finish!: (text: string) => void;
     vi.mocked(api.draftChatReply).mockImplementationOnce(() => new Promise((resolve) => { finish = resolve; }));
     render(<ChatComposer />);
-    await user.click(screen.getByRole('button', { name: 'Write for me' }));
+    await pickMenuItem(user, 'Attach, ideas and directions', 'Write for me');
     vi.mocked(api.getChatMessages).mockResolvedValueOnce([other]);
     await useAppStore.getState().switchChatSession('chat-2');
     finish('Für den ersten Chat');

@@ -1,8 +1,9 @@
 /*
  * Interface styles (`data-ui-style` on <html>, see services/theme.ts): Glow and Pop, each in dark and
- * light, with the color theme (`data-theme`) as accent. `classic` keeps the old look and only sets
- * the defaults below. Components use the tokens through the utilities in App.css (`ui-surface`,
- * `ui-glow`, `ui-press`, `font-display`, `rounded-card` …), never the raw values.
+ * light, with the color theme (`data-theme`) as accent. The `:root` values are only the fallback
+ * before a style is applied. Components use the tokens through the utilities in App.css
+ * (`ui-card`, `ui-panel`, `ui-surface`, `ui-glow`, `ui-press`, `font-display`, `rounded-card` …),
+ * never the raw values.
  *
  * Tokens:
  *   --ui-font-body / --ui-font-display   text and heading fonts
@@ -190,8 +191,4 @@
 }
 .chat-figure-glow.chat-figure-right {
   mask-image: linear-gradient(to left, #000 78%, transparent);
-}
-/* The chat's figure caption names the character; the portrait's own line would repeat it. */
-:where([data-chat-layout='glow'], [data-chat-layout='pop']) .avatar-portrait-caption {
-  display: none;
 }

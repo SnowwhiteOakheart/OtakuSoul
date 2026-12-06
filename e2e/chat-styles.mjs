@@ -5,7 +5,7 @@ import path from 'node:path';
 import { clickSend, launch, screenshotDir } from './harness.mjs';
 import { REPLY_IDEAS } from './mock-llm.mjs';
 
-const { browser, mock, close } = await launch({ ui_style: 'glow', color_mode: 'dark' });
+const { browser, mock, close } = await launch();
 const shot = (name) => browser.saveScreenshot(path.join(screenshotDir, `${name}.png`));
 const jsClick = (element) => browser.execute((el) => el.click(), element);
 /** Opens a menu by its trigger's label and clicks the item with the marker. */
@@ -59,12 +59,12 @@ try {
   await browser.keys('Escape');
   await browser.$('[data-chat-values-card]').waitForExist({ reverse: true, timeout: 5000 });
 
-  // "…" holds the old toolbar: compact view and the memory drawer.
+  // "…" holds the old toolbar (here the compact view); the memory has its own button.
   await menuItem('Weitere Chat-Aktionen', 'compact');
   await browser.$('[data-density="compact"]').waitForExist({ timeout: 5000, timeoutMsg: 'Kompakt über „…“ wirkt nicht' });
   await menuItem('Weitere Chat-Aktionen', 'compact');
-  await menuItem('Weitere Chat-Aktionen', 'memory');
-  await browser.$('[role="dialog"]').waitForDisplayed({ timeout: 10_000, timeoutMsg: 'Gedächtnis öffnet nicht über „…“' });
+  await jsClick(await browser.$('button[aria-label="Kognitives Gedächtnis öffnen"]'));
+  await browser.$('[role="dialog"]').waitForDisplayed({ timeout: 10_000, timeoutMsg: 'Gedächtnis öffnet nicht' });
   await browser.keys('Escape');
 
   // Pop: figure card beside the chat card, name tags on the bubbles, light by default.
