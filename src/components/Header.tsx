@@ -35,6 +35,8 @@ interface HeaderProps {
 
 export const Header = ({ onOpenCommandPalette, variant = 'glow' }: HeaderProps) => {
   const chrome = CHROME[variant];
+  // Pop shares the header with the tab bar: below 1280 px the chips keep only dot and avatar.
+  const roomy = variant === 'pop' ? 'hidden xl:inline' : '';
   const ACTION_BUTTON_CLASS = `flex items-center gap-1.5 ${chrome.action} text-xs text-slate-400 hover:border-accent-500/40 hover:text-accent-200 ${FOCUS}`;
   const [showAbout, setShowAbout] = useState(false);
   const { t } = useTranslation();
@@ -88,7 +90,7 @@ export const Header = ({ onOpenCommandPalette, variant = 'glow' }: HeaderProps) 
                 free: gpu.free_vram_mb.toLocaleString(),
                 total: gpu.total_vram_mb.toLocaleString(),
               })}
-              className={`hidden md:flex items-center gap-2 px-2.5 py-1 ${chrome.chip} text-xs text-slate-300 whitespace-nowrap`}
+              className={`hidden ${variant === 'pop' ? 'xl:flex' : 'md:flex'} items-center gap-2 px-2.5 py-1 ${chrome.chip} text-xs text-slate-300 whitespace-nowrap`}
             >
               <Cpu className="w-3.5 h-3.5 text-cyan-400" />
               <span className="font-semibold text-slate-200 hidden lg:inline">
@@ -120,15 +122,15 @@ export const Header = ({ onOpenCommandPalette, variant = 'glow' }: HeaderProps) 
               {isCloud && (
                 <>
                   <span className="w-2 h-2 rounded-full bg-sky-400 shrink-0" />
-                  <span className="text-sky-300 font-medium">{t('header.cloud')}</span>
-                  {cloudModel && <span className="text-slate-400 truncate max-w-48">{cloudModel}</span>}
+                  <span className={`text-sky-300 font-medium ${roomy}`}>{t('header.cloud')}</span>
+                  {cloudModel && <span className={`text-slate-400 truncate max-w-48 ${roomy}`}>{cloudModel}</span>}
                 </>
               )}
               {!isCloud && serverStatus.state === 'running' && (
                 <>
                   <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse motion-reduce:animate-none" />
-                  <span className="text-emerald-400 font-medium">{t('header.serverRunning')}</span>
-                  <span className="text-slate-400">:{serverStatus.port}</span>
+                  <span className={`text-emerald-400 font-medium ${roomy}`}>{t('header.serverRunning')}</span>
+                  <span className={`text-slate-400 ${roomy}`}>:{serverStatus.port}</span>
                 </>
               )}
               {!isCloud && serverStatus.state === 'starting' && (
@@ -160,7 +162,7 @@ export const Header = ({ onOpenCommandPalette, variant = 'glow' }: HeaderProps) 
             className={`flex items-center gap-2 ${chrome.chip} py-0.5 pl-0.5 pr-2.5 text-xs text-slate-300 hover:border-accent-500/40 hover:text-accent-200 ${FOCUS} min-w-0`}
           >
             <PersonaAvatar persona={activePersona} className="w-6 h-6 text-[11px]" />
-            <span className="hidden sm:inline max-w-32 truncate font-medium">{activePersona.name}</span>
+            <span className={`${roomy || 'hidden sm:inline'} max-w-32 truncate font-medium`}>{activePersona.name}</span>
           </button>
 
           <TaskCenter />

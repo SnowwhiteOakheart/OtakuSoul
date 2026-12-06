@@ -35,8 +35,10 @@ try {
 
   // Appearance: another theme counts as a change and goes back to Obsidian.
   await browser.$('button[role="tab"]*=Erscheinungsbild').click();
+  // Counted relative to the start: a Pop run already differs from the default (Glow, dark).
+  const themeBefore = await changed('Farb-Theme');
   await browser.$('button*=Cyberpunk').click();
-  await browser.waitUntil(async () => (await changed('Farb-Theme')) === 1, { timeout: 5000, timeoutMsg: 'Theme-Wechsel nicht erkannt' });
+  await browser.waitUntil(async () => (await changed('Farb-Theme')) === themeBefore + 1, { timeout: 5000, timeoutMsg: 'Theme-Wechsel nicht erkannt' });
   await browser.$('[data-reset-area="Farb-Theme"]').$('button*=Auf Standard zurücksetzen').click();
   await browser.waitUntil(async () => (await browser.execute(() => document.documentElement.dataset.theme)) === 'obsidian', { timeout: 5000, timeoutMsg: 'Theme nicht zurückgesetzt' });
   console.log('Zurücksetzen pro Bereich: Abweichung, Standard, Rückgängig und Theme bestanden.');

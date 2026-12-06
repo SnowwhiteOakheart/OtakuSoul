@@ -12,7 +12,7 @@ const shot = (name) => browser.saveScreenshot(path.join(screenshotDir, `${name}.
 // oxlint-disable-next-line no-underscore-dangle -- Tauri IPC in a disposable profile
 const invoke = (command, args = {}) => browser.execute((cmd, payload) => window.__TAURI_INTERNALS__.invoke(cmd, payload), command, args);
 const vrmSelect = 'select[aria-label="3D-Avatar (VRM, glTF oder MMD)"]';
-const vrmActions = 'div.rounded-xl:has(> div > select[aria-label="3D-Avatar (VRM, glTF oder MMD)"])';
+const vrmActions = 'div:has(> div > select[aria-label="3D-Avatar (VRM, glTF oder MMD)"])';
 const optionText = (selector) => browser.$(selector).getHTML();
 
 try {

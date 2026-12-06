@@ -18,7 +18,7 @@ export const TopNav = () => {
     <nav
       aria-label={t('nav.main')}
       data-nav-variant="tabs"
-      className="flex min-w-0 items-center gap-1 overflow-x-auto rounded-full ui-surface ui-press p-1.5"
+      className="flex min-w-0 items-center gap-1 overflow-x-auto rounded-full ui-surface ui-press p-1.5 [scrollbar-width:none]"
     >
       {NAV_GROUPS.map((group, index) => (
         <Fragment key={group.label}>
@@ -34,7 +34,7 @@ export const TopNav = () => {
                 onClick={() => setActiveTab(item.tab)}
                 aria-current={isActive ? 'page' : undefined}
                 title={shortcut ? `${t(item.label)} (${shortcut})` : t(item.label)}
-                className={`flex h-9 shrink-0 items-center gap-1.5 rounded-full px-3 text-sm font-bold outline-hidden transition-colors focus-visible:ring-2 focus-visible:ring-accent-400 ${
+                className={`flex h-9 shrink-0 items-center gap-1.5 rounded-full px-2 xl:px-3 text-sm font-bold outline-hidden transition-colors focus-visible:ring-2 focus-visible:ring-accent-400 ${
                   isActive ? 'bg-accent-solid text-white' : 'text-slate-400 hover:bg-accent-500/10 hover:text-slate-100'
                 }`}
               >

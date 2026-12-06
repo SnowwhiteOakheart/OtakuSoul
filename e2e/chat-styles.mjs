@@ -5,7 +5,7 @@ import path from 'node:path';
 import { clickSend, launch, screenshotDir } from './harness.mjs';
 import { REPLY_IDEAS } from './mock-llm.mjs';
 
-const { browser, mock, close } = await launch();
+const { browser, mock, close } = await launch({ ui_style: 'glow', color_mode: 'dark' });
 const shot = (name) => browser.saveScreenshot(path.join(screenshotDir, `${name}.png`));
 const jsClick = (element) => browser.execute((el) => el.click(), element);
 /** Opens a menu by its trigger's label and clicks the item with the marker. */

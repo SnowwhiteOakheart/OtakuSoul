@@ -86,7 +86,7 @@ try {
   await browser.$('button[aria-label="Aufgedeckten Bereich einpassen"]').click();
   assert.equal(await board.getAttribute('viewBox'), initialView);
   await input.clearValue();
-  await browser.setWindowSize(800, 760);
+  await browser.setWindowSize(760, 760);
   await browser.waitUntil(() => browser.execute(() => {
     const chat = document.querySelector('[data-testid="stage-adventure-chat"]').getBoundingClientRect();
     const map = document.querySelector('[data-testid="battle-map"]').getBoundingClientRect();

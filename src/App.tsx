@@ -94,21 +94,14 @@ export function App() {
 
   return (
     // Glow and Pop show the style's backdrop (body) through the shell and the views (App.css).
-    <div className={`app-shell flex w-screen h-screen text-slate-100 overflow-hidden font-sans relative ${uiStyle === 'glow' ? 'flex-row' : 'flex-col'}`}>
-      {uiStyle === 'glow' ? (
-        <>
-          <NavRail />
-          <div className="flex min-w-0 flex-1 flex-col">
-            {header}
-            <div className="flex-1 flex min-h-0">{content}</div>
-          </div>
-        </>
-      ) : (
-        <>
-          {header}
-          <div className="flex-1 flex min-h-0">{content}</div>
-        </>
-      )}
+    // One tree for both styles: Glow only adds the rail in front. Swapping trees when the saved
+    // style arrives after start would remount the open view (and lose what was typed into it).
+    <div className="app-shell flex flex-row w-screen h-screen text-slate-100 overflow-hidden font-sans relative">
+      {uiStyle === 'glow' && <NavRail />}
+      <div className="flex min-w-0 flex-1 flex-col">
+        {header}
+        <div className="flex-1 flex min-h-0">{content}</div>
+      </div>
       <SafetyCountdownBanner />
       <Suspense fallback={null}>
         <CharacterAiAssistantModal />
