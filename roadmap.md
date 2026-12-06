@@ -21,7 +21,6 @@ zugänglicher oder verlässlicher, und was baut auf schon Vorhandenem auf?*
 | A2 | Musik: Prüfstand mit echter GPU, Titel der Starter-Geschichten ausliefern | ★★★ | S–M | GPU, Zeit zum Anhören |
 | A3 | Sync zwischen Geräten und Sprechblasen im Alltag prüfen | ★★ | S | zwei Geräte, Nextcloud o. Ä. |
 | A5 | Signierte Installer (Windows, macOS) | ★★★ | S–M | Zertifikat bzw. Apple-Konto (Kosten) |
-| A6 | Kleine Altlasten (Test-Attrappe, doppelte Doku, falscher Studio-Link) | ★ | S | – |
 | **T** | **Wartet auf Tester – erst nach deren Rückmeldung** | | | |
 | T1 | Nutzertests mit 2–3 Einsteigern (früher A4) | ★★★ | S | Testpersonen |
 | T2 | Stage: separates Spielleiter-Modell (früher E8) | – | M–L | Nutzerfeedback, Messung |
@@ -29,10 +28,6 @@ zugänglicher oder verlässlicher, und was baut auf schon Vorhandenem auf?*
 | **B** | **Als Nächstes – baut auf Vorhandenem auf** | | | |
 | B4 | Teilen: erster echter Durchlauf über ein Issue | ★★ | S | dein GitHub-Konto, Repo-Einstellung |
 | B7 | Benachrichtigungsklick unter macOS (Windows und Linux erledigt) | ★ | M | Mac |
-| B9 | Strukturierte Ausgabe (JSON-Schema) für Gedächtnis- und Stage-Steueraufrufe | ★★★ | M | GPU für Vorher/Nachher-Messung |
-| B10 | Pet-Bindung in die Datenbank (mit Sicherung und Sync) | ★★ | S–M | – |
-| B11 | Doppelte Oberflächen auflösen: Bildgenerator, Avatar-Einstellungen, „Integrationen“ | ★★ | M | – |
-| B12 | Companion entflechten: Hormone/Gedanken/Ziele und System-Werkzeuge | ★★ | M | deine Entscheidung |
 | **C** | **Später – größere Vorhaben** | | | |
 | C8 | Desktop-Pet perfektionieren (Fenster-Interaktion bleibt Kern) | ★★★ | L | Zeit, Windows/KDE-Prüfplatz |
 | C1 | Zugriff von unterwegs (Relay), danach Handy-App | ★★★ | XL | Relay-Dienst, Sicherheitskonzept |
@@ -119,11 +114,6 @@ zugänglicher oder verlässlicher, und was baut auf schon Vorhandenem auf?*
 - [ ] **A5 · Signierte Installer:** Windows-Code-Signierung (gegen die SmartScreen-Warnung) und macOS-Notarisierung (statt
   Rechtsklick → Öffnen bzw. `xattr`) im Release-Workflow. *Nutzen:* Die Warnungen sind die größte Hürde beim ersten Start.
   *Kosten:* Zertifikat bzw. Apple Developer Account (~99 $/Jahr) – Entscheidung des Nutzers.
-- [ ] **A6 · Kleine Altlasten** (aus der externen Analyse vom 06.12.2026): `test_tray.rs` im Repo-Wurzelordner ist eine
-  Attrappe ohne Funktion – löschen; der Ragdoll-Abschnitt steht in `docs/ai/companion-pet-overlay.md` doppelt (Zeile 45/46);
-  „Modelle holen“ im Bild-Studio (`ImageStudioView.openDownloads`) springt nach Integrationen → Bild statt zu den
-  Modell-Downloads in den Einstellungen.
-
 ## T. Wartet auf Tester – erst nach deren Rückmeldung
 
 > Diese Punkte brauchen andere Menschen. Sie ruhen, bis die Tester Rückmeldung gegeben haben; Befunde dann als
@@ -145,10 +135,10 @@ zugänglicher oder verlässlicher, und was baut auf schon Vorhandenem auf?*
   Erzählmodell. Lohnt vor allem bei RP-Fine-Tunes als Erzählmodell oder für „lokal erzählen, Cloud plant“. Erst messen
   (Reparatur-/Fehlerquote des Planer-JSON, Ersatzwahl beim Routing, Planer-Latenz je Modell), dann nur Phase A (zweiter
   Endpoint über `StageLlm`); ein zweiter lokaler llama-server kostet auf 8–12-GB-Karten mehr, als er bringt.
-  B9 zuerst: Strukturierte Ausgabe senkt die Fehlerquote des Planer-JSON ohne zweites Modell – danach neu messen.
+  B9 ist umgesetzt (strukturierte Ausgabe per JSON-Schema): erst damit neu messen, ob T2 noch nötig ist.
 - [ ] **T3 · Hauptnavigation bündeln:** 12 Einträge in drei Gruppen (Spielen, Bibliothek, System). Vorschlag aus der
   Analyse: Spielen (Start, Chat, Geschichten), Bibliothek (Figuren, Avatare, Lorebooks als Unterreiter, Hub), Studio
-  (Bilder, Musik), Pet, Einstellungen. Erst B11 (macht „Integrationen“ überflüssig), dann T1 zeigen lassen, ob Einsteiger an
+  (Bilder, Musik), Pet, Einstellungen. B11 ist erledigt („Integrationen“ aufgelöst); jetzt T1 zeigen lassen, ob Einsteiger an
   der Navigation hängen bleiben – Unterreiter kosten einen Klick mehr und verstecken Funktionen, darum nicht auf Verdacht.
 
 ## B. Als Nächstes – baut auf Vorhandenem auf
@@ -168,30 +158,6 @@ zugänglicher oder verlässlicher, und was baut auf schon Vorhandenem auf?*
   erledigt. Unter Linux noch einmal in einer echten Sitzung (GNOME, KDE, dunst) klicken. macOS: das Plugin meldet Klicks
   dort ebenfalls über `on_action` – mit einem Mac ausprobieren, sonst `UNUserNotificationCenter`-Delegate.
 
-
-- [ ] **B9 · Strukturierte Ausgabe für Steueraufrufe** (06.12.2026): Gedächtnis-Router, Reflexion, Vorhaben-Erkennung,
-  Stage-Planer, Routing und Faktenprüfung erwarten JSON, das lokale 7–14B-Modelle immer wieder kaputt liefern (Messungen in
-  `docs/ai/memory-sqlite.md`; heute fängt `lenient`-Deserialisierung das nachträglich ab). llama-server kann die Ausgabe
-  per `response_format: {type: json_schema}` bzw. GBNF an ein Schema binden; OpenAI und OpenRouter-Modelle verstehen
-  `json_schema` ebenfalls. Schemas aus den Rust-Typen ableiten (`schemars`), nur für Steueraufrufe, nie für Erzähltext;
-  `lenient` bleibt als Rückfall für Anbieter ohne Unterstützung. Vorher/Nachher mit `gpu_e2e` messen (Reparaturquote,
-  Latenz). *Warum vorne:* größter Hebel für die Verlässlichkeit lokaler Modelle, kostet keinen VRAM, macht T2 womöglich
-  überflüssig.
-- [ ] **B10 · Pet-Bindung in die Datenbank:** Bindung, Hunger, Langeweile, Lieblingsessen und Pet-Vorlieben liegen je Figur
-  nur im `localStorage` (`companion/petBond.ts`) – sie fehlen in Profil-Sicherung und Geräte-Sync und gehen beim
-  Webview-Reset verloren. In SQLite je Figur und Persona (Migration mit einmaliger Übernahme aus `localStorage`), Teil der
-  Sicherungsgruppen. Danach optional: gemeinsame Pet-Momente (Pomodoro, Füttern) als gelegentlicher Tagebucheintrag.
-- [ ] **B11 · Doppelte Oberflächen auflösen:** (1) Bildgenerator unter Integrationen (`ImageGenTab.tsx`) entfällt; „Prompt aus
-  der aktiven Figur bauen“ zieht ins Bild-Studio. (2) Avatar-Import und -Auswahl (VRM, Live2D, Inochi2D, Bewegungen, Gesicht)
-  aus Einstellungen → Allgemein (`GeneralSettings.tsx`, 586 Zeilen) in den Avatar-Tab, dort bleibt ein Link. (3) „Integrationen“
-  auflösen: Sicherung und Geräte-Sync als Einstellungsbereich „Daten“, Web-Client, OBS-Overlay und Discord als Bereich
-  „Verbindungen“ – ein Hauptreiter weniger. Befehlspalette, Hilfe, Tastenkürzel und E2E mitziehen.
-- [ ] **B12 · Companion entflechten** – *Entscheidung offen, Empfehlung:* Neben dem Gedächtnis je Figur (Stimmung, Energie,
-  Psyche, Vorhaben, Tagebuch) führt `companion.rs` ein zweites, globales System (Hormone, Gedanken-Notizblock, Ziele), das in
-  keinen Chat-Prompt einfließt. Empfehlung: Ziele gehen in die Vorhaben der Figur auf, Gedanken ins Tagebuch, der
-  Hormon-Monitor entfällt. Die System-Werkzeuge `execute_code` und `file_organizer` (`companion_tools.rs`) entfallen ebenfalls:
-  großer Sicherheitsaufwand (Countdown, Freigaben, Allowlists) für eine Rollenspiel-App; wer Automatisierung will, bindet
-  einen MCP-Server an (MCP-Client und Websuche bleiben).
 
 ## C. Später – größere Vorhaben
 
