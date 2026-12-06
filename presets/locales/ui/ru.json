@@ -498,6 +498,7 @@
   "settings.dynatempHint": "Колеблется между температурой − диапазон и температурой + диапазон (0 = выкл.).",
   "settings.lorebookDepth": "Глубина поиска в лорбуке (сообщений)",
   "settings.avatarDefaults": "Аватары по умолчанию",
+  "settings.avatarsMoved": "Стандартные фигуры, импорт, движения и лицо теперь настраиваются во вкладке «Аватары».",
   "settings.vrmDefault": "3D-аватар (VRM, glTF или MMD)",
   "settings.live2dDefault": "2D-аватар (Live2D)",
   "settings.importLive2d": "Импортировать модель Live2D …",

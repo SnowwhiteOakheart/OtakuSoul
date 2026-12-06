@@ -22,7 +22,7 @@ try {
   writeFileSync(glb, await makeGlb());
   const model = await invoke('import_vrm_model', { sourcePath: glb });
 
-  await browser.$('button=Einstellungen').click();
+  await browser.$('button=Avatare').click();
   const select = await browser.$(vrmSelect);
   await select.waitForDisplayed({ timeout: 10_000 });
   await browser.$('button*=Aktualisieren').click().catch(() => {});

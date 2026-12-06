@@ -498,6 +498,7 @@
   "settings.dynatempHint": "Schwankt zwischen Temperatur − Bereich und Temperatur + Bereich (0 = aus).",
   "settings.lorebookDepth": "Lorebook-Suchtiefe (Nachrichten)",
   "settings.avatarDefaults": "Standard-Avatare",
+  "settings.avatarsMoved": "Standardfiguren, Import, Bewegungen und Gesicht stellst du jetzt im Avatar-Tab ein.",
   "settings.vrmDefault": "3D-Avatar (VRM, glTF oder MMD)",
   "settings.live2dDefault": "2D-Avatar (Live2D)",
   "settings.importLive2d": "Live2D-Modell importieren …",

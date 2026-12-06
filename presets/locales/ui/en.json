@@ -498,6 +498,7 @@
   "settings.dynatempHint": "Varies between temperature − range and temperature + range (0 = off).",
   "settings.lorebookDepth": "Lorebook scan depth (messages)",
   "settings.avatarDefaults": "Default avatars",
+  "settings.avatarsMoved": "Default figures, import, motions and face are now set in the Avatars tab.",
   "settings.vrmDefault": "3D avatar (VRM, glTF or MMD)",
   "settings.live2dDefault": "2D avatar (Live2D)",
   "settings.importLive2d": "Import Live2D model …",

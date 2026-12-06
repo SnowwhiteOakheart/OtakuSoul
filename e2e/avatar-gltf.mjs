@@ -23,7 +23,7 @@ try {
   writeFileSync(fbx, makeMixamoFbx());
   await invoke('import_avatar_motion', { sourcePath: fbx });
 
-  await browser.$('button=Einstellungen').click();
+  await browser.$('button=Avatare').click();
   const select = await browser.$('select[aria-label="3D-Avatar (VRM, glTF oder MMD)"]');
   await select.waitForDisplayed({ timeout: 10_000 });
   await browser.$('button*=Aktualisieren').click().catch(() => {});
@@ -66,7 +66,7 @@ try {
   assert.ok(refused.includes('backend.vrm.noSkeleton'), `Statue wurde nicht abgelehnt: ${refused}`);
   const handCopy = path.join(home, 'data', 'avatars', 'Handkopie.glb');
   writeFileSync(handCopy, await makeStatueGlb());
-  await browser.$('button=Einstellungen').click();
+  await browser.$('button=Avatare').click();
   await browser.$('button*=Aktualisieren').click().catch(() => {});
   await browser.waitUntil(async () => (await select.getHTML()).includes('Handkopie'), { timeout: 10_000, timeoutMsg: 'Handkopie fehlt in der Liste' });
   const listed = (await invoke('scan_vrm_models')).find((m) => m.name === 'Handkopie');

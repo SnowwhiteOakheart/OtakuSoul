@@ -24,8 +24,8 @@ try {
   writeFileSync(fbx, makeMixamoFbx());
   assert.equal((await invoke('import_avatar_motion', { sourcePath: fbx })).role, 'nod');
 
-  // The settings list it with its use.
-  await browser.$('button=Einstellungen').click();
+  // The avatar tab lists it with its use.
+  await browser.$('button=Avatare').click();
   const role = await browser.$('select[aria-label="Verwendung von Wave Hello"]');
   await role.waitForDisplayed({ timeout: 10_000 });
   assert.equal(await role.getValue(), 'greeting');

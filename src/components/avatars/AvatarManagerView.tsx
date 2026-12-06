@@ -21,6 +21,8 @@ import { MotionPackOffer } from './MotionPackOffer';
 import type { VroidModel } from '../../types/generated/VroidModel';
 import type { AvatarKind, AvatarMode, CharacterProfile, Inochi2dCatalogItem } from '../../types';
 import { Illustration } from '../ui/Illustration';
+import { AvatarDefaults } from './AvatarDefaults';
+import { revealSetting } from '../../utils/revealSetting';
 
 type Filter = 'all' | AvatarKind;
 const FILTERS: readonly Filter[] = ['all', 'vrm', 'live2d', 'inochi2d'];
@@ -117,11 +119,11 @@ export function AvatarManagerView() {
   const {
     scannedVrms, scannedLive2ds, activeVrmPath, setActiveVrmPath, activeLive2dPath, setActiveLive2dPath,
     refreshVrmModels, refreshLive2dModels, availableCharacters, assignCharacterAvatar, avatarMode, setAvatarMode,
-    openSettingsSection, scannedInochi2ds, activeInochi2dPath, setActiveInochi2dPath, refreshInochi2dModels,
+    scannedInochi2ds, activeInochi2dPath, setActiveInochi2dPath, refreshInochi2dModels,
   } = useStoreFields(
     'scannedVrms', 'scannedLive2ds', 'activeVrmPath', 'setActiveVrmPath', 'activeLive2dPath', 'setActiveLive2dPath',
     'refreshVrmModels', 'refreshLive2dModels', 'availableCharacters', 'assignCharacterAvatar', 'avatarMode', 'setAvatarMode',
-    'openSettingsSection', 'scannedInochi2ds', 'activeInochi2dPath', 'setActiveInochi2dPath', 'refreshInochi2dModels',
+    'scannedInochi2ds', 'activeInochi2dPath', 'setActiveInochi2dPath', 'refreshInochi2dModels',
   );
   const [catalog, setCatalog] = useState<Inochi2dCatalogItem[]>([]);
   const [downloading, setDownloading] = useState<string | null>(null);
@@ -566,7 +568,7 @@ export function AvatarManagerView() {
               {selected.kind === 'vrm' && (
                 <button
                   type="button"
-                  onClick={() => openSettingsSection('general')}
+                  onClick={() => revealSetting('setting-avatar-motions')}
                   className="flex items-center gap-1.5 self-start text-xs text-accent-300 hover:text-accent-200"
                 >
                   <Wand2 className="h-3.5 w-3.5" aria-hidden />
@@ -577,6 +579,8 @@ export function AvatarManagerView() {
           )}
         </div>
       )}
+
+      <AvatarDefaults />
     </div>
   );
 }

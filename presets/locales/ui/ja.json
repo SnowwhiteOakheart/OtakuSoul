@@ -499,6 +499,7 @@
   "settings.dynatempHint": "温度 - 範囲 から 温度 + 範囲 の間で動的に変動させます (0 = オフ)。",
   "settings.lorebookDepth": "Lorebookスキャン深度 (メッセージ数)",
   "settings.avatarDefaults": "デフォルトアバター",
+  "settings.avatarsMoved": "標準フィギュア、インポート、モーション、表情はアバタータブで設定します。",
   "settings.vrmDefault": "3Dアバター (VRM、glTF、またはMMD)",
   "settings.live2dDefault": "2Dアバター (Live2D)",
   "settings.importLive2d": "Live2Dモデルをインポート…",

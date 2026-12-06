@@ -22,7 +22,7 @@ try {
   await saveSettingsAndReload(browser, { active_vrm_path: model.path });
   await browser.$(`${viewer}[data-face="none"]`).waitForExist({ timeout: 30_000, timeoutMsg: 'unbekannte Gesichtsformen wurden fälschlich erkannt' });
 
-  await browser.$('button=Einstellungen').click();
+  await browser.$('button=Avatare').click();
   const editor = await browser.$('#setting-model-face [data-face-editor="5"]');
   await editor.waitForExist({ timeout: 10_000, timeoutMsg: 'Gesichts-Editor fehlt' });
   await editor.scrollIntoView();

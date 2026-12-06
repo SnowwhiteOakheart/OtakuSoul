@@ -27,7 +27,7 @@ try {
   assert.equal((await invoke('import_avatar_motion', { sourcePath: vmd })).kind, 'vmd');
 
   // Choose it as the default 3D avatar (the test character has none of its own).
-  await browser.$('button=Einstellungen').click();
+  await browser.$('button=Avatare').click();
   const select = await browser.$('select[aria-label="3D-Avatar (VRM, glTF oder MMD)"]');
   await select.waitForDisplayed({ timeout: 10_000 });
   await browser.$('button*=Aktualisieren').click().catch(() => {});

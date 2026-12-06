@@ -96,7 +96,9 @@ export const CommandPalette = ({ open, onOpen, onClose }: CommandPaletteProps) =
       icon,
       keywords,
       run: () => {
-        openSettingsSection('general');
+        // Default avatars and motions live in the avatar tab.
+        if (anchor === 'setting-avatars' || anchor === 'setting-avatar-motions') setActiveTab('avatars');
+        else openSettingsSection('general');
         revealSetting(anchor);
       },
     })),

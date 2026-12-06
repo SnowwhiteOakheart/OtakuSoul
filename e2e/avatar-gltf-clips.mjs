@@ -33,7 +33,7 @@ try {
     ['Showcase_Spin', '', ''],
   ]);
 
-  await browser.$('button=Einstellungen').click();
+  await browser.$('button=Avatare').click();
   const select = await browser.$('select[aria-label="3D-Avatar (VRM, glTF oder MMD)"]');
   await select.waitForDisplayed({ timeout: 10_000 });
   await browser.$('button*=Aktualisieren').click().catch(() => {});
@@ -64,10 +64,10 @@ try {
   await browser.$(`${viewer}[data-gesture=""]`).waitForExist({ timeout: 10_000 });
 
   // The settings list the clips; giving the wave the use "nod" makes *nickt* play it.
-  await browser.$('button=Einstellungen').click();
+  await browser.$('button=Avatare').click();
   const section = await browser.$('#setting-model-clips');
   await section.scrollIntoView();
-  await browser.$('#setting-model-clips [data-model-clips="4"]').waitForExist({ timeout: 10_000, timeoutMsg: 'Clips fehlen in den Einstellungen' });
+  await browser.$('#setting-model-clips [data-model-clips="4"]').waitForExist({ timeout: 10_000, timeoutMsg: 'Clips fehlen im Avatar-Tab' });
   await browser.$('select[aria-label="Verwendung von Emote_Wave"]').selectByAttribute('value', 'nod');
   await browser.$('select[aria-label="Stimmung von Emote_Wave"]').selectByAttribute('value', 'happy');
   await browser.waitUntil(async () => {
