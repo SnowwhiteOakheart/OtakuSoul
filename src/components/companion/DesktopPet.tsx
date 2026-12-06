@@ -4,14 +4,14 @@ import { emitTo, listen } from '@tauri-apps/api/event';
 import { getCurrentWindow, LogicalSize, PhysicalPosition } from '@tauri-apps/api/window';
 import type { PetFigure } from '../avatar/avatarStage';
 import type { HangHold } from '../avatar/hangTimeline';
-import { EAT_BITES_S, EAT_TOTAL_S, type PetEat } from '../avatar/eatTimeline';
+import { EAT_BITES_S, type PetEat } from '../avatar/eatTimeline';
 import type { PetHands } from '../avatar/handTimeline';
 import { StrokeDetector } from './petStroke';
 import { openGuestMenu } from './pet/PetMenu';
-import { atMouth, EAT_DWELL_MS, FEED_TIMEOUT_MS, PET_FOODS, type PetFood } from './petFood';
+import { PET_FOODS } from './petFood';
 import type { PetEvent } from '../../types/generated/PetEvent';
 import { useAppStore, useStoreFields } from '../../store/useAppStore';
-import { useTranslation, type TranslationKey } from '../../i18n';
+import { useTranslation } from '../../i18n';
 import { api } from '../../services/api';
 import { errorMessage } from '../../utils/errors';
 import { NOTIFICATION_OPEN_CHAT_EVENT } from '../../services/notifications';
@@ -129,6 +129,7 @@ import { lacksPetMotions, recommendedMotionPack } from '../../utils/motionPacks'
 import { PetFigureCanvas } from './pet/PetFigureCanvas';
 import { usePetWindowPhysics } from './pet/usePetWindowPhysics';
 import { usePetLife } from './pet/usePetLife';
+import { usePetFeeding } from './pet/usePetFeeding';
 import { usePetAlarm } from './pet/usePetAlarm';
 import { PetProps } from './pet/PetProps';
 import { closeAfterHang, grabbedAt, GROUND_DRAG_SHARE, handGrab, openForHang } from './pet/petHangWindow';
@@ -574,73 +575,15 @@ export const DesktopPet: React.FC = () => {
     }, PROGRAM_DWELL_MS);
     return () => window.clearTimeout(timer);
   }, [behavior, prefs.commentPrograms, prefs.chatBubbles, screen.focus, screen.ignored, screen.locked]);
-  /** The food on the pointer (null: not feeding), when it reached the mouth, and where it is drawn. */
-  const feedRef = useRef<{ food: PetFood; until: number; atMouthSince: number | null } | null>(null);
-  const [feedView, setFeedView] = useState<{ emoji: string; x: number; y: number } | null>(null);
-  /** Food is on the pointer (the menu offers to stop). */
-  const [isFeeding, setFeeding] = useState(false);
-  const stopFeeding = useCallback(() => {
-    feedRef.current = null;
-    setFeedView(null);
-    setFeeding(false);
-  }, []);
-  const startFeeding = useCallback((food: PetFood) => {
-    feedRef.current = { food, until: performance.now() + FEED_TIMEOUT_MS, atMouthSince: null };
-    setFeeding(true);
-  }, []);
-  /** The figure eats what is on the pointer. */
-  /** The food being eaten, at the mouth (window px); a 3D figure's hand brings it up from below. */
-  const [meal, setMeal] = useState<{ id: number; emoji: string; x: number; y: number; fromX: number; fromY: number; drink: boolean } | null>(null);
-  const mealTimer = useRef<number | null>(null);
-  /** Lifted while eating: the meal is gone (not drawn) and it says nothing about how it tasted. */
-  const mealLost = useRef(false);
-  const eatFood = useCallback(() => {
-    const feeding = feedRef.current;
-    if (!feeding) return;
-    stopFeeding();
-    const taste = lifeRef.current.meal(feeding.food.id);
-    behavior.eat(performance.now(), taste);
-    // At the mouth: just above where the head ends, a little to the figure's right hand (left on screen).
-    const { innerWidth: width, innerHeight: height } = window;
-    const hand = behavior.canHang;
-    setMeal((was) => ({
-      id: (was?.id ?? 0) + 1,
-      emoji: feeding.food.emoji,
-      x: width / 2 - (hand ? 0.02 * height : 0),
-      y: (headEnd() - 0.02) * height,
-      fromX: hand ? -0.06 * height : 0,
-      fromY: hand ? 0.28 * height : 0,
-      drink: feeding.food.id === 'tea',
-    }));
-    if (mealTimer.current !== null) window.clearTimeout(mealTimer.current);
-    mealLost.current = false;
-    // When it has finished, it says how it liked it.
-    mealTimer.current = window.setTimeout(() => {
-      mealTimer.current = null;
-      setMeal(null);
-      if (IS_GUEST_PET || mealLost.current) return;
-      const pick = Math.random() < 0.5;
-      const key: TranslationKey =
-        taste === 'favorite'
-          ? pick ? 'pet.eatFavorite1' : 'pet.eatFavorite2'
-          : taste === 'disliked'
-            ? pick ? 'pet.eatDisliked1' : 'pet.eatDisliked2'
-            : taste === 'again'
-              ? 'pet.eatAgain'
-              : pick ? 'pet.eatReply1' : 'pet.eatReply2';
-      say(tRef.current(key));
-    }, EAT_TOTAL_S * 1000);
-    void applyHormoneInteraction('feed');
-  }, [behavior, say, stopFeeding, applyHormoneInteraction, headEnd]);
-  useEffect(
-    () => () => {
-      if (mealTimer.current !== null) window.clearTimeout(mealTimer.current);
-    },
-    [],
-  );
-  useEffect(() => {
-    if (hang) mealLost.current = true;
-  }, [hang]);
+  const { isFeeding, feedView, meal, startFeeding, stopFeeding, eatFood, hasFood, feedPointer } = usePetFeeding({
+    behavior,
+    say,
+    lifeRef,
+    tRef,
+    headEnd,
+    applyHormoneInteraction,
+    hang,
+  });
   const cueTexts = useRef<Record<PetBubbleCue, string[]>>({
     doze: [],
     wake: [],
@@ -937,7 +880,7 @@ export const DesktopPet: React.FC = () => {
         const chase = chaseRef.current;
         const dt = (polledAt - chase.t) / 1000;
         const placedNow = windowAt();
-        if (dt > 0 && dt < 0.2 && placedNow && prefsRef.current.chasePointer && prefsRef.current.physics && !feedRef.current) {
+        if (dt > 0 && dt < 0.2 && placedNow && prefsRef.current.chasePointer && prefsRef.current.physics && !hasFood()) {
           const speed = Math.hypot(gx - chase.x, gy - chase.y) / dt / placedNow.scale;
           const { innerWidth: w, innerHeight: h } = window;
           const near =
@@ -968,24 +911,7 @@ export const DesktopPet: React.FC = () => {
         const { innerWidth: w, innerHeight: h } = window;
         behavior.pointer(performance.now());
         // Feeding: the food follows the pointer; at the mouth for a moment, it is eaten.
-        const feeding = feedRef.current;
-        if (feeding) {
-          const at = performance.now();
-          if (at > feeding.until || awayRef.current) {
-            stopFeeding();
-          } else if (inside) {
-            setFeedView({ emoji: feeding.food.emoji, x, y });
-            if (atMouth(x, y, w, h, headEnd())) {
-              feeding.atMouthSince ??= at;
-              if (at - feeding.atMouthSince >= EAT_DWELL_MS) eatFood();
-            } else {
-              feeding.atMouthSince = null;
-            }
-          } else {
-            setFeedView(null);
-            feeding.atMouthSince = null;
-          }
-        }
+        feedPointer(x, y, inside, awayRef.current);
         // The figure looks after the pointer, also elsewhere on the desktop.
         const eyes = eyeLine(headEnd()) * h;
         pointerGaze.current = { x: clamp((x - w / 2) / (w / 2)), y: clamp(-(y - eyes) / (h / 2)) };
@@ -1044,8 +970,8 @@ export const DesktopPet: React.FC = () => {
     recordCursorMove,
     setPlatforms,
     trackWindowMoved,
-    stopFeeding,
-    eatFood,
+    hasFood,
+    feedPointer,
     closeMenu,
     isDragging,
     placeFoot,
@@ -1416,7 +1342,7 @@ export const DesktopPet: React.FC = () => {
     if (!press || press.dragging) return;
     if (press.holdTimer !== undefined) window.clearTimeout(press.holdTimer);
     if (peekRef.current !== 0) endPeek();
-    if (feedRef.current) eatFood();
+    if (hasFood()) eatFood();
     else if (press.holding) behavior.releaseHand(performance.now());
     else if (press.hand) void highFive();
     else void pat(touchZoneAt(e.clientY / window.innerHeight, headEnd()));
