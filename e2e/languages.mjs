@@ -8,10 +8,10 @@ import { launch, screenshotDir } from './harness.mjs';
 {
   const { browser, close } = await launch({ app_language: 'ru' });
   try {
-    await browser.$('button=Интеграции').waitForExist({ timeout: 20_000 });
+    await browser.$('button=Персонажи').waitForExist({ timeout: 20_000 });
     await browser.$('button=Настройки').click();
     await browser.$('button*=English').click();
-    await browser.$('button=Integrations').waitForExist({ timeout: 5000 });
+    await browser.$('button=Characters').waitForExist({ timeout: 5000 });
     await browser.saveScreenshot(path.join(screenshotDir, '29-sprache-englisch.png'));
     console.log('Sprachen: Russisch beim Start, Wechsel zu Englisch bestanden.');
   } finally {
@@ -31,7 +31,7 @@ import { launch, screenshotDir } from './harness.mjs';
   try {
     await browser.$('button=Ustawienia').waitForExist({ timeout: 20_000 });
     // Not in the file: the English fallback, not German.
-    await browser.$('button=Integrations').waitForExist({ timeout: 5000 });
+    await browser.$('button=Characters').waitForExist({ timeout: 5000 });
     await browser.$('button=Ustawienia').click();
     await browser.$('button*=Polski').waitForExist({ timeout: 5000 });
     await browser.$('button*=Deutsch').click();
@@ -66,7 +66,7 @@ import { launch, screenshotDir } from './harness.mjs';
     await browser.$('button*=Українська').waitForExist({ timeout: 20_000 });
     await browser.$('button*=Українська').click();
     await browser.$('button=Налаштування').waitForExist({ timeout: 5000 });
-    await browser.$('button=Integrations').waitForExist({ timeout: 5000 });
+    await browser.$('button=Characters').waitForExist({ timeout: 5000 });
     console.log('Sprachen: Sprache aus dem Daten-Repo nachgeladen und gewählt bestanden.');
   } finally {
     await close();

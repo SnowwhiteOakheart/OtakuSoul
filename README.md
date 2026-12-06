@@ -169,7 +169,7 @@ In 5e adventures with a map, the story chat, party and board share one view. Use
 * **Your language:** German, English, Russian and Japanese are included. More interface languages come from the Hub or as a JSON file you import in the settings – no new app version needed.
 * **On your phone:** chat from your phone or tablet in the same Wi-Fi via QR code.
 * **Share & export:** save Stage acts and chats as a standalone **HTML page** or **EPUB** book, Stage acts also as a **webtoon** (an image column with speech bubbles, mood portraits and scene pictures). Submit your own characters and stories to the Hub right from the app – checked, packed and with a pre-filled submission.
-* **Stream with OBS:** a browser source shows your character's portrait, speech bubble and mood live in your stream (*Integrations*).
+* **Stream with OBS:** a browser source shows your character's portrait, speech bubble and mood live in your stream (*Settings → Connections*).
 
 <p align="center">
   <img src="docs/assets/screenshots/en/help-glossary.png" alt="Help with glossary" width="48%" />
@@ -324,8 +324,8 @@ The local chat is ready again 1–4 seconds after an image or speech job.
 
 * Profile data lives in the user data folder (`~/.local/share/otakusoul` on Linux, `%APPDATA%\snowwhite\otakusoul\data` on Windows, `~/Library/Application Support/com.snowwhite.otakusoul` on macOS); `OTAKUSOUL_HOME` redirects everything, including the webview storage.
 * API keys are stored in the system keychain, never in plain text. The prompt log never contains keys.
-* *Integrations → Backup* saves characters, personas, lorebooks, stories, chats and memories, settings and cloned voices in one file – you choose what goes in.
-* **Sync between devices** without your own server: *Integrations → Backup* puts a state into a shared folder (Nextcloud, Dropbox, Syncthing, OneDrive …) or onto a WebDAV server; your other devices see newer states at start and restore them, with a safety copy first.
+* *Settings → Data* saves characters, personas, lorebooks, stories, chats and memories, settings and cloned voices in one file – you choose what goes in.
+* **Sync between devices** without your own server: *Settings → Data* puts a state into a shared folder (Nextcloud, Dropbox, Syncthing, OneDrive …) or onto a WebDAV server; your other devices see newer states at start and restore them, with a safety copy first.
 
 ### Other installation options
 

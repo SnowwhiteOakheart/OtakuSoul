@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ChevronDown, ChevronLeft, ChevronRight, FolderOpen, ImageIcon, Images, Loader2, RefreshCw, RotateCcw, Square, Trash2, Undo2, Wand2, X } from 'lucide-react';
+import { ChevronDown, ChevronLeft, ChevronRight, Cpu, FolderOpen, Globe, ImageIcon, Images, Loader2, RefreshCw, RotateCcw, Sparkles, Square, Trash2, Undo2, Wand2, X } from 'lucide-react';
 import { api } from '../../services/api';
 import { useTranslation, type TranslationKey } from '../../i18n';
 import { useStoreFields } from '../../store/useAppStore';
@@ -26,6 +26,9 @@ import {
 } from './imageDraft';
 import type { ImageStudioModel, RuntimeInfo, StudioImage } from '../../types';
 import { Illustration } from '../ui/Illustration';
+import { Tabs } from '../ui';
+import { providerOption } from '../settings/sections/ImageSettings';
+import { ExternalImagePanel } from './ExternalImagePanel';
 
 const inputClass =
   'w-full rounded-lg border border-slate-700 bg-slate-900/70 px-3 py-2 text-sm text-slate-100 placeholder:text-slate-500 outline-hidden focus-visible:ring-2 focus-visible:ring-accent-400 disabled:opacity-60';
@@ -39,11 +42,17 @@ const PAGE = 24;
  */
 export const ImageStudioView = () => {
   const { t } = useTranslation();
-  const { imageGenConfig, fetchImageGenConfig, openSettingsSection } = useStoreFields(
-    'imageGenConfig', 'fetchImageGenConfig', 'openSettingsSection',
+  const { imageGenConfig, fetchImageGenConfig, openSettingsSection, activeCharacter, currentEmotion } = useStoreFields(
+    'imageGenConfig', 'fetchImageGenConfig', 'openSettingsSection', 'activeCharacter', 'currentEmotion',
   );
   const { running, progress, savedCount, start } = useImageJob();
   const [draft, setDraft] = useState<ImageDraft>(loadImageDraft);
+  // Second tab: a quick picture with the provider from the settings (also Automatic1111, ComfyUI,
+  // DALL·E, NovelAI) and every picture made so far, the chat's and the story's included.
+  const externalProvider = providerOption(imageGenConfig?.provider ?? 'local') === 'local' ? null : imageGenConfig?.provider ?? null;
+  const [mode, setMode] = useState<'local' | 'external'>('local');
+  const showExternal = mode === 'external';
+  const [buildingPrompt, setBuildingPrompt] = useState(false);
   const [advanced, setAdvanced] = useState(false);
   const [models, setModels] = useState<ImageStudioModel[] | null>(null);
   const [modelChoice, setModelChoice] = useState<string | null>(loadImageModelChoice);
@@ -108,6 +117,27 @@ export const ImageStudioView = () => {
     toast.success(t('studio.reused', { title: image.title }));
   };
 
+  /** A prompt from the active character's card and mood; the current text is kept as a hint. */
+  const promptFromCharacter = async () => {
+    if (!activeCharacter) return;
+    setBuildingPrompt(true);
+    try {
+      const prompt = await api.buildCharacterImagePrompt(
+        activeCharacter.card.data.name,
+        activeCharacter.card.data.description,
+        currentEmotion?.emotion,
+        'portrait, looking at viewer, masterpiece, anime style',
+        draft.prompt || undefined,
+      );
+      update({ prompt });
+      toast.success(t('int.promptBuilt'));
+    } catch (e) {
+      toast.error(t('int.error', { error: errorMessage(e) }));
+    } finally {
+      setBuildingPrompt(false);
+    }
+  };
+
   // The local image models are downloaded in the settings (Images).
   const openDownloads = () => openSettingsSection('image');
 
@@ -128,8 +158,27 @@ export const ImageStudioView = () => {
           <h1 className="text-base font-bold text-slate-100">{t('imageStudio.title')}</h1>
           <p className="text-xs text-slate-400">{t('imageStudio.subtitle')}</p>
         </div>
+        <div className="ml-auto">
+            <Tabs
+              idPrefix="image-studio"
+              ariaLabel={t('imageStudio.modes')}
+              items={[
+                { value: 'local', label: t('imageStudio.modeLocal'), icon: Cpu, panelId: 'image-studio-panel' },
+                { value: 'external', label: externalProvider ?? t('imageStudio.modeQuick'), icon: Globe, panelId: 'image-studio-panel' },
+              ]}
+              value={mode}
+              onValueChange={setMode}
+            />
+        </div>
       </div>
 
+      {showExternal ? (
+        <div className="flex-1 overflow-y-auto" id="image-studio-panel" role="tabpanel">
+          <div className="mx-auto max-w-6xl p-4 text-sm sm:p-6">
+            <ExternalImagePanel />
+          </div>
+        </div>
+      ) : (
       <div className="flex-1 overflow-y-auto">
         <div className="mx-auto grid max-w-6xl gap-6 p-4 sm:p-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
           <section className="space-y-5" aria-label={t('imageStudio.formLabel')}>
@@ -203,7 +252,21 @@ export const ImageStudioView = () => {
             </div>
 
             <div className="space-y-1.5">
-              <label htmlFor="image-prompt" className={labelClass}>{t('imageStudio.prompt')}</label>
+              <div className="flex items-center justify-between gap-2">
+                <label htmlFor="image-prompt" className={labelClass}>{t('imageStudio.prompt')}</label>
+                {activeCharacter && (
+                  <button
+                    type="button"
+                    onClick={() => void promptFromCharacter()}
+                    disabled={running || buildingPrompt}
+                    title={t('int.promptFromCharHint')}
+                    className="flex items-center gap-1 text-[11px] font-semibold text-accent-300 hover:text-accent-200 disabled:opacity-50"
+                  >
+                    {buildingPrompt ? <Loader2 className="h-3 w-3 animate-spin" /> : <Sparkles className="h-3 w-3" />}
+                    {t('int.promptFromChar')}
+                  </button>
+                )}
+              </div>
               <textarea
                 id="image-prompt"
                 value={draft.prompt}
@@ -367,6 +430,7 @@ export const ImageStudioView = () => {
           <Gallery images={images} onRefresh={refreshImages} onReuse={reuse} />
         </div>
       </div>
+      )}
     </div>
   );
 };

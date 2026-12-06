@@ -24,9 +24,7 @@ export function useSyncUpdateCheck(enabled: boolean) {
             {
               label: translate('sync.openBackup'),
               onClick: () => {
-                const { setIntegrationsTab, setActiveTab } = useAppStore.getState();
-                setIntegrationsTab('backup');
-                setActiveTab('integrations');
+                useAppStore.getState().openSettingsSection('data');
               },
             },
           );

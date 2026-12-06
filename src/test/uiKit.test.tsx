@@ -242,7 +242,7 @@ describe('CommandPalette', () => {
 
   it('finds settings and integrations by other-language words and jumps there', async () => {
     const user = userEvent.setup();
-    useAppStore.setState({ activeTab: 'chat', integrationsTab: 'web' });
+    useAppStore.setState({ activeTab: 'chat' });
     render(<Harness />);
 
     await user.keyboard('{Control>}k{/Control}');

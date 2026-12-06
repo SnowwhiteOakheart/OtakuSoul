@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState, type KeyboardEvent } from 'react';
 import { ArrowRight, CircleHelp, Command, Cpu, Download, FileText, Globe, Image, Key, Layers, Mic, Palette, Search, Settings2, Sliders, Sparkles, Terminal, Users } from 'lucide-react';
-import type { IntegrationsTab, SettingsSection } from '../store/useAppStore';
+import type { SettingsSection } from '../store/useAppStore';
 import { revealSetting } from '../utils/revealSetting';
 import { useTranslation } from '../i18n';
 import { useAppStore } from '../store/useAppStore';
@@ -30,7 +30,6 @@ export const CommandPalette = ({ open, onOpen, onClose }: CommandPaletteProps) =
   const setIsUpdaterOpen = useAppStore((state) => state.setIsUpdaterOpen);
   const setIsPersonaManagerOpen = useAppStore((state) => state.setIsPersonaManagerOpen);
   const openSettingsSection = useAppStore((state) => state.openSettingsSection);
-  const setIntegrationsTab = useAppStore((state) => state.setIntegrationsTab);
   const [query, setQuery] = useState('');
   const [activeIndex, setActiveIndex] = useState(0);
 
@@ -117,20 +116,16 @@ export const CommandPalette = ({ open, onOpen, onClose }: CommandPaletteProps) =
       },
     })),
     ...([
-      ['web', 'int.tabWeb', Globe, 'web client mobile handy phone веб'],
-      ['discord', 'Discord', Layers, 'discord bot rpc'],
-      ['image', 'int.tabImage', Image, 'studio galerie gallery generate erzeugen галерея'],
-      ['backup', 'int.tabBackup', Download, 'backup sicherung profile export бэкап'],
-    ] as const).map(([tab, label, icon, keywords]) => ({
-      id: `integrations-${tab}`,
+      ['web', 'int.tabWeb', Globe, 'connections', 'web client mobile handy phone obs overlay stream веб'],
+      ['discord', 'Discord', Layers, 'connections', 'discord bot rpc'],
+      ['backup', 'int.tabBackup', Download, 'data', 'backup sicherung sync geräte profile export бэкап'],
+    ] as const).map(([id, label, icon, section, keywords]) => ({
+      id: `settings-${id}`,
       label: label === 'Discord' ? label : t(label),
-      category: t('nav.integrations'),
+      category: t('settings.title'),
       icon,
       keywords,
-      run: () => {
-        setIntegrationsTab(tab as IntegrationsTab);
-        setActiveTab('integrations');
-      },
+      run: () => openSettingsSection(section),
     })),
     {
       id: 'open-help',

@@ -169,7 +169,7 @@ In 5e-Abenteuern mit Karte hast Du Chat, Gruppe und Spielbrett gemeinsam im Blic
 * **Deine Sprache:** Deutsch, Englisch, Russisch und Japanisch sind dabei. Weitere Oberflächensprachen kommen aus dem Hub oder als JSON-Datei, die du in den Einstellungen importierst – ohne neue App-Version.
 * **Auf dem Handy:** Im selben WLAN per QR-Code vom Smartphone oder Tablet chatten.
 * **Teilen & Exportieren:** Stage-Akte und Chats als eigenständige **HTML-Seite** oder **EPUB**-Buch speichern, Stage-Akte auch als **Webtoon** (Bildspalte mit Sprechblasen, Stimmungsporträts und Szenenbildern). Eigene Figuren und Geschichten reichst du direkt aus der App beim Hub ein – geprüft, als Paket und mit vorbefülltem Beitrag.
-* **Streamen mit OBS:** Eine Browser-Quelle zeigt Porträt, Sprechblase und Stimmung deiner Figur live im Stream (*Integrationen*).
+* **Streamen mit OBS:** Eine Browser-Quelle zeigt Porträt, Sprechblase und Stimmung deiner Figur live im Stream (*Einstellungen → Verbindungen*).
 
 <p align="center">
   <img src="docs/assets/screenshots/de/help-glossary.png" alt="Hilfe mit Glossar" width="48%" />
@@ -324,8 +324,8 @@ Der lokale Chat steht 1–4 Sekunden nach einem Bild- oder Sprachauftrag wieder 
 
 * Profildaten liegen im Benutzer-Datenordner (`~/.local/share/otakusoul` unter Linux, `%APPDATA%\snowwhite\otakusoul\data` unter Windows, `~/Library/Application Support/com.snowwhite.otakusoul` unter macOS); `OTAKUSOUL_HOME` lenkt alles um, auch den Webview-Speicher.
 * API-Schlüssel liegen im Schlüsselbund des Systems, nie im Klartext. Das Prompt-Protokoll enthält keine Schlüssel.
-* *Integrationen → Sicherung* speichert Charaktere, Personas, Lorebooks, Geschichten, Chats und Erinnerungen, Einstellungen und geklonte Stimmen in einer Datei – du wählst, was hinein soll.
-* **Sync zwischen Geräten** ohne eigenen Server: *Integrationen → Sicherung* legt einen Stand in einen geteilten Ordner (Nextcloud, Dropbox, Syncthing, OneDrive …) oder auf einen WebDAV-Server; deine anderen Geräte sehen neuere Stände beim Start und stellen sie wieder her, vorher mit Sicherheitskopie.
+* *Einstellungen → Daten* speichert Charaktere, Personas, Lorebooks, Geschichten, Chats und Erinnerungen, Einstellungen und geklonte Stimmen in einer Datei – du wählst, was hinein soll.
+* **Sync zwischen Geräten** ohne eigenen Server: *Einstellungen → Daten* legt einen Stand in einen geteilten Ordner (Nextcloud, Dropbox, Syncthing, OneDrive …) oder auf einen WebDAV-Server; deine anderen Geräte sehen neuere Stände beim Start und stellen sie wieder her, vorher mit Sicherheitskopie.
 
 ### Weitere Installationswege
 

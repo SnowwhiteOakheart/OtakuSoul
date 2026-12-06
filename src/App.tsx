@@ -34,7 +34,6 @@ const CompanionView = lazy(() => import('./components/companion/CompanionView').
 const HubView = lazy(() => import('./components/hub/HubView').then((module) => ({ default: module.HubView })));
 const SongStudioView = lazy(() => import('./components/studio/SongStudioView').then((module) => ({ default: module.SongStudioView })));
 const ImageStudioView = lazy(() => import('./components/studio/ImageStudioView').then((module) => ({ default: module.ImageStudioView })));
-const IntegrationsView = lazy(() => import('./components/integrations/IntegrationsView').then((module) => ({ default: module.IntegrationsView })));
 const DesktopPet = lazy(() => import('./components/companion/DesktopPet').then((module) => ({ default: module.DesktopPet })));
 const CharacterAiAssistantModal = lazy(() => import('./components/characters/CharacterAiAssistantModal').then((module) => ({ default: module.CharacterAiAssistantModal })));
 const LogViewerModal = lazy(() => import('./components/logging/LogViewerModal').then((module) => ({ default: module.LogViewerModal })));
@@ -85,7 +84,6 @@ export function App() {
             {activeTab === 'companion' && <CompanionView />}
             {activeTab === 'music' && <SongStudioView />}
             {activeTab === 'images' && <ImageStudioView />}
-            {activeTab === 'integrations' && <IntegrationsView />}
             {activeTab === 'settings' && <SettingsView />}
           </Suspense>
         </ErrorBoundary>

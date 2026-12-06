@@ -69,7 +69,9 @@ Ansichtsvorlieben pro Gerät über `hooks/usePersistentFlag.ts` (Kompakt = `data
 (900/950 werden helle Flächen) – neue Farbtöne dort ergänzen.
 Einstellungen: `components/settings/sections/*` (Server inkl. Laufzeiten/`mmproj`, Provider, Sampler, Prompt, Bilder =
 `ImageSettings` mit lokalen Bildmodellen/LoRAs, Stimme = `VoiceSettings` bettet `CharacterVoiceModal` mit `embedded` ein,
-Hub). Integrationen → Bildgenerierung enthält nur Studio und Galerie.
+Hub, Daten = Sicherung und Geräte-Sync, Verbindungen = Web-Client/OBS und Discord; die Bausteine liegen weiter unter
+`components/integrations/tabs/`, einen Reiter „Integrationen“ gibt es nicht mehr). Der frühere Bildgenerator ist der
+Reiter „Schnellbild & Verlauf“ im Bild-Studio (`studio/ExternalImagePanel.tsx`: eingestellter Anbieter, Galerie aller Bilder).
 
 Begriffe der Oberfläche (de): Knöpfe, Titel und Navigation sagen „Charakter“ (Fließtext darf „Figur“), „Geschichte“ ist,
 was man in Stage spielt, „Szene“ die technische Einheit (Akt, Datei, „Szenen verwalten“); en „character/story/scene“,

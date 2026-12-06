@@ -5,7 +5,6 @@ import {
   Dice5,
   House,
   Images,
-  Layers,
   MessageSquare,
   Music,
   Settings,
@@ -51,7 +50,6 @@ export const NAV_GROUPS: NavGroup[] = [
   {
     label: 'nav.groupSystem',
     items: [
-      { tab: 'integrations', label: 'nav.integrations', icon: Layers },
       { tab: 'settings', label: 'nav.settings', icon: Settings },
     ],
   },

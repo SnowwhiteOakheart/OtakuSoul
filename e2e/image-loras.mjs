@@ -18,7 +18,7 @@ const sparse = (dir, name, size) => {
 };
 
 try {
-  await browser.$('button=Integrationen').waitForExist({ timeout: 20_000 });
+  await browser.$('button=Einstellungen').waitForExist({ timeout: 20_000 });
   const data = path.join(home, 'data');
   sparse(path.join(data, 'image-models'), 'animagine-xl-4.0-opt.safetensors', 6_938_350_040);
   sparse(path.join(data, 'loras'), 'pastel-anime-xl-latest.safetensors', 197_245_728);

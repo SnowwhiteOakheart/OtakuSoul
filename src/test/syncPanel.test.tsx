@@ -128,8 +128,7 @@ describe('useSyncUpdateCheck', () => {
     });
     expect(info).toHaveBeenCalledWith(expect.stringMatching(/Newer state from “Desktop”/), expect.anything());
     info.mock.calls[0]![1]!.onClick();
-    expect(useAppStore.getState().activeTab).toBe('integrations');
-    expect(useAppStore.getState().integrationsTab).toBe('backup');
+    expect(useAppStore.getState()).toMatchObject({ activeTab: 'settings', pendingSettingsSection: 'data' });
   });
 
   it('stays silent when disabled, without news or offline', async () => {

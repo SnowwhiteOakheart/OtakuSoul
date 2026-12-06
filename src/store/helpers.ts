@@ -279,8 +279,6 @@ export const CLOUD_PROVIDER_DEFAULTS: Partial<Record<LlmProviderType, { endpoint
   mistral: { endpoint: 'https://api.mistral.ai/v1/chat/completions', model: 'mistral-large-latest' },
 };
 
-export type SettingsSection = 'general' | 'server' | 'providers' | 'sampler' | 'prompt' | 'image' | 'voice' | 'hub';
+export type SettingsSection = 'general' | 'server' | 'providers' | 'sampler' | 'prompt' | 'image' | 'voice' | 'hub' | 'data' | 'connections';
 
-export type IntegrationsTab = 'web' | 'discord' | 'image' | 'backup';
-
-export type AppTab = 'home' | 'chat' | 'characters' | 'avatars' | 'lorebooks' | 'stage' | 'companion' | 'settings' | 'hub' | 'integrations' | 'music' | 'images';
+export type AppTab = 'home' | 'chat' | 'characters' | 'avatars' | 'lorebooks' | 'stage' | 'companion' | 'settings' | 'hub' | 'music' | 'images';

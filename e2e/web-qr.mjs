@@ -10,13 +10,14 @@ const invoke = (command, args = {}) => browser.execute((cmd, payload) => window.
 const jsClick = (element) => browser.execute((el) => el.click(), element);
 
 try {
-  await browser.$('button=Integrationen').waitForExist({ timeout: 30_000 });
+  await browser.$('button=Einstellungen').waitForExist({ timeout: 30_000 });
   const config = await invoke('get_web_server_config');
   await invoke('save_web_server_config', { config: { ...config, host: '127.0.0.1', port: 18_000 + Math.floor(Math.random() * 1000) } });
   await invoke('start_web_server');
 
-  await jsClick(await browser.$('button=Integrationen'));
-  const tab = await browser.$('[role="tab"]*=Mobiler Web-Client');
+  // Web client and OBS overlay live in Settings → Connections.
+  await jsClick(await browser.$('button=Einstellungen'));
+  const tab = await browser.$('#settings-tab-connections');
   await tab.waitForExist({ timeout: 15_000 });
   await jsClick(tab);
   const qr = await browser.$('[data-testid="web-qr"] svg');

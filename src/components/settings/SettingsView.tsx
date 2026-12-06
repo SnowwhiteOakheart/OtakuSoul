@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useAppStore, type SettingsSection, useStoreFields } from '../../store/useAppStore';
 import { useTranslation } from '../../i18n';
-import { Cpu, RefreshCw, Palette, Key, Sliders, Download, FileText, Image as ImageIcon, AudioLines } from 'lucide-react';
+import { Cpu, RefreshCw, Palette, Key, Sliders, Download, FileText, Image as ImageIcon, AudioLines, Database, Smartphone } from 'lucide-react';
 import { GeneralSettings } from './sections/GeneralSettings';
 import { ServerSettings } from './sections/ServerSettings';
 import { ProviderSettings } from './sections/ProviderSettings';
@@ -10,6 +10,9 @@ import { PromptSettings } from './sections/PromptSettings';
 import { ModelHubSettings } from './sections/ModelHubSettings';
 import { ImageSettings } from './sections/ImageSettings';
 import { VoiceSettings } from './sections/VoiceSettings';
+import { BackupTab } from '../integrations/tabs/BackupTab';
+import { WebClientTab } from '../integrations/tabs/WebClientTab';
+import { DiscordTab } from '../integrations/tabs/DiscordTab';
 import { Button, Tabs, type TabItem } from '../ui';
 
 export const SettingsView = () => {
@@ -40,6 +43,8 @@ export const SettingsView = () => {
     { value: 'image', label: t('settings.tabImage'), icon: ImageIcon, panelId: 'settings-panel-image' },
     { value: 'voice', label: t('settings.tabVoice'), icon: AudioLines, panelId: 'settings-panel-voice' },
     { value: 'hub', label: t('settings.tabHub'), icon: Download, panelId: 'settings-panel-hub' },
+    { value: 'data', label: t('settings.tabData'), icon: Database, panelId: 'settings-panel-data' },
+    { value: 'connections', label: t('settings.tabConnections'), icon: Smartphone, panelId: 'settings-panel-connections' },
   ];
   const settingsTabs = allTabs.filter((tab) => expertMode || !expertOnly.includes(tab.value) || tab.value === activeTab);
 
@@ -102,6 +107,14 @@ export const SettingsView = () => {
           {activeTab === 'image' && <ImageSettings />}
           {activeTab === 'voice' && <VoiceSettings />}
           {activeTab === 'hub' && <ModelHubSettings onNavigate={setActiveTab} />}
+          {/* Backup and device sync: the user's data, formerly under "Integrations". */}
+          {activeTab === 'data' && <div className="space-y-6 text-sm"><BackupTab /></div>}
+          {activeTab === 'connections' && (
+            <div className="space-y-6 text-sm">
+              <WebClientTab />
+              <DiscordTab />
+            </div>
+          )}
         </div>
       </div>
     </div>

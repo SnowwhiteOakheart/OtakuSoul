@@ -1,11 +1,11 @@
 import type React from 'react';
 import { useEffect, useState } from 'react';
 import { convertFileSrc } from '@tauri-apps/api/core';
-import { useStoreFields } from '../../../store/useAppStore';
-import { useTranslation } from '../../../i18n';
-import { api } from '../../../services/api';
-import { toast } from '../../ui/feedback';
-import { errorMessage } from '../../../utils/errors';
+import { useStoreFields } from '../../store/useAppStore';
+import { useTranslation } from '../../i18n';
+import { api } from '../../services/api';
+import { toast } from '../ui/feedback';
+import { errorMessage } from '../../utils/errors';
 import {
   RefreshCw,
   Image as ImageIcon,
@@ -13,10 +13,14 @@ import {
   Sparkles,
   Wand2,
 } from 'lucide-react';
-import type { LocalImageStatus, ScannedModel } from '../../../types';
-import { DEFAULT_IMG_CONFIG, providerOption } from '../../settings/sections/ImageSettings';
+import type { LocalImageStatus, ScannedModel } from '../../types';
+import { DEFAULT_IMG_CONFIG, providerOption } from '../settings/sections/ImageSettings';
 
-export const ImageGenTab: React.FC = () => {
+/**
+ * Image generation with the provider chosen in the settings when it is not the built-in one
+ * (Automatic1111, ComfyUI, DALL·E, NovelAI): a tab of the image studio.
+ */
+export const ExternalImagePanel: React.FC = () => {
   const { t } = useTranslation();
   const {
     imageGenConfig, generateImageAction, generatedImages, fetchGeneratedImages,

@@ -63,7 +63,6 @@ try {
     ['Lorebooks', 'h1'],
     ['Hub', '#hub-filter-scenes'],
     ['Companion', 'h1, h2'],
-    ['Integrationen', 'h1, h2'],
     ['Einstellungen', '#setting-expert-mode'],
   ]) {
     await jsClick(await browser.$(`button=${nav}`));
