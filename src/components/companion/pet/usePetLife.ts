@@ -212,7 +212,7 @@ export function usePetLife({ behavior, prefs, characterKey, away, say, tRef, spe
     sawActivity();
   }, [sawActivity]);
 
-  // Keys and mouse (Windows: only when the last input was, never what).
+  // Keys and mouse (Windows, and Linux with the session's idle time: only that there was input, never what).
   useEffect(() => {
     if (IS_GUEST_PET) return undefined;
     let last: number | null = null;

@@ -4715,7 +4715,7 @@
   "pet.weatherCityPlaceholder": "e.g. London",
   "pet.weatherHint": "Only this place is sent to Open-Meteo (no account), about every 30 minutes. In the rain she holds an umbrella, in the snow she wears a scarf.",
   "pet.nudgeWindows": "Kick windows",
-  "pet.nudgeWindowsHint": "Standing on a window, she now and then gives it a little nudge (a few pixels). Never maximised or fullscreen windows. Windows only.",
+  "pet.nudgeWindowsHint": "Standing on a window, she now and then gives it a little nudge (a few pixels). Never maximised or fullscreen windows. On Windows and KDE Plasma (Wayland).",
   "pet.bondUp": "I like you a little more now! 💕 (level {{level}})",
   "pet.bondTitle0": "New here",
   "pet.bondTitle1": "Acquainted",

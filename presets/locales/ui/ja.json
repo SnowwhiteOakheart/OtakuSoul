@@ -4716,7 +4716,7 @@
   "pet.weatherCityPlaceholder": "例：東京",
   "pet.weatherHint": "この場所だけを Open-Meteo（アカウント不要）に約30分ごとに送ります。雨なら傘、雪ならマフラー。",
   "pet.nudgeWindows": "ウィンドウをけとばす",
-  "pet.nudgeWindowsHint": "ウィンドウの上に立っているとき、ときどき数ピクセルだけ押します。最大化・全画面のウィンドウは対象外。Windows のみ。",
+  "pet.nudgeWindowsHint": "ウィンドウの上に立っているとき、ときどき数ピクセルだけ押します。最大化・全画面のウィンドウは対象外。Windows と KDE Plasma（Wayland）のみ。",
   "pet.bondUp": "もっと好きになっちゃった！💕（レベル{{level}}）",
   "pet.bondTitle0": "はじめまして",
   "pet.bondTitle1": "顔見知り",

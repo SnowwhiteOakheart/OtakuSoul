@@ -1,7 +1,9 @@
 // KWin script for the OtakuSoul desktop pet under KDE Wayland (loaded by `kwin_bridge.rs`).
 // A Wayland client cannot see the pointer over other programs nor the other windows; KWin can.
-// This script reports them to the app over D-Bus: pointer, active window (fullscreen or not)
-// and the windows top to bottom. Only geometry and ids leave KWin, never titles or content.
+// This script reports them to the app over D-Bus: pointer, active window (fullscreen or not, its
+// program's name for the pet's ignore list) and the windows top to bottom; and it moves a window
+// a little when the pet kicks it (asked for by the app, `TakeNudge`). Only geometry, ids and the
+// program's name leave KWin, never titles or content.
 // Placeholders are filled in by the app: the service of this app instance, its process id and
 // this script's plugin name.
 var SERVICE = "%SERVICE%";
@@ -21,7 +23,20 @@ function onCurrentDesktop(w) {
     return w.onAllDesktops || w.desktops.indexOf(workspace.currentDesktop) >= 0;
 }
 
-// Normal windows and dialogs the pet could stand on, top to bottom: [id, x, y, width, height].
+// Whether the pet may not move this window: fullscreen, maximised (fills the work area) or fixed.
+// On a KWin that lacks something here it counts as fixed, so the edges are still reported.
+function fixed(w) {
+    try {
+        if (w.fullScreen || !w.moveable) return true;
+        var g = w.frameGeometry;
+        var area = workspace.clientArea(KWin.MaximizeArea, w);
+        return g.x <= area.x && g.y <= area.y && g.x + g.width >= area.x + area.width && g.y + g.height >= area.y + area.height;
+    } catch (e) {
+        return true;
+    }
+}
+
+// Normal windows and dialogs the pet could stand on, top to bottom: [id, x, y, width, height, fixed].
 function windows() {
     var list = workspace.stackingOrder;
     var out = [];
@@ -30,15 +45,38 @@ function windows() {
         if (w.deleted || w.minimized || w.hidden || isPet(w) || !onCurrentDesktop(w)) continue;
         if (!w.normalWindow && !w.dialog) continue;
         var g = w.frameGeometry;
-        out.push([String(w.internalId), Math.round(g.x), Math.round(g.y), Math.round(g.width), Math.round(g.height)]);
+        out.push([String(w.internalId), Math.round(g.x), Math.round(g.y), Math.round(g.width), Math.round(g.height), fixed(w)]);
     }
     return out;
 }
 
 function screen() {
     var w = workspace.activeWindow;
-    if (!w || isPet(w)) return [false, ""];
-    return [!!w.fullScreen, String(w.internalId)];
+    if (!w || isPet(w)) return [false, "", ""];
+    // The app's own main window is no program to ignore (as on Windows).
+    var program = w.pid === OWN_PID ? "" : String(w.resourceClass || "");
+    return [!!w.fullScreen, String(w.internalId), program];
+}
+
+// The pet kicked the window it stands on: [id, dx] in logical pixels, "" when nothing waits.
+function nudge(json) {
+    if (!json) return;
+    try {
+        move(JSON.parse(json));
+    } catch (e) {
+        // A kick that fails is lost; the reports go on.
+    }
+}
+
+function move(ask) {
+    var list = workspace.stackingOrder;
+    for (var i = 0; i < list.length; i++) {
+        var w = list[i];
+        if (String(w.internalId) !== ask[0] || w.deleted || w.minimized || fixed(w)) continue;
+        var g = w.frameGeometry;
+        w.frameGeometry = { x: g.x + ask[1], y: g.y, width: g.width, height: g.height };
+        return;
+    }
 }
 
 var lastCursor = "";
@@ -58,6 +96,11 @@ timer.timeout.connect(function () {
         send("Cursor", cursor);
     }
     if (tick % 3 !== 0) return;
+    try {
+        callDBus(SERVICE, "/Pet", "org.otakusoul.Pet", "TakeNudge", nudge);
+    } catch (e) {
+        // Asked again in 100 ms.
+    }
     var list = windows();
     var listKey = JSON.stringify(list);
     if (listKey !== lastWindows) {

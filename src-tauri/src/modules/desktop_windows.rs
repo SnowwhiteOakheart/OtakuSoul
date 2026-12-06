@@ -117,7 +117,7 @@ pub fn last_app() -> String {
 }
 
 /// Notes the program in front and says whether it is on the ignore list.
-#[cfg(any(windows, test))]
+#[cfg(any(windows, target_os = "linux", test))]
 fn note_foreground(name: Option<String>) -> bool {
     let Some(name) = name.map(|n| n.to_lowercase()) else {
         return false;
@@ -152,7 +152,8 @@ pub fn screen_state(_exclude: isize) -> ScreenState {
         fullscreen,
         locked: linux::session_locked(),
         focus,
-        ignored: false,
+        // KDE Wayland: KWin's resource class (e.g. `firefox`) instead of the file name.
+        ignored: note_foreground(crate::modules::kwin_bridge::program()),
     }
 }
 
@@ -252,9 +253,28 @@ pub fn last_input_tick() -> Option<u32> {
         .then_some(info.dwTime)
 }
 
-#[cfg(not(windows))]
+/// Linux: the session's idle time (`org.freedesktop.ScreenSaver`, KDE and others) gives no
+/// moment, so a counter stands in for it that goes up whenever the idle time fell (an input).
+#[cfg(target_os = "linux")]
+pub fn last_input_tick() -> Option<u32> {
+    linux::input_stamp()
+}
+
+#[cfg(not(any(windows, target_os = "linux")))]
 pub fn last_input_tick() -> Option<u32> {
     None
+}
+
+/// How the idle-time counter goes on: counter `before`, read `elapsed_ms` ago, and the idle
+/// time `idle_ms` now. An input happened in between when the idle time is shorter than the time
+/// passed (it started anew since the last read), whatever the poll interval.
+#[cfg(any(target_os = "linux", test))]
+pub fn next_input_stamp(before: Option<u32>, elapsed_ms: u32, idle_ms: u32) -> u32 {
+    match before {
+        None => 0,
+        Some(stamp) if idle_ms < elapsed_ms => stamp.wrapping_add(1),
+        Some(stamp) => stamp,
+    }
 }
 
 /// Moves the window with this platform id (see `scan`) `dx` physical px sideways (at most 64),
@@ -265,7 +285,13 @@ pub fn nudge_window(id: &str, dx: i32, exclude: isize) -> bool {
     win::nudge(id, dx.clamp(-64, 64), exclude)
 }
 
-#[cfg(not(windows))]
+/// KDE Wayland: the KWin script moves it (`kwin_bridge::nudge`).
+#[cfg(target_os = "linux")]
+pub fn nudge_window(id: &str, dx: i32, _exclude: isize) -> bool {
+    dx != 0 && crate::modules::kwin_bridge::nudge(id, dx.clamp(-64, 64))
+}
+
+#[cfg(not(any(windows, target_os = "linux")))]
 pub fn nudge_window(_id: &str, _dx: i32, _exclude: isize) -> bool {
     false
 }
@@ -434,6 +460,36 @@ mod linux {
             .is_some_and(screensaver_active);
         *cached = Some((Instant::now(), locked));
         locked
+    }
+
+    /// Idle-time counter (`next_input_stamp`): counter, when read, and whether the idle time was
+    /// ever above zero (a session that always says 0 would otherwise look busy without a pause).
+    static IDLE: Mutex<Option<(u32, Instant, bool)>> = Mutex::new(None);
+
+    pub fn input_stamp() -> Option<u32> {
+        let bus = BUS
+            .get_or_init(|| zbus::blocking::Connection::session().ok())
+            .as_ref()?;
+        let idle = bus
+            .call_method(
+                Some("org.freedesktop.ScreenSaver"),
+                "/ScreenSaver",
+                Some("org.freedesktop.ScreenSaver"),
+                "GetSessionIdleTime",
+                &(),
+            )
+            .ok()?
+            .body()
+            .deserialize::<u32>()
+            .ok()?;
+        let mut last = IDLE.lock().ok()?;
+        let elapsed = last.map_or(0, |(_, at, _)| {
+            u32::try_from(at.elapsed().as_millis()).unwrap_or(u32::MAX)
+        });
+        let stamp = super::next_input_stamp(last.map(|(stamp, _, _)| stamp), elapsed, idle);
+        let trusted = idle > 0 || last.is_some_and(|(_, _, trusted)| trusted);
+        *last = Some((stamp, Instant::now(), trusted));
+        trusted.then_some(stamp)
     }
 
     /// KDE, Xfce and most others offer `org.freedesktop.ScreenSaver`; GNOME its own name.
@@ -826,6 +882,17 @@ mod tests {
         assert_eq!(last_app(), "game.exe");
         set_ignored_apps(&[]);
         assert!(!note_foreground(Some("game.exe".into())));
+    }
+
+    #[test]
+    fn the_input_counter_goes_up_only_when_the_idle_time_fell_behind() {
+        assert_eq!(next_input_stamp(None, 0, 5000), 0);
+        // Idle the whole time (polled every 15 s): the idle time is longer than the time passed.
+        assert_eq!(next_input_stamp(Some(3), 15_000, 20_000), 3);
+        assert_eq!(next_input_stamp(Some(3), 15_000, 15_000), 3);
+        // Typing all along: the idle time stays short, each poll counts.
+        assert_eq!(next_input_stamp(Some(3), 15_000, 150), 4);
+        assert_eq!(next_input_stamp(Some(u32::MAX), 2000, 50), 0);
     }
 
     #[test]

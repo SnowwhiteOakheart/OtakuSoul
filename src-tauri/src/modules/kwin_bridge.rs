@@ -5,7 +5,8 @@
 //! the app loads a small script into KWin; it reports pointer, active window and window
 //! geometry back to a D-Bus service of this process. Only calls from KWin itself are taken.
 //! KWin reports logical pixels; they are handed out in the pet window's physical pixels
-//! (times its scale factor, `set_scale`), like the rest of the pet physics.
+//! (times its scale factor, `set_scale`), like the rest of the pet physics. The other way, the
+//! script asks every 100 ms whether the pet kicked a window (`nudge`) and moves it itself.
 
 use crate::modules::desktop_windows::WinRect;
 use std::sync::{Mutex, OnceLock};
@@ -19,11 +20,17 @@ struct Seen {
     cursor: Option<(f64, f64)>,
     fullscreen: bool,
     focus: String,
+    /// Program of the active window (KWin's resource class, e.g. `firefox`).
+    program: String,
     windows: Vec<(String, WinRect)>,
+    /// Windows the pet may not move (fullscreen, maximised, fixed).
+    fixed: Vec<String>,
     at: Option<Instant>,
 }
 
 static SEEN: Mutex<Option<Seen>> = Mutex::new(None);
+/// A kick the script has not taken yet: window id and logical pixels sideways.
+static NUDGE: Mutex<Option<(String, i32)>> = Mutex::new(None);
 
 /// Scale factor of the pet window (as f64 bits), kept current by the pointer watch.
 static SCALE: std::sync::atomic::AtomicU64 =
@@ -81,6 +88,30 @@ pub fn screen() -> Option<(bool, isize)> {
     })
 }
 
+/// Program of the active window (not the pet); `None` when unknown or nothing is in front.
+pub fn program() -> Option<String> {
+    read(|seen| seen.program.clone()).filter(|program| !program.is_empty())
+}
+
+/// Asks the script to move the window `id` (from `windows`) `dx` physical px sideways; false when
+/// the script is not running or the pet may not move that window. The script moves it within
+/// 100 ms and checks once more that it is still free to move.
+pub fn nudge(id: &str, dx: i32) -> bool {
+    let movable = read(|seen| {
+        seen.windows.iter().any(|(seen_id, _)| seen_id == id) && !seen.fixed.iter().any(|f| f == id)
+    })
+    .unwrap_or(false);
+    let logical = (f64::from(dx) / scale()).round() as i32;
+    if !movable || logical == 0 {
+        return false;
+    }
+    if let Ok(mut waiting) = NUDGE.lock() {
+        *waiting = Some((id.to_string(), logical));
+        return true;
+    }
+    false
+}
+
 /// Normal windows top to bottom, in physical pixels.
 pub fn windows() -> Option<Vec<(String, WinRect)>> {
     let factor = scale();
@@ -133,10 +164,13 @@ impl Sink {
         if !self.sent_by_kwin(&header) {
             return;
         }
-        if let Ok((fullscreen, focus)) = serde_json::from_str::<(bool, String)>(&json) {
+        if let Ok((fullscreen, focus, program)) =
+            serde_json::from_str::<(bool, String, String)>(&json)
+        {
             update(|seen| {
                 seen.fullscreen = fullscreen;
                 seen.focus = focus;
+                seen.program = program.chars().take(128).collect();
             });
         }
     }
@@ -145,12 +179,18 @@ impl Sink {
         if !self.sent_by_kwin(&header) {
             return;
         }
-        let Ok(list) = serde_json::from_str::<Vec<(String, i32, i32, i32, i32)>>(&json) else {
+        let Ok(list) = serde_json::from_str::<Vec<(String, i32, i32, i32, i32, bool)>>(&json)
+        else {
             return;
         };
+        let fixed = list
+            .iter()
+            .filter(|window| window.5)
+            .map(|window| window.0.clone())
+            .collect();
         let windows = list
             .into_iter()
-            .map(|(id, x, y, w, h)| {
+            .map(|(id, x, y, w, h, _)| {
                 (
                     id,
                     WinRect {
@@ -162,7 +202,23 @@ impl Sink {
                 )
             })
             .collect();
-        update(|seen| seen.windows = windows);
+        update(|seen| {
+            seen.windows = windows;
+            seen.fixed = fixed;
+        });
+    }
+
+    /// The kick waiting for the script as JSON `[id, dx]`, or empty; taken only once.
+    fn take_nudge(&self, #[zbus(header)] header: zbus::message::Header<'_>) -> String {
+        if !self.sent_by_kwin(&header) {
+            return String::new();
+        }
+        NUDGE
+            .lock()
+            .ok()
+            .and_then(|mut waiting| waiting.take())
+            .and_then(|ask| serde_json::to_string(&ask).ok())
+            .unwrap_or_default()
     }
 }
 
@@ -291,5 +347,8 @@ pub fn stop() {
     }
     if let Ok(mut guard) = SEEN.lock() {
         *guard = None;
+    }
+    if let Ok(mut waiting) = NUDGE.lock() {
+        *waiting = None;
     }
 }

@@ -131,7 +131,7 @@ export const companionApi = {
     await invoke('set_pet_ignored_apps', { apps });
   },
 
-  /** When the user last pressed a key or moved the mouse (system tick, ms; only the time); null where unknown. */
+  /** Changes whenever the user pressed a key or moved the mouse (Windows: system tick, Linux: a counter); null where unknown. */
   petInputStamp: async (): Promise<number | null> => {
     return await invoke<number | null>('pet_input_stamp');
   },

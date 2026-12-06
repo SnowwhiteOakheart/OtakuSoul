@@ -4715,7 +4715,7 @@
   "pet.weatherCityPlaceholder": "z. B. Berlin",
   "pet.weatherHint": "Nur dieser Ort wird an Open-Meteo geschickt (ohne Konto), etwa alle 30 Minuten. Bei Regen hält sie einen Schirm, bei Schnee trägt sie einen Schal.",
   "pet.nudgeWindows": "Fenster anschubsen",
-  "pet.nudgeWindowsHint": "Steht sie auf einem Fenster, gibt sie ihm ab und zu einen kleinen Schubs (ein paar Pixel). Nie bei maximierten oder Vollbild-Fenstern. Nur Windows.",
+  "pet.nudgeWindowsHint": "Steht sie auf einem Fenster, gibt sie ihm ab und zu einen kleinen Schubs (ein paar Pixel). Nie bei maximierten oder Vollbild-Fenstern. Unter Windows und KDE Plasma (Wayland).",
   "pet.bondUp": "Ich mag dich noch ein bisschen mehr! 💕 (Stufe {{level}})",
   "pet.bondTitle0": "Neu hier",
   "pet.bondTitle1": "Bekannte",

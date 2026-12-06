@@ -618,7 +618,8 @@ pub fn sample_pet_ambient(app: AppHandle) -> Option<crate::modules::desktop_wind
 }
 
 /// When the user last pressed a key or moved the mouse (system tick, ms; only the time), for the
-/// pet's break reminder; `None` where the system cannot say.
+/// pet's break reminder; `None` where the system cannot say. Linux: a counter that goes up with
+/// each input seen (from the session's idle time), not a tick.
 #[tauri::command]
 pub fn pet_input_stamp() -> Option<u32> {
     crate::modules::desktop_windows::last_input_tick()
@@ -626,6 +627,7 @@ pub fn pet_input_stamp() -> Option<u32> {
 
 /// The pet kicks the window it stands on: moves it `dx` physical px sideways (only when the user
 /// allowed it in the pet's settings; at most 64 px; never maximised or fullscreen windows).
+/// Windows and KDE Wayland (there the KWin script moves it within 100 ms).
 #[tauri::command]
 pub fn nudge_pet_window(app: AppHandle, id: String, dx: i32) -> bool {
     #[cfg(windows)]
