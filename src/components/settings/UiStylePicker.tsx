@@ -38,14 +38,21 @@ const LABELS: Record<UiStyle, { name: TranslationKey; hint: TranslationKey }> = 
   classic: { name: 'settings.uiStyle.classic', hint: 'settings.uiStyle.classicHint' },
 };
 
+interface UiStylePickerProps {
+  /** Styles offered; the first-run wizard leaves Classic out. */
+  options?: readonly UiStyle[];
+  /** Called after a click on a style (the wizard sets the style's colour mode with it). */
+  onPick?: (style: UiStyle) => void;
+}
+
 /** Choice of the interface style (Glow, Pop, Classic) with a small preview of each. */
-export const UiStylePicker = () => {
+export const UiStylePicker = ({ options = UI_STYLES, onPick }: UiStylePickerProps = {}) => {
   const { t } = useTranslation();
   const { uiStyle, setUiStyle } = useStoreFields('uiStyle', 'setUiStyle');
 
   return (
-    <div role="radiogroup" aria-label={t('settings.uiStyle')} className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-      {UI_STYLES.map((id) => {
+    <div role="radiogroup" aria-label={t('settings.uiStyle')} className={`grid grid-cols-1 gap-3 ${options.length === 2 ? 'sm:grid-cols-2' : 'sm:grid-cols-3'}`}>
+      {options.map((id) => {
         const selected = uiStyle === id;
         const preview = PREVIEWS[id];
         return (
@@ -56,7 +63,10 @@ export const UiStylePicker = () => {
             aria-checked={selected}
             aria-label={`${t(LABELS[id].name)} – ${t(LABELS[id].hint)}`}
             data-ui-style-option={id}
-            onClick={() => setUiStyle(id)}
+            onClick={() => {
+              setUiStyle(id);
+              onPick?.(id);
+            }}
             className={`flex flex-col overflow-hidden rounded-card border text-left transition-all ${
               selected
                 ? 'border-accent-500/80 shadow-lg shadow-accent-950/30 ring-1 ring-accent-500/40'

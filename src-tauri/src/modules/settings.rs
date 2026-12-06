@@ -257,6 +257,11 @@ pub struct AppSettings {
     /// the header); off by default so beginners see a simple app.
     #[serde(default)]
     pub expert_mode: bool,
+    /// Experience level chosen in the first-run wizard: "beginner", "normal" or "pro" (pro
+    /// goes with `expert_mode`). Empty for settings from before the levels; the frontend then
+    /// derives it from `expert_mode`.
+    #[serde(default)]
+    pub experience_level: String,
     /// The chat model may use tools (date/time, calculator, web search); off by default
     /// because a web search sends the query to a search engine.
     #[serde(default)]
@@ -378,6 +383,7 @@ impl Default for AppSettings {
             stage_last_scene: String::new(),
             start_tab: default_start_tab(),
             expert_mode: false,
+            experience_level: String::new(),
             chat_tools: false,
             avoid_phrases: Vec::new(),
             reply_replacements: Vec::new(),
@@ -409,6 +415,16 @@ pub fn nsfw_allowed() -> bool {
             .unwrap_or(false)
     };
     flag("nsfw_enabled") && flag("adult_confirmed")
+}
+
+/// Settings of a new installation: the new interface (Glow, dark) instead of Classic, which
+/// `AppSettings::default()` keeps for older settings files and unreadable ones.
+pub fn fresh_install_settings() -> AppSettings {
+    AppSettings {
+        ui_style: "glow".to_string(),
+        color_mode: "dark".to_string(),
+        ..AppSettings::default()
+    }
 }
 
 pub fn load_app_settings() -> AppSettings {
@@ -464,7 +480,7 @@ pub fn load_app_settings() -> AppSettings {
         }
     }
 
-    let defaults = AppSettings::default();
+    let defaults = fresh_install_settings();
     let _ = save_app_settings(&defaults);
     // New settings start with q8_0 already; a later f16 is the user's choice.
     mark_kv_cache_migrated();
@@ -701,6 +717,23 @@ mod tests {
         legacy.as_object_mut().unwrap().remove("color_mode");
         let loaded: AppSettings = serde_json::from_value(legacy).unwrap();
         assert_eq!(loaded.color_mode, "system");
+    }
+
+    #[test]
+    fn test_fresh_install_starts_in_glow_dark_without_level() {
+        let fresh = fresh_install_settings();
+        assert_eq!(fresh.ui_style, "glow");
+        assert_eq!(fresh.color_mode, "dark");
+        assert!(fresh.experience_level.is_empty());
+        assert!(!fresh.onboarding_completed);
+    }
+
+    #[test]
+    fn test_experience_level_empty_for_legacy_settings() {
+        let mut legacy = serde_json::to_value(AppSettings::default()).unwrap();
+        legacy.as_object_mut().unwrap().remove("experience_level");
+        let parsed: AppSettings = serde_json::from_value(legacy).unwrap();
+        assert!(parsed.experience_level.is_empty());
     }
 
     #[test]

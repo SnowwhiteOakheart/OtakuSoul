@@ -40,6 +40,12 @@ beforeEach(() => {
 });
 
 const next = () => screen.getByRole('button', { name: /Next/ });
+/** Welcome → level (normal stays chosen) → model step. */
+const toModelStep = async (user: ReturnType<typeof userEvent.setup>) => {
+  await user.click(next());
+  expect(screen.getByRole('heading', { name: 'How much do you want to set up yourself?' })).toBeInTheDocument();
+  await user.click(next());
+};
 
 describe('FirstRunWizard', () => {
   it('waits for a previous local server to stop before continuing', async () => {
@@ -49,7 +55,7 @@ describe('FirstRunWizard', () => {
     }));
     const user = userEvent.setup();
     render(<FirstRunWizard />);
-    await user.click(next());
+    await toModelStep(user);
 
     await user.click(screen.getByRole('radio', { name: /Qwen3 8B/ }));
     expect(next()).toBeDisabled();
@@ -62,7 +68,7 @@ describe('FirstRunWizard', () => {
     render(<FirstRunWizard />);
 
     expect(screen.getByRole('heading', { name: 'Welcome to OtakuSoul' })).toBeInTheDocument();
-    await user.click(next());
+    await toModelStep(user);
 
     await user.click(screen.getByRole('radio', { name: /Qwen3 8B/ }));
     await vi.waitFor(() => expect(useAppStore.getState().serverConfig.model_path).toBe(model.path));
@@ -91,7 +97,7 @@ describe('FirstRunWizard', () => {
   it('requires an API key for a cloud provider and stores it on the way', async () => {
     const user = userEvent.setup();
     render(<FirstRunWizard />);
-    await user.click(next());
+    await toModelStep(user);
 
     await user.click(screen.getByRole('button', { name: /Cloud/ }));
     expect(next()).toBeDisabled();
@@ -106,7 +112,7 @@ describe('FirstRunWizard', () => {
 
   /** Goes from the welcome screen to the last step without choosing a model. */
   const toDoneWithoutModel = async (user: ReturnType<typeof userEvent.setup>) => {
-    for (let i = 0; i < 4; i += 1) await user.click(next());
+    for (let i = 0; i < 5; i += 1) await user.click(next());
     expect(screen.getByRole('heading', { name: 'All set!' })).toBeInTheDocument();
   };
 
@@ -138,6 +144,75 @@ describe('FirstRunWizard', () => {
     await user.click(screen.getByRole('button', { name: 'Open the hub' }));
     expect(useAppStore.getState().onboardingCompleted).toBe(true);
     expect(useAppStore.getState().activeTab).toBe('hub');
+  });
+
+  it('sets the colour mode that goes with the chosen style', async () => {
+    const user = userEvent.setup();
+    render(<FirstRunWizard />);
+    await user.click(screen.getByRole('radio', { name: /^Pop/ }));
+    expect(useAppStore.getState().uiStyle).toBe('pop');
+    expect(useAppStore.getState().colorMode).toBe('light');
+    await user.click(screen.getByRole('radio', { name: /^Glass & Glow/ }));
+    expect(useAppStore.getState().colorMode).toBe('dark');
+  });
+
+  it('gives beginners one way to the model and lets them choose themselves', async () => {
+    useAppStore.setState({ hardware: null, selectedBackend: 'cloud' });
+    const user = userEvent.setup();
+    render(<FirstRunWizard />);
+    await user.click(next());
+    await user.click(screen.getByRole('radio', { name: /^Beginner/ }));
+    await user.click(next());
+
+    expect(screen.getByRole('heading', { name: "We'll set up the AI for you" })).toBeInTheDocument();
+    // The hardware is not known: the local way, and the backend follows it.
+    expect(useAppStore.getState().selectedBackend).toBe('local');
+    expect(screen.queryByLabelText('API key')).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: "I'd rather choose myself" }));
+    expect(useAppStore.getState().experienceLevel).toBe('normal');
+    expect(screen.getByRole('heading', { name: 'What should power the chat?' })).toBeInTheDocument();
+  });
+
+  it('sends beginners with a small graphics card to the online sign-in', async () => {
+    useAppStore.setState({ hardware: { gpus: [{ name: 'GPU', total_vram_mb: 2048, free_vram_mb: 1024 }] } as never, selectedBackend: 'local' });
+    const user = userEvent.setup();
+    render(<FirstRunWizard />);
+    await user.click(next());
+    await user.click(screen.getByRole('radio', { name: /^Beginner/ }));
+    await user.click(next());
+
+    expect(useAppStore.getState().selectedBackend).toBe('cloud');
+    expect(screen.getByRole('button', { name: /OpenRouter/ })).toBeInTheDocument();
+    expect(next()).toBeDisabled();
+  });
+
+  it('shows pros the whole connection on one page and turns on expert mode', async () => {
+    const user = userEvent.setup();
+    render(<FirstRunWizard />);
+    await user.click(next());
+    await user.click(screen.getByRole('radio', { name: /^Pro/ }));
+    expect(useAppStore.getState().expertMode).toBe(true);
+    await user.click(next());
+
+    await user.click(screen.getByRole('button', { name: /Cloud/ }));
+    expect(screen.getByLabelText('Endpoint (URL)')).toBeInTheDocument();
+    await user.selectOptions(screen.getByLabelText('Context size (tokens)'), '131072');
+    expect(useAppStore.getState().cloudContextTokens).toBe(131072);
+    await user.type(screen.getByLabelText('API key'), 'sk-pro');
+    await user.click(next());
+    // No character or media step: straight to the end.
+    expect(screen.getByRole('heading', { name: 'All set!' })).toBeInTheDocument();
+  });
+
+  it('can open the server settings from the pro page', async () => {
+    useAppStore.setState({ experienceLevel: 'pro', expertMode: true });
+    const user = userEvent.setup();
+    render(<FirstRunWizard />);
+    await toModelStep(user);
+    await user.click(screen.getByRole('button', { name: 'Server settings' }));
+    expect(useAppStore.getState().onboardingCompleted).toBe(true);
+    expect(useAppStore.getState().activeTab).toBe('settings');
   });
 
   it('can be skipped at any point', async () => {

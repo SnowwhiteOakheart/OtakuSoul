@@ -975,6 +975,7 @@ export interface AppSettings {
   start_tab?: 'home' | 'chat';
   /** Technical options are visible. */
   expert_mode?: boolean;
+  experience_level?: 'beginner' | 'normal' | 'pro' | '';
   /** Closing the window keeps the app running in the tray. */
   close_to_tray?: boolean;
   reroll_repeats?: boolean;

@@ -6,6 +6,7 @@ import { NavRail } from './components/nav/NavRail';
 import { SafetyCountdownBanner } from './components/companion/SafetyCountdownBanner';
 import { useAppStore } from './store/useAppStore';
 import { useTabHistory } from './hooks/useTabHistory';
+import { useAppStartup } from './hooks/useAppStartup';
 import { useCloseToTray } from './hooks/useCloseToTray';
 import { useSyncUpdateCheck } from './hooks/useSyncUpdateCheck';
 import { useProactiveMessages } from './hooks/useProactiveMessages';
@@ -51,6 +52,7 @@ export function App() {
   const setIsPersonaManagerOpen = useAppStore((s) => s.setIsPersonaManagerOpen);
   const { t } = useTranslation();
   const isPet = isPetWindow();
+  useAppStartup(!isPet);
   useTabHistory(!isPet);
   useCloseToTray(!isPet);
   useProactiveMessages(!isPet);

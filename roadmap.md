@@ -162,9 +162,11 @@ zugänglicher oder verlässlicher, und was baut auf schon Vorhandenem auf?*
   2. ✓ (06.12.2026) **App-Rahmen:** Navigation als Symbolleiste (Glow) bzw. Reiterleiste (Pop); Kopfzeile verschlanken.
   3. **Chat:** Kopfzeile auf Figur, Stimmung und „…“-Menü reduzieren, Werte (Zuneigung, Gedächtnis) in ein eigenes
      Feld, Eingabe mit einem „+“-Menü statt vier Knöpfen, Antwortvorschläge über der Eingabe, Sprechblasen je Stil.
-  4. **Ersteinrichtung:** Sprache und Stil, dann Stufe **Einsteiger** (drei Schritte, App wählt nach Hardware, keine
-     Fachbegriffe), **Normal** (heutiger Ablauf, aufgeräumt) oder **Profi** (eine Seite: Endpoint, Modell, Kontext, GPU,
-     Import von Karten und ST-Presets). `expert_mode` wird zur Stufe `experience_level` (Migration: an → Profi).
+  4. ✓ (06.12.2026) **Ersteinrichtung:** Sprache und Stil (Glow dunkel, Pop hell; Neuinstallationen starten in Glow),
+     dann Stufe mit Bildkarten: **Einsteiger** (ein Weg nach Hardware: Ein-Klick-Modell oder OpenRouter-Anmeldung,
+     Maskottchen, ohne Stimme/Bilder), **Normal** (bisheriger Ablauf) oder **Profi** (Verbindung auf einer Seite mit
+     Endpunkt und Kontext, Karten-Import, Server, Presets; Expertenmodus an). `experience_level` neben `expert_mode`
+     (Profi ⇔ Expertenmodus; alte Einstellungen: an → Profi, sonst Normal).
   5. **Übrige Ansichten** (Start, Hub, Figuren, Stage, Studio, Einstellungen) auf die Tokens umstellen, danach
      „Klassisch“ entfernen und README-Screenshots/Animation neu erzeugen.
   Grafiken (Grafikagent): drei Stufenbilder, Maskottchen in 4–5 Posen für den Einsteigerweg, Bilder für leere Ansichten,

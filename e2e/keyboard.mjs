@@ -120,6 +120,15 @@ async function positiveTabindex(browser, where) {
       .catch(async () => findings.push(`Einrichtung: Fokus nicht im Dialog (${await active(browser)})`));
     await tabStaysInside(browser, '[role="dialog"]', 'Einrichtung');
     await enterOn(browser, await dialog.$('button=Weiter'));
+    await browser.$('h2=Wie viel möchtest du selbst einstellen?').waitForDisplayed({ timeout: 5000 })
+      .catch(() => findings.push('Einrichtung: „Weiter“ nicht per Tastatur'));
+    // The levels are a radio group: the arrow keys switch, Enter on „Weiter“ goes on.
+    await browser.execute(() => document.querySelector('[role="dialog"] [data-experience-level][aria-checked="true"]')?.focus());
+    await browser.keys('ArrowRight');
+    await browser.waitUntil(() => browser.execute(() => document.activeElement?.getAttribute('data-experience-level') === 'pro'), { timeout: 3000 })
+      .catch(() => findings.push('Einrichtung: Stufen nicht mit Pfeiltasten wählbar'));
+    await browser.keys('ArrowLeft');
+    await enterOn(browser, await dialog.$('button=Weiter'));
     await browser.$('h2=Womit soll gechattet werden?').waitForDisplayed({ timeout: 5000 })
       .catch(() => findings.push('Einrichtung: „Weiter“ nicht per Tastatur'));
     // The local/cloud choice works with Enter too.

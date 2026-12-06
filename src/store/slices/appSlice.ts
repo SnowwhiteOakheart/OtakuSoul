@@ -19,6 +19,7 @@ import type { UiLanguage } from '../../types/generated/UiLanguage';
 import type { ProactiveSettings } from '../../types/generated/ProactiveSettings';
 import type { JournalSettings } from '../../types/generated/JournalSettings';
 import { JOURNAL_DEFAULTS } from '../../utils/journal';
+import { resolveExperienceLevel, type ExperienceLevel } from '../../utils/experienceLevel';
 import type { ProactiveSent } from '../../types/generated/ProactiveSent';
 import type { QuickReply } from '../../types/generated/QuickReply';
 import { PROACTIVE_DEFAULTS, PROACTIVE_SENT_KEPT } from '../../utils/proactive';
@@ -115,6 +116,9 @@ export interface AppSlice {
   /** Technical options are visible (server tuning, raw sampler values, prompt editor, GPU and logs). */
   expertMode: boolean;
   setExpertMode: (on: boolean) => void;
+  /** Level from the first-run wizard; `pro` turns expert mode on, the others off. */
+  experienceLevel: ExperienceLevel;
+  setExperienceLevel: (level: ExperienceLevel) => void;
   /** Shows the first-run wizard again (start page: "set up the AI"). */
   reopenOnboarding: () => void;
   /** Remembers the choice from the close dialog (tray or quit), so it is not asked again. */
@@ -251,6 +255,7 @@ export const createAppSlice: SliceCreator<AppSlice> = (set, get) => ({
         stageLastScene: settings.stage_last_scene || '',
         startTab: settings.start_tab === 'chat' ? 'chat' : 'home',
         expertMode: settings.expert_mode === true,
+        experienceLevel: resolveExperienceLevel(settings.experience_level, settings.expert_mode === true),
         // The app opens on the start page unless the user goes straight to the chat (or already moved on).
         ...(settings.start_tab !== 'chat' && get().activeTab === 'chat' ? { activeTab: 'home' as const } : {}),
         settingsLoaded: true,
@@ -385,6 +390,7 @@ export const createAppSlice: SliceCreator<AppSlice> = (set, get) => ({
         stage_last_scene: state.stageLastScene,
         start_tab: state.startTab,
         expert_mode: state.expertMode,
+        experience_level: state.experienceLevel,
         model_profiles: state.modelProfiles,
       };
       await api.saveSettings(settings);
@@ -570,7 +576,13 @@ export const createAppSlice: SliceCreator<AppSlice> = (set, get) => ({
   reopenOnboarding: () => set({ onboardingCompleted: false }),
   expertMode: false,
   setExpertMode: (expertMode) => {
-    set({ expertMode });
+    const level = get().experienceLevel;
+    set({ expertMode, experienceLevel: expertMode ? 'pro' : level === 'pro' ? 'normal' : level });
+    get().saveCurrentSettings();
+  },
+  experienceLevel: 'normal',
+  setExperienceLevel: (experienceLevel) => {
+    set({ experienceLevel, expertMode: experienceLevel === 'pro' });
     get().saveCurrentSettings();
   },
 

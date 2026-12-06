@@ -34,12 +34,28 @@ import { CharacterVoiceModal } from '../voice/CharacterVoiceModal';
 import { ImageSettings } from '../settings/sections/ImageSettings';
 import { SetupBundle } from './SetupBundle';
 import { applyPendingVoice, useSetupBundle } from './setupBundleStore';
+import { UiStylePicker } from '../settings/UiStylePicker';
+import { LevelStep } from './LevelStep';
+import { BeginnerModelStep } from './BeginnerModelStep';
+import { ProCloudFields, ProTools } from './ProExtras';
+import { illustration } from './illustrations';
+import type { ExperienceLevel } from '../../utils/experienceLevel';
 
-const STEPS = ['welcome', 'model', 'character', 'media', 'done'] as const;
-type Step = (typeof STEPS)[number];
+type Step = 'welcome' | 'level' | 'model' | 'character' | 'media' | 'done';
+
+/** Beginners skip voice and images, pros set up the connection only (characters come after). */
+const STEPS_BY_LEVEL: Record<ExperienceLevel, readonly Step[]> = {
+  beginner: ['welcome', 'level', 'model', 'character', 'done'],
+  normal: ['welcome', 'level', 'model', 'character', 'media', 'done'],
+  pro: ['welcome', 'level', 'model', 'done'],
+};
+
+/** The wizard offers the two new styles; each brings its own colour mode. */
+const WIZARD_STYLES = ['glow', 'pop'] as const;
 
 const STEP_LABEL_KEYS = {
   welcome: 'onboarding.stepWelcome',
+  level: 'onboarding.stepLevel',
   model: 'onboarding.stepModel',
   character: 'onboarding.stepCharacter',
   media: 'onboarding.stepMedia',
@@ -83,6 +99,10 @@ export const FirstRunWizard: React.FC = () => {
       availableLanguages: s.availableLanguages,
       theme: s.theme,
       setTheme: s.setTheme,
+      uiStyle: s.uiStyle,
+      setColorMode: s.setColorMode,
+      experienceLevel: s.experienceLevel,
+      setExperienceLevel: s.setExperienceLevel,
       scannedModels: s.scannedModels,
       serverConfig: s.serverConfig,
       selectLocalModel: s.selectLocalModel,
@@ -116,13 +136,18 @@ export const FirstRunWizard: React.FC = () => {
   const [mediaTab, setMediaTab] = useState<'voice' | 'images'>('voice');
   const headingRef = useRef<HTMLHeadingElement>(null);
 
-  const stepIndex = STEPS.indexOf(step);
+  const steps = STEPS_BY_LEVEL[store.experienceLevel];
+  const stepIndex = steps.indexOf(step);
+  const isBeginner = store.experienceLevel === 'beginner';
+  const isPro = store.experienceLevel === 'pro';
   const isCloud = store.selectedBackend === 'cloud';
   const hasLocalModel = store.scannedModels.length > 0;
   const localModel = store.scannedModels.find((m) => m.path === store.serverConfig.model_path);
   const gpu = store.hardware?.gpus.find((g) => g.total_vram_mb > 0);
   const hardwareKnown = !!store.hardware;
   const recommendLocal = (gpu?.total_vram_mb ?? 0) >= LOCAL_RECOMMENDED_VRAM_MB;
+  // Beginners get one way only; while the hardware is unknown the local one.
+  const beginnerLocal = !hardwareKnown || recommendLocal;
   const providerInfo = CLOUD_PROVIDERS.find((p) => p.id === store.cloudProvider);
   const cloudProviderLabel = t(CLOUD_PROVIDERS.find((p) => p.id === store.cloudProvider)?.labelKey ?? 'settings.providerCustom');
 
@@ -141,6 +166,11 @@ export const FirstRunWizard: React.FC = () => {
     if (step === 'model') commitCloudDrafts();
     // The character is chosen: it gets the downloaded speech model (shown in the voice step).
     if (step === 'character') void applyPendingVoice().catch((e) => console.error('Failed to apply the voice:', e));
+    // A beginner's model step offers one way; the backend follows it.
+    if (target === 'model' && step === 'level' && isBeginner) {
+      const backend = beginnerLocal ? 'local' : 'cloud';
+      if (store.selectedBackend !== backend) store.setSelectedBackend(backend);
+    }
     setStep(target);
   };
 
@@ -185,11 +215,17 @@ export const FirstRunWizard: React.FC = () => {
       aria-labelledby="onboarding-title"
       className="fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-4"
     >
-      <div className="bg-slate-900 border border-slate-700/80 rounded-2xl w-full max-w-2xl max-h-full shadow-2xl flex flex-col overflow-hidden">
+      {/* No backdrop filter of its own: the overlay blurs already, and a filter would make the panel the
+          containing block of the fixed menus inside (voice and image settings). */}
+      <div
+        className={`ui-surface-strong rounded-panel w-full ${step === 'welcome' || step === 'level' ? 'max-w-4xl' : 'max-w-2xl'} max-h-full shadow-2xl flex flex-col overflow-hidden`}
+        style={{ backdropFilter: 'none' }}
+        data-onboarding-level={store.experienceLevel}
+      >
         {/* Progress */}
         <div className="px-6 pt-5 pb-4 border-b border-slate-800 flex items-center justify-between gap-4">
-          <ol className="flex min-w-0 items-center gap-2 text-xs" aria-label={t('onboarding.stepProgress', { current: stepIndex + 1, total: STEPS.length })}>
-            {STEPS.map((s, index) => {
+          <ol className="flex min-w-0 items-center gap-2 text-xs" aria-label={t('onboarding.stepProgress', { current: stepIndex + 1, total: steps.length })}>
+            {steps.map((s, index) => {
               const done = index < stepIndex;
               const active = index === stepIndex;
               return (
@@ -229,10 +265,8 @@ export const FirstRunWizard: React.FC = () => {
         <div className="flex-1 overflow-y-auto px-6 py-5 space-y-5">
           {step === 'welcome' && (
             <>
-              <div className="flex items-start gap-4">
-                <div className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-accent-500/15 text-accent-300">
-                  <Sparkles className="h-6 w-6" />
-                </div>
+              <div className="flex items-center gap-4">
+                <img src={illustration('mascot-hello', store.uiStyle)} alt="" className="h-24 w-24 shrink-0 object-contain" draggable={false} />
                 <div className="space-y-1.5">
                   {heading('onboarding.welcomeTitle')}
                   <p className="text-sm text-slate-400">{t('onboarding.welcomeText')}</p>
@@ -258,6 +292,17 @@ export const FirstRunWizard: React.FC = () => {
                     </button>
                   ))}
                 </div>
+              </fieldset>
+
+              <fieldset>
+                <legend className="mb-2 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-slate-400">
+                  <Sparkles className="h-3.5 w-3.5" />
+                  {t('onboarding.styleLabel')}
+                </legend>
+                <UiStylePicker
+                  options={WIZARD_STYLES}
+                  onPick={(style) => store.setColorMode(style === 'pop' ? 'light' : 'dark')}
+                />
               </fieldset>
 
               <fieldset>
@@ -291,7 +336,22 @@ export const FirstRunWizard: React.FC = () => {
             </>
           )}
 
-          {step === 'model' && (
+          {step === 'level' && <LevelStep heading={heading('onboarding.levelTitle')} />}
+
+          {step === 'model' && isBeginner && (
+            <BeginnerModelStep
+              heading={heading('onboarding.beginnerModelTitle')}
+              local={beginnerLocal}
+              connected={isCloud && apiKeyDraft.trim().length > 0}
+              onLogin={(login) => {
+                setApiKeyDraft(login.key);
+                if (login.model) setModelDraft(login.model);
+              }}
+              onChooseMyself={() => store.setExperienceLevel('normal')}
+            />
+          )}
+
+          {step === 'model' && !isBeginner && (
             <>
               <div className="space-y-1.5">
                 {heading('onboarding.modelTitle')}
@@ -458,7 +518,20 @@ export const FirstRunWizard: React.FC = () => {
                     apiKey={apiKeyDraft}
                     model={modelDraft}
                   />
+                  {isPro && (
+                    <div className="sm:col-span-2">
+                      <ProCloudFields />
+                    </div>
+                  )}
                 </div>
+              )}
+
+              {isPro && (
+                <ProTools
+                  onImportCards={() => finish(() => store.setActiveTab('characters'))}
+                  onServer={() => finish(() => store.openSettingsSection('server'))}
+                  onPresets={() => finish(() => store.openSettingsSection('prompt'))}
+                />
               )}
             </>
           )}
@@ -560,10 +633,8 @@ export const FirstRunWizard: React.FC = () => {
 
           {step === 'done' && (
             <>
-              <div className="flex items-start gap-4">
-                <div className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-emerald-500/15 text-emerald-300">
-                  <Check className="h-6 w-6" />
-                </div>
+              <div className="flex items-center gap-4">
+                <img src={illustration('mascot-cheer', store.uiStyle)} alt="" className="h-24 w-24 shrink-0 object-contain" draggable={false} />
                 <div className="space-y-1.5">
                   {heading('onboarding.doneTitle')}
                   <p className="text-sm text-slate-400">{t('onboarding.doneText')}</p>
@@ -578,6 +649,7 @@ export const FirstRunWizard: React.FC = () => {
                     value: isCloud ? `${cloudProviderLabel} · ${store.cloudModel}` : localModel && prettyModelName(localModel.name),
                   },
                   { label: t('onboarding.summaryCharacter'), value: store.activeCharacter?.card.data.name },
+                  { label: t('onboarding.summaryLevel'), value: t(`onboarding.level.${store.experienceLevel}`) },
                 ].map((row) => (
                   <div key={row.label} className="flex items-center justify-between gap-4 px-4 py-2.5">
                     <dt className="text-slate-400">{row.label}</dt>
@@ -641,7 +713,7 @@ export const FirstRunWizard: React.FC = () => {
         {/* Footer */}
         <div className="px-6 py-4 border-t border-slate-800 bg-app/70 flex items-center justify-between gap-3">
           {stepIndex > 0 ? (
-            <button type="button" onClick={() => goTo(STEPS[stepIndex - 1]!)} className={SECONDARY_BUTTON}>
+            <button type="button" onClick={() => goTo(steps[stepIndex - 1]!)} className={SECONDARY_BUTTON}>
               <ArrowLeft className="h-4 w-4" />
               {t('onboarding.back')}
             </button>
@@ -669,7 +741,7 @@ export const FirstRunWizard: React.FC = () => {
               </button>
             </div>
           ) : (
-            <button type="button" disabled={!canContinue} onClick={() => goTo(STEPS[stepIndex + 1]!)} className={PRIMARY_BUTTON}>
+            <button type="button" disabled={!canContinue} onClick={() => goTo(steps[stepIndex + 1]!)} className={PRIMARY_BUTTON}>
               {t('onboarding.next')}
               <ArrowRight className="h-4 w-4" />
             </button>

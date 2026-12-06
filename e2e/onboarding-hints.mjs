@@ -39,6 +39,8 @@ try {
   const hasModels = (await invoke('scan_models')).length > 0;
   assert.match(await dialog().getText(), /In wenigen kurzen Schritten/, 'Begrüßung nennt die Schritte nicht');
   await next();
+  await browser.$('h2=Wie viel möchtest du selbst einstellen?').waitForDisplayed();
+  await next();
 
   // Model step: the model hub button says that it ends the setup.
   await browser.$('h2=Womit soll gechattet werden?').waitForDisplayed();

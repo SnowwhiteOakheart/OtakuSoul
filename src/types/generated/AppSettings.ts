@@ -62,6 +62,12 @@ start_tab: string,
  */
 expert_mode: boolean, 
 /**
+ * Experience level chosen in the first-run wizard: "beginner", "normal" or "pro" (pro
+ * goes with `expert_mode`). Empty for settings from before the levels; the frontend then
+ * derives it from `expert_mode`.
+ */
+experience_level: string, 
+/**
  * The chat model may use tools (date/time, calculator, web search); off by default
  * because a web search sends the query to a search engine.
  */

@@ -199,6 +199,8 @@ await session({ onboarding_completed: false, active_character_id: 'shiori_amane'
   const dialog = await browser.$('[role="dialog"]');
   await dialog.waitForDisplayed({ timeout: 30_000 });
   await click(await dialog.$(`button=${t('onboarding.next')}`));
+  await browser.$(`h2=${t('onboarding.levelTitle')}`).waitForDisplayed({ timeout: 10_000 });
+  await click(await dialog.$(`button=${t('onboarding.next')}`));
   await click(await dialog.$(`button*=${t('onboarding.localTitle')}`));
   await browser.$(`button*=${t('onboarding.expressButton')}`).waitForExist({ timeout: 20_000 }).catch(() => {});
   await shot('setup-local');

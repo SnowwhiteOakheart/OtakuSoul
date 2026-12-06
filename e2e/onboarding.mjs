@@ -22,6 +22,8 @@ const next = () => browser.$('[role="dialog"]').$('button=Weiter').click();
 try {
   await browser.$('h2=Willkommen bei OtakuSoul').waitForDisplayed({ timeout: 30_000 });
   await next();
+  await browser.$('h2=Wie viel möchtest du selbst einstellen?').waitForDisplayed();
+  await next();
 
   // The local way: chat, image and speech models for this PC, preselected, and one question to load
   // them all (not clicked: that would download from Hugging Face); the rest under "choose yourself".

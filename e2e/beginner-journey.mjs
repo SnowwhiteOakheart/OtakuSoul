@@ -22,6 +22,8 @@ try {
   // 1. Setup: cloud is preselected by the test profile; key, first character, finish into a story.
   await browser.$('h2=Willkommen bei OtakuSoul').waitForDisplayed({ timeout: 30_000 });
   await next();
+  await browser.$('h2=Wie viel möchtest du selbst einstellen?').waitForDisplayed();
+  await next();
   await browser.$('#onboarding-api-key').waitForDisplayed();
   await browser.$('#onboarding-api-key').setValue('sk-test');
   await next();

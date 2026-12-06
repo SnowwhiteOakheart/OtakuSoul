@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { useAppStore } from '../store/useAppStore';
 import { useTranslation } from '../i18n';
 import brandIconUrl from '../assets/brand/otakusoul-icon.png';
@@ -11,10 +11,6 @@ import { HelpDialog } from './HelpDialog';
 import { PersonaAvatar } from './characters/PersonaAvatar';
 import { TaskCenter } from './TaskCenter';
 import { Cpu, AlertCircle, Loader2, Info, Terminal, Sparkles, Command, CircleHelp } from 'lucide-react';
-
-/** Server state changes quickly while starting; VRAM only matters as a rough gauge. */
-const SERVER_POLL_MS = 3000;
-const HARDWARE_POLL_MS = 10000;
 
 const FOCUS = 'outline-hidden transition-colors focus-visible:ring-2 focus-visible:ring-accent-400';
 
@@ -53,10 +49,7 @@ export const Header = ({ onOpenCommandPalette, variant = 'classic' }: HeaderProp
   const { t } = useTranslation();
   const setActiveTab = useAppStore((s) => s.setActiveTab);
   const hardware = useAppStore((s) => s.hardware);
-  const fetchHardware = useAppStore((s) => s.fetchHardware);
   const serverStatus = useAppStore((s) => s.serverStatus);
-  const fetchServerStatus = useAppStore((s) => s.fetchServerStatus);
-  const initApp = useAppStore((s) => s.initApp);
   const setIsLogViewerOpen = useAppStore((s) => s.setIsLogViewerOpen);
   const setIsUpdaterOpen = useAppStore((s) => s.setIsUpdaterOpen);
   const activePersona = useAppStore((s) => s.activePersona);
@@ -70,39 +63,6 @@ export const Header = ({ onOpenCommandPalette, variant = 'classic' }: HeaderProp
   const setIsHelpOpen = useAppStore((s) => s.setIsHelpOpen);
   // Until the settings are loaded the backend isn't known; showing "server stopped" would be wrong for cloud.
   const settingsLoaded = useAppStore((s) => s.settingsLoaded);
-
-  useEffect(() => {
-    initApp();
-    fetchHardware();
-    fetchServerStatus();
-
-    // nvidia-smi is spawned per hardware probe, so poll sparingly and never while hidden.
-    let isFetchingHw = false;
-    const pollHardware = () => {
-      if (document.hidden || isFetchingHw) return;
-      isFetchingHw = true;
-      fetchHardware().finally(() => {
-        isFetchingHw = false;
-      });
-    };
-    const pollServer = () => {
-      if (!document.hidden) fetchServerStatus();
-    };
-    const hardwareInterval = setInterval(pollHardware, HARDWARE_POLL_MS);
-    const serverInterval = setInterval(pollServer, SERVER_POLL_MS);
-    const handleVisibility = () => {
-      if (!document.hidden) {
-        pollServer();
-        pollHardware();
-      }
-    };
-    document.addEventListener('visibilitychange', handleVisibility);
-    return () => {
-      clearInterval(hardwareInterval);
-      clearInterval(serverInterval);
-      document.removeEventListener('visibilitychange', handleVisibility);
-    };
-  }, [fetchHardware, fetchServerStatus, initApp]);
 
   const gpu = hardware?.gpus[0];
 
