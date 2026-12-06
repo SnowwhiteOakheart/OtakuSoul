@@ -12,6 +12,11 @@ use ts_rs::TS;
 /// Video memory a start with every layer on the GPU needs (model, KV cache, runtime buffers
 /// and a vision projector); `None` when only part of the model goes to the GPU.
 fn vram_need(config: &LlamaServerConfig) -> Option<u64> {
+    // `--cpu-moe` keeps the experts (most of an MoE model) in RAM: the full-model estimate
+    // would turn away a start that fits. A real shortage still shows when the server fails.
+    if config.cpu_moe {
+        return None;
+    }
     let layers = crate::modules::gguf::block_count(Path::new(&config.model_path))?;
     if config.gpu_layers < layers {
         return None;

@@ -19,18 +19,18 @@ fn current_timestamp() -> u64 {
 /// Only explicitly reviewed internal tools may skip confirmation. External MCP tools,
 /// unknown tools and access to sensitive desktop contents require user approval.
 fn tool_allows_auto_approval(tool_name: &str) -> bool {
-    match tool_name {
+    matches!(
+        tool_name,
         "system_health_report"
-        | "get_system_info"
-        | "get_hardware_specs"
-        | "get_environment_snapshot"
-        | "set_timer"
-        | "web_search"
-        | "browse_web"
-        | "media_control"
-        | "plan_and_execute" => true,
-        _ => false,
-    }
+            | "get_system_info"
+            | "get_hardware_specs"
+            | "get_environment_snapshot"
+            | "set_timer"
+            | "web_search"
+            | "browse_web"
+            | "media_control"
+            | "plan_and_execute"
+    )
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, TS)]
