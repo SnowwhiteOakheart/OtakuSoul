@@ -5,7 +5,7 @@ import { getCurrentWindow, LogicalSize, PhysicalPosition } from '@tauri-apps/api
 import type { PetFigure } from '../avatar/avatarStage';
 import type { HangHold } from '../avatar/hangTimeline';
 import { EAT_BITES_S, type PetEat } from '../avatar/eatTimeline';
-import type { PetHands } from '../avatar/handTimeline';
+import { JUMP_CROUCH_S, KICK_HIT_S, type PetHands } from '../avatar/handTimeline';
 import { StrokeDetector } from './petStroke';
 import { openGuestMenu } from './pet/PetMenu';
 import { PET_FOODS } from './petFood';
@@ -611,10 +611,18 @@ export const DesktopPet: React.FC = () => {
       }
       for (const cue of cues) {
         if (cue.kind === 'gesture') playLocalGesture(cue.role);
-        else if (cue.kind === 'jump') startJump(now);
+        // A VRM crouches first and leaves the ground at the end of it (`handTimeline.ts`).
+        else if (cue.kind === 'jump') {
+          if (behavior.canHang) window.setTimeout(() => startJump(performance.now()), JUMP_CROUCH_S * 1000);
+          else startJump(now);
+        }
         else if (cue.kind === 'event') askRemark(cue.event, now);
         else if (cue.kind === 'visit') void comeHere('walk');
-        else if (cue.kind === 'kick') void kickSupport(cue.direction);
+        // The window moves when the stamping foot comes down.
+        else if (cue.kind === 'kick') {
+          const direction = cue.direction;
+          window.setTimeout(() => void kickSupport(direction), behavior.canHang ? KICK_HIT_S * 1000 : 0);
+        }
         else if (cue.kind === 'play') lifeRef.current.care('play');
         else {
           const lines = cueTexts.current[cue.text];
@@ -751,6 +759,17 @@ export const DesktopPet: React.FC = () => {
         const now = performance.now();
         if (payload.onEdge !== undefined) {
           behavior.setOnWindow(payload.onEdge);
+        } else if (payload.kick) {
+          behavior.kick(now);
+        } else if (payload.air !== undefined) {
+          // A jump without the physics: up (leaping), then down again with a soft landing.
+          behavior.setPhysics(true);
+          if (payload.air) {
+            behavior.jumped(now);
+            behavior.setGrounded(false, now);
+          } else {
+            behavior.setGrounded(true, now, { down: 500, side: 0 });
+          }
         } else if (payload.move) {
           // Fed like the real drag's pointer moves (physical px), so the swing sees a moving hand.
           // By the time passed (timers run late in a headless test), so the speed is what was asked for.

@@ -2,7 +2,8 @@
 // VRM model of `assets/vrm`. The test window may not move or resize itself (only the real pet
 // windows may), so the pet is told it stands on an edge (`pet:test-hang` with `onEdge`) and the
 // window's sink is drawn instead: a line where the edge would be in the sunk window, along the same
-// timeline (`sitTimeline.ts`, `PET_EDGE_SINK`).
+// timeline (`sitTimeline.ts`, `PET_EDGE_SINK`). Then, standing there, it stamps on the edge (`kick`) and
+// leaves the ground as in a jump and lands (`air`).
 // Not part of `npm run e2e`; run with `node e2e/local-pet-edge.mjs` after `npm run e2e:build`
 // (`OTAKUSOUL_AVATAR=part-of-name` for other models, `OTAKUSOUL_SHOTS=<folder>` for the output).
 import { mkdirSync } from 'node:fs';
@@ -76,6 +77,24 @@ try {
       }
       await browser.pause(2000);
       await shot(`${step}-fertig`, sunk(10));
+    }
+    // Standing on the edge: it stamps on it (the knee up, the foot down at `KICK_HIT_S`).
+    await emit('pet:test-hang', { kick: true });
+    for (let i = 0; i < 8; i++) {
+      await browser.pause(60);
+      await shot(`tritt-${i}`, 0);
+    }
+    await browser.pause(1500);
+    // A jump without the physics: in the air (knees up, arms out), then the landing.
+    await emit('pet:test-hang', { air: true });
+    for (let i = 0; i < 4; i++) {
+      await browser.pause(120);
+      await shot(`luft-${i}`, 0);
+    }
+    await emit('pet:test-hang', { air: false });
+    for (let i = 0; i < 6; i++) {
+      await browser.pause(40);
+      await shot(`landet-${i}`, 0);
     }
     console.log(`${name}: fertig`);
   }

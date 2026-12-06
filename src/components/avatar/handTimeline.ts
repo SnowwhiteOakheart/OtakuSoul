@@ -7,10 +7,13 @@
  * - `carry`: one hand in front of the chest, holding something out (a letter).
  * - `read`: both hands in front, holding a book (focus mode).
  * - `ledge`: both hands up on a window's edge it caught, then pulling itself up.
+ * - `kick`: not the hands but a leg – the knee lifts and the foot stamps on the window it stands on
+ *   (the window moves at `KICK_HIT_S`).
+ * - `jump`: crouching to take off (the physics launches at `JUMP_CROUCH_S`), arms swung back.
  *
  * Times in seconds since the pose started; `carry` and `read` last until the behaviour ends them.
  */
-export type HandPoseKind = 'stretch' | 'belly' | 'carry' | 'read' | 'ledge';
+export type HandPoseKind = 'stretch' | 'belly' | 'carry' | 'read' | 'ledge' | 'kick' | 'jump';
 
 /** A new `id` starts the pose again (the viewer keeps its own clock from then on). */
 export interface PetHands {
@@ -23,6 +26,12 @@ export const CLIMB_HANG_S = 1.1;
 /** … then pulls itself up within this long. */
 export const CLIMB_PULL_S = 0.9;
 export const CLIMB_TOTAL_S = CLIMB_HANG_S + CLIMB_PULL_S;
+/** A stamp on the window it stands on: this long, the foot comes down at `KICK_HIT_S`. */
+export const KICK_S = 0.9;
+export const KICK_HIT_S = 0.42;
+/** Crouching before a jump; it leaves the ground at the end and springs straight while rising. */
+export const JUMP_CROUCH_S = 0.22;
+const JUMP_SPRING_S = 0.12;
 
 /** How long a pose with an end takes (seconds); the others are held. */
 export const HAND_POSE_S: Record<HandPoseKind, number> = {
@@ -31,6 +40,8 @@ export const HAND_POSE_S: Record<HandPoseKind, number> = {
   carry: Number.POSITIVE_INFINITY,
   read: Number.POSITIVE_INFINITY,
   ledge: CLIMB_TOTAL_S,
+  kick: KICK_S,
+  jump: JUMP_CROUCH_S + JUMP_SPRING_S,
 };
 
 const smooth = (x: number) => {
@@ -43,8 +54,9 @@ export function handWeight(kind: HandPoseKind, t: number): number {
   if (t <= 0) return 0;
   const total = HAND_POSE_S[kind];
   // Caught at once (the hands are on the edge when it hangs), let go once it stands.
-  const raise = kind === 'ledge' ? 0.08 : kind === 'stretch' ? 0.7 : 0.4;
-  const lower = kind === 'ledge' ? 0.15 : kind === 'stretch' ? 0.6 : 0.4;
+  // Kick and jump shape themselves (`kickLift`, `jumpCrouch`): the weight only opens and closes them.
+  const raise = kind === 'ledge' || kind === 'kick' || kind === 'jump' ? 0.05 : kind === 'stretch' ? 0.7 : 0.4;
+  const lower = kind === 'ledge' ? 0.15 : kind === 'kick' || kind === 'jump' ? 0.05 : kind === 'stretch' ? 0.6 : 0.4;
   if (t >= total) return 0;
   const up = smooth(t / raise);
   return Number.isFinite(total) ? Math.min(up, smooth((total - t) / lower)) : up;
@@ -55,3 +67,12 @@ export const climbLift = (t: number) => smooth((t - CLIMB_HANG_S) / CLIMB_PULL_S
 
 /** Stretching, the body leans back a little at the top (0…1). */
 export const stretchArch = (t: number) => handWeight('stretch', t) * smooth((t - 0.5) / 0.8);
+
+/** The stamp: the knee comes up, then the foot goes down hard just before `KICK_HIT_S` (0 … 1). */
+export const kickLift = (t: number) =>
+  t < KICK_HIT_S - 0.1 ? smooth((t - 0.04) / (KICK_HIT_S - 0.14)) : 1 - smooth((t - (KICK_HIT_S - 0.1)) / 0.1);
+
+/** Before a jump: down into a crouch until take-off, then straight again while it rises (0 … 1). */
+export const jumpCrouch = (t: number) =>
+  t < JUMP_CROUCH_S ? smooth(t / JUMP_CROUCH_S) : 1 - smooth((t - JUMP_CROUCH_S) / JUMP_SPRING_S);
+

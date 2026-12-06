@@ -53,6 +53,9 @@ export interface PetTestHang {
   ms?: number;
   /** Instead: it stands on a window edge (sits there as `edge`) or not; the test window does not sink. */
   onEdge?: boolean;
+  /** Instead: it stamps on the window it stands on (`kick`), or leaves the ground as in a jump and lands (`air`). */
+  kick?: boolean;
+  air?: boolean;
 }
 
 /** Backend → pet: a fullscreen window or the lock screen is in front (Windows only). */

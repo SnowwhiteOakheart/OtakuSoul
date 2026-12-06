@@ -29,7 +29,7 @@ import {
 } from './sitTimeline';
 import { reachWithArm } from './armReach';
 import { eatReach, type PetEat } from './eatTimeline';
-import { climbLift, handWeight, stretchArch, type PetHands } from './handTimeline';
+import { climbLift, handWeight, jumpCrouch, kickLift, stretchArch, type PetHands } from './handTimeline';
 import { HangRig, isSkirtJoint } from './petHang';
 import { GaitMeter } from './gait';
 import type { Hang, Recover } from './hangTimeline';
@@ -94,6 +94,18 @@ const SEAT_BELOW_ANKLES = 0.02;
  * to keep the heels/soles grounded without cutting shoes below the window edge.
  */
 const FEET_BELOW_ANKLES = 0.015;
+/** The air pose comes and goes at these rates (1/s). */
+const AIR_IN = 10;
+const AIR_OUT = 14;
+/** Crouching (to jump, landing) lowers the hips by up to this share of the model height. */
+const CROUCH_DROP = 0.07;
+/** Landing: down into the knees within 0.06 s, up again by 0.45 s (0 … 1). */
+const landGive = (t: number) => {
+  if (t <= 0 || t >= 0.45) return 0;
+  const down = Math.min(1, t / 0.06);
+  const up = t <= 0.06 ? 0 : (t - 0.06) / 0.39;
+  return down * (1 - up * up * (3 - 2 * up));
+};
 /** Extra pull down on skirt springs while getting up (fully up: this much). */
 const SKIRT_HOLD = 1.5;
 const VISEME_KEYS = Object.keys(SILENT_VISEMES) as (keyof Visemes)[];
@@ -372,6 +384,10 @@ export const VrmViewer = ({
     // Other hand poses (`handTimeline.ts`): which one and since when (own clock).
     let handsSeen: number | null = null;
     let handsStart = 0;
+    /** In the air (0 … 1, eased), whether it was last frame, and when it last landed (own clock). */
+    let air = 0;
+    let wasInAir = false;
+    let landStart = Number.NEGATIVE_INFINITY;
     const handTarget = new THREE.Vector3();
     /** Weiches Überblenden bei Wechseln zwischen verschiedenen Sitzhaltungen. */
     const sitBoneQuats = new Map<string, THREE.Quaternion>();
@@ -638,7 +654,64 @@ export const VrmViewer = ({
       }
       const handT = elapsed - handsStart;
       const handShare = handPose && !hangRef.current && !toMouth ? handWeight(handPose.kind, handT) : 0;
-      if (handPose && handShare > 0.001) {
+      // The legs (desktop pet): in the air, landing, stamping, crouching to jump. Turns on top of
+      // the pose so far, in the bone's frame (legs, spine) or the parent's (arms swing out or back).
+      const dir = leftArmDirection;
+      const bend = (name: BodyBone, x: number, z = 0, parent = false, y = 0) => {
+        const node = model.humanoid.getNormalizedBoneNode(name);
+        if (!node) return;
+        poseQuaternion.setFromEuler(poseEuler.set(x * dir, y, z));
+        if (parent) node.quaternion.premultiply(poseQuaternion);
+        else node.quaternion.multiply(poseQuaternion);
+      };
+      // In the air by a jump or a fall (not held up, not on a ledge): knees drawn up, arms out.
+      const inAir = loopRef.current === 'fall' && !hangRef.current && !recoverRef.current && handPose?.kind !== 'ledge' && seat <= 0.001;
+      if (wasInAir && !inAir && !hangRef.current && !recoverRef.current) landStart = elapsed;
+      wasInAir = inAir;
+      air += ((inAir ? 1 : 0) - air) * Math.min(1, delta * (inAir ? AIR_IN : AIR_OUT));
+      // A falling motion poses it itself.
+      const airShare = air * (1 - animated);
+      if (airShare > 0.001) {
+        bend('leftUpperLeg', -0.5 * airShare);
+        bend('leftLowerLeg', 0.9 * airShare);
+        bend('rightUpperLeg', -0.8 * airShare);
+        bend('rightLowerLeg', 1.2 * airShare);
+        bend('spine', 0.08 * airShare);
+        // Arms out and a little forward, elbows bent (not stiff like a T).
+        bend('leftUpperArm', -0.25 * airShare, dir * 0.55 * airShare, true);
+        bend('rightUpperArm', -0.25 * airShare, -dir * 0.55 * airShare, true);
+        bend('leftLowerArm', 0, 0, false, -0.6 * airShare);
+        bend('rightLowerArm', 0, 0, false, 0.6 * airShare);
+      }
+      // Landing: it gives at the knees and comes up again.
+      const give = landGive(elapsed - landStart);
+      // Crouching before a jump.
+      const crouch = handPose?.kind === 'jump' ? jumpCrouch(handT) * handShare : 0;
+      const low = Math.max(give, crouch);
+      if (low > 0.001 && seat <= 0.001) {
+        for (const side of ['left', 'right'] as const) {
+          bend(`${side}UpperLeg`, -0.6 * low);
+          bend(`${side}LowerLeg`, 1.2 * low);
+          bend(`${side}Foot`, -0.6 * low);
+        }
+        bend('spine', 0.25 * low);
+        if (crouch > 0.001) {
+          bend('leftUpperArm', 0.7 * crouch, 0, true);
+          bend('rightUpperArm', 0.7 * crouch, 0, true);
+        }
+        if (hips) hips.position.y -= CROUCH_DROP * modelHeight * low;
+      }
+      // Stamping on the window it stands on: the right knee comes up, the foot goes down hard.
+      const stamp = handPose?.kind === 'kick' ? kickLift(handT) * handShare : 0;
+      if (stamp > 0.001) {
+        bend('rightUpperLeg', -1.0 * stamp);
+        bend('rightLowerLeg', 1.4 * stamp);
+        bend('rightFoot', -0.3 * stamp);
+        bend('spine', -0.06 * stamp);
+        bend('leftUpperArm', 0, dir * 0.3 * stamp, true);
+        bend('rightUpperArm', 0, -dir * 0.3 * stamp, true);
+      }
+      if (handPose && handShare > 0.001 && handPose.kind !== 'kick' && handPose.kind !== 'jump') {
         const node = (bone: string) => model.humanoid.getNormalizedBoneNode(bone as BodyBone);
         const [head, hipsNode, leftHip, rightHip, spine] = [
           node('head'), node('hips'), node('leftUpperLeg'), node('rightUpperLeg'), node('spine'),

@@ -889,7 +889,8 @@ export class PetBehavior {
   jumped(now: number) {
     this.lastPointer = now;
     this.leaping = true;
-    this.hopUntil = now + HOP_MS;
+    // A VRM crouched and springs off by itself; the others hop.
+    if (!this.floorSit) this.hopUntil = now + HOP_MS;
     this.nextActionAt = now + this.gap();
   }
 
@@ -1024,11 +1025,7 @@ export class PetBehavior {
       action.end = Math.max(action.end, now + BUILD_MS + 6000);
     }
     if (kind === 'visit') this.cues.push({ kind: 'visit' });
-    if (kind === 'kick') {
-      this.hopUntil = now + HOP_MS;
-      this.cues.push({ kind: 'kick', direction: this.random() < 0.5 ? -1 : 1 });
-      this.cues.push({ kind: 'bubble', text: 'kick' });
-    }
+    if (kind === 'kick') this.stamp(now);
     if (kind === 'lookAround') {
       const side = this.random() < 0.5 ? -1 : 1;
       action.gazes = [
@@ -1038,11 +1035,31 @@ export class PetBehavior {
       ];
     }
     if (kind === 'hop' || kind === 'wave') this.hopUntil = now + HOP_MS;
-    if (kind === 'jump') this.cues.push({ kind: 'jump' });
+    if (kind === 'jump') {
+      // A VRM crouches first (the caller launches at `JUMP_CROUCH_S`).
+      if (this.floorSit) this.startHands(now, 'jump');
+      this.cues.push({ kind: 'jump' });
+    }
     if (kind === 'sit') this.cues.push({ kind: 'event', event: 'sat' });
     const gesture: Partial<Record<PetAction, MotionRole>> = { wave: 'greeting', think: 'thinking', nod: 'nod', yawn: 'yawn' };
     if (gesture[kind]) this.cues.push({ kind: 'gesture', role: gesture[kind] });
     this.action = action;
+  }
+
+  /**
+   * Standing on a window it stamps on it, and the window moves a little (the caller, at
+   * `KICK_HIT_S`). A VRM lifts its knee for it; the others hop.
+   */
+  kick(now: number) {
+    this.action = { kind: 'kick', start: now, end: now + DURATION.kick };
+    this.stamp(now);
+  }
+
+  private stamp(now: number) {
+    if (this.floorSit) this.startHands(now, 'kick');
+    else this.hopUntil = now + HOP_MS;
+    this.cues.push({ kind: 'kick', direction: this.random() < 0.5 ? -1 : 1 });
+    this.cues.push({ kind: 'bubble', text: 'kick' });
   }
 
   private actionFrame(now: number): Pick<PetFrame, 'expression' | 'gaze' | 'mouth'> {
