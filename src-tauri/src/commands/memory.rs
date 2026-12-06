@@ -4,6 +4,30 @@ use crate::modules::inference::ChatRequest;
 use crate::state::AppState;
 use tauri::State;
 
+/// The desktop pet's bond with a character (JSON of `petBond.ts`), `None` before the first meeting.
+#[tauri::command]
+pub fn get_pet_bond(state: State<'_, AppState>, char_id: String) -> Result<Option<String>, String> {
+    state
+        .memory_db
+        .get_pet_bond(&char_id)
+        .map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+pub fn save_pet_bond(
+    state: State<'_, AppState>,
+    char_id: String,
+    bond: String,
+) -> Result<(), String> {
+    if bond.len() > 64 * 1024 || serde_json::from_str::<serde_json::Value>(&bond).is_err() {
+        return Err(crate::err!("backend.memory.petBondInvalid"));
+    }
+    state
+        .memory_db
+        .save_pet_bond(&char_id, &bond)
+        .map_err(|e| e.to_string())
+}
+
 #[tauri::command]
 pub fn get_cognitive_overview(
     state: State<'_, AppState>,

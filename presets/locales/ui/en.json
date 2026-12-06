@@ -3701,6 +3701,7 @@
   "backend.memory.backupDir": "Could not create the snapshot folder: {{error}}",
   "backend.memory.backupWrite": "Could not write the snapshot file: {{error}}",
   "backend.memory.cleanupNoJson": "The model did not return a cleanup proposal as JSON.",
+  "backend.memory.petBondInvalid": "The pet bond is not valid JSON or too large.",
   "backend.memory.cleanupBadJson": "The model's cleanup proposal is invalid: {{error}}",
   "backend.memory.backupMissing": "Snapshot file not found: {{path}}",
   "backend.providers.openrouterFetch": "Failed to fetch the OpenRouter models: {{error}}",

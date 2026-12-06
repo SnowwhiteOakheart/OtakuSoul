@@ -3702,6 +3702,7 @@
   "backend.memory.backupDir": "スナップショットフォルダーを作成できませんでした: {{error}}",
   "backend.memory.backupWrite": "スナップショットファイルに書き込めませんでした: {{error}}",
   "backend.memory.cleanupNoJson": "モデルからクリーンアップ提案がJSONとして返されませんでした。",
+  "backend.memory.petBondInvalid": "ペットの絆データが有効なJSONではないか、大きすぎます。",
   "backend.memory.cleanupBadJson": "モデルのクリーンアップ提案が無効です: {{error}}",
   "backend.memory.backupMissing": "スナップショットファイルが見つかりません: {{path}}",
   "backend.providers.openrouterFetch": "OpenRouterモデル一覧の取得に失敗しました: {{error}}",

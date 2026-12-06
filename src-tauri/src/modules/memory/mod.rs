@@ -17,6 +17,7 @@ pub use chats::MAX_CHAT_GUESTS;
 mod intentions;
 mod markdown;
 mod models;
+mod pet_bond;
 mod recall;
 mod schema;
 mod snapshots;

@@ -3701,6 +3701,7 @@
   "backend.memory.backupDir": "Konnte Backup-Verzeichnis nicht erstellen: {{error}}",
   "backend.memory.backupWrite": "Konnte Backup-Datei nicht schreiben: {{error}}",
   "backend.memory.cleanupNoJson": "Das Modell hat keinen Aufräum-Vorschlag als JSON geliefert.",
+  "backend.memory.petBondInvalid": "Die Pet-Bindung ist kein gültiges JSON oder zu groß.",
   "backend.memory.cleanupBadJson": "Der Aufräum-Vorschlag des Modells ist ungültig: {{error}}",
   "backend.memory.backupMissing": "Backup-Datei existiert nicht: {{path}}",
   "backend.providers.openrouterFetch": "Fehler beim Abrufen der OpenRouter-Modelle: {{error}}",

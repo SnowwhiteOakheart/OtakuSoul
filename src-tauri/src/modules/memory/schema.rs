@@ -16,6 +16,7 @@ pub(super) const MIGRATIONS: &[fn(&Connection) -> rusqlite::Result<()>] = &[
     migrate_v9_memory_intentions,
     migrate_v10_journal,
     migrate_v11_memory_branches,
+    migrate_v12_pet_bond,
 ];
 
 /// Brings the database to the latest schema, one transaction per step. A database written by a
@@ -443,6 +444,18 @@ pub(super) fn migrate_v11_memory_branches(conn: &Connection) -> rusqlite::Result
         "chat_sessions",
         "memory_branch",
         "TEXT NOT NULL DEFAULT ''",
+    )
+}
+
+/// v12: the desktop pet's bond with a character (points, meals, last play; JSON from the
+/// frontend's `petBond.ts`), so backups and device sync carry it.
+pub(super) fn migrate_v12_pet_bond(conn: &Connection) -> rusqlite::Result<()> {
+    conn.execute_batch(
+        "CREATE TABLE IF NOT EXISTS pet_bond (
+            character_id TEXT PRIMARY KEY,
+            state TEXT NOT NULL,
+            updated_at INTEGER NOT NULL
+        );",
     )
 }
 

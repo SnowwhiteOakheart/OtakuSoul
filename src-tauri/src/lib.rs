@@ -363,6 +363,8 @@ pub fn run() {
             commands::chat::get_attachment_data_url,
             commands::app::read_file_binary,
             commands::memory::get_cognitive_overview,
+            commands::memory::get_pet_bond,
+            commands::memory::save_pet_bond,
             commands::memory::get_prompt_memories,
             commands::memory::search_episodic_memories,
             commands::memory::get_superseded_memories,

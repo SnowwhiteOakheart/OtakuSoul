@@ -12,10 +12,12 @@ import {
   emptyBond,
   knownFavorite,
   loadBond,
+  parseBond,
   NEED_HINT,
   NEED_HINT_GAP_MS,
   needs,
   saveBond,
+  storedBond,
   visit,
   type BondCare,
   type PetBondState,
@@ -96,7 +98,11 @@ export function usePetLife({ behavior, prefs, characterKey, away, say, tRef, spe
       bondRef.current = next;
       setBond(next);
       behavior.setAffection(bondLevel(next.points));
-      if (keyRef.current) saveBond(keyRef.current, next);
+      if (keyRef.current) {
+        saveBond(keyRef.current, next);
+        // The database copy goes into backups and device sync.
+        void api.savePetBond(keyRef.current, JSON.stringify(next)).catch(() => {});
+      }
     },
     [behavior],
   );
@@ -143,6 +149,24 @@ export function usePetLife({ behavior, prefs, characterKey, away, say, tRef, spe
       bondRef.current = loaded;
       setBond(loaded);
       behavior.setAffection(bondLevel(loaded.points));
+      // The database is the source (backups, other devices); a bond only this window knew
+      // (before it was stored there) moves in once.
+      void api
+        .getPetBond(characterKey)
+        .then((saved) => {
+          if (!live || keyRef.current !== characterKey) return;
+          if (saved === null) {
+            const local = storedBond(characterKey);
+            if (local) void api.savePetBond(characterKey, local).catch(() => {});
+            return;
+          }
+          const fromDb = parseBond(saved);
+          saveBond(characterKey, fromDb);
+          bondRef.current = fromDb;
+          setBond(fromDb);
+          behavior.setAffection(bondLevel(fromDb.points));
+        })
+        .catch(() => {});
       const now = Date.now();
       sinceRef.current = now;
       presence.current ??= new Presence(now);

@@ -217,8 +217,22 @@ const KEY_PREFIX = 'otakusoul.desktopPetBond.';
 
 /** The remembered bond with this character (an empty one when there is none or it is unreadable). */
 export function loadBond(characterKey: string): PetBondState {
+  return parseBond(storedBond(characterKey));
+}
+
+/** The bond as this window last saved it (`null` when there is none). */
+export function storedBond(characterKey: string): string | null {
   try {
-    const stored = JSON.parse(localStorage.getItem(KEY_PREFIX + characterKey) ?? 'null') as Partial<PetBondState> | null;
+    return localStorage.getItem(KEY_PREFIX + characterKey);
+  } catch {
+    return null;
+  }
+}
+
+/** A bond from its JSON, every field checked (the database keeps what the frontend wrote). */
+export function parseBond(raw: string | null): PetBondState {
+  try {
+    const stored = JSON.parse(raw ?? 'null') as Partial<PetBondState> | null;
     if (!stored || typeof stored !== 'object') return emptyBond();
     const empty = emptyBond();
     const num = (value: unknown, fallback: number) =>
@@ -243,6 +257,7 @@ export function loadBond(characterKey: string): PetBondState {
   }
 }
 
+/** Keeps the bond in this window's storage; `usePetLife` also writes it to the database. */
 export function saveBond(characterKey: string, state: PetBondState) {
   if (!characterKey) return;
   try {

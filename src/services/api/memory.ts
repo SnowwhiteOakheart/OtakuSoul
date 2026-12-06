@@ -71,6 +71,15 @@ export const memoryApi = {
     return await invoke<number>('apply_memory_cleanup', { charId, userName, groups });
   },
 
+  /** The desktop pet's bond with a character as JSON (`null` before the first meeting). */
+  getPetBond: async (charId: string): Promise<string | null> => {
+    return await invoke<string | null>('get_pet_bond', { charId });
+  },
+
+  savePetBond: async (charId: string, bond: string): Promise<void> => {
+    await invoke('save_pet_bond', { charId, bond });
+  },
+
   getCognitiveOverview: async (
     charId: string,
     userName: string

@@ -3701,6 +3701,7 @@
   "backend.memory.backupDir": "Не удалось создать папку снимков: {{error}}",
   "backend.memory.backupWrite": "Не удалось записать файл снимка: {{error}}",
   "backend.memory.cleanupNoJson": "Модель не вернула предложение по уборке в формате JSON.",
+  "backend.memory.petBondInvalid": "Данные привязанности питомца — не корректный JSON или слишком велики.",
   "backend.memory.cleanupBadJson": "Предложение модели по уборке некорректно: {{error}}",
   "backend.memory.backupMissing": "Файл снимка не найден: {{path}}",
   "backend.providers.openrouterFetch": "Не удалось загрузить модели OpenRouter: {{error}}",
