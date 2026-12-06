@@ -759,6 +759,8 @@ export const DesktopPet: React.FC = () => {
         const now = performance.now();
         if (payload.onEdge !== undefined) {
           behavior.setOnWindow(payload.onEdge);
+        } else if (payload.ledge !== undefined) {
+          behavior.setLedge(payload.ledge, now);
         } else if (payload.kick) {
           behavior.kick(now);
         } else if (payload.air !== undefined) {

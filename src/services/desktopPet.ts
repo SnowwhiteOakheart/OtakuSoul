@@ -56,6 +56,8 @@ export interface PetTestHang {
   /** Instead: it stamps on the window it stands on (`kick`), or leaves the ground as in a jump and lands (`air`). */
   kick?: boolean;
   air?: boolean;
+  /** Instead: it caught a window's edge and hangs, then pulls itself up (`true`), or is up (`false`). */
+  ledge?: boolean;
 }
 
 /** Backend → pet: a fullscreen window or the lock screen is in front (Windows only). */

@@ -16,7 +16,7 @@ import type { FigureTouch } from './avatarTouch';
 import { createAvatarStage, createBlinker, neverCull, type AvatarStage } from './avatarStage';
 import { AvatarViewerChrome } from './AvatarViewerChrome';
 import { bodyPose, BodySway, computeSitPose, squatLegs, walkBob, WALK_CYCLE_HZ, type BodyBone, type LegLengths, type SeatPose } from './proceduralBody';
-import { PET_EDGE_SEAT } from '../../services/avatarViewState';
+import { PET_EDGE_SEAT, petLedgeHeight } from '../../services/avatarViewState';
 import {
   SeatEase,
   SIT_LEAN_EDGE,
@@ -97,6 +97,8 @@ const FEET_BELOW_ANKLES = 0.015;
 /** The air pose comes and goes at these rates (1/s). */
 const AIR_IN = 10;
 const AIR_OUT = 14;
+/** Hanging from a window's edge, the legs swing this often (1/s). */
+const LEDGE_SWING_HZ = 0.4;
 /** Crouching (to jump, landing) lowers the hips by up to this share of the model height. */
 const CROUCH_DROP = 0.07;
 /** Landing: down into the knees within 0.06 s, up again by 0.45 s (0 … 1). */
@@ -711,6 +713,24 @@ export const VrmViewer = ({
         bend('leftUpperArm', 0, dir * 0.3 * stamp, true);
         bend('rightUpperArm', 0, -dir * 0.3 * stamp, true);
       }
+      // Hanging from a window's edge: the legs dangle a little; pulling up, it leans over the edge
+      // and, once the edge is below the hips, sets the right foot on it.
+      const ledge = handPose?.kind === 'ledge' ? handShare : 0;
+      if (ledge > 0.001) {
+        const lift = climbLift(handT);
+        const edge = petLedgeHeight(lift);
+        const dangle = (1 - lift) * ledge;
+        const swing = Math.sin(elapsed * LEDGE_SWING_HZ * Math.PI * 2) * 0.08;
+        bend('leftUpperLeg', -(0.12 + swing) * dangle);
+        bend('leftLowerLeg', 0.25 * dangle);
+        bend('rightUpperLeg', -(0.2 - swing) * dangle);
+        bend('rightLowerLeg', 0.35 * dangle);
+        const step = THREE.MathUtils.smoothstep(0.6 - edge, 0, 0.15) * THREE.MathUtils.clamp(edge / 0.25, 0, 1) * ledge;
+        bend('rightUpperLeg', -1.3 * step);
+        bend('rightLowerLeg', 1.6 * step);
+        bend('rightFoot', -0.3 * step);
+        bend('spine', 0.25 * Math.sin(Math.PI * lift) * ledge);
+      }
       if (handPose && handShare > 0.001 && handPose.kind !== 'kick' && handPose.kind !== 'jump') {
         const node = (bone: string) => model.humanoid.getNormalizedBoneNode(bone as BodyBone);
         const [head, hipsNode, leftHip, rightHip, spine] = [
@@ -734,13 +754,17 @@ export const VrmViewer = ({
             if (handPose.kind === 'stretch') {
               head.getWorldPosition(handTarget).addScaledVector(upAxis, 0.24 * modelHeight).addScaledVector(eatLeft, out * 0.06 * modelHeight);
             } else if (handPose.kind === 'ledge') {
-              // On the edge above the head; pulling up, the edge sinks to the hips (it pushes itself up).
+              // On the edge: above the head hanging, then following it down as it pulls itself up,
+              // pushing on it in front of the hips once it is lower (`petLedgeHeight`).
               const lift = climbLift(handT);
+              const feetY = model.scene.getWorldPosition(eatOther).y;
+              const hipsY = hipsNode.getWorldPosition(eatOther).y;
+              const edgeY = Math.max(feetY + petLedgeHeight(lift) * modelHeight, hipsY + 0.04 * modelHeight);
               head
                 .getWorldPosition(handTarget)
-                .addScaledVector(upAxis, (0.2 - 0.55 * lift) * modelHeight)
+                .setY(edgeY)
                 .addScaledVector(eatLeft, out * 0.11 * modelHeight)
-                .addScaledVector(eatFront, 0.06 * lift * modelHeight);
+                .addScaledVector(eatFront, (0.06 + 0.08 * lift) * modelHeight);
             } else if (handPose.kind === 'belly') {
               const circle = elapsed * 6;
               hipsNode

@@ -7,6 +7,7 @@
  * Speeds are logical pixels, scaled to the monitor.
  */
 import { climbLift, CLIMB_TOTAL_S } from '../avatar/handTimeline';
+import { PET_LEDGE_GRIP } from '../../services/avatarViewState';
 
 export interface Rect {
   x: number;
@@ -60,7 +61,7 @@ export interface StepResult {
  * Where the raised hands are (share of the window's height from its top): a window's edge
  * passing there while it falls is caught (the figure hangs from it, then climbs up).
  */
-export const LEDGE_GRIP = 0.12;
+export const LEDGE_GRIP = PET_LEDGE_GRIP;
 /** It catches an edge only this far inside its ends (share of the window's width). */
 const LEDGE_INSET = 0.15;
 

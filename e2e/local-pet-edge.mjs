@@ -3,7 +3,7 @@
 // windows may), so the pet is told it stands on an edge (`pet:test-hang` with `onEdge`) and the
 // window's sink is drawn instead: a line where the edge would be in the sunk window, along the same
 // timeline (`sitTimeline.ts`, `PET_EDGE_SINK`). Then, standing there, it stamps on the edge (`kick`) and
-// leaves the ground as in a jump and lands (`air`).
+// leaves the ground as in a jump and lands (`air`); last it catches an edge and climbs up (`ledge`).
 // Not part of `npm run e2e`; run with `node e2e/local-pet-edge.mjs` after `npm run e2e:build`
 // (`OTAKUSOUL_AVATAR=part-of-name` for other models, `OTAKUSOUL_SHOTS=<folder>` for the output).
 import { mkdirSync } from 'node:fs';
@@ -19,6 +19,16 @@ const PET_FEET_SHARE = 0.02 / 1.275;
 const PET_EDGE_SINK = 0.2;
 const SIT_DOWN_S = 1.2;
 const STAND_UP_S = 0.9;
+// As in `petPhysics.ts` and `handTimeline.ts`.
+const LEDGE_GRIP = 0.12;
+const CLIMB_HANG_S = 1.1;
+const CLIMB_PULL_S = 0.9;
+const CLIMB_TOTAL_S = CLIMB_HANG_S + CLIMB_PULL_S;
+const smoothStep = (x) => {
+  const t = Math.min(1, Math.max(0, x));
+  return t * t * (3 - 2 * t);
+};
+const climbLift = (t) => smoothStep((t - CLIMB_HANG_S) / CLIMB_PULL_S);
 const sitCurve = (u) => {
   const x = Math.min(1, Math.max(0, u));
   return x * x * x * (x * (x * 6 - 15) + 10);
@@ -96,6 +106,20 @@ try {
       await browser.pause(40);
       await shot(`landet-${i}`, 0);
     }
+    // Caught a window's edge falling: hangs, then pulls itself up (the window rises meanwhile:
+    // the edge goes from the hands down to the feet, `LEDGE_GRIP`, `climbLift`).
+    await browser.pause(1000);
+    await emit('pet:test-hang', { ledge: true });
+    const caught = Date.now();
+    for (let i = 0; i < 10; i++) {
+      await browser.pause(140);
+      const t = (Date.now() - caught) / 1000;
+      await shot(`klettert-${i}`, (1 - LEDGE_GRIP - (1 - LEDGE_GRIP) * climbLift(t) - PET_FEET_SHARE) / PET_EDGE_SINK);
+    }
+    await browser.pause(Math.max(0, CLIMB_TOTAL_S * 1000 - (Date.now() - caught)));
+    await emit('pet:test-hang', { ledge: false });
+    await browser.pause(300);
+    await shot('oben', 0);
     console.log(`${name}: fertig`);
   }
 } finally {

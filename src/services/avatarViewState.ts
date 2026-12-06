@@ -137,6 +137,13 @@ const PET_FIGURE_FILL = 0.8 / 1.02;
 export const PET_EDGE_SINK = 0.2;
 /** Where that edge is in the figure (share of the model height above its feet), at default framing. */
 export const PET_EDGE_SEAT = (PET_EDGE_SINK - PET_FEET_SHARE) / PET_FIGURE_FILL;
+/** Hanging from a window's edge it caught, the edge is this share of the pet window below its top. */
+export const PET_LEDGE_GRIP = 0.12;
+/**
+ * Where that edge is in the figure (share of the model height above its feet), at default framing,
+ * while it pulls itself up: `lift` 0 hanging (above the head) … 1 up (at the feet).
+ */
+export const petLedgeHeight = (lift: number) => ((1 - PET_LEDGE_GRIP) * (1 - lift) - PET_FEET_SHARE) / PET_FIGURE_FILL;
 /**
  * How far the toes reach towards the camera, as share of the model height. Half the real reach:
  * enough that the window edge does not cut the toes from the front, small enough that the figure
