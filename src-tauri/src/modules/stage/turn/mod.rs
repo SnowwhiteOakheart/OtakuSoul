@@ -1,6 +1,7 @@
 //! Turn orchestration: prompts the language model, applies its plan and handles rests.
 
 mod actors;
+mod fallback;
 mod mechanics;
 mod narrator;
 mod planner;
@@ -171,25 +172,7 @@ pub async fn execute_stage_turn(
     if !gm_plan.player_choices.is_empty() {
         state.pending_choices = gm_plan.player_choices;
     } else {
-        state.pending_choices = vec![
-            TaggedChoice {
-                text: lang.t("Advance carefully").to_string(),
-                badge: None,
-                action_type: "do".to_string(),
-            },
-            TaggedChoice {
-                text: lang.t("Secure and search the surroundings").to_string(),
-                badge: Some(lang.t("Perception").to_string()),
-                action_type: "do".to_string(),
-            },
-            TaggedChoice {
-                text: lang
-                    .t("Agree on the next move with the companions")
-                    .to_string(),
-                badge: None,
-                action_type: "say".to_string(),
-            },
-        ];
+        state.pending_choices = fallback::fallback_choices(&state.definition, &lang);
     }
 
     // Long-term upkeep (skipped after "Stop"): archive resolved arcs, check facts now and then.
