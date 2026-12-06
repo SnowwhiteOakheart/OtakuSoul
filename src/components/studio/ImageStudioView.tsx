@@ -39,8 +39,8 @@ const PAGE = 24;
  */
 export const ImageStudioView = () => {
   const { t } = useTranslation();
-  const { imageGenConfig, fetchImageGenConfig, setActiveTab, setIntegrationsTab } = useStoreFields(
-    'imageGenConfig', 'fetchImageGenConfig', 'setActiveTab', 'setIntegrationsTab',
+  const { imageGenConfig, fetchImageGenConfig, openSettingsSection } = useStoreFields(
+    'imageGenConfig', 'fetchImageGenConfig', 'openSettingsSection',
   );
   const { running, progress, savedCount, start } = useImageJob();
   const [draft, setDraft] = useState<ImageDraft>(loadImageDraft);
@@ -108,10 +108,8 @@ export const ImageStudioView = () => {
     toast.success(t('studio.reused', { title: image.title }));
   };
 
-  const openDownloads = () => {
-    setIntegrationsTab('image');
-    setActiveTab('integrations');
-  };
+  // The local image models are downloaded in the settings (Images).
+  const openDownloads = () => openSettingsSection('image');
 
   const phase = running ? progress?.phase : null;
   const phaseText = phase
