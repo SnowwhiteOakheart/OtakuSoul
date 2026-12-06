@@ -38,7 +38,7 @@ export const HomeView: React.FC = () => {
   const character = activeCharacter?.card.data.name;
 
   const card =
-    'group flex flex-col justify-between gap-4 rounded-2xl border border-slate-800 bg-slate-900/70 p-5 text-left transition hover:border-accent-500/50 hover:bg-slate-900';
+    'group flex flex-col justify-between gap-4 rounded-card ui-card p-5 text-left transition hover:border-accent-500/50 hover:bg-slate-900';
 
   return (
     <div className="flex-1 overflow-y-auto" data-home>

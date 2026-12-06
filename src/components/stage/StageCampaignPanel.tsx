@@ -62,7 +62,7 @@ export const StageCampaignPanel: React.FC = () => {
         </button>
       </div>
       {editing && <StageWorldEditor onClose={() => setEditing(false)} />}
-      <section className="p-4 rounded-2xl bg-slate-900/80 border border-slate-800 shadow-xl space-y-3">
+      <section className="p-4 rounded-card ui-card shadow-xl space-y-3">
         <div className="flex items-center gap-2">
           <Backpack className="w-5 h-5 text-amber-400" />
           <div>
@@ -103,7 +103,7 @@ export const StageCampaignPanel: React.FC = () => {
         )}
       </section>
 
-      <section className="p-4 rounded-2xl bg-slate-900/80 border border-slate-800 shadow-xl space-y-3">
+      <section className="p-4 rounded-card ui-card shadow-xl space-y-3">
         <div className="flex items-center gap-2">
           <ScrollText className="w-5 h-5 text-cyan-400" />
           <div>
@@ -155,7 +155,7 @@ export const StageCampaignPanel: React.FC = () => {
         </div>
       </section>
 
-      <section className="p-4 rounded-2xl bg-slate-900/80 border border-slate-800 shadow-xl space-y-3">
+      <section className="p-4 rounded-card ui-card shadow-xl space-y-3">
         <div className="flex items-center gap-2">
           <HeartHandshake className="w-5 h-5 text-accent2-400" />
           <div>
@@ -179,7 +179,7 @@ export const StageCampaignPanel: React.FC = () => {
         )) : <p className="text-xs text-slate-400">{t('stage.noRelationships')}</p>}
       </section>
 
-      <section className="p-4 rounded-2xl bg-slate-900/80 border border-slate-800 shadow-xl space-y-3">
+      <section className="p-4 rounded-card ui-card shadow-xl space-y-3">
         <div className="flex items-center gap-2">
           <TriangleAlert className="w-5 h-5 text-rose-400" />
           <div>

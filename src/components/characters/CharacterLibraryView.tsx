@@ -143,10 +143,8 @@ export const CharacterLibraryView = () => {
     return (
       <div
         key={char.id}
-        className={`group rounded-2xl border flex flex-col overflow-hidden bg-slate-900/70 transition-all duration-200 hover:border-accent-500/60 hover:shadow-xl hover:shadow-accent-950/20 ${
-          isActive
-            ? 'border-accent-500/80 shadow-md shadow-accent-950/40 ring-1 ring-accent-500/50'
-            : 'border-slate-800'
+        className={`group rounded-card ui-card flex flex-col overflow-hidden transition-all duration-200 hover:border-accent-500/60 ${
+          isActive ? 'ring-2 ring-accent-500/70' : ''
         }`}
       >
         {/* Avatar Image Header: opens the preview */}

@@ -38,7 +38,7 @@ export const HelpDialog: React.FC<{ onClose: () => void; initialTab?: 'guide' | 
       aria-labelledby="help-title"
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4"
     >
-      <div className="w-full max-w-2xl max-h-[88vh] flex flex-col rounded-2xl border border-slate-700 bg-slate-900 shadow-2xl" data-help={tab}>
+      <div className="w-full max-w-2xl max-h-[88vh] flex flex-col rounded-panel ui-panel shadow-2xl" data-help={tab}>
         <header className="flex items-center justify-between gap-3 border-b border-slate-800 px-5 py-4">
           <h2 id="help-title" className="text-lg font-bold text-slate-100">{t('help.title')}</h2>
           <button type="button" onClick={onClose} aria-label={t('common.close')} className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-800 hover:text-slate-200">

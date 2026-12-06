@@ -20,7 +20,7 @@ export const ProactiveSettings = () => {
   const hour = (h: number) => `${String(h).padStart(2, '0')}:00`;
 
   return (
-    <div id="setting-proactive" className="rounded-xl border border-slate-800 bg-slate-900/60 p-5 space-y-3">
+    <div id="setting-proactive" className="rounded-card ui-card p-5 space-y-3">
       <div>
         <h2 className="text-sm font-semibold text-slate-200 flex items-center gap-2">
           <BellRing className="w-4 h-4 text-accent-400" />

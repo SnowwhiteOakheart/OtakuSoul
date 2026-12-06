@@ -65,7 +65,7 @@ const LorebookCard = memo(({ lb, collection }: { lb: GatewayLorebookEntry; colle
     }))
   );
   return (
-    <div className="group rounded-2xl bg-slate-900/60 border border-slate-800/80 hover:border-amber-500/50 transition-all p-5 flex flex-col justify-between shadow-sm">
+    <div className="group rounded-card ui-card hover:border-amber-500/50 transition-all p-5 flex flex-col justify-between shadow-sm">
       <div>
         <div className="flex items-start justify-between gap-3 mb-2">
           <div className="flex items-center gap-2">

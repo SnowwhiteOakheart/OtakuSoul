@@ -43,7 +43,7 @@ export const CharacterPreviewModal: React.FC<CharacterPreviewModalProps> = ({ ch
       aria-labelledby="character-preview-title"
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4"
     >
-      <div className="w-full max-w-3xl max-h-[90vh] flex flex-col sm:flex-row overflow-hidden rounded-2xl border border-slate-700 bg-slate-900 shadow-2xl" data-character-preview={character.id}>
+      <div className="w-full max-w-3xl max-h-[90vh] flex flex-col sm:flex-row overflow-hidden rounded-panel ui-panel shadow-2xl" data-character-preview={character.id}>
         <div className="sm:w-64 shrink-0 bg-app">
           {character.avatar_data_url ? (
             <img src={character.avatar_data_url} alt={data.name} className="h-48 w-full object-cover sm:h-full" />

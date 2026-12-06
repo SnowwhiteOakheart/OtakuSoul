@@ -437,7 +437,7 @@ export function AvatarManagerView() {
           </ul>
 
           {selected && (
-            <aside className="flex min-h-0 flex-col gap-4 rounded-xl border border-slate-800 bg-slate-900/60 p-4 lg:sticky lg:top-0 lg:self-start" data-avatar-detail={selected.kind} aria-label={selected.name}>
+            <aside className="flex min-h-0 flex-col gap-4 rounded-card ui-card p-4 lg:sticky lg:top-0 lg:self-start" data-avatar-detail={selected.kind} aria-label={selected.name}>
               <div className="h-80 overflow-hidden rounded-lg border border-slate-800 bg-app">
                 <AvatarPreview
                   key={selected.path}

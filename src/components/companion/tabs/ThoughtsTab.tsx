@@ -28,7 +28,7 @@ export const ThoughtsTab: React.FC = () => {
 
   return (
     <div className="space-y-4">
-      <div className="p-4 rounded-2xl bg-slate-900/80 border border-slate-800 shadow-xl space-y-3">
+      <div className="p-4 rounded-card ui-card shadow-xl space-y-3">
         <div className="flex items-center justify-between border-b border-slate-800 pb-2.5">
           <div>
             <h3 className="text-sm font-bold text-slate-100 flex items-center gap-2">
@@ -73,7 +73,7 @@ export const ThoughtsTab: React.FC = () => {
         {thoughts.map((item) => (
           <div
             key={item.id}
-            className="p-3.5 rounded-2xl bg-slate-900/60 border border-slate-800/80 text-xs flex items-start justify-between gap-4 shadow-sm"
+            className="p-3.5 rounded-card ui-card text-xs flex items-start justify-between gap-4 shadow-sm"
           >
             <div className="space-y-1">
               <span className="flex items-center gap-1 text-[11px] text-accent-400 font-mono font-bold">

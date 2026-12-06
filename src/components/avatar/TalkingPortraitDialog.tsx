@@ -122,7 +122,7 @@ export function TalkingPortraitDialog({ characterId, name, src, onClose }: { cha
   // Portal to body so parent split/toolbar stacking contexts never leave the global header on top.
   return createPortal(
     <ModalOverlay onClose={onClose} className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4">
-      <div className="w-full max-w-3xl max-h-[90vh] overflow-y-auto rounded-2xl border border-slate-700 bg-slate-900 p-5 space-y-4" data-talking-portrait-dialog>
+      <div className="w-full max-w-3xl max-h-[90vh] overflow-y-auto rounded-panel ui-panel p-5 space-y-4" data-talking-portrait-dialog>
         <div className="flex items-start justify-between gap-3">
           <div>
             <h2 className="text-sm font-bold text-slate-100 flex items-center gap-2">

@@ -44,7 +44,7 @@ export const DiceRoller: React.FC = () => {
   };
 
   return (
-    <div className="p-4 rounded-2xl bg-slate-900/80 border border-slate-800 shadow-xl space-y-4">
+    <div className="p-4 rounded-card ui-card shadow-xl space-y-4">
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-2">
           <div className="p-2 rounded-xl bg-accent-500/10 border border-accent-500/20 text-accent-400">

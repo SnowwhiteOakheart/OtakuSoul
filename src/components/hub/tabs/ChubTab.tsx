@@ -132,7 +132,7 @@ export const ChubTab = () => {
             <div
               key={item.full_path}
               {...pressable(() => void openDetail(item))}
-              className="group cursor-pointer rounded-2xl bg-slate-900/60 border border-slate-800/80 hover:border-cyan-500/50 transition-all p-3 flex flex-col justify-between overflow-hidden shadow-sm hover:shadow-cyan-950/20 outline-hidden focus-visible:ring-2 focus-visible:ring-cyan-400"
+              className="group cursor-pointer rounded-card ui-card hover:border-cyan-500/50 transition-all p-3 flex flex-col justify-between overflow-hidden shadow-sm hover:shadow-cyan-950/20 outline-hidden focus-visible:ring-2 focus-visible:ring-cyan-400"
             >
               <div>
                 <div className="aspect-[3/4] w-full rounded-xl bg-app overflow-hidden relative mb-2.5 border border-slate-800">

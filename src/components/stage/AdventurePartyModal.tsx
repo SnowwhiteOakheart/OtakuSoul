@@ -66,7 +66,7 @@ export const AdventurePartyModal: React.FC<Props> = ({ scene, onStart, onClose }
 
   return (
     <ModalOverlay onClose={onClose} closeOnBackdrop aria-labelledby="adventure-party-title" className="fixed inset-0 z-[60] flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
-      <div data-testid="adventure-party" className="w-full max-w-lg max-h-[90vh] overflow-y-auto rounded-2xl border border-slate-700 bg-slate-900 p-5 space-y-4 text-sm text-slate-200 shadow-2xl">
+      <div data-testid="adventure-party" className="w-full max-w-lg max-h-[90vh] overflow-y-auto rounded-panel ui-panel p-5 space-y-4 text-sm text-slate-200 shadow-2xl">
         <h2 id="adventure-party-title" className="flex items-center gap-2 text-lg font-bold text-slate-100">
           <Users className="w-5 h-5 text-accent-400" /> {t('adventureParty.title')}
         </h2>

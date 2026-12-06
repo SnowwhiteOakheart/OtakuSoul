@@ -19,7 +19,7 @@ export const VoiceSettings = () => {
 
   return (
     <div className="space-y-4">
-      <div className="rounded-2xl border border-slate-800 bg-slate-900/60 p-4 space-y-3">
+      <div className="rounded-card ui-card p-4 space-y-3">
         <p className="text-xs text-slate-400">{t('settings.voiceIntro')}</p>
         <label className="block max-w-sm">
           <span className="mb-1 block text-xs font-semibold text-slate-300">{t('settings.voiceFor')}</span>

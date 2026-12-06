@@ -128,7 +128,7 @@ export const GeneralSettings = () => {
   return (
     <div className="space-y-6">
       {/* 1. Theme-Auswahl */}
-      <div id="setting-theme" className="rounded-xl border border-slate-800 bg-slate-900/60 p-5 space-y-4">
+      <div id="setting-theme" className="rounded-card ui-card p-5 space-y-4">
         <div>
           <h2 className="text-sm font-semibold text-slate-200 flex items-center gap-2">
             <Palette className="w-4 h-4 text-accent-400" />
@@ -244,7 +244,7 @@ export const GeneralSettings = () => {
       </div>
 
       {/* 2. Sprachauswahl UI */}
-      <div id="setting-language" className="rounded-xl border border-slate-800 bg-slate-900/60 p-5 space-y-4">
+      <div id="setting-language" className="rounded-card ui-card p-5 space-y-4">
         <div>
           <h2 className="text-sm font-semibold text-slate-200 flex items-center gap-2">
             <Globe className="w-4 h-4 text-cyan-400" />
@@ -347,7 +347,7 @@ export const GeneralSettings = () => {
       </div>
 
       {/* 3. Antwort-Sprache (Roleplay default reply language) */}
-      <div id="setting-reply-language" className="rounded-xl border border-slate-800 bg-slate-900/60 p-5 space-y-4">
+      <div id="setting-reply-language" className="rounded-card ui-card p-5 space-y-4">
         <div>
           <h2 className="text-sm font-semibold text-slate-200 flex items-center gap-2">
             <Sparkles className="w-4 h-4 text-amber-400" />
@@ -381,7 +381,7 @@ export const GeneralSettings = () => {
 
       <NsfwSettings />
 
-      <div id="setting-system" className="rounded-xl border border-slate-800 bg-slate-900/60 p-5 space-y-4">
+      <div id="setting-system" className="rounded-card ui-card p-5 space-y-4">
         <div>
           <h2 className="text-sm font-semibold text-slate-200 flex items-center gap-2">
             <Terminal className="w-4 h-4 text-emerald-400" />
@@ -445,7 +445,7 @@ export const GeneralSettings = () => {
         </button>
       </div>
       {/* 3D Avatar (VRM) Standard-Auswahl */}
-      <div className="rounded-xl border border-slate-800 bg-slate-900/60 p-4 space-y-3">
+      <div className="rounded-card ui-card p-4 space-y-3">
         <h3 className="text-xs font-semibold text-slate-300 flex items-center gap-1.5">
           <Box className="w-3.5 h-3.5 text-accent2-400" />
           <span>{t('settings.vrmDefault')}</span>
@@ -498,7 +498,7 @@ export const GeneralSettings = () => {
       <ModelFaceSettings />
 
       {/* 2D Live2D Standard-Auswahl & Import */}
-      <div className="rounded-xl border border-slate-800 bg-slate-900/60 p-4 space-y-3">
+      <div className="rounded-card ui-card p-4 space-y-3">
         <div className="flex items-center justify-between">
           <h3 className="text-xs font-semibold text-slate-300 flex items-center gap-1.5">
             <Smile className="w-3.5 h-3.5 text-accent-400" />
@@ -541,7 +541,7 @@ export const GeneralSettings = () => {
       </div>
 
       {/* Inochi2D: freie 2D-Puppen (.inp/.inx) */}
-      <div className="rounded-xl border border-slate-800 bg-slate-900/60 p-4 space-y-3" id="setting-inochi2d">
+      <div className="rounded-card ui-card p-4 space-y-3" id="setting-inochi2d">
         <h3 className="text-xs font-semibold text-slate-300 flex items-center gap-1.5">
           <Feather className="w-3.5 h-3.5 text-accent-400" />
           <span>{t('settings.inochi2dDefault')}</span>

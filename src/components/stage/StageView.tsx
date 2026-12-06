@@ -924,7 +924,7 @@ export const StageView: React.FC = () => {
 
           {/* Clocks & Dice Roller */}
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-            <div className="p-4 rounded-2xl bg-slate-900/80 border border-slate-800 shadow-xl space-y-4">
+            <div className="p-4 rounded-card ui-card shadow-xl space-y-4">
               <div className="flex items-center justify-between border-b border-slate-800 pb-3">
                 <div>
                   <h3 className="text-sm font-bold text-slate-100">{t('stage.clocksTitle')}</h3>
@@ -994,7 +994,7 @@ export const StageView: React.FC = () => {
         <ModalOverlay onClose={() => setShowClockModal(false)} aria-labelledby="new-clock-title" className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
           <form
             onSubmit={handleCreateClock}
-            className="w-full max-w-sm p-4 rounded-2xl bg-slate-900 border border-slate-700 shadow-2xl space-y-3"
+            className="w-full max-w-sm p-4 rounded-panel ui-panel shadow-2xl space-y-3"
           >
             <h4 id="new-clock-title" className="text-xs font-bold text-slate-100">{t('stage.createClockTitle')}</h4>
             <div>

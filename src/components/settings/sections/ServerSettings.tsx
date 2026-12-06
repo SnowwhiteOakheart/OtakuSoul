@@ -152,7 +152,7 @@ export const ServerSettings = ({ onNavigate }: { onNavigate?: (section: Settings
 
       {/* 1. Hardware Status Card (experts; the app sizes the model itself) */}
       {expertMode && (
-      <div className="rounded-xl border border-slate-800 bg-slate-900/60 p-4 space-y-4">
+      <div className="rounded-card ui-card p-4 space-y-4">
         <h2 className="text-sm font-semibold text-slate-200 flex items-center gap-2">
           <HardDrive className="w-4 h-4 text-cyan-400" />
           {t('settings.hardwareTitle')}
@@ -234,7 +234,7 @@ export const ServerSettings = ({ onNavigate }: { onNavigate?: (section: Settings
       )}
 
       {/* 2. llama-server Controller */}
-      <div className="rounded-xl border border-slate-800 bg-slate-900/60 p-4 space-y-4">
+      <div className="rounded-card ui-card p-4 space-y-4">
         <div className="flex items-center justify-between">
           <h2 className="text-sm font-semibold text-slate-200 flex items-center gap-2">
             <Cpu className="w-4 h-4 text-accent-400" />

@@ -53,7 +53,7 @@ export const AvatarMotionsSettings = () => {
   };
 
   return (
-    <div id="setting-avatar-motions" className="rounded-xl border border-slate-800 bg-slate-900/60 p-4 space-y-3">
+    <div id="setting-avatar-motions" className="rounded-card ui-card p-4 space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h3 className="text-xs font-semibold text-slate-300 flex items-center gap-1.5">
           <Activity className="w-3.5 h-3.5 text-accent2-400" />

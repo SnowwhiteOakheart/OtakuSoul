@@ -65,7 +65,7 @@ const SceneCard = memo(({ scene, collection }: { scene: GatewaySceneEntry; colle
     }))
   );
   return (
-    <div className="group rounded-2xl bg-slate-900/60 border border-slate-800/80 hover:border-emerald-500/50 transition-all p-5 flex flex-col justify-between shadow-sm">
+    <div className="group rounded-card ui-card hover:border-emerald-500/50 transition-all p-5 flex flex-col justify-between shadow-sm">
       <div>
         <div className="flex items-center gap-2 mb-2">
           <div className="w-8 h-8 rounded-lg bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center text-emerald-400">

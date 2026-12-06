@@ -106,7 +106,7 @@ export const RuntimeCard = ({ kind, onInstalled, hideWhenInstalled = false }: Ru
   if (hideWhenInstalled && !installing && (!checked || installed)) return null;
 
   return (
-    <div className="rounded-xl border border-slate-800 bg-slate-900/60 p-4 space-y-3">
+    <div className="rounded-card ui-card p-4 space-y-3">
       <div className="flex items-start justify-between gap-3">
         <div>
           <h2 className="text-sm font-semibold text-slate-200 flex items-center gap-2">

@@ -85,7 +85,7 @@ export const LocalImageSettings = ({ config, onChange }: LocalImageSettingsProps
     <div className="space-y-4">
       <RuntimeCard kind="sd" />
 
-      <div className="rounded-xl border border-slate-800 bg-slate-900/60 p-4 space-y-3">
+      <div className="rounded-card ui-card p-4 space-y-3">
         <div>
           <h3 className="text-sm font-semibold text-slate-200 flex items-center gap-2">
             <HardDrive className="w-4 h-4 text-accent-400" />
@@ -233,7 +233,7 @@ export const LocalImageSettings = ({ config, onChange }: LocalImageSettingsProps
         family={models?.find((m) => m.id === config.local_model_id)?.family ?? null}
       />
 
-      <div className="rounded-xl border border-slate-800 bg-slate-900/60 p-4 space-y-2">
+      <div className="rounded-card ui-card p-4 space-y-2">
         <label htmlFor="vram-strategy" className="block text-sm font-semibold text-slate-200">
           {t('localImage.strategy')}
         </label>

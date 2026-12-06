@@ -110,7 +110,7 @@ export const ToolWorkbenchTab: React.FC = () => {
     <div className="space-y-6">
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {/* Tool Launcher Form */}
-        <div className="p-5 rounded-2xl bg-slate-900/80 border border-slate-800 shadow-xl space-y-4">
+        <div className="p-5 rounded-card ui-card shadow-xl space-y-4">
           <div className="border-b border-slate-800 pb-3">
             <h3 className="text-sm font-bold text-slate-100 flex items-center gap-2">
               <Terminal className="w-4 h-4 text-emerald-400" />
@@ -333,7 +333,7 @@ export const ToolWorkbenchTab: React.FC = () => {
         </div>
 
         {/* Live Environment Snapshot */}
-        <div className="p-5 rounded-2xl bg-slate-900/80 border border-slate-800 shadow-xl space-y-3.5">
+        <div className="p-5 rounded-card ui-card shadow-xl space-y-3.5">
           <div className="flex items-center justify-between border-b border-slate-800 pb-3">
             <h3 className="text-sm font-bold text-slate-100 flex items-center gap-2">
               <Cpu className="w-4 h-4 text-cyan-400" />
@@ -408,7 +408,7 @@ export const ToolWorkbenchTab: React.FC = () => {
       </div>
 
       {/* Tool Execution History / Audit Log */}
-      <div className="p-5 rounded-2xl bg-slate-900/80 border border-slate-800 shadow-xl space-y-3">
+      <div className="p-5 rounded-card ui-card shadow-xl space-y-3">
         <div className="flex items-center justify-between border-b border-slate-800 pb-2.5">
           <div className="flex items-center gap-2">
             <Shield className="w-4 h-4 text-emerald-400" />

@@ -17,7 +17,7 @@ interface CoverCardProps extends Omit<React.ButtonHTMLAttributes<HTMLButtonEleme
 export const CoverCard = ({ cover, title, description, label, chips, status, className, ...rest }: CoverCardProps) => (
   <button
     type="button"
-    className={`group text-left rounded-2xl bg-slate-900/60 border border-slate-800/80 hover:border-accent-500/60 transition-all overflow-hidden flex flex-col shadow-sm hover:shadow-accent-950/30 outline-hidden focus-visible:border-accent-400 ${className ?? ''}`}
+    className={`group text-left rounded-card ui-card hover:border-accent-500/60 transition-all overflow-hidden flex flex-col shadow-sm hover:shadow-accent-950/30 outline-hidden focus-visible:border-accent-400 ${className ?? ''}`}
     {...rest}
   >
     <div className="relative aspect-video w-full bg-app overflow-hidden">

@@ -50,7 +50,7 @@ export const Character5eSheet: React.FC<{ member: Combatant; onClose: () => void
   const heading = 'mb-1 text-xs font-semibold uppercase text-slate-400';
   return (
     <ModalOverlay onClose={onClose} closeOnBackdrop aria-labelledby="sheet-title" className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
-      <div className="w-full max-w-lg max-h-[90vh] overflow-y-auto rounded-2xl border border-slate-700 bg-slate-900 p-5 space-y-4 text-sm text-slate-200 shadow-2xl">
+      <div className="w-full max-w-lg max-h-[90vh] overflow-y-auto rounded-panel ui-panel p-5 space-y-4 text-sm text-slate-200 shadow-2xl">
         <h2 id="sheet-title" className="text-lg font-bold text-slate-100">
           {member.name}
           <span className="ml-2 text-sm font-normal text-slate-400">

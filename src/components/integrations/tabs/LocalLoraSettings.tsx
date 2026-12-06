@@ -135,7 +135,7 @@ export const LocalLoraSettings = ({ selected, onSelectedChange, family }: LocalL
   const visible = (loras ?? []).filter((l) => !family || !l.family || l.family === family);
 
   return (
-    <div className="rounded-xl border border-slate-800 bg-slate-900/60 p-4 space-y-3" data-testid="lora-settings">
+    <div className="rounded-card ui-card p-4 space-y-3" data-testid="lora-settings">
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div className="min-w-0">
           <h3 className="text-sm font-semibold text-slate-200 flex items-center gap-2">

@@ -29,7 +29,7 @@ export const GoalsTab: React.FC = () => {
 
   return (
     <div className="space-y-4">
-      <div className="p-4 rounded-2xl bg-slate-900/80 border border-slate-800 shadow-xl space-y-3">
+      <div className="p-4 rounded-card ui-card shadow-xl space-y-3">
         <div className="border-b border-slate-800 pb-2.5">
           <h3 className="text-sm font-bold text-slate-100 flex items-center gap-2">
             <Target className="w-4 h-4 text-amber-400" />

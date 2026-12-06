@@ -57,7 +57,7 @@ export const RememberMessageDialog = ({ message, onClose }: { message: StoredCha
 
   return createPortal(
     <ModalOverlay onClose={onClose} aria-labelledby={`${id}-title`} className="fixed inset-0 z-50 flex items-center justify-center bg-black/65 backdrop-blur-sm p-4">
-      <form onSubmit={save} className="w-full max-w-lg rounded-2xl border border-slate-700 bg-slate-900 p-5 shadow-xl space-y-3" data-remember-dialog>
+      <form onSubmit={save} className="w-full max-w-lg rounded-panel ui-panel p-5 shadow-xl space-y-3" data-remember-dialog>
         <h2 id={`${id}-title`} className="flex items-center gap-2 text-sm font-semibold text-slate-100">
           <Brain className="w-4 h-4 text-accent-400" aria-hidden="true" />
           {t('chat.rememberTitle')}

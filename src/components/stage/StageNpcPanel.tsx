@@ -42,7 +42,7 @@ export function StageNpcPanel() {
       <Users className="w-3.5 h-3.5" />{t('stage.npcs')} ({npcs.filter((npc) => npc.active).length})
     </Button>
     {open && createPortal(<ModalOverlay onClose={busy ? undefined : () => setOpen(false)} aria-labelledby="stage-npc-title" className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm p-4">
-      <div className="w-full max-w-2xl max-h-[85vh] overflow-y-auto rounded-2xl border border-slate-700 bg-slate-900 p-5 space-y-4">
+      <div className="w-full max-w-2xl max-h-[85vh] overflow-y-auto rounded-panel ui-panel p-5 space-y-4">
         <div className="flex items-center justify-between gap-3">
           <h2 id="stage-npc-title" className="text-lg font-bold text-slate-100">{t('stage.npcs')}</h2>
           <Button variant="ghost" size="sm" disabled={busy} onClick={() => setOpen(false)} aria-label={t('common.close')}><X className="w-4 h-4" /></Button>

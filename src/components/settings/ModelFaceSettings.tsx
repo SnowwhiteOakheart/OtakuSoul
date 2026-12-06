@@ -78,7 +78,7 @@ export const ModelFaceSettings = () => {
   const strengthOf = (key: string) => face.strength[key] ?? 1;
 
   return (
-    <div id="setting-model-face" className="rounded-xl border border-slate-800 bg-slate-900/60 p-4 space-y-3">
+    <div id="setting-model-face" className="rounded-card ui-card p-4 space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h3 className="text-xs font-semibold text-slate-300 flex items-center gap-1.5">
           <Smile className="w-3.5 h-3.5 text-accent2-400" />

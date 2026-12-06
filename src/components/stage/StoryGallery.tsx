@@ -259,7 +259,7 @@ export const StoryGallery: React.FC<StoryGalleryProps> = ({ onPlay, onManage, on
         )}
 
         {openCollection ? (
-          <section data-gallery-collection-open={openCollection.id} className="overflow-hidden rounded-2xl border border-slate-800 bg-slate-900/70">
+          <section data-gallery-collection-open={openCollection.id} className="overflow-hidden rounded-card ui-card">
             {openCollection.cover && (
               <div className="relative h-40 sm:h-52">
                 <img src={openCollection.cover} alt="" className="w-full h-full object-cover" />
@@ -414,7 +414,7 @@ const StoryCard = ({ scene, onOpen }: { scene: ScenePreview; onOpen: () => void 
   return (
     <article
       data-story={scene.id}
-      className="group rounded-2xl border border-slate-800 bg-slate-900/70 overflow-hidden flex flex-col hover:border-accent-500/50 transition"
+      className="group rounded-card ui-card overflow-hidden flex flex-col hover:border-accent-500/50 transition"
     >
       <button type="button" onClick={onOpen} className="text-left flex-1 flex flex-col">
         <div className={`relative h-28 bg-linear-to-br ${kind.cover} flex items-center justify-center`}>
@@ -528,7 +528,7 @@ const StoryPreview = ({ scene, onClose, onPlay }: { scene: ScenePreview; onClose
       aria-labelledby="story-preview-title"
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4"
     >
-      <div className="w-full max-w-2xl max-h-[90vh] overflow-y-auto rounded-2xl border border-slate-700 bg-slate-900 shadow-2xl" data-story-preview={scene.id}>
+      <div className="w-full max-w-2xl max-h-[90vh] overflow-y-auto rounded-panel ui-panel shadow-2xl" data-story-preview={scene.id}>
         <div className={`relative h-32 bg-linear-to-br ${kind.cover} flex items-center justify-center`}>
           <kind.icon className={`w-14 h-14 ${kind.accent} opacity-80`} />
           <button

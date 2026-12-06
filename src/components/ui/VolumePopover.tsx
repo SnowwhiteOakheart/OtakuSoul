@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Dices, Mic, Music, Volume2, VolumeX } from 'lucide-react';
 import { useTranslation } from '../../i18n';
 import { audioPlayer } from '../../services/audioPlayer';
@@ -35,6 +35,29 @@ export const VolumePopover: React.FC<VolumePopoverProps> = ({
   const [open, setOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
+  const panelRef = useRef<HTMLDivElement>(null);
+
+  // A wrapped toolbar can put the trigger at the left edge: keep the panel inside the clipping frame.
+  useLayoutEffect(() => {
+    const panel = panelRef.current;
+    if (!open || !panel || !rootRef.current) return;
+    panel.style.left = '';
+    panel.style.right = '';
+    let minLeft = 4;
+    let maxRight = window.innerWidth - 4;
+    for (let ancestor = panel.parentElement; ancestor && ancestor !== document.body; ancestor = ancestor.parentElement) {
+      if (!['hidden', 'clip', 'auto', 'scroll'].includes(window.getComputedStyle(ancestor).overflowX)) continue;
+      const box = ancestor.getBoundingClientRect();
+      minLeft = Math.max(minLeft, box.left + 4);
+      maxRight = Math.min(maxRight, box.right - 4);
+    }
+    const rect = panel.getBoundingClientRect();
+    if (rect.left >= minLeft && rect.right <= maxRight) return;
+    const parent = rootRef.current.getBoundingClientRect();
+    const left = Math.max(minLeft, Math.min(rect.left, maxRight - rect.width));
+    panel.style.right = 'auto';
+    panel.style.left = `${left - parent.left}px`;
+  }, [open]);
 
   const [musicVol, setMusicVol] = useState(() => Math.round(stageMusic.getVolume() * 100));
   const [ttsVol, setTtsVol] = useState(() => Math.round(audioPlayer.getVolume() * 100));
@@ -135,6 +158,7 @@ export const VolumePopover: React.FC<VolumePopoverProps> = ({
 
       {open && (
         <div
+          ref={panelRef}
           role="dialog"
           aria-label={t('audio.volume')}
           className={`absolute z-50 w-72 rounded-2xl border border-slate-700 bg-slate-900/95 p-4 text-xs text-slate-200 shadow-2xl backdrop-blur-md space-y-4 animate-in fade-in zoom-in-95 duration-100 ${

@@ -66,7 +66,7 @@ export const SamplerSettings = () => {
   return (
     <div className="space-y-6">
       {/* Presets Manager Bar */}
-      <div className="rounded-xl border border-slate-800 bg-slate-900/60 p-4 space-y-3">
+      <div className="rounded-card ui-card p-4 space-y-3">
         <div className="flex items-center justify-between">
           <div>
             <h2 className="text-sm font-semibold text-slate-200 flex items-center gap-2">
@@ -184,7 +184,7 @@ export const SamplerSettings = () => {
       </div>
 
       {/* Less repetition, in plain words (expert mode shows the sliders below) */}
-      <div className="rounded-xl border border-slate-800 bg-slate-900/60 p-4 space-y-2">
+      <div className="rounded-card ui-card p-4 space-y-2">
         <h2 className="text-sm font-semibold text-slate-200 flex items-center gap-2">
           <Shuffle className="w-4 h-4 text-accent-400" />
           {t('settings.varietyTitle')}
@@ -213,7 +213,7 @@ export const SamplerSettings = () => {
       {!expertMode && <p className="text-xs text-slate-500">{t('settings.samplerExpertHint')}</p>}
       {expertMode && (<>
       {/* Standard Samplers */}
-      <div className="rounded-xl border border-slate-800 bg-slate-900/60 p-4 space-y-4">
+      <div className="rounded-card ui-card p-4 space-y-4">
         <h3 className="text-xs font-semibold text-slate-300 flex items-center gap-1.5">
           <Sliders className="w-3.5 h-3.5 text-cyan-400" />
           <span>{t('settings.classicSampling')}</span>
@@ -333,7 +333,7 @@ export const SamplerSettings = () => {
       </div>
 
       {/* Advanced Samplers: DRY & XTC & Dynatemp */}
-      <div className="rounded-xl border border-slate-800 bg-slate-900/60 p-4 space-y-4">
+      <div className="rounded-card ui-card p-4 space-y-4">
         <h3 className="text-xs font-semibold text-slate-300 flex items-center gap-1.5">
           <Flame className="w-3.5 h-3.5 text-rose-400" />
           <span>{t('settings.advancedSamplers')}</span>

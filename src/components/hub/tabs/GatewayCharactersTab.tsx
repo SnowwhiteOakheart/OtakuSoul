@@ -128,7 +128,7 @@ const GatewayCharacterCard = memo(({ char, collection, status, busy, onImport }:
   return (
     <div
       data-hub-character
-      className="group relative rounded-2xl bg-slate-900/60 border border-slate-800/80 hover:border-accent-500/50 transition-colors p-3 flex flex-col justify-between overflow-hidden shadow-sm"
+      className="group relative rounded-card ui-card hover:border-accent-500/50 transition-colors p-3 flex flex-col justify-between overflow-hidden shadow-sm"
     >
       <div>
         <div className="aspect-[3/4] w-full rounded-xl bg-app overflow-hidden relative mb-2.5 border border-slate-800">

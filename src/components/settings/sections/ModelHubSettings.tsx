@@ -48,7 +48,7 @@ export const ModelHubSettings = ({ onNavigate }: { onNavigate: (section: Setting
   return (
     <div className="space-y-6">
       {/* Search Bar */}
-      <div className="rounded-xl border border-slate-800 bg-slate-900/60 p-4 space-y-3">
+      <div className="rounded-card ui-card p-4 space-y-3">
         <div>
           <h2 className="text-sm font-semibold text-slate-200 flex items-center gap-2">
             <Download className="w-4 h-4 text-emerald-400" />
@@ -128,7 +128,7 @@ export const ModelHubSettings = ({ onNavigate }: { onNavigate: (section: Setting
       )}
 
       {hubView === 'recommended' && (
-        <div className="rounded-xl border border-slate-800 bg-slate-900/60 p-4 space-y-2" data-hub-starters>
+        <div className="rounded-card ui-card p-4 space-y-2" data-hub-starters>
           <h3 className="text-sm font-semibold text-slate-200">{t('settings.hubMoreRecommended')}</h3>
           <p className="text-xs text-slate-400">{t('settings.hubMoreRecommendedHint')}</p>
           <StarterModelList starters={starters} withVision onChanged={() => void refreshStarters()} />
@@ -171,12 +171,12 @@ export const ModelHubSettings = ({ onNavigate }: { onNavigate: (section: Setting
       )}
       {/* The adapter of the selected model, right where the model is chosen. */}
       {hubView === 'installed' && serverConfig.model_path && (
-        <ChatLoraPicker className="rounded-xl border border-slate-800 bg-slate-900/60 p-4" />
+        <ChatLoraPicker className="rounded-card ui-card p-4" />
       )}
 
       {/* Active Downloads Section */}
       {Object.keys(downloadProgress).length > 0 && (
-        <div className="rounded-xl border border-slate-800 bg-slate-900/60 p-4 space-y-3">
+        <div className="rounded-card ui-card p-4 space-y-3">
           <h3 className="text-xs font-semibold text-slate-200 flex items-center gap-1.5">
             <Download className="w-3.5 h-3.5 text-cyan-400" />
             <span>{t('settings.downloads')}</span>
@@ -250,7 +250,7 @@ export const ModelHubSettings = ({ onNavigate }: { onNavigate: (section: Setting
             const isLoadingFiles = isLoadingHfFiles[model.id];
 
             return (
-              <div key={model.id} className="rounded-xl border border-slate-800 bg-slate-900/60 p-4 space-y-3">
+              <div key={model.id} className="rounded-card ui-card p-4 space-y-3">
                 <div className="flex items-center justify-between">
                   <div className="space-y-0.5">
                     <div className="font-semibold text-slate-200 text-xs flex items-center gap-2">

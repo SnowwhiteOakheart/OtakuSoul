@@ -95,7 +95,7 @@ export const ImageGenTab: React.FC = () => {
   return (
     <div className="space-y-6">
       {/* Which backend draws: configured in the settings. */}
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-800 bg-slate-900/60 px-4 py-3">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-card ui-card px-4 py-3">
         <p className="text-xs text-slate-400">
           {t('int.imageBackend', { provider: isLocal ? t('int.providerLocal') : localImgConfig.provider })}
         </p>

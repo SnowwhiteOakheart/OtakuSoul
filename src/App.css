@@ -38,7 +38,7 @@
   --color-accent2-950: var(--color-pink-950);
 }
 
-/* Surfaces of the interface style; in Classic they look like the old slate panels. */
+/* Surfaces of the interface style (Glow or Pop, see styles/uiStyles.css). */
 @utility ui-surface {
   background-color: var(--ui-surface);
   border: var(--ui-border-width) solid var(--ui-surface-border);
@@ -51,6 +51,20 @@
   border: var(--ui-border-width) solid var(--ui-surface-border);
   backdrop-filter: var(--ui-backdrop);
   box-shadow: var(--ui-shadow-card);
+}
+
+/* Card in a view (lists, sections, tiles): the style's surface without a backdrop filter, so long
+   lists stay cheap and fixed children (menus, dialogs) keep the viewport as their frame. */
+@utility ui-card {
+  background-color: var(--ui-surface);
+  border: var(--ui-border-width) solid var(--ui-surface-border);
+  box-shadow: var(--ui-press);
+}
+
+/* Opaque panel of a dialog or popover, likewise without a backdrop filter. */
+@utility ui-panel {
+  background-color: var(--ui-surface-strong);
+  border: var(--ui-border-width) solid var(--ui-surface-border);
 }
 
 /* Solid accent fill under white text, per style (Pop light: a deeper accent2). */

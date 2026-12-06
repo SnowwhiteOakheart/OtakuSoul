@@ -49,7 +49,7 @@ export const BioMonitorTab: React.FC = () => {
   return (
     <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
       {/* Left: Hormones & Energy */}
-      <div className="p-5 rounded-2xl bg-slate-900/80 border border-slate-800 shadow-xl space-y-4">
+      <div className="p-5 rounded-card ui-card shadow-xl space-y-4">
         <div className="flex items-center justify-between border-b border-slate-800 pb-3">
           <div>
             <h3 className="text-sm font-bold text-slate-100 flex items-center gap-2">
@@ -193,7 +193,7 @@ export const BioMonitorTab: React.FC = () => {
       </div>
 
       {/* Right: 10 Affective Emotions & Sliders */}
-      <div className="p-5 rounded-2xl bg-slate-900/80 border border-slate-800 shadow-xl space-y-4">
+      <div className="p-5 rounded-card ui-card shadow-xl space-y-4">
         <div className="border-b border-slate-800 pb-3">
           <h3 className="text-sm font-bold text-slate-100 flex items-center gap-2">
             <Sparkles className="w-4 h-4 text-accent-400" />

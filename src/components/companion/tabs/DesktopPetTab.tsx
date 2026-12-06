@@ -151,7 +151,7 @@ export const DesktopPetTab: React.FC = () => {
     }`;
 
   return (
-    <div className="p-5 rounded-2xl bg-slate-900/80 border border-slate-800 shadow-xl space-y-5">
+    <div className="p-5 rounded-card ui-card shadow-xl space-y-5">
       <div className="border-b border-slate-800 pb-3">
         <h3 className="text-sm font-bold text-slate-100 flex items-center gap-2">
           <Tv className="w-4 h-4 text-blue-400" />

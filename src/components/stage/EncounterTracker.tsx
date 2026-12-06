@@ -41,7 +41,7 @@ export const EncounterTracker: React.FC = () => {
   };
 
   return (
-    <div className="p-4 rounded-2xl bg-slate-900/80 border border-slate-800 shadow-xl space-y-4">
+    <div className="p-4 rounded-card ui-card shadow-xl space-y-4">
       {/* Header & Controls */}
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800 pb-3">
         <div className="flex items-center gap-2.5">
@@ -295,7 +295,7 @@ export const EncounterTracker: React.FC = () => {
       {/* Add Condition Modal */}
       {showCondModal && (
         <ModalOverlay onClose={() => setShowCondModal(false)} aria-labelledby="add-condition-title" className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
-          <div className="w-full max-w-sm p-4 rounded-2xl bg-slate-900 border border-slate-700 shadow-2xl space-y-3">
+          <div className="w-full max-w-sm p-4 rounded-panel ui-panel shadow-2xl space-y-3">
             <h4 id="add-condition-title" className="text-xs font-bold text-slate-100">{t('stage.addCondition')}</h4>
             <div>
               <label htmlFor="condition-name" className="text-xs text-slate-400 block mb-1">{t('stage.conditionName')}</label>

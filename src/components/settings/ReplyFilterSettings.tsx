@@ -18,7 +18,7 @@ export const ReplyFilterSettings = () => {
   // Text fields save when they lose focus, not on every key.
   const [phrases, setPhrases] = useState(avoidPhrases.join('\n'));
   return (
-    <div className="rounded-xl border border-slate-800 bg-slate-900/60 p-4 space-y-3">
+    <div className="rounded-card ui-card p-4 space-y-3">
       <h2 className="text-sm font-semibold text-slate-200 flex items-center gap-2">
         <TextQuote className="w-4 h-4 text-accent-400" />
         {t('settings.replyFilterTitle')}

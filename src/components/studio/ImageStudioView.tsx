@@ -418,7 +418,7 @@ const Thumbnail = ({ image, onOpen }: { image: StudioImage; onOpen: () => void }
       onClick={onOpen}
       aria-label={image.title}
       title={image.title}
-      className="group relative aspect-square overflow-hidden rounded-xl border border-slate-800 bg-slate-900/60 focus-visible:ring-2 focus-visible:ring-accent-400 outline-hidden"
+      className="group relative aspect-square overflow-hidden rounded-card ui-card focus-visible:ring-2 focus-visible:ring-accent-400 outline-hidden"
     >
       {url ? (
         <img src={url} alt="" className="h-full w-full object-cover transition group-hover:scale-105" />

@@ -107,7 +107,7 @@ export const ContributeDialog: React.FC<{ target: ContributionTarget; onClose: (
 
   return (
     <ModalOverlay onClose={onClose} aria-label={t('contribute.title')} className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4">
-      <div className="w-full max-w-lg max-h-full overflow-y-auto rounded-2xl border border-slate-700 bg-slate-900 p-5 shadow-2xl space-y-4">
+      <div className="w-full max-w-lg max-h-full overflow-y-auto rounded-panel ui-panel p-5 shadow-2xl space-y-4">
         <div className="flex items-center gap-2">
           <Share2 className="w-5 h-5 text-accent-400" />
           <h2 className="text-base font-bold text-slate-100">{t('contribute.title')}</h2>

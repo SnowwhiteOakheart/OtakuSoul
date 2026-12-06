@@ -62,7 +62,7 @@ export const Live2dZipPickerHost: React.FC = () => {
     >
       <div
         data-live2d-zip-picker
-        className="w-full max-w-lg rounded-2xl border border-slate-700 bg-slate-900 p-5 shadow-2xl space-y-4"
+        className="w-full max-w-lg rounded-panel ui-panel p-5 shadow-2xl space-y-4"
       >
         <div className="flex items-start gap-3">
           <div className="shrink-0 rounded-xl bg-accent-600/20 p-2 text-accent-400">

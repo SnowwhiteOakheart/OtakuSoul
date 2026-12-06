@@ -106,7 +106,7 @@ export const FeedbackHost: React.FC = () => {
           aria-labelledby="confirm-dialog-title"
           className="fixed inset-0 z-[10000] flex items-center justify-center bg-black/70 backdrop-blur-sm p-4"
         >
-          <div className="w-full max-w-md rounded-2xl border border-slate-700 bg-slate-900 p-5 shadow-2xl space-y-4">
+          <div className="w-full max-w-md rounded-panel ui-panel p-5 shadow-2xl space-y-4">
             <div className="flex items-start gap-3">
               {pendingConfirm.tone === 'danger' && (
                 <div className="shrink-0 rounded-xl bg-rose-500/15 p-2 text-rose-400">

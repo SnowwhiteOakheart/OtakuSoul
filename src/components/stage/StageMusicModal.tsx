@@ -83,7 +83,7 @@ export const StageMusicModal = ({ onClose, enabled, onEnabledChange, wanted, moo
 
   return (
     <ModalOverlay onClose={onClose} closeOnBackdrop aria-labelledby="stage-music-title" className="fixed inset-0 z-[60] flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
-      <div data-testid="stage-music" className="w-full max-w-lg max-h-[90vh] overflow-y-auto rounded-2xl border border-slate-700 bg-slate-900 p-5 space-y-4 text-sm text-slate-200 shadow-2xl">
+      <div data-testid="stage-music" className="w-full max-w-lg max-h-[90vh] overflow-y-auto rounded-panel ui-panel p-5 space-y-4 text-sm text-slate-200 shadow-2xl">
         <h2 id="stage-music-title" className="flex items-center gap-2 text-lg font-bold text-slate-100">
           <Music className="w-5 h-5 text-accent-400" /> {t('stageMusic.title')}
         </h2>

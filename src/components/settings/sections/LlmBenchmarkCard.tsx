@@ -67,7 +67,7 @@ export const LlmBenchmarkCard = () => {
   const seconds = (ms: number) => number(ms / 1000, 1);
 
   return (
-    <section className="rounded-xl border border-slate-800 bg-slate-900/60 p-4 space-y-3" data-llm-benchmark aria-labelledby="bench-title">
+    <section className="rounded-card ui-card p-4 space-y-3" data-llm-benchmark aria-labelledby="bench-title">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="space-y-1">
           <h3 id="bench-title" className="text-sm font-semibold text-slate-200 flex items-center gap-1.5">

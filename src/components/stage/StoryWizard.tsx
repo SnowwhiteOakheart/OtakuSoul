@@ -233,7 +233,7 @@ export const StoryWizard: React.FC<StoryWizardProps> = ({ onClose, onCreated, on
       aria-labelledby="story-wizard-title"
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4"
     >
-      <div className="w-full max-w-3xl max-h-[92vh] flex flex-col rounded-2xl border border-slate-700 bg-slate-900 shadow-2xl" data-story-wizard={stepId}>
+      <div className="w-full max-w-3xl max-h-[92vh] flex flex-col rounded-panel ui-panel shadow-2xl" data-story-wizard={stepId}>
         <header className="flex items-start justify-between gap-4 border-b border-slate-800 px-6 py-4">
           <div>
             <h2 id="story-wizard-title" className="text-lg font-bold text-slate-100">{t('storyWizard.title')}</h2>

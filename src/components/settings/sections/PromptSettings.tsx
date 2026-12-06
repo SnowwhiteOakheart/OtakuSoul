@@ -70,7 +70,7 @@ export const PromptSettings = () => {
   if (!current) return null;
   return (
     <div className="space-y-6">
-      <div className="rounded-xl border border-slate-800 bg-slate-900/60 p-4 space-y-3">
+      <div className="rounded-card ui-card p-4 space-y-3">
         <div>
           <h2 className="text-sm font-semibold text-slate-200 flex items-center gap-2">
             <FileText className="w-4 h-4 text-accent-400" />
@@ -104,7 +104,7 @@ export const PromptSettings = () => {
         </div>
       </div>
 
-      <div className="rounded-xl border border-slate-800 bg-slate-900/60 p-4 space-y-4">
+      <div className="rounded-card ui-card p-4 space-y-4">
         {FIELDS.map(({ key, rows }) => (
           <div key={key} className="space-y-1.5">
             <label htmlFor={`prompt-${key}`} className="text-xs font-medium text-slate-300">
@@ -157,7 +157,7 @@ export const PromptSettings = () => {
       </div>
 
       {preview && (
-        <div className="rounded-xl border border-slate-800 bg-slate-900/60 p-4 space-y-2">
+        <div className="rounded-card ui-card p-4 space-y-2">
           <h3 className="text-xs font-semibold text-slate-300">{t('promptSettings.previewTitle')}</h3>
           <p className="text-xs text-slate-400">{t('promptSettings.previewHint')}</p>
           <pre className="max-h-96 overflow-auto whitespace-pre-wrap rounded-lg bg-app/80 border border-slate-800 p-3 text-xs text-slate-200 font-mono">

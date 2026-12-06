@@ -17,7 +17,7 @@ export const NsfwSettings = () => {
   const on = nsfwEnabled && adultConfirmed;
 
   return (
-    <div id="setting-nsfw" className="rounded-xl border border-slate-800 bg-slate-900/60 p-5 space-y-3">
+    <div id="setting-nsfw" className="rounded-card ui-card p-5 space-y-3">
       <div>
         <h2 className="text-sm font-semibold text-slate-200 flex items-center gap-2">
           <ShieldAlert className="w-4 h-4 text-rose-400" />
