@@ -749,7 +749,9 @@ export const DesktopPet: React.FC = () => {
       listen<PetTestHang>(PET_TEST_HANG_EVENT, ({ payload }) => {
         if (getCurrentWindow().label === PET_LABEL || getCurrentWindow().label === GUEST_LABEL) return;
         const now = performance.now();
-        if (payload.move) {
+        if (payload.onEdge !== undefined) {
+          behavior.setOnWindow(payload.onEdge);
+        } else if (payload.move) {
           // Fed like the real drag's pointer moves (physical px), so the swing sees a moving hand.
           // By the time passed (timers run late in a headless test), so the speed is what was asked for.
           const perMs = (payload.move * window.innerHeight * (window.devicePixelRatio || 1)) / 1000;

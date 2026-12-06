@@ -51,6 +51,8 @@ export interface PetTestHang {
   /** Instead: the window "moves" sideways at this speed (window heights/s, + right) for `ms`. */
   move?: number;
   ms?: number;
+  /** Instead: it stands on a window edge (sits there as `edge`) or not; the test window does not sink. */
+  onEdge?: boolean;
 }
 
 /** Backend → pet: a fullscreen window or the lock screen is in front (Windows only). */
