@@ -219,6 +219,7 @@ const closeDialogEsc = async (browser, selector = '[role="dialog"]') => {
       // --- Settings view: AdultConfirmDialog ---
       await (await browser.$('button=Einstellungen')).click();
       await browser.$('#setting-expert-mode').waitForDisplayed({ timeout: 10_000 });
+      await (await browser.$('#settings-tab-general')).click();
       const adultSwitch = await browser.$('#setting-adult-content');
       if (await adultSwitch.isExisting()) {
         await adultSwitch.scrollIntoView({ block: 'center' });
@@ -242,11 +243,11 @@ const closeDialogEsc = async (browser, selector = '[role="dialog"]') => {
       await recordDialogs(browser, `Stage-Erzählerstimme (${sizeTag})`);
       await closeDialogEsc(browser);
 
-      await (await browser.$('[aria-label="Lautstärke"]')).click();
-      await browser.$('[role="dialog"][aria-label="Lautstärke"]').waitForDisplayed({ timeout: 5000 });
-      await recordDialogs(browser, `Stage-Lautstärke (${sizeTag})`);
-      await closeDialogEsc(browser, '[role="dialog"][aria-label="Lautstärke"]');
+      await (await browser.$('button[aria-label="Klang"]')).click();
+      await browser.$('[role="dialog"][aria-label="Klang"]').waitForDisplayed({ timeout: 5000 });
+      await recordDialogs(browser, `Stage-Klang (${sizeTag})`);
 
+      // The music settings open from the sound menu.
       await (await browser.$('button[aria-label="Musik-Einstellungen"]')).click();
       await browser.$('[aria-labelledby="stage-music-title"]').waitForDisplayed({ timeout: 5000 });
       await recordDialogs(browser, `Stage-Musik (${sizeTag})`);

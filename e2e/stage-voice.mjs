@@ -62,7 +62,15 @@ try {
     timeoutMsg: 'Ambient-Ton der Szene läuft nicht',
   });
 
+  // Ambience, music and reading aloud live in the "Sound" menu of the Stage header.
+  const openSound = async () => {
+    if (await browser.$('[role="dialog"][aria-label="Klang"]').isDisplayed().catch(() => false)) return;
+    await browser.$('button[aria-label="Klang"]').click();
+    await browser.$('[role="dialog"][aria-label="Klang"]').waitForDisplayed({ timeout: 5000 });
+  };
+
   // The atmosphere button switches it off and on.
+  await openSound();
   const ambientButton = await browser.$('button[title^="Ambient-Ton der Szene"]');
   await ambientButton.click();
   await browser.waitUntil(async () => (await ambientPlayers()).every((a) => a.paused), { timeout: 5000, timeoutMsg: 'Ambient lässt sich nicht ausschalten' });
@@ -74,6 +82,7 @@ try {
   mock.stats.ambient = rain;
   // The switch is remembered in the webview's storage: set it, don't toggle.
   const setReadAloud = async (on) => {
+    await openSound();
     const toggle = await browser.$('button*=Vorlesen');
     if ((await toggle.getAttribute('aria-pressed')) !== String(on)) await toggle.click();
   };
@@ -111,7 +120,8 @@ try {
   await browser.execute((button) => button.click(), speakButtons.at(-1));
   await browser.waitUntil(() => mock.stats.tts > before, { timeout: 10_000, timeoutMsg: 'Vorlese-Knopf nutzt nicht die App-Stimme' });
 
-  // Switching the atmosphere off stops the ambient loop (muting music and voices lives in the volume popover).
+  // Switching the atmosphere off stops the ambient loop (muting music and voices lives in the same menu).
+  await openSound();
   const switchedOff = await browser.execute(() => {
     const button = [...document.querySelectorAll('button[aria-pressed="true"]')]
       .find((b) => b.textContent?.includes('Atmosphäre an'));

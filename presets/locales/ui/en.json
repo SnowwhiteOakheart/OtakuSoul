@@ -1516,6 +1516,7 @@
   "stage.ambianceToggle": "Toggle campfire ambience",
   "stage.ambientFile": "Scene ambient sound: {{name}} (on/off)",
   "stage.readAloud": "Read aloud",
+  "stage.sound": "Sound",
   "stage.readAloudHint": "Read new lines aloud automatically – companions with their character voice, game master and NPCs with the narrator voice",
   "stage.narratorVoice": "Narrator voice",
   "stage.narratorVoiceHint": "Set the voice of the game master and NPCs",

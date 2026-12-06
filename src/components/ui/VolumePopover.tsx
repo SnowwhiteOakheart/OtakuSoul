@@ -20,6 +20,10 @@ interface VolumePopoverProps {
   /** Label breakpoint, e.g. 'hidden xl:inline' or 'hidden md:inline' */
   labelClassName?: string;
   className?: string;
+  /** Own name for trigger and panel (default: “Volume”), e.g. “Sound” when it holds more than sliders. */
+  label?: string;
+  /** Switches shown above the sliders (e.g. ambience, music and reading aloud in the Stage). */
+  children?: React.ReactNode;
 }
 
 export const VolumePopover: React.FC<VolumePopoverProps> = ({
@@ -30,8 +34,11 @@ export const VolumePopover: React.FC<VolumePopoverProps> = ({
   showLabel = true,
   labelClassName = 'hidden xl:inline',
   className = '',
+  label,
+  children,
 }) => {
   const { t } = useTranslation();
+  const name = label ?? t('audio.volume');
   const [open, setOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
@@ -147,20 +154,20 @@ export const VolumePopover: React.FC<VolumePopoverProps> = ({
         aria-expanded={open}
         aria-haspopup="dialog"
         title={t('audio.volumeHint')}
-        aria-label={t('audio.volume')}
+        aria-label={name}
         className={`${triggerClassName} ${
           open ? 'bg-slate-700/80 text-white border-slate-600' : ''
         }`}
       >
         {isAllMuted ? <VolumeX className="w-3.5 h-3.5" /> : <Volume2 className="w-3.5 h-3.5" />}
-        {showLabel && <span className={labelClassName}>{t('audio.volume')}</span>}
+        {showLabel && <span className={labelClassName}>{name}</span>}
       </button>
 
       {open && (
         <div
           ref={panelRef}
           role="dialog"
-          aria-label={t('audio.volume')}
+          aria-label={name}
           className={`absolute z-50 w-72 rounded-2xl border border-slate-700 bg-slate-900/95 p-4 text-xs text-slate-200 shadow-2xl backdrop-blur-md space-y-4 animate-in fade-in zoom-in-95 duration-100 ${
             placement === 'top' ? 'bottom-full mb-2' : 'top-full mt-2'
           } ${align === 'left' ? 'left-0' : 'right-0'}`}
@@ -168,9 +175,11 @@ export const VolumePopover: React.FC<VolumePopoverProps> = ({
           <div className="flex items-center justify-between border-b border-slate-800 pb-2">
             <span className="flex items-center gap-1.5 font-semibold text-slate-200">
               <Volume2 className="w-4 h-4 text-accent-400" />
-              {t('audio.volume')}
+              {name}
             </span>
           </div>
+
+          {children && <div className="space-y-1.5 border-b border-slate-800 pb-3">{children}</div>}
 
           {/* Musik-Lautstärke */}
           <div className="space-y-1.5">

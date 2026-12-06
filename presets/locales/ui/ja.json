@@ -1517,6 +1517,7 @@
   "stage.ambianceToggle": "焚き火の環境音のオン/オフ",
   "stage.ambientFile": "シーンの環境音: {{name}} (オン/オフ)",
   "stage.readAloud": "音声読み上げ",
+  "stage.sound": "サウンド",
   "stage.readAloudHint": "新しいメッセージを自動で読み上げます（仲間はキャラクターボイス、ゲームマスターとNPCはナレーターボイス）",
   "stage.narratorVoice": "ナレーターボイス",
   "stage.narratorVoiceHint": "ゲームマスターおよびNPCの音声を指定",

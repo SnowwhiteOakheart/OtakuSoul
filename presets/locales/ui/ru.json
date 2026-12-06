@@ -1516,6 +1516,7 @@
   "stage.ambianceToggle": "Включить/выключить атмосферу костра",
   "stage.ambientFile": "Фоновый звук сцены: {{name}} (вкл./выкл.)",
   "stage.readAloud": "Озвучка",
+  "stage.sound": "Звук",
   "stage.readAloudHint": "Автоматически озвучивать новые реплики – спутники своими голосами, ведущий и NPC голосом рассказчика",
   "stage.narratorVoice": "Голос рассказчика",
   "stage.narratorVoiceHint": "Настроить голос ведущего и NPC",

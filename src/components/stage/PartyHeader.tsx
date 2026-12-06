@@ -8,6 +8,7 @@ import { ModalOverlay } from '../ui/ModalOverlay';
 import { api } from '../../services/api';
 import { toast } from '../ui/feedback';
 import { errorMessage } from '../../utils/errors';
+import { isCalmStory } from './storyKind';
 
 export const PartyHeader: React.FC = () => {
   const { t } = useTranslation();
@@ -21,6 +22,8 @@ export const PartyHeader: React.FC = () => {
   if (!stageState) return null;
   // 5e scenes: values come from the class (no stress, no free skill editor); the sheet opens instead.
   const fiveE = stageState.definition.rules?.ruleset === '5e';
+  // Quiet stories (slice of life, comedy, romance): no values or rests unless someone got hurt.
+  const calm = isCalmStory(stageState);
 
   const combatants = stageState.combat?.combatants || [];
   const partyCombatants = combatants.filter(
@@ -46,6 +49,7 @@ export const PartyHeader: React.FC = () => {
             const stressPercent = Math.max(0, Math.min(100, Math.round((member.stress / member.max_stress) * 100)));
 
             const isPlayer = member.role === 'player';
+            const showValues = !calm || member.hp < member.max_hp || member.stress > 0;
 
             return (
               <div
@@ -70,21 +74,21 @@ export const PartyHeader: React.FC = () => {
                   <div className="flex items-center justify-between text-xs font-semibold">
                     <span className="text-slate-200 truncate max-w-[90px]">{member.name}</span>
                     <div className="flex items-center gap-2">
-                      {!fiveE && <button
+                      {!fiveE && showValues && <button
                         onClick={() => setEditingSkillsFor(member.id)}
                         className="text-slate-400 hover:text-slate-300 transition-colors"
                         title={t('stage.skillsTitle')}
                       >
                         <Settings className="w-3 h-3" />
                       </button>}
-                      <span className="text-[11px] text-slate-400 font-mono">
+                      {showValues && <span className="text-[11px] text-slate-400 font-mono">
                         {member.hp}/{member.max_hp}
-                      </span>
+                      </span>}
                     </div>
                   </div>
 
                   {/* HP Bar */}
-                  <div
+                  {showValues && <div
                     className="flex items-center gap-1.5"
                     role="meter"
                     aria-label={t('stage.hp', { current: member.hp, max: member.max_hp })}
@@ -105,10 +109,10 @@ export const PartyHeader: React.FC = () => {
                         style={{ width: `${hpPercent}%` }}
                       />
                     </div>
-                  </div>
+                  </div>}
 
                   {/* Stress Bar (narrative scenes) */}
-                  {!fiveE && <div
+                  {!fiveE && showValues && <div
                     className="flex items-center gap-1.5"
                     role="meter"
                     aria-label={t('stage.stress', { current: member.stress, max: member.max_stress })}
@@ -148,6 +152,7 @@ export const PartyHeader: React.FC = () => {
         {/* Rest triggers */}
         <div className="flex items-center gap-2">
           <StageNpcPanel />
+          {!calm && <>
           <button
             onClick={() => restStageParty('short')}
             disabled={isProcessingStageTurn}
@@ -167,6 +172,7 @@ export const PartyHeader: React.FC = () => {
             <Flame className="w-3.5 h-3.5 text-amber-400" />
             <span className="whitespace-nowrap">{t('stage.longRest')}</span>
           </button>
+          </>}
         </div>
       </div>
     </div>

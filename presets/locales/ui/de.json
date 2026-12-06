@@ -1516,6 +1516,7 @@
   "stage.ambianceToggle": "Lagerfeuer-Atmosphäre ein-/ausschalten",
   "stage.ambientFile": "Ambient-Ton der Szene: {{name}} (an/aus)",
   "stage.readAloud": "Vorlesen",
+  "stage.sound": "Klang",
   "stage.readAloudHint": "Neue Beiträge automatisch vorlesen – Gefährten mit ihrer Charakterstimme, Spielleiter und NPCs mit der Erzählerstimme",
   "stage.narratorVoice": "Erzählerstimme",
   "stage.narratorVoiceHint": "Stimme für Spielleiter und NPCs einstellen",

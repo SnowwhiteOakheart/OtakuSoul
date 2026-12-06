@@ -15,6 +15,7 @@ import { StoryGallery } from './StoryGallery';
 import { StoryWizard } from './StoryWizard';
 import { DropdownMenu } from '../ui/DropdownMenu';
 import { VolumePopover } from '../ui/VolumePopover';
+import { isCalmStory } from './storyKind';
 import { useStageAmbient } from './useStageAmbient';
 import { useStageMusic } from './useStageMusic';
 import { StageMusicModal } from './StageMusicModal';
@@ -136,7 +137,11 @@ export const StageView: React.FC = () => {
     const path = await openDialog({ multiple: false, filters: [{ name: 'Image', extensions: ['png', 'jpg', 'jpeg', 'webp'] }] });
     if (typeof path === 'string') await battleMaps.importImage(improvisedScene.definition.id, path);
   };
-  const activeTab = selectedTab === 'board' && !hasBoard ? 'adventure' : selectedTab;
+  // Quiet stories (slice of life, comedy, romance) without a fight have no tactics tab.
+  const calmStory = isCalmStory(stageState);
+  const activeTab = (selectedTab === 'board' && !hasBoard) || (selectedTab === 'tactics' && calmStory)
+    ? 'adventure'
+    : selectedTab;
   const boardFocused = activeTab === 'board';
   const splitAdventure = hasBoard && !boardFocused;
   const shortWindow = useSyncExternalStore(subscribeShortWindow, isShortWindow, () => false);
@@ -503,7 +508,7 @@ export const StageView: React.FC = () => {
             </button>
           )}
 
-          <button
+          {!calmStory && <button
             role="tab"
             aria-selected={activeTab === 'tactics'}
             onClick={() => setActiveTab('tactics')}
@@ -516,7 +521,7 @@ export const StageView: React.FC = () => {
           >
             <Swords className="w-3.5 h-3.5" />
             <span>{t('stage.tabTactics')}</span>
-          </button>
+          </button>}
 
           <button
             role="tab"
@@ -684,72 +689,73 @@ export const StageView: React.FC = () => {
             ]}
           />
 
-          {/* Sound Synthesizer Controls */}
-          <button
-            onClick={handleToggleAmbiance}
-            className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs font-semibold border transition ${
-              ambientOn
-                ? 'bg-amber-600/30 text-amber-200 border-amber-500/50 shadow-md shadow-amber-950/40'
-                : 'bg-slate-800/80 text-slate-400 border-slate-700 hover:text-slate-200'
-            }`}
-            title={sceneAmbient ? t('stage.ambientFile', { name: sceneAmbient }) : t('stage.ambianceToggle')}
-            aria-pressed={ambientOn}
+          {/* Sound: ambience, music, reading aloud and volumes in one menu */}
+          <VolumePopover
+            showSoundFx
+            label={t('stage.sound')}
+            labelClassName="hidden md:inline"
+            triggerClassName="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs font-semibold border transition bg-slate-800/80 text-slate-300 border-slate-700 hover:text-white"
           >
-            <Radio className={`w-3.5 h-3.5 ${ambientOn ? 'animate-spin' : ''}`} />
-            <span className="hidden md:inline">
-              {ambientOn ? t(sceneAmbient ? 'stage.ambientOn' : 'stage.ambianceOn') : t('stage.ambiance')}
-            </span>
-          </button>
-
-          <div className="flex items-center">
             <button
               type="button"
-              data-testid="stage-music-toggle"
-              // Without any music the button explains where it comes from.
-              onClick={() => (music.hasMusic ? setMusicWanted(!musicWanted) : setShowMusic(true))}
-              className={`flex items-center gap-1.5 pl-2.5 pr-2 py-1.5 rounded-l-xl text-xs font-semibold border transition ${
-                musicOn
+              onClick={handleToggleAmbiance}
+              className={`flex w-full items-center gap-2 px-2.5 py-1.5 rounded-lg text-xs font-semibold border transition ${
+                ambientOn
+                  ? 'bg-amber-600/30 text-amber-200 border-amber-500/50'
+                  : 'bg-slate-800/80 text-slate-400 border-slate-700 hover:text-slate-200'
+              }`}
+              title={sceneAmbient ? t('stage.ambientFile', { name: sceneAmbient }) : t('stage.ambianceToggle')}
+              aria-pressed={ambientOn}
+            >
+              <Radio className={`w-3.5 h-3.5 ${ambientOn ? 'animate-spin' : ''}`} />
+              <span>{ambientOn ? t(sceneAmbient ? 'stage.ambientOn' : 'stage.ambianceOn') : t('stage.ambiance')}</span>
+            </button>
+
+            <div className="flex items-center gap-1.5">
+              <button
+                type="button"
+                data-testid="stage-music-toggle"
+                // Without any music the button explains where it comes from.
+                onClick={() => (music.hasMusic ? setMusicWanted(!musicWanted) : setShowMusic(true))}
+                className={`flex w-full items-center gap-2 px-2.5 py-1.5 rounded-lg text-xs font-semibold border transition ${
+                  musicOn
+                    ? 'bg-accent-600/30 text-accent-200 border-accent-500/50'
+                    : 'bg-slate-800/80 text-slate-400 border-slate-700 hover:text-slate-200'
+                }`}
+                title={t('stageMusic.buttonHint')}
+                aria-pressed={musicOn}
+              >
+                <Music className="w-3.5 h-3.5" />
+                <span>
+                  {musicOn && music.mood ? t(`stageMusic.mood.${music.mood}` as 'stageMusic.mood.calm') : t('stageMusic.button')}
+                </span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setShowMusic(true)}
+                title={t('stageMusic.settings')}
+                aria-label={t('stageMusic.settings')}
+                className="shrink-0 px-2 py-1.5 rounded-lg text-xs border border-slate-700 bg-slate-800/80 text-slate-400 hover:text-slate-200 transition"
+              >
+                <SlidersHorizontal className="w-3.5 h-3.5" />
+              </button>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => setStageReadAloud(!stageReadAloud)}
+              aria-pressed={stageReadAloud}
+              title={t('stage.readAloudHint')}
+              className={`flex w-full items-center gap-2 px-2.5 py-1.5 rounded-lg text-xs font-semibold border transition ${
+                stageReadAloud
                   ? 'bg-accent-600/30 text-accent-200 border-accent-500/50'
                   : 'bg-slate-800/80 text-slate-400 border-slate-700 hover:text-slate-200'
               }`}
-              title={t('stageMusic.buttonHint')}
-              aria-pressed={musicOn}
             >
-              <Music className="w-3.5 h-3.5" />
-              <span className="hidden md:inline">
-                {musicOn && music.mood ? t(`stageMusic.mood.${music.mood}` as 'stageMusic.mood.calm') : t('stageMusic.button')}
-              </span>
+              <AudioLines className="w-3.5 h-3.5" />
+              <span>{t('stage.readAloud')}</span>
             </button>
-            <button
-              type="button"
-              onClick={() => setShowMusic(true)}
-              title={t('stageMusic.settings')}
-              aria-label={t('stageMusic.settings')}
-              className="px-1.5 py-1.5 rounded-r-xl text-xs border border-l-0 border-slate-700 bg-slate-800/80 text-slate-400 hover:text-slate-200 transition"
-            >
-              <SlidersHorizontal className="w-3.5 h-3.5" />
-            </button>
-          </div>
-
-          <button
-            onClick={() => setStageReadAloud(!stageReadAloud)}
-            aria-pressed={stageReadAloud}
-            title={t('stage.readAloudHint')}
-            className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs font-semibold border transition ${
-              stageReadAloud
-                ? 'bg-accent-600/30 text-accent-200 border-accent-500/50'
-                : 'bg-slate-800/80 text-slate-400 border-slate-700 hover:text-slate-200'
-            }`}
-          >
-            <AudioLines className="w-3.5 h-3.5" />
-            <span className="hidden md:inline">{t('stage.readAloud')}</span>
-          </button>
-
-          <VolumePopover
-            showSoundFx
-            labelClassName="hidden md:inline"
-            triggerClassName="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs font-semibold border transition bg-slate-800/80 text-slate-300 border-slate-700 hover:text-white"
-          />
+          </VolumePopover>
         </div>
       </div>
 
