@@ -73,6 +73,8 @@ try {
   // A change in the main window reaches the pet (theme travels with the pet state).
   await browser.switchToWindow(main);
   await jsClick(await browser.$('button=Einstellungen'));
+  await browser.$('#settings-tab-general').waitForExist({ timeout: 10_000 });
+  await jsClick(await browser.$('#settings-tab-general'));
   const sakura = await browser.$('span=Sakura Blossom');
   await sakura.waitForDisplayed({ timeout: 15_000 });
   await jsClick(await sakura.parentElement().parentElement());

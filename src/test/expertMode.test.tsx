@@ -15,6 +15,12 @@ const initial = useAppStore.getState();
 beforeEach(() => {
   resetApiMocks();
   vi.mocked(api.loadLlmPresets).mockResolvedValue([]);
+  // The settings open on "Local chat AI" (runtimes, models, downloads).
+  vi.mocked(api.getRuntime).mockResolvedValue(null as never);
+  vi.mocked(api.listRuntimeVariants).mockResolvedValue([]);
+  vi.mocked(api.onRuntimeProgress).mockResolvedValue(() => {});
+  vi.mocked(api.listStarterModels).mockResolvedValue([]);
+  vi.mocked(api.scanVisionProjectors).mockResolvedValue([]);
   useAppStore.setState({ ...initial, appLanguage: 'en', settingsLoaded: true }, true);
 });
 

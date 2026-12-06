@@ -109,12 +109,10 @@ try {
   await browser.pause(400);
   await browser.saveScreenshot(path.join(screenshotDir, '110-chat-lora.png'));
 
-  // "My models" shows the adapter of the selected model too, the start page names it.
-  await jsClick(await browser.$('#settings-tab-hub'));
-  await jsClick(await browser.$('button*=Meine Modelle'));
-  const hubSelect = await browser.$('[data-chat-lora] select');
-  await hubSelect.waitForDisplayed({ timeout: 10_000 });
-  assert.equal(await hubSelect.getValue(), 'gemma-4-e4b-heretic', 'Adapter unter „Meine Modelle“ nicht gewählt');
+  // The model downloads share the tab: one adapter choice only, the start page names it.
+  await browser.$('#settings-model-hub').waitForExist({ timeout: 10_000 });
+  assert.equal((await browser.$$('[data-chat-lora]')).length, 1, 'Adapterwahl doppelt im Reiter');
+  assert.equal(await browser.$('#settings-chat-lora').getValue(), 'gemma-4-e4b-heretic', 'Adapter nicht gewählt');
   await startPageShows('gemma-4-E4B-it-Q4_K_M + Heretic', true);
 
   // 18+ off: the adapter counts as none (nothing names it), but stays saved for later.

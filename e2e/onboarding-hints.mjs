@@ -100,9 +100,10 @@ try {
     assert.equal(await badge().getText(), 'Kein KI-Modell gewählt');
     await shot('40-chat-ohne-modell');
     await jsClick(await badge());
-    const hubTab = await browser.$('#settings-tab-hub');
-    await hubTab.waitForDisplayed({ timeout: 10_000 });
-    await browser.waitUntil(async () => (await hubTab.getAttribute('aria-selected')) === 'true', {
+    const serverTab = await browser.$('#settings-tab-server');
+    await serverTab.waitForDisplayed({ timeout: 10_000 });
+    await browser.$('#settings-model-hub').waitForExist({ timeout: 10_000 });
+    await browser.waitUntil(async () => (await serverTab.getAttribute('aria-selected')) === 'true', {
       timeout: 10_000,
       timeoutMsg: 'Hinweis führt nicht zu „Chat-Modelle herunterladen“',
     });

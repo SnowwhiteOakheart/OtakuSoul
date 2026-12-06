@@ -66,6 +66,8 @@ try {
   await jsClick(await browser.$('button*=Nicht von selbst melden'));
   await browser.waitUntil(async () => (await invoke('load_settings')).proactive.muted_character_ids.includes(charId), { timeout: 10_000, timeoutMsg: 'Stummschalten nicht gespeichert' });
   await jsClick(await browser.$('button=Einstellungen'));
+  await browser.$('#settings-tab-general').waitForExist({ timeout: 10_000 });
+  await jsClick(await browser.$('#settings-tab-general'));
   const section = await browser.$('#setting-proactive');
   await section.waitForExist({ timeout: 15_000 });
   await section.scrollIntoView();

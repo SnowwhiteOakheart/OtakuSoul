@@ -10,6 +10,7 @@ import { launch, screenshotDir } from './harness.mjs';
   try {
     await browser.$('button=Персонажи').waitForExist({ timeout: 20_000 });
     await browser.$('button=Настройки').click();
+    await browser.$('#settings-tab-general').click();
     await browser.$('button*=English').click();
     await browser.$('button=Characters').waitForExist({ timeout: 5000 });
     await browser.saveScreenshot(path.join(screenshotDir, '29-sprache-englisch.png'));
@@ -33,6 +34,7 @@ import { launch, screenshotDir } from './harness.mjs';
     // Not in the file: the English fallback, not German.
     await browser.$('button=Characters').waitForExist({ timeout: 5000 });
     await browser.$('button=Ustawienia').click();
+    await browser.$('#settings-tab-general').click();
     await browser.$('button*=Polski').waitForExist({ timeout: 5000 });
     await browser.$('button*=Deutsch').click();
     await browser.$('button=Einstellungen').waitForExist({ timeout: 5000 });
@@ -62,6 +64,7 @@ import { launch, screenshotDir } from './harness.mjs';
   try {
     await browser.$('button=Einstellungen').waitForExist({ timeout: 20_000 });
     await browser.$('button=Einstellungen').click();
+    await browser.$('#settings-tab-general').click();
     // The download finishes in the background; the list updates without a restart.
     await browser.$('button*=Українська').waitForExist({ timeout: 20_000 });
     await browser.$('button*=Українська').click();

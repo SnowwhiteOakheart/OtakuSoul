@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useAppStore, type SettingsSection, useStoreFields } from '../../store/useAppStore';
 import { useTranslation } from '../../i18n';
-import { Cpu, RefreshCw, Palette, Key, Sliders, Download, FileText, Image as ImageIcon, AudioLines, Database, Smartphone } from 'lucide-react';
+import { Cpu, RefreshCw, Palette, Key, Sliders, FileText, Image as ImageIcon, AudioLines, Database, Smartphone } from 'lucide-react';
 import { GeneralSettings } from './sections/GeneralSettings';
 import { ServerSettings } from './sections/ServerSettings';
 import { ProviderSettings } from './sections/ProviderSettings';
@@ -14,13 +14,30 @@ import { BackupTab } from '../integrations/tabs/BackupTab';
 import { WebClientTab } from '../integrations/tabs/WebClientTab';
 import { Button, Tabs, type TabItem } from '../ui';
 
+/** `hub` (model downloads) is shown inside the "Local chat AI" tab. */
+const shownSection = (section: SettingsSection): SettingsSection => (section === 'hub' ? 'server' : section);
+
 export const SettingsView = () => {
   const { t } = useTranslation();
   const { fetchHardware, initApp, expertMode, setExpertMode } = useStoreFields('fetchHardware', 'initApp', 'expertMode', 'setExpertMode');
 
-  const [activeTab, setActiveTab] = useState<SettingsSection>(
-    () => useAppStore.getState().pendingSettingsSection ?? 'general'
+  // The model downloads are part of "Local chat AI" (V4): a jump to `hub` opens that tab at the downloads.
+  const [hubJump, setHubJump] = useState(() => (useAppStore.getState().pendingSettingsSection === 'hub' ? 1 : 0));
+  const [activeTab, setActiveTabRaw] = useState<SettingsSection>(
+    () => shownSection(useAppStore.getState().pendingSettingsSection ?? 'server')
   );
+  const setActiveTab = (section: SettingsSection) => {
+    setActiveTabRaw(shownSection(section));
+    if (section === 'hub') setHubJump((jump) => jump + 1);
+  };
+  // From the downloads back to the model choice ("Installed" → pick a model): the top of the tab.
+  const navigateWithin = (section: SettingsSection) => {
+    setActiveTab(section);
+    if (section === 'server') document.getElementById('settings-panel-server')?.scrollIntoView({ block: 'start' });
+  };
+  useEffect(() => {
+    if (hubJump > 0) document.getElementById('settings-model-hub')?.scrollIntoView({ block: 'start' });
+  }, [hubJump]);
   // Jumps while the view is already open (command palette, header status). The section asked
   // for at opening is already shown (state initializer): here it is only marked as done.
   useEffect(() => {
@@ -34,16 +51,15 @@ export const SettingsView = () => {
   // The prompt editor is for experts; a jump to it (palette) still shows it.
   const expertOnly: SettingsSection[] = ['prompt'];
   const allTabs: TabItem<SettingsSection>[] = [
-    { value: 'general', label: t('settings.appearance'), icon: Palette, panelId: 'settings-panel-general' },
     { value: 'server', label: t('settings.tabServer'), icon: Cpu, panelId: 'settings-panel-server' },
     { value: 'providers', label: t('settings.tabProviders'), icon: Key, panelId: 'settings-panel-providers' },
     { value: 'sampler', label: t('settings.tabSampler'), icon: Sliders, panelId: 'settings-panel-sampler' },
     { value: 'prompt', label: t('settings.tabPrompt'), icon: FileText, panelId: 'settings-panel-prompt' },
     { value: 'image', label: t('settings.tabImage'), icon: ImageIcon, panelId: 'settings-panel-image' },
     { value: 'voice', label: t('settings.tabVoice'), icon: AudioLines, panelId: 'settings-panel-voice' },
-    { value: 'hub', label: t('settings.tabHub'), icon: Download, panelId: 'settings-panel-hub' },
     { value: 'data', label: t('settings.tabData'), icon: Database, panelId: 'settings-panel-data' },
     { value: 'connections', label: t('settings.tabConnections'), icon: Smartphone, panelId: 'settings-panel-connections' },
+    { value: 'general', label: t('settings.appearance'), icon: Palette, panelId: 'settings-panel-general' },
   ];
   const settingsTabs = allTabs.filter((tab) => expertMode || !expertOnly.includes(tab.value) || tab.value === activeTab);
 
@@ -99,13 +115,19 @@ export const SettingsView = () => {
           aria-labelledby={`settings-tab-${activeTab}`}
         >
           {activeTab === 'general' && <GeneralSettings />}
-          {activeTab === 'server' && <ServerSettings onNavigate={setActiveTab} />}
+          {activeTab === 'server' && (
+            <div className="space-y-8">
+              <ServerSettings onNavigate={navigateWithin} />
+              <section id="settings-model-hub" aria-label={t('settings.tabHub')} className="border-t border-slate-800 pt-6 scroll-mt-4">
+                <ModelHubSettings onNavigate={navigateWithin} />
+              </section>
+            </div>
+          )}
           {activeTab === 'providers' && <ProviderSettings />}
           {activeTab === 'sampler' && <SamplerSettings />}
           {activeTab === 'prompt' && <PromptSettings />}
           {activeTab === 'image' && <ImageSettings />}
           {activeTab === 'voice' && <VoiceSettings />}
-          {activeTab === 'hub' && <ModelHubSettings onNavigate={setActiveTab} />}
           {/* Backup and device sync: the user's data, formerly under "Integrations". */}
           {activeTab === 'data' && <div className="space-y-6 text-sm"><BackupTab /></div>}
           {activeTab === 'connections' && (

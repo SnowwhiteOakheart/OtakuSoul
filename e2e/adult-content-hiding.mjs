@@ -58,6 +58,8 @@ try {
 
   // Turn adult content off in the settings.
   await jsClick(await browser.$('button=Einstellungen'));
+  await browser.$('#settings-tab-general').waitForExist({ timeout: 10_000 });
+  await jsClick(await browser.$('#settings-tab-general'));
   const toggle = await browser.$('#setting-nsfw-toggle');
   await toggle.waitForExist({ timeout: 10_000 });
   await jsClick(toggle);

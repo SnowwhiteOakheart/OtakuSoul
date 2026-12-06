@@ -21,6 +21,7 @@ try {
 
   // The way from the settings leads here too.
   await browser.$('button=Einstellungen').click();
+  await browser.$('#settings-tab-general').click();
   await browser.$('[data-open-avatar-manager]').waitForDisplayed({ timeout: 10_000 });
   await browser.$('[data-open-avatar-manager]').click();
   await browser.$('[data-avatar-manager]').waitForDisplayed({ timeout: 10_000 });
