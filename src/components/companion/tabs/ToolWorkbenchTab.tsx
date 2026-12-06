@@ -27,7 +27,6 @@ export const ToolWorkbenchTab: React.FC = () => {
   const [selectedTool, setSelectedTool] = useState<string>('web_search');
   const [toolArgPrimary, setToolArgPrimary] = useState<string>('OtakuSoul Three.js VRM LipSync');
   const [toolArgSecondary, setToolArgSecondary] = useState<string>('');
-  const [codeLanguage, setCodeLanguage] = useState<'powershell' | 'bash' | 'cmd' | 'python'>('powershell');
   const [detectedWindowTitle, setDetectedWindowTitle] = useState<string | null>(null);
 
   // The foreground window is only needed here, so it is polled only while this tab is open.
@@ -74,12 +73,6 @@ export const ToolWorkbenchTab: React.FC = () => {
       case 'browse_web':
         args = { url: toolArgPrimary };
         break;
-      case 'execute_code':
-        args = { language: codeLanguage, code: toolArgPrimary, timeout_seconds: 25 };
-        break;
-      case 'file_organizer':
-        args = { action: toolArgPrimary || 'list', target_folder: toolArgSecondary || 'desktop' };
-        break;
       case 'plan_and_execute':
         args = { goal: toolArgPrimary };
         break;
@@ -91,11 +84,6 @@ export const ToolWorkbenchTab: React.FC = () => {
     }
 
     await requestToolCall(selectedTool, args);
-  };
-
-  const handleToggleCodeExecution = () => {
-    if (!settings) return;
-    updateCompanionSettings({ ...settings, allow_code_execution: !settings.allow_code_execution });
   };
 
   const handleToggleAutoApprove = () => {
@@ -137,21 +125,12 @@ export const ToolWorkbenchTab: React.FC = () => {
                   } else if (val === 'open_external_url') {
                     setToolArgPrimary('https://github.com/SnowwhiteOakheart/OtakuSoul');
                     setToolArgSecondary('');
-                  } else if (val === 'execute_code') {
-                    // Language and sample must match: the script runs with the selected interpreter.
-                    const windows = navigator.userAgent.includes('Windows');
-                    setCodeLanguage(windows ? 'powershell' : 'bash');
-                    setToolArgPrimary(windows ? 'Write-Output "Hallo aus OtakuSoul!"\nGet-Date' : 'echo "Hallo aus OtakuSoul!"\nuname -a');
-                    setToolArgSecondary('');
                   } else if (val === 'app_control') {
                     setToolArgPrimary('launch');
                     setToolArgSecondary('kcalc');
                   } else if (val === 'gui_action') {
                     setToolArgPrimary('type_text');
                     setToolArgSecondary('Hallo Welt!');
-                  } else if (val === 'file_organizer') {
-                    setToolArgPrimary('list');
-                    setToolArgSecondary('desktop');
                   } else if (val === 'media_control') {
                     setToolArgPrimary('play-pause');
                     setToolArgSecondary('');
@@ -172,111 +151,28 @@ export const ToolWorkbenchTab: React.FC = () => {
                 <option value="app_control">{t('comp.tool.app')}</option>
                 <option value="gui_action">{t('comp.tool.gui')}</option>
                 <option value="browse_web">{t('comp.tool.read')}</option>
-                <option value="execute_code">{t('comp.tool.code')}</option>
-                <option value="file_organizer">{t('comp.tool.files')}</option>
                 <option value="plan_and_execute">{t('comp.tool.planner')}</option>
                 <option value="set_timer">{t('comp.tool.timer')}</option>
               </select>
             </div>
 
-            {selectedTool === 'execute_code' && !settings?.allow_code_execution && (
-              <p role="note" className="text-xs text-amber-200 bg-amber-950/40 border border-amber-500/30 rounded-lg p-2">
-                {t('comp.codeDisabledHint')}
-              </p>
-            )}
-
-            {selectedTool === 'execute_code' && (
-              <div>
-                <label className="text-xs font-semibold text-slate-400 block mb-1">
-                  {t('comp.interpreter')}
-                </label>
-                <div className="flex flex-wrap gap-2">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setCodeLanguage('powershell');
-                      setToolArgPrimary('Write-Output "Hallo aus OtakuSoul!"\nGet-Date');
-                    }}
-                    className={`px-3 py-1 rounded-lg border text-xs font-mono transition ${
-                      codeLanguage === 'powershell'
-                        ? 'bg-cyan-950 border-cyan-500 text-cyan-300'
-                        : 'bg-app border-slate-700 text-slate-400 hover:text-slate-200'
-                    }`}
-                  >
-                    PowerShell (Windows)
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setCodeLanguage('bash');
-                      setToolArgPrimary('echo "Hallo aus OtakuSoul!"\nuname -a');
-                    }}
-                    className={`px-3 py-1 rounded-lg border text-xs font-mono transition ${
-                      codeLanguage === 'bash'
-                        ? 'bg-cyan-950 border-cyan-500 text-cyan-300'
-                        : 'bg-app border-slate-700 text-slate-400 hover:text-slate-200'
-                    }`}
-                  >
-                    Bash (Linux / macOS)
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setCodeLanguage('cmd');
-                      setToolArgPrimary('@echo off\necho Hallo aus OtakuSoul!\nver');
-                    }}
-                    className={`px-3 py-1 rounded-lg border text-xs font-mono transition ${
-                      codeLanguage === 'cmd'
-                        ? 'bg-cyan-950 border-cyan-500 text-cyan-300'
-                        : 'bg-app border-slate-700 text-slate-400 hover:text-slate-200'
-                    }`}
-                  >
-                    Batch / CMD (Windows)
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setCodeLanguage('python');
-                      setToolArgPrimary('print("Hallo aus OtakuSoul!")\nimport sys\nprint("Python Version:", sys.version)');
-                    }}
-                    className={`px-3 py-1 rounded-lg border text-xs font-mono transition ${
-                      codeLanguage === 'python'
-                        ? 'bg-cyan-950 border-cyan-500 text-cyan-300'
-                        : 'bg-app border-slate-700 text-slate-400 hover:text-slate-200'
-                    }`}
-                  >
-                    {t('comp.python')}
-                  </button>
-                </div>
-              </div>
-            )}
-
             {/* Primary Argument */}
             {selectedTool !== 'get_system_info' && selectedTool !== 'get_environment_snapshot' && selectedTool !== 'read_clipboard' && selectedTool !== 'take_screenshot' && (
               <div>
                 <label className="text-xs font-semibold text-slate-400 block mb-1">
-                  {selectedTool === 'execute_code' ? 'Code-Inhalt' : 'Haupt-Parameter'}
+                  {t('comp.mainParam')}
                 </label>
-                {selectedTool === 'execute_code' ? (
-                  <textarea
-                    rows={4}
-                    value={toolArgPrimary}
-                    onChange={(e) => setToolArgPrimary(e.target.value)}
-                    className="w-full px-3 py-2 bg-app border border-slate-700 rounded-xl text-xs font-mono text-slate-200 focus:outline-hidden focus:border-emerald-500"
-                  />
-                ) : (
-                  <input
-                    type="text"
-                    value={toolArgPrimary}
-                    onChange={(e) => setToolArgPrimary(e.target.value)}
-                    className="w-full px-3 py-2 bg-app border border-slate-700 rounded-xl text-xs font-mono text-slate-200 focus:outline-hidden focus:border-emerald-500"
-                  />
-                )}
+                <input
+                  type="text"
+                  value={toolArgPrimary}
+                  onChange={(e) => setToolArgPrimary(e.target.value)}
+                  className="w-full px-3 py-2 bg-app border border-slate-700 rounded-xl text-xs font-mono text-slate-200 focus:outline-hidden focus:border-emerald-500"
+                />
               </div>
             )}
 
             {/* Secondary Argument */}
-            {(selectedTool === 'app_control' || selectedTool === 'gui_action' || selectedTool === 'file_organizer' || selectedTool === 'set_timer') && (
+            {(selectedTool === 'app_control' || selectedTool === 'gui_action' || selectedTool === 'set_timer') && (
               <div>
                 <label className="text-xs font-semibold text-slate-400 block mb-1">
                   {t('comp.secondParam')}
@@ -299,22 +195,7 @@ export const ToolWorkbenchTab: React.FC = () => {
             </button>
           </form>
 
-          {/* Safety Toggles */}
-          <div className="pt-2 border-t border-slate-800 space-y-1">
-            <label className="flex items-start gap-2 cursor-pointer text-xs text-slate-300">
-              <input
-                type="checkbox"
-                checked={settings?.allow_code_execution ?? false}
-                onChange={handleToggleCodeExecution}
-                className="mt-0.5 rounded border-slate-700 text-rose-600 focus:ring-0"
-              />
-              <span>
-                <span className="font-semibold text-slate-200">{t('comp.allowCode')}</span>
-                <span className="block text-slate-400">{t('comp.allowCodeHint')}</span>
-              </span>
-            </label>
-          </div>
-          <div className="flex items-center justify-between text-xs">
+          <div className="flex items-center justify-between border-t border-slate-800 pt-2 text-xs">
             <label className="flex items-center gap-2 cursor-pointer text-slate-300">
               <input
                 type="checkbox"

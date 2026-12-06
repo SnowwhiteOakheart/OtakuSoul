@@ -90,7 +90,7 @@ Lies bei Aufgaben in einem Subsystem **nur** die zugehörige Moduldatei (siehe a
 | [`docs/ai/avatars-and-inochi2d.md`](docs/ai/avatars-and-inochi2d.md) | 3D-Avatare (VRM, glTF, MMD), Eigenanimationen, Avatar-Manager, VRoid Hub, 2D-Porträts (`MorphingPortrait`), Inochi2D-WebGL2-Laufzeit, Avatar-Berührung |
 | [`docs/ai/memory-sqlite.md`](docs/ai/memory-sqlite.md) | Kognitives Gedächtnis, SQLite-Transaktionen & Migrationen (v4–v11), FTS5-Recall, Supersede, Vorhaben, Aufräumen, Atlas, Tagebuch, Zweige, Sync, tolerantes Router-JSON |
 | [`docs/ai/hub-nsfw-import.md`](docs/ai/hub-nsfw-import.md) | Hub-Synchronisation (`pin_latest_commits`), 18+/NSFW-Filter, `[emotion: NAME]` & Cues, Hub-Updates, Sammlungen, Charakter-Importe, Beitrag zum Hub (B4) |
-| [`docs/ai/companion-pet-overlay.md`](docs/ai/companion-pet-overlay.md) | Companion-Tools & `execute_code`, Befehlspalette, Desktop-Pet (Physik, Sitz-/Gehposen, Fenster-Scan, XWayland/KWin), OBS-Streaming-Overlay |
+| [`docs/ai/companion-pet-overlay.md`](docs/ai/companion-pet-overlay.md) | Companion-Tools & HITL-Freigabe, Befehlspalette, Desktop-Pet (Physik, Sitz-/Gehposen, Fenster-Scan, XWayland/KWin), OBS-Streaming-Overlay |
 
 ## Stand
 

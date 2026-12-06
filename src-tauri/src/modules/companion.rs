@@ -18,7 +18,7 @@ fn current_timestamp() -> u64 {
 
 /// Only explicitly reviewed internal tools may skip confirmation. External MCP tools,
 /// unknown tools and access to sensitive desktop contents require user approval.
-fn tool_allows_auto_approval(tool_name: &str, arguments: &serde_json::Value) -> bool {
+fn tool_allows_auto_approval(tool_name: &str) -> bool {
     match tool_name {
         "system_health_report"
         | "get_system_info"
@@ -29,17 +29,6 @@ fn tool_allows_auto_approval(tool_name: &str, arguments: &serde_json::Value) -> 
         | "browse_web"
         | "media_control"
         | "plan_and_execute" => true,
-        "file_organizer" => {
-            // Match the executor's default and normalization. Future or malformed
-            // actions must never become automatically approved by omission.
-            let action = match arguments.get("action") {
-                None => "list",
-                Some(serde_json::Value::String(action)) => action,
-                Some(_) => return false,
-            }
-            .to_lowercase();
-            matches!(action.trim(), "list" | "search" | "preview")
-        }
         _ => false,
     }
 }
@@ -396,9 +385,6 @@ pub struct CompanionSettings {
     pub enable_neurohormones: bool,
     pub proactive_interval_seconds: u32,
     pub enable_proactive_speaking: bool,
-    /// `execute_code` runs scripts with the user's rights (no OS sandbox); off until enabled.
-    #[serde(default)]
-    pub allow_code_execution: bool,
 }
 
 impl Default for CompanionSettings {
@@ -409,7 +395,6 @@ impl Default for CompanionSettings {
             enable_neurohormones: true,
             proactive_interval_seconds: 300,
             enable_proactive_speaking: true,
-            allow_code_execution: false,
         }
     }
 }
@@ -432,7 +417,6 @@ pub struct CompanionState {
 
 pub struct CompanionEngine {
     state: RwLock<CompanionState>,
-    data_dir: PathBuf,
     scratchpad_file: PathBuf,
     goals_file: PathBuf,
     mcp_manager: McpManager,
@@ -493,7 +477,6 @@ impl CompanionEngine {
                 overlay_active: false,
                 last_spoke_at: current_timestamp().saturating_sub(600),
             }),
-            data_dir,
             scratchpad_file,
             goals_file,
             mcp_manager,
@@ -709,12 +692,9 @@ impl CompanionEngine {
         tool_name: &str,
         arguments: serde_json::Value,
     ) -> Result<ToolCallRequest, String> {
-        if tool_name == "execute_code" && !self.state.read().settings.allow_code_execution {
-            return Err(crate::err!("backend.companion.codeDisabled"));
-        }
         let auto_approve = {
             let st = self.state.read();
-            st.settings.auto_approve_safe_tools && tool_allows_auto_approval(tool_name, &arguments)
+            st.settings.auto_approve_safe_tools && tool_allows_auto_approval(tool_name)
         };
 
         let call_id = format!("call_{}_{}", current_timestamp(), rand::random::<u16>());
@@ -801,7 +781,6 @@ impl CompanionEngine {
         arguments: &serde_json::Value,
     ) -> ToolExecutionResult {
         let now = current_timestamp();
-        let sandbox_dir = self.data_dir.join("sandbox");
 
         // Handle tools that run synchronously or dispatch to tokio
         match tool_name {
@@ -946,65 +925,6 @@ impl CompanionEngine {
             "browse_web" => {
                 let url = arguments.get("url").and_then(|v| v.as_str()).unwrap_or("");
                 let res = Self::run_async(CompanionTools::browse_web_read(url));
-                ToolExecutionResult {
-                    call_id: call_id.to_string(),
-                    tool_name: tool_name.to_string(),
-                    success: res.is_ok(),
-                    output: res.unwrap_or_else(|e| e),
-                    executed_at: now,
-                }
-            }
-            // Checked again here: a call approved after the setting was switched off must not run.
-            "execute_code" if !self.state.read().settings.allow_code_execution => {
-                ToolExecutionResult {
-                    call_id: call_id.to_string(),
-                    tool_name: tool_name.to_string(),
-                    success: false,
-                    output: "Code execution is switched off in the companion settings.".to_string(),
-                    executed_at: now,
-                }
-            }
-            "execute_code" => {
-                let default_lang = if cfg!(target_os = "windows") {
-                    "powershell"
-                } else {
-                    "bash"
-                };
-                let language = arguments
-                    .get("language")
-                    .and_then(|v| v.as_str())
-                    .unwrap_or(default_lang);
-                let code = arguments.get("code").and_then(|v| v.as_str()).unwrap_or("");
-                let timeout_s = arguments
-                    .get("timeout_seconds")
-                    .and_then(|v| v.as_u64())
-                    .unwrap_or(20);
-                let res = Self::run_async(CompanionTools::execute_code_in_working_dir(
-                    language,
-                    code,
-                    timeout_s,
-                    &sandbox_dir,
-                ));
-                ToolExecutionResult {
-                    call_id: call_id.to_string(),
-                    tool_name: tool_name.to_string(),
-                    success: res.is_ok(),
-                    output: res.unwrap_or_else(|e| e),
-                    executed_at: now,
-                }
-            }
-            "file_organizer" => {
-                let action = arguments
-                    .get("action")
-                    .and_then(|v| v.as_str())
-                    .unwrap_or("list");
-                let folder = arguments
-                    .get("target_folder")
-                    .or_else(|| arguments.get("folder"))
-                    .and_then(|v| v.as_str())
-                    .unwrap_or("desktop");
-                let query = arguments.get("query").and_then(|v| v.as_str());
-                let res = Self::run_async(CompanionTools::file_organizer(action, folder, query));
                 ToolExecutionResult {
                     call_id: call_id.to_string(),
                     tool_name: tool_name.to_string(),
@@ -1168,52 +1088,16 @@ mod tests {
             "filesystem__read_file",
             "plugin__execute",
             "unknown_tool",
-            "execute_code",
             "open_external_url",
             "app_control",
             "gui_action",
             "read_clipboard",
             "take_screenshot",
         ] {
-            assert!(
-                !tool_allows_auto_approval(tool, &serde_json::json!({})),
-                "{tool}"
-            );
+            assert!(!tool_allows_auto_approval(tool), "{tool}");
         }
 
-        for action in ["organize", "ORGANIZE", " Organize ", "delete", ""] {
-            assert!(
-                !tool_allows_auto_approval(
-                    "file_organizer",
-                    &serde_json::json!({"action": action})
-                ),
-                "{action:?}"
-            );
-        }
-        for action in ["list", "SEARCH", " preview "] {
-            assert!(tool_allows_auto_approval(
-                "file_organizer",
-                &serde_json::json!({"action": action})
-            ));
-        }
-        assert!(tool_allows_auto_approval(
-            "file_organizer",
-            &serde_json::json!({})
-        ));
-        for action in [
-            serde_json::Value::Null,
-            serde_json::json!(42),
-            serde_json::json!(["organize"]),
-        ] {
-            assert!(!tool_allows_auto_approval(
-                "file_organizer",
-                &serde_json::json!({"action": action})
-            ));
-        }
-        assert!(tool_allows_auto_approval(
-            "set_timer",
-            &serde_json::json!({})
-        ));
+        assert!(tool_allows_auto_approval("set_timer"));
     }
 
     #[test]
@@ -1227,10 +1111,7 @@ mod tests {
             ("unknown_tool", serde_json::json!({})),
             ("read_clipboard", serde_json::json!({})),
             ("take_screenshot", serde_json::json!({})),
-            (
-                "file_organizer",
-                serde_json::json!({"action": " ORGANIZE "}),
-            ),
+            ("app_control", serde_json::json!({"action": "close"})),
         ] {
             let request = engine.request_tool_call(tool, arguments).unwrap();
             assert!(request.requires_confirmation, "{tool}");
@@ -1245,32 +1126,6 @@ mod tests {
         }
         assert!(engine.get_state().pending_tool_calls.is_empty());
         assert_eq!(engine.get_state().tool_history.len(), 5);
-    }
-
-    #[test]
-    fn test_code_execution_is_off_until_enabled() {
-        let engine = CompanionEngine::new();
-        let code = || serde_json::json!({"language": "bash", "code": "echo hi"});
-        assert!(!engine.get_state().settings.allow_code_execution);
-        let refused = engine
-            .request_tool_call("execute_code", code())
-            .unwrap_err();
-        assert!(refused.contains("backend.companion.codeDisabled"));
-        assert!(engine.get_state().pending_tool_calls.is_empty());
-
-        // Enabled: the call still waits for confirmation.
-        engine.update_settings(CompanionSettings {
-            allow_code_execution: true,
-            ..CompanionSettings::default()
-        });
-        let request = engine.request_tool_call("execute_code", code()).unwrap();
-        assert!(request.requires_confirmation);
-
-        // Switched off before approving: the approved call doesn't run.
-        engine.update_settings(CompanionSettings::default());
-        let result = engine.resolve_tool_call(&request.id, true).unwrap();
-        assert!(!result.success);
-        assert!(result.output.contains("switched off"));
     }
 
     #[test]
@@ -1438,42 +1293,5 @@ mod tests {
         assert!(extracted_en.is_some());
         let (_, mins_en) = extracted_en.unwrap();
         assert_eq!(mins_en, 720); // 12 hours
-    }
-
-    #[tokio::test]
-    async fn test_sandboxed_code_execution_languages() {
-        let temp_dir = std::env::temp_dir().join("otakusoul_test_sandbox");
-
-        // 1. Empty code check
-        let empty_res =
-            CompanionTools::execute_code_in_working_dir("bash", "   ", 5, &temp_dir).await;
-        assert!(empty_res.is_err());
-        assert!(empty_res.unwrap_err().contains("darf nicht leer sein"));
-
-        // 2. Unsupported language check
-        let unsupported_res =
-            CompanionTools::execute_code_in_working_dir("ruby", "puts 'hello'", 5, &temp_dir).await;
-        assert!(unsupported_res.is_err());
-        assert!(
-            unsupported_res
-                .unwrap_err()
-                .contains("Nicht unterstützte Skriptsprache")
-        );
-
-        // 3. Execution on Unix (bash)
-        #[cfg(not(target_os = "windows"))]
-        {
-            let bash_res = CompanionTools::execute_code_in_working_dir(
-                "bash",
-                "echo 'otakusoul_sandbox_ok'",
-                5,
-                &temp_dir,
-            )
-            .await;
-            assert!(bash_res.is_ok(), "Bash execution failed: {:?}", bash_res);
-            let out = bash_res.unwrap();
-            assert!(out.contains("otakusoul_sandbox_ok"));
-            assert!(out.contains("Exit Code: 0"));
-        }
     }
 }

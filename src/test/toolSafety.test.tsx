@@ -25,21 +25,15 @@ beforeEach(() => {
 
 describe('tool approval', () => {
   it('names what a tool may do', () => {
-    expect(toolEffects('execute_code', {})).toEqual(['runsCode', 'writesFiles', 'network']);
-    expect(toolEffects('file_organizer', { action: ' LIST ' })).toEqual(['readsFiles']);
-    expect(toolEffects('file_organizer', { action: 'organize' })).toEqual(['readsFiles', 'writesFiles']);
-    expect(toolEffects('filesystem__write_file', {})).toEqual(['external']);
-    expect(toolEffects('set_timer', {})).toEqual([]);
+    expect(toolEffects('read_clipboard')).toEqual(['readsClipboard']);
+    expect(toolEffects('filesystem__write_file')).toEqual(['external']);
+    expect(toolEffects('set_timer')).toEqual([]);
   });
 
-  it('shows the full script as it will run, with its effects', () => {
-    show(call('execute_code', { language: 'bash', code: 'echo "eins"\nrm -rf ~/tmp/x' }));
-    const script = screen.getByText((_, el) => el?.tagName === 'PRE' && el.textContent === 'echo "eins"\nrm -rf ~/tmp/x');
-    expect(script).toBeInTheDocument();
-    expect(screen.getByText('Language: bash')).toBeInTheDocument();
-    const effects = screen.getByRole('list', { name: 'What this tool may do' });
-    expect(effects).toHaveTextContent('runs code with your rights');
-    expect(effects).toHaveTextContent('changes files');
+  it('shows the arguments and effects of a pending call', () => {
+    show(call('app_control', { action: 'close', target: 'kcalc' }));
+    expect(screen.getByText((_, el) => el?.tagName === 'PRE' && (el.textContent ?? '').includes('"target": "kcalc"'))).toBeInTheDocument();
+    expect(screen.getByRole('list', { name: 'What this tool may do' })).toHaveTextContent('controls');
   });
 
   it('marks unknown external tools', () => {

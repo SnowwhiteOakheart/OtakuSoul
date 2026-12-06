@@ -8,5 +8,5 @@ paths:
 ---
 # Companion, Desktop-Pet & Overlay
 Lies bei Aufgaben in diesem Bereich [`docs/ai/companion-pet-overlay.md`](../../docs/ai/companion-pet-overlay.md).
-- Sensible Companion-Aktionen (`execute_code`, Screenshots, Zwischenablage) benötigen die explizite HITL-Bestätigung.
+- Sensible Companion-Aktionen (Screenshots, Zwischenablage, App-/GUI-Steuerung, MCP-Werkzeuge) benötigen die explizite HITL-Bestätigung.
 - Im Desktop-Pet keine Hook-Refs von außen mutieren (`usePetWindowPhysics`) und `oxlint`-React-Regeln sauber halten.

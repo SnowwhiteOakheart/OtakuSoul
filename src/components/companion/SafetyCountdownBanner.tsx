@@ -32,9 +32,7 @@ const SafetyCountdown = ({ pendingCall, totalSeconds, resolveToolCall }: SafetyC
   }, [pendingCall.id, resolveToolCall]);
 
   const percent = Math.round((secondsRemaining / totalSeconds) * 100);
-  const isCode = pendingCall.tool_name === 'execute_code';
-  const codeArgs = (pendingCall.arguments ?? {}) as { language?: unknown; code?: unknown };
-  const effects = toolEffects(pendingCall.tool_name, pendingCall.arguments);
+  const effects = toolEffects(pendingCall.tool_name);
 
   return (
     <div className="fixed top-20 right-6 z-50 max-w-lg w-full p-4 rounded-2xl bg-slate-900 border-2 border-amber-500/80 shadow-2xl shadow-amber-950/50 backdrop-blur-xl animate-in slide-in-from-top duration-300">
@@ -65,17 +63,9 @@ const SafetyCountdown = ({ pendingCall, totalSeconds, resolveToolCall }: SafetyC
                 {t('safety.tool')} <strong>{pendingCall.tool_name}</strong>
               </span>
             </div>
-            {isCode ? (
-              <>
-                <div className="text-slate-400">{t('safety.language', { language: String(codeArgs.language ?? '') })}</div>
-                {/* The whole script, as it will run, not an escaped JSON string. */}
-                <pre className="max-h-60 overflow-auto whitespace-pre text-slate-200 bg-slate-950/60 rounded-lg p-2">{String(codeArgs.code ?? '')}</pre>
-              </>
-            ) : (
-              <pre className="text-xs text-slate-400 overflow-x-auto whitespace-pre-wrap">
-                {JSON.stringify(pendingCall.arguments, null, 2)}
-              </pre>
-            )}
+            <pre className="text-xs text-slate-400 overflow-x-auto whitespace-pre-wrap">
+              {JSON.stringify(pendingCall.arguments, null, 2)}
+            </pre>
           </div>
 
           <ul className="flex flex-wrap gap-1.5" aria-label={t('safety.effects')}>
@@ -94,10 +84,6 @@ const SafetyCountdown = ({ pendingCall, totalSeconds, resolveToolCall }: SafetyC
               ))
             )}
           </ul>
-
-          {pendingCall.tool_name === 'execute_code' && (
-            <p className="text-xs text-amber-200">{t('comp.tool.codeWarning')}</p>
-          )}
 
           {/* Countdown Progress Bar */}
           <div className="w-full bg-app rounded-full h-1.5 overflow-hidden">
