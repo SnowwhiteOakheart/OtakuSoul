@@ -133,7 +133,6 @@ import type { ModelClip } from './generated/ModelClip';
 import type { ModelFace } from './generated/ModelFace';
 import type { ModelFaceInfo } from './generated/ModelFaceInfo';
 import type { FaceMorph } from './generated/FaceMorph';
-import type { ScratchpadEntry } from './generated/ScratchpadEntry';
 import type { ServerState } from './generated/ServerState';
 import type { ServerStatus } from './generated/ServerStatus';
 import type { StageRelationship } from './generated/StageRelationship';
@@ -298,7 +297,6 @@ export type {
   ModelFace,
   ModelFaceInfo,
   FaceMorph,
-  ScratchpadEntry,
   ServerState,
   ServerStatus,
   StageRelationship,
@@ -843,16 +841,7 @@ export interface StageTurnRequest {
   force_next_actor?: string | null;
 }
 
-// Phase 7 & 16: Soul Companion, Neurohormones, Goals, Scratchpad, MCP & Desktop Agent
-
-export interface Goal {
-  id: string;
-  summary: string;
-  due_at: string;
-  status: 'pending' | 'completed';
-  created_at: string;
-  completed_at?: string | null;
-}
+// Phase 7 & 16: Soul Companion, Neurohormones, MCP & Desktop Agent
 
 export interface ToolCallRequest {
   id: string;
@@ -867,22 +856,17 @@ export interface CompanionSettings {
   auto_approve_safe_tools: boolean;
   countdown_seconds: number;
   enable_neurohormones: boolean;
-  proactive_interval_seconds?: number;
-  enable_proactive_speaking?: boolean;
 }
 
 export interface CompanionState {
   hormones: Neurohormones;
   emotion?: EmotionState;
-  scratchpad?: ScratchpadEntry[];
-  goals?: Goal[];
   pending_tool_calls: ToolCallRequest[];
   tool_history: ToolExecutionResult[];
   settings: CompanionSettings;
   active_window_title?: string;
   is_afk?: boolean;
   overlay_active?: boolean;
-  last_spoke_at?: number;
 }
 
 export interface EnvironmentSnapshot {

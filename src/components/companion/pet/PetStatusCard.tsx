@@ -1,5 +1,5 @@
 import type React from 'react';
-import { Brain, Camera, Clipboard, Flame, Heart, MessageCircle, Moon, Smile, X, Zap } from 'lucide-react';
+import { Camera, Clipboard, Flame, Heart, MessageCircle, Moon, Smile, X, Zap } from 'lucide-react';
 import type { TranslationKey } from '../../../i18n';
 import type { CompanionState } from '../../../types/generated/CompanionState';
 import { bondProgress } from '../petBond';
@@ -8,7 +8,6 @@ interface PetStatusCardProps {
   characterName?: string;
   emotion: string;
   bubble: string | null;
-  thought?: string;
   hormones?: CompanionState['hormones'];
   /** The bond with the user and its needs right now (null for the guest). */
   bond?: { points: number; days: number; hunger: number; boredom: number } | null;
@@ -25,7 +24,6 @@ export const PetStatusCard: React.FC<PetStatusCardProps> = ({
   characterName,
   emotion,
   bubble,
-  thought,
   hormones,
   bond = null,
   onClose,
@@ -58,12 +56,6 @@ export const PetStatusCard: React.FC<PetStatusCardProps> = ({
     </p>
     {bubble && <p className="italic text-slate-200">{bubble}</p>}
     {bond && <BondView bond={bond} t={t} />}
-    {thought && (
-      <p className="flex items-start gap-1.5 text-slate-400">
-        <Brain className="mt-0.5 w-3 h-3 shrink-0" aria-hidden />
-        <em>{thought}</em>
-      </p>
-    )}
     {hormones && (
       <div className="grid grid-cols-4 gap-1 font-mono text-[11px]">
         <span className="flex flex-col items-center rounded-lg bg-slate-900/90 p-1 text-amber-300" title={t('comp.dopamine')}>

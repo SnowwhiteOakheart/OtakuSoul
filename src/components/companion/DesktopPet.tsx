@@ -1837,7 +1837,6 @@ export const DesktopPet: React.FC = () => {
           characterName={pet?.characterName}
           emotion={pet?.emotion ?? 'neutral'}
           bubble={bubble?.text ?? null}
-          thought={companionState?.scratchpad?.[0]?.thought}
           hormones={companionState?.hormones}
           bond={IS_GUEST_PET ? null : { points: life.bond.points, days: life.bond.days, hunger: life.hunger, boredom: life.boredom }}
           onClose={() => setStatusOpen(false)}

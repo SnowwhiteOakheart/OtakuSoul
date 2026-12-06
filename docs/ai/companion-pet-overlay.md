@@ -4,6 +4,7 @@
 
 ## Begleiter (Companion) & Befehlspalette
 
+- **Companion-Zustand:** Die Hormone (`Neurohormones`, `apply_hormone_interaction`) bleiben, weil sie das Pet antreiben (`driveRef` in `DesktopPet.tsx`, Berührungen, Werte in `PetStatusCard`); Monitor-Reiter mit Schiebern, Gedanken-Notizblock und globale Ziele sind entfallen (B12). Erinnerungen mit Fälligkeit sind die Vorhaben der Figur (`memory/intentions.rs`); alte `companion/scratchpad.json`/`goals.json` bleiben unangetastet liegen.
 - **Companion-Werkzeuge:** `execute_code` und `file_organizer` sind entfallen (B12): Code und Dateiaktionen gehören in einen angebundenen MCP-Server, dessen Aufrufe wie alle externen Werkzeuge die HITL-Freigabe brauchen. Selbstfreigabe nur über `tool_allows_auto_approval` (geprüfte interne Werkzeuge). Neue Werkzeuge in `components/companion/toolEffects.ts` mit ihren Wirkungen eintragen (sonst „extern, unbekannt“).
 - **Befehlspalette (`CommandPalette.tsx`):** Einträge für Einstellungen/Optionen (Web-Client, Discord, Sicherung springen in die Einstellungsbereiche `connections`/`data`); Optionen brauchen eine `id="setting-…"` und springen per `utils/revealSetting.ts`. `SettingsView` folgt `openSettingsSection` auch offen.
 - **Companion-Tools:** nur ausdrücklich geprüfte interne Tools in `companion.rs` → `tool_allows_auto_approval` dürfen automatisch freigegeben werden. MCP-/unbekannte Tools, Screenshots, Zwischenablage und schreibende Dateiaktionen laufen über den Bestätigungsbanner; ausgeführt wird in `execute_internal_sync`.

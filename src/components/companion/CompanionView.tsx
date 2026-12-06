@@ -1,10 +1,7 @@
 import React, { lazy, Suspense, useEffect, useState } from 'react';
 import { useStoreFields } from '../../store/useAppStore';
 import { LOCALES, useTranslation, type TranslationKey } from '../../i18n';
-import { Bot, Activity, Terminal, Layers, Sparkles, Target, Tv, type LucideIcon } from 'lucide-react';
-import { BioMonitorTab } from './tabs/BioMonitorTab';
-import { ThoughtsTab } from './tabs/ThoughtsTab';
-import { GoalsTab } from './tabs/GoalsTab';
+import { Bot, Activity, Terminal, Layers, Sparkles, Tv, type LucideIcon } from 'lucide-react';
 import { ToolWorkbenchTab } from './tabs/ToolWorkbenchTab';
 import { McpPluginsTab } from './tabs/McpPluginsTab';
 import { Skeleton } from '../ui';
@@ -16,14 +13,14 @@ import { Skeleton } from '../ui';
  */
 const DesktopPetTab = lazy(() => import('./tabs/DesktopPetTab').then((module) => ({ default: module.DesktopPetTab })));
 
-type CompanionTab = 'monitor' | 'thoughts' | 'goals' | 'tools' | 'mcp' | 'overlay';
+type CompanionTab = 'tools' | 'mcp' | 'overlay';
 
 export const CompanionView: React.FC = () => {
   const { t, tOptional } = useTranslation();
   const { companionState, fetchCompanionState, fetchMcpServers, fetchCompanionPlugins, fetchEnvironmentSnapshot } =
     useStoreFields('companionState', 'fetchCompanionState', 'fetchMcpServers', 'fetchCompanionPlugins', 'fetchEnvironmentSnapshot');
 
-  const [activeSubTab, setActiveSubTab] = useState<CompanionTab>('monitor');
+  const [activeSubTab, setActiveSubTab] = useState<CompanionTab>('tools');
 
   useEffect(() => {
     fetchCompanionState();
@@ -37,25 +34,8 @@ export const CompanionView: React.FC = () => {
 
   const hormones = companionState?.hormones;
   const emotion = companionState?.emotion;
-  const thoughts = companionState?.scratchpad || [];
-  const goals = companionState?.goals || [];
 
   const tabs: { id: CompanionTab; icon: LucideIcon; label: string; active: string; iconColor: string }[] = [
-    { id: 'monitor', icon: Activity, label: t('comp.tabBio'), active: 'bg-cyan-950/60 border-cyan-500/50 text-cyan-300', iconColor: 'text-cyan-400' },
-    {
-      id: 'thoughts',
-      icon: Sparkles,
-      label: t('comp.tabThoughts', { count: thoughts.length }),
-      active: 'bg-accent-950/60 border-accent-500/50 text-accent-300',
-      iconColor: 'text-accent-400',
-    },
-    {
-      id: 'goals',
-      icon: Target,
-      label: t('comp.tabGoals', { count: goals.length }),
-      active: 'bg-amber-950/60 border-amber-500/50 text-amber-300',
-      iconColor: 'text-amber-400',
-    },
     { id: 'tools', icon: Terminal, label: t('comp.tabTools'), active: 'bg-emerald-950/60 border-emerald-500/50 text-emerald-300', iconColor: 'text-emerald-400' },
     { id: 'mcp', icon: Layers, label: t('comp.tabMcp'), active: 'bg-indigo-950/60 border-indigo-500/50 text-indigo-300', iconColor: 'text-indigo-400' },
     { id: 'overlay', icon: Tv, label: t('comp.tabOverlay'), active: 'bg-blue-950/60 border-blue-500/50 text-blue-300', iconColor: 'text-blue-400' },
@@ -121,9 +101,6 @@ export const CompanionView: React.FC = () => {
         ))}
       </div>
 
-      {activeSubTab === 'monitor' && <BioMonitorTab />}
-      {activeSubTab === 'thoughts' && <ThoughtsTab />}
-      {activeSubTab === 'goals' && <GoalsTab />}
       {activeSubTab === 'tools' && <ToolWorkbenchTab />}
       {activeSubTab === 'mcp' && <McpPluginsTab />}
       {activeSubTab === 'overlay' && (

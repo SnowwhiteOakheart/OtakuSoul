@@ -6,7 +6,6 @@ import type {
   CompanionSettings,
   CompanionState,
   EnvironmentSnapshot,
-  Goal,
   JsonObject,
   McpServerConfig,
   McpToolInfo,
@@ -25,20 +24,6 @@ export const companionApi = {
   ): Promise<Neurohormones> => {
     return await invoke<Neurohormones>('apply_hormone_interaction', {
       interactionType,
-    });
-  },
-
-  setHormones: async (
-    dopamine: number,
-    cortisol: number,
-    oxytocin: number,
-    fatigue: number
-  ): Promise<Neurohormones> => {
-    return await invoke<Neurohormones>('set_hormones', {
-      dopamine,
-      cortisol,
-      oxytocin,
-      fatigue,
     });
   },
 
@@ -66,26 +51,6 @@ export const companionApi = {
     settings: CompanionSettings
   ): Promise<void> => {
     return await invoke<void>('update_companion_settings', { settings });
-  },
-
-  addCompanionThought: async (thought: string): Promise<void> => {
-    return await invoke<void>('add_companion_thought', { thought });
-  },
-
-  clearCompanionThoughts: async (): Promise<void> => {
-    return await invoke<void>('clear_companion_thoughts');
-  },
-
-  addCompanionGoal: async (summary: string, dueMinutes: number): Promise<Goal> => {
-    return await invoke<Goal>('add_companion_goal', { summary, dueMinutes });
-  },
-
-  markCompanionGoalCompleted: async (goalId: string): Promise<void> => {
-    return await invoke<void>('mark_companion_goal_completed', { goalId });
-  },
-
-  deleteCompanionGoal: async (goalId: string): Promise<void> => {
-    return await invoke<void>('delete_companion_goal', { goalId });
   },
 
   getCompanionEnvironmentSnapshot: async (): Promise<EnvironmentSnapshot> => {
@@ -203,9 +168,5 @@ export const companionApi = {
   /** Notification whose click opens the chat (Windows); false: not shown, use the plugin. */
   notifyChat: async (title: string, body: string, charId: string, chatId: string): Promise<boolean> => {
     return await invoke<boolean>('notify_chat', { title, body, charId, chatId });
-  },
-
-  evaluateCompanionProactive: async (): Promise<[string, string] | null> => {
-    return await invoke<[string, string] | null>('evaluate_companion_proactive');
   },
 };

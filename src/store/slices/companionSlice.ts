@@ -4,7 +4,6 @@ import type {
   ToolExecutionResult,
   CompanionSettings,
   CompanionState,
-  Goal,
   EnvironmentSnapshot,
   McpServerConfig,
   CompanionPlugin,
@@ -14,20 +13,14 @@ import type { SliceCreator } from '../storeTypes';
 import { reportFailure } from '../reportFailure';
 import { loadPetPlacement, petWindowSize } from '../../services/desktopPet';
 
-/** Desktop companion: hormones, tools, goals, MCP servers, plugins and the desktop pet. */
+/** Desktop companion: hormones, tools, MCP servers, plugins and the desktop pet. */
 export interface CompanionSlice {
   companionState: CompanionState | null;
   fetchCompanionState: () => Promise<void>;
   applyHormoneInteraction: (interactionType: string) => Promise<void>;
-  setHormones: (dopamine: number, cortisol: number, oxytocin: number, fatigue: number) => Promise<void>;
   requestToolCall: (toolName: string, args: JsonObject) => Promise<ToolCallRequest | null>;
   resolveToolCall: (callId: string, approved: boolean) => Promise<ToolExecutionResult | null>;
   updateCompanionSettings: (settings: CompanionSettings) => Promise<void>;
-  addCompanionThought: (thought: string) => Promise<void>;
-  clearCompanionThoughts: () => Promise<void>;
-  addCompanionGoal: (summary: string, dueMinutes: number) => Promise<Goal | null>;
-  markCompanionGoalCompleted: (goalId: string) => Promise<void>;
-  deleteCompanionGoal: (goalId: string) => Promise<void>;
   environmentSnapshot: EnvironmentSnapshot | null;
   fetchEnvironmentSnapshot: () => Promise<void>;
   mcpServers: McpServerConfig[];
@@ -68,19 +61,6 @@ export const createCompanionSlice: SliceCreator<CompanionSlice> = (set, get) => 
     }
   },
 
-  setHormones: async (dopamine, cortisol, oxytocin, fatigue) => {
-    try {
-      const updatedHormones = await api.setHormones(dopamine, cortisol, oxytocin, fatigue);
-      set((state) => ({
-        companionState: state.companionState
-          ? { ...state.companionState, hormones: updatedHormones }
-          : null,
-      }));
-    } catch (e) {
-      reportFailure('Failed to set hormones directly:', e);
-    }
-  },
-
   requestToolCall: async (toolName, args) => {
     try {
       const req = await api.requestToolCall(toolName, args);
@@ -109,53 +89,6 @@ export const createCompanionSlice: SliceCreator<CompanionSlice> = (set, get) => 
       await get().fetchCompanionState();
     } catch (e) {
       reportFailure('Failed to update companion settings:', e);
-    }
-  },
-
-  addCompanionThought: async (thought) => {
-    try {
-      await api.addCompanionThought(thought);
-      await get().fetchCompanionState();
-    } catch (e) {
-      reportFailure('Failed to add companion thought:', e);
-    }
-  },
-
-  clearCompanionThoughts: async () => {
-    try {
-      await api.clearCompanionThoughts();
-      await get().fetchCompanionState();
-    } catch (e) {
-      reportFailure('Failed to clear companion thoughts:', e);
-    }
-  },
-
-  addCompanionGoal: async (summary, dueMinutes) => {
-    try {
-      const goal = await api.addCompanionGoal(summary, dueMinutes);
-      await get().fetchCompanionState();
-      return goal;
-    } catch (e) {
-      reportFailure('Failed to add companion goal:', e);
-      return null;
-    }
-  },
-
-  markCompanionGoalCompleted: async (goalId) => {
-    try {
-      await api.markCompanionGoalCompleted(goalId);
-      await get().fetchCompanionState();
-    } catch (e) {
-      reportFailure('Failed to mark goal completed:', e);
-    }
-  },
-
-  deleteCompanionGoal: async (goalId) => {
-    try {
-      await api.deleteCompanionGoal(goalId);
-      await get().fetchCompanionState();
-    } catch (e) {
-      reportFailure('Failed to delete companion goal:', e);
     }
   },
 

@@ -1,4 +1,4 @@
-//! Desktop companion: hormones, tool calls, goals, MCP servers and plugins (the desktop pet window: `desktop_pet.rs`).
+//! Desktop companion: hormones, tool calls, MCP servers and plugins (the desktop pet window: `desktop_pet.rs`).
 
 use crate::state::AppState;
 use tauri::State;
@@ -18,19 +18,6 @@ pub fn apply_hormone_interaction(
     Ok(state
         .companion_engine
         .apply_hormone_interaction(&interaction_type))
-}
-
-#[tauri::command]
-pub fn set_hormones(
-    state: State<'_, AppState>,
-    dopamine: f32,
-    cortisol: f32,
-    oxytocin: f32,
-    fatigue: f32,
-) -> Result<crate::modules::companion::Neurohormones, String> {
-    Ok(state
-        .companion_engine
-        .set_hormone_values(dopamine, cortisol, oxytocin, fatigue))
 }
 
 #[tauri::command]
@@ -60,40 +47,6 @@ pub fn update_companion_settings(
 ) -> Result<(), String> {
     state.companion_engine.update_settings(settings);
     Ok(())
-}
-
-#[tauri::command]
-pub fn add_companion_thought(state: State<'_, AppState>, thought: String) -> Result<(), String> {
-    state.companion_engine.add_thought(&thought);
-    Ok(())
-}
-
-#[tauri::command]
-pub fn clear_companion_thoughts(state: State<'_, AppState>) -> Result<(), String> {
-    state.companion_engine.clear_thoughts();
-    Ok(())
-}
-
-#[tauri::command]
-pub fn add_companion_goal(
-    state: State<'_, AppState>,
-    summary: String,
-    due_minutes: i64,
-) -> Result<crate::modules::companion::Goal, String> {
-    Ok(state.companion_engine.add_promise(&summary, due_minutes))
-}
-
-#[tauri::command]
-pub fn mark_companion_goal_completed(
-    state: State<'_, AppState>,
-    goal_id: String,
-) -> Result<(), String> {
-    state.companion_engine.mark_goal_completed(&goal_id)
-}
-
-#[tauri::command]
-pub fn delete_companion_goal(state: State<'_, AppState>, goal_id: String) -> Result<(), String> {
-    state.companion_engine.delete_goal(&goal_id)
 }
 
 #[tauri::command]
@@ -188,9 +141,4 @@ pub async fn execute_companion_plugin(
         .mcp()
         .execute_plugin(&plugin_id, arguments)
         .await
-}
-
-#[tauri::command]
-pub fn evaluate_companion_proactive(state: State<'_, AppState>) -> Option<(String, String)> {
-    state.companion_engine.evaluate_proactive_opportunity()
 }

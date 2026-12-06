@@ -38,7 +38,6 @@ import type { RestEventData as RustRestEventData } from './generated/RestEventDa
 import type { SceneTurnMessage as RustSceneTurnMessage } from './generated/SceneTurnMessage';
 import type { SceneState as RustSceneState } from './generated/SceneState';
 import type { StageTurnRequest as RustStageTurnRequest } from './generated/StageTurnRequest';
-import type { Goal as RustGoal } from './generated/Goal';
 import type { ToolCallRequest as RustToolCallRequest } from './generated/ToolCallRequest';
 import type { CompanionSettings as RustCompanionSettings } from './generated/CompanionSettings';
 import type { CompanionState as RustCompanionState } from './generated/CompanionState';
@@ -114,7 +113,6 @@ expectMatch<SameFields<Frontend.RestEventData, RustRestEventData, 'type', never>
 expectMatch<SameFields<Frontend.SceneTurnMessage, RustSceneTurnMessage>>();
 expectMatch<SameFields<Frontend.SceneState, RustSceneState>>();
 expectMatch<SameFields<Frontend.StageTurnRequest, RustStageTurnRequest>>();
-expectMatch<SameFields<Frontend.Goal, RustGoal>>();
 expectMatch<SameFields<Frontend.ToolCallRequest, RustToolCallRequest>>();
 expectMatch<SameFields<Frontend.CompanionSettings, RustCompanionSettings>>();
 expectMatch<SameFields<Frontend.CompanionState, RustCompanionState>>();

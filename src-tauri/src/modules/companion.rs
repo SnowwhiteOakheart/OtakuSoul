@@ -335,27 +335,6 @@ impl EmotionState {
     }
 }
 
-/// Scratchpad thought entry
-#[derive(Debug, Clone, Serialize, Deserialize, TS)]
-#[ts(export)]
-pub struct ScratchpadEntry {
-    pub id: String,
-    pub thought: String,
-    pub ts: u64,
-}
-
-/// Goals and promises tracking
-#[derive(Debug, Clone, Serialize, Deserialize, TS)]
-#[ts(export)]
-pub struct Goal {
-    pub id: String,
-    pub summary: String,
-    pub due_at: String, // ISO timestamp
-    pub status: String, // "pending" | "completed"
-    pub created_at: String,
-    pub completed_at: Option<String>,
-}
-
 #[derive(Debug, Clone, Serialize, Deserialize, TS)]
 #[ts(export)]
 pub struct ToolCallRequest {
@@ -383,8 +362,6 @@ pub struct CompanionSettings {
     pub auto_approve_safe_tools: bool,
     pub countdown_seconds: u32,
     pub enable_neurohormones: bool,
-    pub proactive_interval_seconds: u32,
-    pub enable_proactive_speaking: bool,
 }
 
 impl Default for CompanionSettings {
@@ -393,8 +370,6 @@ impl Default for CompanionSettings {
             auto_approve_safe_tools: true,
             countdown_seconds: 25,
             enable_neurohormones: true,
-            proactive_interval_seconds: 300,
-            enable_proactive_speaking: true,
         }
     }
 }
@@ -404,21 +379,16 @@ impl Default for CompanionSettings {
 pub struct CompanionState {
     pub hormones: Neurohormones,
     pub emotion: EmotionState,
-    pub scratchpad: Vec<ScratchpadEntry>,
-    pub goals: Vec<Goal>,
     pub pending_tool_calls: Vec<ToolCallRequest>,
     pub tool_history: Vec<ToolExecutionResult>,
     pub settings: CompanionSettings,
     pub active_window_title: String,
     pub is_afk: bool,
     pub overlay_active: bool,
-    pub last_spoke_at: u64,
 }
 
 pub struct CompanionEngine {
     state: RwLock<CompanionState>,
-    scratchpad_file: PathBuf,
-    goals_file: PathBuf,
     mcp_manager: McpManager,
 }
 
@@ -435,27 +405,7 @@ impl CompanionEngine {
         let companion_dir = data_dir.join("companion");
         let _ = std::fs::create_dir_all(&companion_dir);
 
-        let scratchpad_file = companion_dir.join("scratchpad.json");
-        let goals_file = companion_dir.join("goals.json");
         let mcp_manager = McpManager::new(&data_dir);
-
-        let initial_scratchpad: Vec<ScratchpadEntry> = if scratchpad_file.exists() {
-            std::fs::read_to_string(&scratchpad_file)
-                .ok()
-                .and_then(|c| serde_json::from_str(&c).ok())
-                .unwrap_or_default()
-        } else {
-            Vec::new()
-        };
-
-        let initial_goals: Vec<Goal> = if goals_file.exists() {
-            std::fs::read_to_string(&goals_file)
-                .ok()
-                .and_then(|c| serde_json::from_str(&c).ok())
-                .unwrap_or_default()
-        } else {
-            Vec::new()
-        };
 
         let mut hormones = Neurohormones::default();
         hormones.compute_mood_label();
@@ -467,18 +417,13 @@ impl CompanionEngine {
             state: RwLock::new(CompanionState {
                 hormones,
                 emotion,
-                scratchpad: initial_scratchpad,
-                goals: initial_goals,
                 pending_tool_calls: Vec::new(),
                 tool_history: Vec::new(),
                 settings: CompanionSettings::default(),
                 active_window_title: String::new(),
                 is_afk: false,
                 overlay_active: false,
-                last_spoke_at: current_timestamp().saturating_sub(600),
             }),
-            scratchpad_file,
-            goals_file,
             mcp_manager,
         }
     }
@@ -513,177 +458,6 @@ impl CompanionEngine {
         let h = st.hormones.clone();
         st.emotion.from_hormones(&h);
         st.hormones.clone()
-    }
-
-    pub fn set_hormone_values(
-        &self,
-        dopamine: f32,
-        cortisol: f32,
-        oxytocin: f32,
-        fatigue: f32,
-    ) -> Neurohormones {
-        let mut st = self.state.write();
-        st.hormones.dopamine = dopamine.clamp(0.0, 100.0);
-        st.hormones.cortisol = cortisol.clamp(0.0, 100.0);
-        st.hormones.oxytocin = oxytocin.clamp(0.0, 100.0);
-        st.hormones.fatigue = fatigue.clamp(0.0, 100.0);
-        st.hormones.compute_mood_label();
-        let h = st.hormones.clone();
-        st.emotion.from_hormones(&h);
-        st.hormones.clone()
-    }
-
-    pub fn add_thought(&self, thought: &str) {
-        let trimmed = thought.trim();
-        if trimmed.is_empty() {
-            return;
-        }
-
-        let entry = ScratchpadEntry {
-            id: format!("th_{}_{}", current_timestamp(), rand::random::<u16>()),
-            thought: trimmed.to_string(),
-            ts: current_timestamp(),
-        };
-
-        let mut st = self.state.write();
-        st.scratchpad.insert(0, entry);
-        if st.scratchpad.len() > 20 {
-            st.scratchpad.pop();
-        }
-
-        // Persist to disk
-        if let Ok(serialized) = serde_json::to_string_pretty(&st.scratchpad) {
-            let _ = std::fs::write(&self.scratchpad_file, serialized);
-        }
-    }
-
-    pub fn clear_thoughts(&self) {
-        let mut st = self.state.write();
-        st.scratchpad.clear();
-        let _ = std::fs::write(&self.scratchpad_file, "[]");
-    }
-
-    pub fn add_promise(&self, summary: &str, due_minutes: i64) -> Goal {
-        let now_dt = chrono::Utc::now();
-        let due_dt = now_dt + chrono::Duration::minutes(due_minutes.max(1));
-
-        let goal = Goal {
-            id: format!("goal_{}", uuid_short()),
-            summary: summary.trim().to_string(),
-            due_at: due_dt.to_rfc3339(),
-            status: "pending".to_string(),
-            created_at: now_dt.to_rfc3339(),
-            completed_at: None,
-        };
-
-        let mut st = self.state.write();
-        st.goals.insert(0, goal.clone());
-
-        // Save
-        if let Ok(serialized) = serde_json::to_string_pretty(&st.goals) {
-            let _ = std::fs::write(&self.goals_file, serialized);
-        }
-
-        goal
-    }
-
-    pub fn get_due_goals(&self) -> Vec<Goal> {
-        let st = self.state.read();
-        let now_str = chrono::Utc::now().to_rfc3339();
-        st.goals
-            .iter()
-            .filter(|g| g.status == "pending" && g.due_at <= now_str)
-            .cloned()
-            .collect()
-    }
-
-    pub fn mark_goal_completed(&self, goal_id: &str) -> Result<(), String> {
-        let mut st = self.state.write();
-        if let Some(g) = st.goals.iter_mut().find(|g| g.id == goal_id) {
-            g.status = "completed".to_string();
-            g.completed_at = Some(chrono::Utc::now().to_rfc3339());
-        }
-
-        // Cleanup stale goals
-        Self::cleanup_goals(&mut st.goals);
-
-        if let Ok(serialized) = serde_json::to_string_pretty(&st.goals) {
-            let _ = std::fs::write(&self.goals_file, serialized);
-        }
-        Ok(())
-    }
-
-    pub fn delete_goal(&self, goal_id: &str) -> Result<(), String> {
-        let mut st = self.state.write();
-        st.goals.retain(|g| g.id != goal_id);
-        if let Ok(serialized) = serde_json::to_string_pretty(&st.goals) {
-            let _ = std::fs::write(&self.goals_file, serialized);
-        }
-        Ok(())
-    }
-
-    fn cleanup_goals(goals: &mut Vec<Goal>) {
-        let now = chrono::Utc::now();
-        let completed_cutoff = now - chrono::Duration::days(7);
-        let stale_cutoff = now - chrono::Duration::days(30);
-
-        goals.retain(|g| {
-            if g.status == "completed" {
-                if let Ok(dt) =
-                    chrono::DateTime::parse_from_rfc3339(g.completed_at.as_deref().unwrap_or(""))
-                {
-                    return dt > completed_cutoff;
-                }
-            } else if g.status == "pending"
-                && let Ok(dt) = chrono::DateTime::parse_from_rfc3339(&g.created_at)
-            {
-                return dt > stale_cutoff;
-            }
-            true
-        });
-    }
-
-    /// Extract promise & due time from natural language via regex patterns
-    pub fn extract_promise_from_text(text: &str) -> Option<(String, i64)> {
-        let lower = text.to_lowercase();
-        // Negation patterns
-        if lower.contains("nicht sicher")
-            || lower.contains("kann nicht versprechen")
-            || lower.contains("not sure")
-            || lower.contains("can't promise")
-        {
-            return None;
-        }
-
-        let patterns = [
-            r"(?i)\b(?:ich\s+)?(?:erinnere\s+dich|verspreche|suche|schaue\s+nach|prüfe|werde\s+nachschauen)\b",
-            r"(?i)\b(?:später|morgen|heute\s+abend|in\s+einer\s+stunde)\s+(?:erinnere\s+ich\s+dich|schaue\s+ich|melde\s+ich\s+mich)\b",
-            r"(?i)\b(?:i'll|i\s+will|i\s+promise)\s+(?:definitely\s+)?(?:remind|check|look\s+into|search|find|tell)\b",
-            r"(?i)\b(?:later|tomorrow|tonight|in\s+an?\s+hour)\s+(?:i'll|let's)\s+(?:remind|check|ask|look)\b",
-        ];
-
-        let matched = patterns.iter().any(|pat| {
-            regex::Regex::new(pat)
-                .map(|r| r.is_match(text))
-                .unwrap_or(false)
-        });
-
-        if !matched {
-            return None;
-        }
-
-        let mut minutes = 30i64;
-        if lower.contains("morgen") || lower.contains("tomorrow") {
-            minutes = 12 * 60;
-        } else if lower.contains("heute abend") || lower.contains("tonight") {
-            minutes = 4 * 60;
-        } else if lower.contains("in einer stunde") || lower.contains("in an hour") {
-            minutes = 60;
-        } else if lower.contains("später") || lower.contains("later") {
-            minutes = 20;
-        }
-
-        Some((text.trim().to_string(), minutes))
     }
 
     /// Request a tool call; only reviewed internal tools can bypass confirmation.
@@ -1031,50 +805,6 @@ impl CompanionEngine {
             title
         }
     }
-
-    /// Evaluate proactive speech opportunities (Due promises, Loneliness, Spontaneous thoughts)
-    pub fn evaluate_proactive_opportunity(&self) -> Option<(String, String)> {
-        let st = self.state.read();
-        if !st.settings.enable_proactive_speaking {
-            return None;
-        }
-
-        let now = current_timestamp();
-        let gap = now.saturating_sub(st.last_spoke_at);
-        if (gap as u32) < st.settings.proactive_interval_seconds {
-            return None;
-        }
-
-        // 1. Due promise
-        let due_goals = self.get_due_goals();
-        if let Some(due) = due_goals.first() {
-            return Some((
-                "due_goal".to_string(),
-                format!(
-                    "PROACTIVE_PROMISE_FULFILLMENT: Earlier you promised the user: '{}'. Keep your promise now in 1-2 natural sentences.",
-                    due.summary
-                ),
-            ));
-        }
-
-        // 2. Loneliness
-        if st.hormones.is_lonely() {
-            return Some((
-                "loneliness".to_string(),
-                "EMOTIONAL_NEED: You feel a little lonely and long for a conversation. Gently and lovingly ask what the user is working on.".to_string(),
-            ));
-        }
-
-        // 3. Spontaneous thought
-        Some((
-            "spontaneous_thought".to_string(),
-            "SPONTANEOUS_OBSERVATION: Share a short, warm one-sentence thought about the day or your connection.".to_string(),
-        ))
-    }
-}
-
-fn uuid_short() -> String {
-    format!("{:x}", rand::random::<u64>())
 }
 
 #[cfg(test)]
@@ -1253,45 +983,5 @@ mod tests {
         assert!(hormones.is_sleeping());
         let sleep_emo = emotion.from_hormones(&hormones);
         assert_eq!(sleep_emo, "sleepy");
-    }
-
-    #[test]
-    fn test_scratchpad_and_goals() {
-        let engine = CompanionEngine::new();
-        engine.add_thought("Die Sonne scheint heute besonders hell.");
-        let state = engine.get_state();
-        assert!(!state.scratchpad.is_empty());
-        assert_eq!(
-            state.scratchpad[0].thought,
-            "Die Sonne scheint heute besonders hell."
-        );
-
-        let goal = engine.add_promise("Erinnere mich an den Tee", 5);
-        assert_eq!(goal.status, "pending");
-        let goals_state = engine.get_state().goals;
-        assert!(goals_state.iter().any(|g| g.id == goal.id));
-
-        engine.mark_goal_completed(&goal.id).unwrap();
-        let updated_state = engine.get_state().goals;
-        assert!(
-            updated_state
-                .iter()
-                .any(|g| g.id == goal.id && g.status == "completed")
-        );
-    }
-
-    #[test]
-    fn test_promise_regex_extraction() {
-        let text_de = "Ich verspreche dir, ich erinnere dich heute abend an das Buch!";
-        let extracted_de = CompanionEngine::extract_promise_from_text(text_de);
-        assert!(extracted_de.is_some());
-        let (_, mins) = extracted_de.unwrap();
-        assert_eq!(mins, 240); // 4 hours
-
-        let text_en = "I promise I will check the documentation tomorrow.";
-        let extracted_en = CompanionEngine::extract_promise_from_text(text_en);
-        assert!(extracted_en.is_some());
-        let (_, mins_en) = extracted_en.unwrap();
-        assert_eq!(mins_en, 720); // 12 hours
     }
 }
