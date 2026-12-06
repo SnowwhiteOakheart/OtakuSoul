@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import {
   ChevronsLeft,
   ChevronsRight,
@@ -7,7 +7,8 @@ import {
 } from 'lucide-react';
 import { useAppStore } from '../store/useAppStore';
 import { useTranslation, type TranslationKey } from '../i18n';
-import { NAV_GROUPS, SHORTCUT_TABS } from './navigation';
+import { NAV_GROUPS } from './navigation';
+import { navShortcut, useNavShortcuts } from '../hooks/useNavShortcuts';
 import { usePersistentFlag } from '../hooks/usePersistentFlag';
 
 const COLLAPSED_STORAGE_KEY = 'otakusoul.sidebarCollapsed';
@@ -41,23 +42,7 @@ export const Sidebar = () => {
     });
   };
 
-  useEffect(() => {
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (!(event.ctrlKey || event.metaKey) || event.altKey || event.shiftKey) return;
-      if (event.key === ',') {
-        event.preventDefault();
-        setActiveTab('settings');
-        return;
-      }
-      const tab = SHORTCUT_TABS[Number(event.key) - 1];
-      if (tab && /^[1-9]$/.test(event.key)) {
-        event.preventDefault();
-        setActiveTab(tab);
-      }
-    };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [setActiveTab]);
+  useNavShortcuts();
 
   return (
     <nav
@@ -92,8 +77,7 @@ export const Sidebar = () => {
             )}
             {group.items.map(({ tab, label, icon: Icon }) => {
               const isActive = activeTab === tab;
-              const index = SHORTCUT_TABS.indexOf(tab);
-              const shortcut = tab === 'settings' ? t('nav.shortcut', { key: ',' }) : index < 9 ? t('nav.shortcut', { key: index + 1 }) : '';
+              const shortcut = navShortcut(tab, t);
               return (
                 <button
                   key={tab}

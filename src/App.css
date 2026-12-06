@@ -53,6 +53,11 @@
   box-shadow: var(--ui-shadow-card);
 }
 
+/* Solid accent fill under white text, per style (Pop light: a deeper accent2). */
+@utility bg-accent-solid {
+  background-color: var(--ui-accent-solid);
+}
+
 /* Accent glow of an active element (Glow only). */
 @utility ui-glow {
   box-shadow: var(--ui-glow);

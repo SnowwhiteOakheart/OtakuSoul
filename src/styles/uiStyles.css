@@ -14,7 +14,8 @@
  *   --ui-shadow-card                      resting shadow of cards
  *   --ui-glow                             accent glow of active elements (none in Pop)
  *   --ui-press                            solid "pressable" bottom shadow (none in Glow)
- *   --ui-app-backdrop                     background image of the app behind everything
+ *   --ui-app-backdrop(-size)              background image of the app behind everything (images only)
+ *   --ui-accent-solid                     solid accent fill under white text
  */
 
 @layer base {
@@ -34,6 +35,9 @@
   --ui-glow: none;
   --ui-press: none;
   --ui-app-backdrop: none;
+  --ui-app-backdrop-size: auto;
+  /* Solid accent fill that carries white text (active tab, primary button). */
+  --ui-accent-solid: var(--color-accent-600);
 }
 
 /* Glow: dark glass with soft light in the accent colors. */
@@ -84,7 +88,8 @@
   --ui-surface-border: color-mix(in oklab, var(--theme-accent2) 28%, transparent);
   --ui-shadow-card: none;
   --ui-press: 0 4px 0 rgb(0 0 0 / 0.4);
-  --ui-app-backdrop: radial-gradient(circle at 1px 1px, color-mix(in oklab, var(--theme-accent2) 22%, transparent) 1.5px, transparent 0) 0 0 / 22px 22px;
+  --ui-app-backdrop: radial-gradient(circle at 1px 1px, color-mix(in oklab, var(--theme-accent2) 22%, transparent) 1.5px, transparent 0);
+  --ui-app-backdrop-size: 22px 22px;
 }
 
 [data-ui-style='pop'][data-color-mode='light'] {
@@ -92,14 +97,17 @@
   --ui-surface-strong: #ffffff;
   --ui-surface-border: color-mix(in oklab, var(--theme-accent2) 24%, white);
   --ui-press: 0 4px 0 color-mix(in oklab, var(--theme-accent2) 22%, white);
-  --ui-app-backdrop: radial-gradient(circle at 1px 1px, color-mix(in oklab, var(--theme-accent2) 14%, transparent) 1.5px, transparent 0) 0 0 / 22px 22px,
+  --ui-accent-solid: color-mix(in oklab, var(--theme-accent2) 72%, black);
+  --ui-app-backdrop: radial-gradient(circle at 1px 1px, color-mix(in oklab, var(--theme-accent2) 14%, transparent) 1.5px, transparent 0),
     linear-gradient(160deg, color-mix(in oklab, var(--theme-accent2) 8%, white) 0%,
       color-mix(in oklab, var(--theme-accent) 7%, white) 55%, #eefcf6 100%);
+  --ui-app-backdrop-size: 22px 22px, auto;
 }
 
 [data-ui-style='glow'] body,
 [data-ui-style='pop'] body {
   background-image: var(--ui-app-backdrop);
+  background-size: var(--ui-app-backdrop-size);
   background-attachment: fixed;
 }
 
@@ -118,4 +126,13 @@
     --ui-backdrop: none;
   }
 }
+}
+
+/* Outside the base layer, so it wins over the `bg-app` utility: the views paint `bg-app` on their
+   root, and in Glow and Pop the style's backdrop shows through instead. */
+@layer utilities {
+  [data-ui-style='glow'] .app-main > .bg-app,
+  [data-ui-style='pop'] .app-main > .bg-app {
+    background-color: transparent;
+  }
 }

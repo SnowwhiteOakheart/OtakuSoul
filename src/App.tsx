@@ -2,6 +2,7 @@ import { HomeView } from './components/HomeView';
 import { lazy, Suspense, useState } from 'react';
 import { Header } from './components/Header';
 import { Sidebar } from './components/Sidebar';
+import { NavRail } from './components/nav/NavRail';
 import { SafetyCountdownBanner } from './components/companion/SafetyCountdownBanner';
 import { useAppStore } from './store/useAppStore';
 import { useTabHistory } from './hooks/useTabHistory';
@@ -45,6 +46,7 @@ export function App() {
   const [isCommandPaletteOpen, setIsCommandPaletteOpen] = useState(false);
   const activeTab = useAppStore((s) => s.activeTab);
   const onboardingCompleted = useAppStore((s) => s.onboardingCompleted);
+  const uiStyle = useAppStore((s) => s.uiStyle);
   const isPersonaManagerOpen = useAppStore((s) => s.isPersonaManagerOpen);
   const setIsPersonaManagerOpen = useAppStore((s) => s.setIsPersonaManagerOpen);
   const { t } = useTranslation();
@@ -67,12 +69,9 @@ export function App() {
     );
   }
 
-  return (
-    <div className="flex flex-col w-screen h-screen bg-app text-slate-100 overflow-hidden font-sans relative">
-      <Header onOpenCommandPalette={() => setIsCommandPaletteOpen(true)} />
-      <div className="flex-1 flex min-h-0">
-      <Sidebar />
-      <main className="flex-1 flex min-w-0 overflow-hidden">
+  const header = <Header variant={uiStyle} onOpenCommandPalette={() => setIsCommandPaletteOpen(true)} />;
+  const content = (
+      <main className="app-main flex-1 flex min-w-0 overflow-hidden">
         <ErrorBoundary resetKey={activeTab}>
           <Suspense fallback={<ViewSkeleton label={t('common.loadingView')} />}>
             {activeTab === 'home' && <HomeView />}
@@ -90,7 +89,28 @@ export function App() {
           </Suspense>
         </ErrorBoundary>
       </main>
-      </div>
+  );
+
+  return (
+    // Glow and Pop show the style's backdrop (body) through the shell and the views (App.css).
+    <div className={`app-shell flex w-screen h-screen text-slate-100 overflow-hidden font-sans relative ${uiStyle === 'glow' ? 'flex-row' : 'flex-col'} ${uiStyle === 'classic' ? 'bg-app' : ''}`}>
+      {uiStyle === 'glow' ? (
+        <>
+          <NavRail />
+          <div className="flex min-w-0 flex-1 flex-col">
+            {header}
+            <div className="flex-1 flex min-h-0">{content}</div>
+          </div>
+        </>
+      ) : (
+        <>
+          {header}
+          <div className="flex-1 flex min-h-0">
+            {uiStyle === 'classic' && <Sidebar />}
+            {content}
+          </div>
+        </>
+      )}
       <SafetyCountdownBanner />
       <Suspense fallback={null}>
         <CharacterAiAssistantModal />

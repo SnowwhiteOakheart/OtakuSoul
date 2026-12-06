@@ -2,6 +2,9 @@ import { useEffect, useState } from 'react';
 import { useAppStore } from '../store/useAppStore';
 import { useTranslation } from '../i18n';
 import brandIconUrl from '../assets/brand/otakusoul-icon.png';
+import popIconUrl from '../assets/illustrations/icon-pop.webp';
+import { TopNav } from './nav/TopNav';
+import type { UiStyle } from '../services/theme';
 import { APP_NAME } from '../constants/branding';
 import { AboutDialog } from './AboutDialog';
 import { HelpDialog } from './HelpDialog';
@@ -13,14 +16,39 @@ import { Cpu, AlertCircle, Loader2, Info, Terminal, Sparkles, Command, CircleHel
 const SERVER_POLL_MS = 3000;
 const HARDWARE_POLL_MS = 10000;
 
-const ACTION_BUTTON_CLASS =
-  'flex items-center gap-1.5 rounded-lg border border-slate-700/60 bg-slate-800/70 p-1.5 text-xs text-slate-400 outline-hidden transition-colors hover:border-accent-500/40 hover:text-accent-200 focus-visible:ring-2 focus-visible:ring-accent-400';
+const FOCUS = 'outline-hidden transition-colors focus-visible:ring-2 focus-visible:ring-accent-400';
+
+/** Look of the header's chips and buttons per interface style. */
+const CHROME: Record<UiStyle, { header: string; chip: string; action: string; mono: string }> = {
+  classic: {
+    header: 'h-14 border-b border-slate-800 bg-slate-900/90 backdrop-blur px-4',
+    chip: 'rounded-lg bg-slate-800/70 border border-slate-700/60',
+    action: 'rounded-lg border border-slate-700/60 bg-slate-800/70 p-1.5',
+    mono: 'font-mono',
+  },
+  glow: {
+    header: 'h-16 px-6',
+    chip: 'rounded-full border border-white/10 bg-white/6 backdrop-blur-md',
+    action: 'rounded-full border border-white/10 bg-white/6 p-2 backdrop-blur-md',
+    mono: '',
+  },
+  pop: {
+    header: 'h-[4.5rem] px-5',
+    chip: 'rounded-full ui-surface ui-press',
+    action: 'rounded-control ui-surface ui-press p-2',
+    mono: '',
+  },
+};
 
 interface HeaderProps {
   onOpenCommandPalette: () => void;
+  /** Glow leaves the brand to the navigation rail; Pop carries the tab bar in the header. */
+  variant?: UiStyle;
 }
 
-export const Header = ({ onOpenCommandPalette }: HeaderProps) => {
+export const Header = ({ onOpenCommandPalette, variant = 'classic' }: HeaderProps) => {
+  const chrome = CHROME[variant];
+  const ACTION_BUTTON_CLASS = `flex items-center gap-1.5 ${chrome.action} text-xs text-slate-400 hover:border-accent-500/40 hover:text-accent-200 ${FOCUS}`;
   const [showAbout, setShowAbout] = useState(false);
   const { t } = useTranslation();
   const setActiveTab = useAppStore((s) => s.setActiveTab);
@@ -80,7 +108,20 @@ export const Header = ({ onOpenCommandPalette }: HeaderProps) => {
 
   return (
     <>
-      <header className="relative h-14 shrink-0 border-b border-slate-800 bg-slate-900/90 backdrop-blur px-4 flex items-center justify-between gap-4 select-none z-50">
+      <header className={`relative ${chrome.header} shrink-0 flex items-center justify-between gap-4 select-none z-50`}>
+        {variant === 'glow' ? (
+          <span aria-hidden />
+        ) : variant === 'pop' ? (
+          <button
+            type="button"
+            onClick={() => setActiveTab('chat')}
+            aria-label={t('header.home')}
+            className={`flex shrink-0 items-center gap-2.5 rounded-control ${FOCUS}`}
+          >
+            <img src={popIconUrl} alt="" className="h-10 w-10 -rotate-6 rounded-xl ui-press" />
+            <span className="hidden lg:inline font-display text-xl font-extrabold text-accent-300 whitespace-nowrap">{APP_NAME}</span>
+          </button>
+        ) : (
         <button
           type="button"
           onClick={() => setActiveTab('chat')}
@@ -95,6 +136,13 @@ export const Header = ({ onOpenCommandPalette }: HeaderProps) => {
             {t('header.version')}
           </span>
         </button>
+        )}
+
+        {variant === 'pop' && (
+          <div className="flex min-w-0 flex-1 justify-center">
+            <TopNav />
+          </div>
+        )}
 
         <div className="flex items-center gap-2.5 min-w-0">
           {expertMode && gpu && gpu.total_vram_mb > 0 && (
@@ -104,7 +152,7 @@ export const Header = ({ onOpenCommandPalette }: HeaderProps) => {
                 free: gpu.free_vram_mb.toLocaleString(),
                 total: gpu.total_vram_mb.toLocaleString(),
               })}
-              className="hidden md:flex items-center gap-2 px-2.5 py-1 rounded-lg bg-slate-800/70 border border-slate-700/60 text-xs text-slate-300 font-mono whitespace-nowrap"
+              className={`hidden md:flex items-center gap-2 px-2.5 py-1 ${chrome.chip} text-xs text-slate-300 ${chrome.mono} whitespace-nowrap`}
             >
               <Cpu className="w-3.5 h-3.5 text-cyan-400" />
               <span className="font-semibold text-slate-200 hidden lg:inline">
@@ -131,7 +179,7 @@ export const Header = ({ onOpenCommandPalette }: HeaderProps) => {
               type="button"
               onClick={() => openSettingsSection(isCloud ? 'providers' : 'server')}
               title={isCloud ? t('header.openCloudSettings') : t('header.openServerSettings')}
-              className="flex items-center gap-2 px-2.5 py-1 rounded-lg bg-slate-800/70 border border-slate-700/60 text-xs font-mono whitespace-nowrap outline-hidden transition-colors hover:border-slate-600 focus-visible:ring-2 focus-visible:ring-accent-400 min-w-0"
+              className={`flex items-center gap-2 px-2.5 py-1 ${chrome.chip} text-xs ${chrome.mono} whitespace-nowrap hover:border-slate-600 ${FOCUS} min-w-0`}
             >
               {isCloud && (
                 <>
@@ -173,7 +221,7 @@ export const Header = ({ onOpenCommandPalette }: HeaderProps) => {
             onClick={() => setIsPersonaManagerOpen(true)}
             title={t('header.persona', { name: activePersona.name })}
             aria-label={t('header.persona', { name: activePersona.name })}
-            className="flex items-center gap-2 rounded-lg border border-slate-700/60 bg-slate-800/70 py-0.5 pl-0.5 pr-2.5 text-xs text-slate-300 outline-hidden transition-colors hover:border-accent-500/40 hover:text-accent-200 focus-visible:ring-2 focus-visible:ring-accent-400 min-w-0"
+            className={`flex items-center gap-2 ${chrome.chip} py-0.5 pl-0.5 pr-2.5 text-xs text-slate-300 hover:border-accent-500/40 hover:text-accent-200 ${FOCUS} min-w-0`}
           >
             <PersonaAvatar persona={activePersona} className="w-6 h-6 text-[11px]" />
             <span className="hidden sm:inline max-w-32 truncate font-medium">{activePersona.name}</span>

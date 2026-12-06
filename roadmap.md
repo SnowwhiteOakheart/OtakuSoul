@@ -159,7 +159,7 @@ zugänglicher oder verlässlicher, und was baut auf schon Vorhandenem auf?*
   1. ✓ (06.12.2026) **Grundlage:** Einstellung `ui_style` (Rust, Store, Sicherung/Sync), Design-Tokens je Stil in `App.css` (Flächen,
      Radien, Schatten, Leuchten, Schriften), Schriften lokal gebündelt (Sora/Inter bzw. M PLUS Rounded 1c/Nunito über
      Fontsource, OFL; kein Google-Fonts-Abruf zur Laufzeit), Stilwahl in den Einstellungen.
-  2. **App-Rahmen:** Navigation als Symbolleiste (Glow) bzw. Reiterleiste (Pop); Kopfzeile verschlanken.
+  2. ✓ (06.12.2026) **App-Rahmen:** Navigation als Symbolleiste (Glow) bzw. Reiterleiste (Pop); Kopfzeile verschlanken.
   3. **Chat:** Kopfzeile auf Figur, Stimmung und „…“-Menü reduzieren, Werte (Zuneigung, Gedächtnis) in ein eigenes
      Feld, Eingabe mit einem „+“-Menü statt vier Knöpfen, Antwortvorschläge über der Eingabe, Sprechblasen je Stil.
   4. **Ersteinrichtung:** Sprache und Stil, dann Stufe **Einsteiger** (drei Schritte, App wählt nach Hardware, keine
