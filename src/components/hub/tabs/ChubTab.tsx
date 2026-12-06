@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Clock, Download, ExternalLink, Flame, Globe, Loader2, Star, Users } from 'lucide-react';
+import { Clock, Download, ExternalLink, Flame, Loader2, Star, Users } from 'lucide-react';
 import { useShallow } from 'zustand/react/shallow';
 import { api } from '../../../services/api';
 import { useTranslation } from '../../../i18n';
@@ -122,7 +122,6 @@ export const ChubTab = () => {
         visibleCount={list.items.length}
         loadingText={t('hub.loadingChub')}
         emptyText={t('hub.noCharacters')}
-        emptyIcon={Globe}
         loadingLayout="portrait"
         errorText={(error) => t('hub.chubLoadError', { error })}
         onRetry={() => void load(1, false)}

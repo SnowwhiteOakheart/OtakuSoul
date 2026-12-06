@@ -5,7 +5,7 @@ import { useStoreFields } from '../../store/useAppStore';
 import type { OpenRouterLogin } from '../../types/generated/OpenRouterLogin';
 import { OpenRouterLoginButton } from '../settings/OpenRouterLoginButton';
 import { LocalModelSetup } from './OnboardingParts';
-import { illustration } from './illustrations';
+import { illustration } from '../ui/illustrations';
 
 interface BeginnerModelStepProps {
   heading: ReactNode;

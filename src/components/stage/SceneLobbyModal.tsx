@@ -16,7 +16,6 @@ import {
   MapPin,
   Check,
   Film,
-  BookOpen,
   Folder,
   FolderPlus,
   RotateCcw,
@@ -33,6 +32,7 @@ import { confirmDialog, toast } from '../ui/feedback';
 import { ModalOverlay } from '../ui/ModalOverlay';
 import { pressable } from '../../utils/pressable';
 import { errorMessage } from '../../utils/errors';
+import { Illustration } from '../ui/Illustration';
 
 /** Which rules the lobby shows: everything, story scenes, or 5e adventures (SRD rules engine). */
 export type LobbyRules = 'all' | 'narrative' | '5e';
@@ -696,7 +696,7 @@ export const SceneLobbyModal: React.FC<SceneLobbyModalProps> = ({
 
             {filteredScenes.length === 0 && (
               <div className="col-span-full p-12 text-center text-xs text-slate-400 space-y-2">
-                <BookOpen className="w-8 h-8 text-slate-600 mx-auto" />
+                <Illustration name="empty-stories" className="mx-auto h-28 w-28" />
                 <p>{t('lobby.empty')}</p>
                 <button
                   onClick={() => setShowCreateModal(true)}

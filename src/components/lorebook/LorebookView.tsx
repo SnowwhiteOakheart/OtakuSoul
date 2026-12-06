@@ -4,7 +4,6 @@ import { useAppStore, useStoreFields } from '../../store/useAppStore';
 import { Lorebook, LorebookEntry } from '../../types';
 import { open, save } from '@tauri-apps/plugin-dialog';
 import {
-  BookOpen,
   Plus,
   Trash2,
   Download,
@@ -24,6 +23,7 @@ import { confirmDialog, toast } from '../ui/feedback';
 import { errorMessage } from '../../utils/errors';
 import { useDragScroll } from '../../hooks/useDragScroll';
 import { ContributeDialog } from '../hub/ContributeDialog';
+import { Illustration } from '../ui/Illustration';
 
 export const LorebookView: React.FC = () => {
   const { t } = useTranslation();
@@ -507,7 +507,7 @@ export const LorebookView: React.FC = () => {
         </div>
       ) : (
         <div className="flex-1 flex flex-col items-center justify-center p-8 text-center text-slate-400 space-y-3">
-          <BookOpen className="w-12 h-12 text-slate-700" />
+          <Illustration name="empty-lore" className="h-32 w-32" />
           <h2 className="text-base font-semibold text-slate-300">{t('lore.noneSelected')}</h2>
           <p className="text-xs text-slate-400 max-w-sm">
             {t('lore.noneSelectedText')}

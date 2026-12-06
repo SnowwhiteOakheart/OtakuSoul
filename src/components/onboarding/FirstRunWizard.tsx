@@ -38,7 +38,7 @@ import { UiStylePicker } from '../settings/UiStylePicker';
 import { LevelStep } from './LevelStep';
 import { BeginnerModelStep } from './BeginnerModelStep';
 import { ProCloudFields, ProTools } from './ProExtras';
-import { illustration } from './illustrations';
+import { illustration } from '../ui/illustrations';
 import type { ExperienceLevel } from '../../utils/experienceLevel';
 
 type Step = 'welcome' | 'level' | 'model' | 'character' | 'media' | 'done';

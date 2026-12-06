@@ -1,7 +1,6 @@
 import { memo, useCallback, useEffect, useMemo, useRef } from 'react';
 import { useVirtualizer } from '@tanstack/react-virtual';
 import { useGridCols } from '../../../hooks/useGridCols';
-import { Users } from 'lucide-react';
 import { useShallow } from 'zustand/react/shallow';
 import { useTranslation } from '../../../i18n';
 import { hubStatus, useHubStore, type HubStatus } from '../hubStore';
@@ -35,7 +34,7 @@ export const GatewayCharactersTab = () => {
       visibleCount={visible.length}
       loadingText={t('hub.loadingGateway')}
       emptyText={t('hub.noResults')}
-      emptyIcon={Users}
+      emptyIllustration="empty-characters"
       loadingLayout="portrait"
       errorText={(error) => t('hub.loadError', { error })}
       onRetry={load}

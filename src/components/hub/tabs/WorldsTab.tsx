@@ -1,5 +1,4 @@
 import { useEffect, useMemo } from 'react';
-import { Library } from 'lucide-react';
 import { useShallow } from 'zustand/react/shallow';
 import { useTranslation } from '../../../i18n';
 import { hubStatus, useHubStore, type RemoteList } from '../hubStore';
@@ -110,7 +109,6 @@ const WorldsOverview = () => {
         visibleCount={groups.length + singles}
         loadingText={t('hub.loadingWorlds')}
         emptyText={t('hub.noWorlds')}
-        emptyIcon={Library}
         loadingLayout="cards"
         errorText={(error) => t('hub.loadError', { error })}
         onRetry={retryFailed}

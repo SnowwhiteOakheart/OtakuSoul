@@ -492,6 +492,7 @@ export const ChatView: React.FC = () => {
               !activeCharacter ? (
                 <EmptyState
                   icon={Users}
+                  illustration="empty-characters"
                   title={t('chat.noCharacterTitle')}
                   description={t('chat.noCharacterText')}
                   className="h-full"
@@ -509,6 +510,7 @@ export const ChatView: React.FC = () => {
                 // Without a model nothing can answer; with one, the first message starts the server.
                 <EmptyState
                   icon={PlugZap}
+                  illustration="empty-offline"
                   title={t('chat.serverOfflineTitle')}
                   description={t('chat.serverOfflineText', { name: activeCharacter.card.data.name })}
                   className="h-full"
@@ -534,6 +536,8 @@ export const ChatView: React.FC = () => {
               ) : (
                 <EmptyState
                   icon={MessageCircle}
+                  // A stopped local server sleeps until the first message wakes it.
+                  illustration={selectedBackend === 'local' && serverStatus.state !== 'running' ? 'mascot-sleep' : 'empty-chats'}
                   title={t('chat.startTitle')}
                   description={
                     selectedBackend === 'local' && serverStatus.state !== 'running'

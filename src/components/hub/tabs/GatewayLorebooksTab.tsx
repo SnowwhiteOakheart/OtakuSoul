@@ -31,7 +31,7 @@ export const GatewayLorebooksTab = () => {
         visibleCount={visible.length}
         loadingText={t('hub.loadingLorebooks')}
         emptyText={t('hub.noLorebooks')}
-        emptyIcon={BookOpen}
+        emptyIllustration="empty-lore"
         loadingLayout="cards"
         errorText={(error) => t('hub.loadError', { error })}
         onRetry={load}

@@ -29,7 +29,6 @@ zugänglicher oder verlässlicher, und was baut auf schon Vorhandenem auf?*
 | **B** | **Als Nächstes – baut auf Vorhandenem auf** | | | |
 | B4 | Teilen: erster echter Durchlauf über ein Issue | ★★ | S | dein GitHub-Konto, Repo-Einstellung |
 | B7 | Benachrichtigungsklick unter macOS (Windows und Linux erledigt) | ★ | M | Mac |
-| B8 | Neue Oberfläche: Stile „Glas & Glow“ und „Pop“ zur Wahl, Ersteinrichtung in drei Stufen | ★★★ | L | Illustrationen (Grafikagent) |
 | B9 | Strukturierte Ausgabe (JSON-Schema) für Gedächtnis- und Stage-Steueraufrufe | ★★★ | M | GPU für Vorher/Nachher-Messung |
 | B10 | Pet-Bindung in die Datenbank (mit Sicherung und Sync) | ★★ | S–M | – |
 | B11 | Doppelte Oberflächen auflösen: Bildgenerator, Avatar-Einstellungen, „Integrationen“ | ★★ | M | – |
@@ -169,29 +168,6 @@ zugänglicher oder verlässlicher, und was baut auf schon Vorhandenem auf?*
   erledigt. Unter Linux noch einmal in einer echten Sitzung (GNOME, KDE, dunst) klicken. macOS: das Plugin meldet Klicks
   dort ebenfalls über `on_action` – mit einem Mac ausprobieren, sonst `UNUserNotificationCenter`-Delegate.
 
-- [ ] **B8 · Neue Oberfläche mit zwei wählbaren Stilen und Ersteinrichtung in drei Stufen** (beschlossen 06.12.2026).
-  Entwürfe: <https://claude.ai/artifact/EH71n8jFSJ3U85zcf3LTvV> (Chat und Stufenwahl je Stil). Entscheidungen: zwei Stile
-  **Glas & Glow** (Symbolleiste links, Figur im Hintergrund, Glasflächen mit Leuchten) und **Pop** („Verspielt-Anime“:
-  Reiterleiste oben, Figurenkarte, Visual-Novel-Sprechblasen mit Namensschild) als neue Ebene `data-ui-style`, unabhängig
-  von Farbthema (`data-theme` bleibt als Akzent in beiden Stilen) und Hell/Dunkel (beide Stile in beiden Varianten; Glow
-  startet dunkel, Pop hell). Der heutige Stil bleibt als „Klassisch“ nur, bis Glow und Pop alle Ansichten abdecken.
-  Phasen, jede mit E2E und Screenshots in beiden Stilen:
-  1. ✓ (06.12.2026) **Grundlage:** Einstellung `ui_style` (Rust, Store, Sicherung/Sync), Design-Tokens je Stil in `App.css` (Flächen,
-     Radien, Schatten, Leuchten, Schriften), Schriften lokal gebündelt (Sora/Inter bzw. M PLUS Rounded 1c/Nunito über
-     Fontsource, OFL; kein Google-Fonts-Abruf zur Laufzeit), Stilwahl in den Einstellungen.
-  2. ✓ (06.12.2026) **App-Rahmen:** Navigation als Symbolleiste (Glow) bzw. Reiterleiste (Pop); Kopfzeile verschlanken.
-  3. ✓ (06.12.2026) **Chat:** Kopfzeile auf Figur, Stimmung und „…“-Menü reduzieren, Werte (Zuneigung, Gedächtnis) in ein eigenes
-     Feld, Eingabe mit einem „+“-Menü statt vier Knöpfen, Antwortvorschläge über der Eingabe, Sprechblasen je Stil.
-  4. ✓ (06.12.2026) **Ersteinrichtung:** Sprache und Stil (Glow dunkel, Pop hell; Neuinstallationen starten in Glow),
-     dann Stufe mit Bildkarten: **Einsteiger** (ein Weg nach Hardware: Ein-Klick-Modell oder OpenRouter-Anmeldung,
-     Maskottchen, ohne Stimme/Bilder), **Normal** (bisheriger Ablauf) oder **Profi** (Verbindung auf einer Seite mit
-     Endpunkt und Kontext, Karten-Import, Server, Presets; Expertenmodus an). `experience_level` neben `expert_mode`
-     (Profi ⇔ Expertenmodus; alte Einstellungen: an → Profi, sonst Normal).
-  5. ✓ (06.12.2026) **Übrige Ansichten** (Start, Hub, Figuren, Stage, Studio, Einstellungen) auf die Tokens umstellen, danach
-     „Klassisch“ entfernen (alte Einstellungen laden als Glow) und README-Screenshots/Animation neu erzeugen.
-  Offen ist nur noch der Grafik-Teil unten.
-  Grafiken (Grafikagent): drei Stufenbilder, Maskottchen in 4–5 Posen für den Einsteigerweg, Bilder für leere Ansichten,
-  App-Zeichen in neuer Optik – je Stil passend (Glow: Halbschatten mit Leuchtkanten, Pop: flaches Cel-Shading).
 
 - [ ] **B9 · Strukturierte Ausgabe für Steueraufrufe** (06.12.2026): Gedächtnis-Router, Reflexion, Vorhaben-Erkennung,
   Stage-Planer, Routing und Faktenprüfung erwarten JSON, das lokale 7–14B-Modelle immer wieder kaputt liefern (Messungen in

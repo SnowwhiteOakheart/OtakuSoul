@@ -1,6 +1,7 @@
 import React from 'react';
-import { AlertTriangle, RotateCcw } from 'lucide-react';
+import { RotateCcw } from 'lucide-react';
 import { translate } from '../../i18n';
+import { Illustration } from './Illustration';
 
 interface ErrorBoundaryProps {
   /** Changing this value (e.g. the active tab) clears a previous error. */
@@ -37,7 +38,7 @@ export class ErrorBoundary extends React.Component<ErrorBoundaryProps, ErrorBoun
     return (
       <div role="alert" className="flex-1 grid place-items-center p-6">
         <div className="max-w-lg w-full rounded-2xl border border-rose-500/30 bg-rose-500/5 p-6 space-y-4 text-center">
-          <AlertTriangle className="w-10 h-10 mx-auto text-rose-400" />
+          <Illustration name="mascot-oops" className="mx-auto h-28 w-28" />
           <div className="space-y-1">
             <h2 className="text-base font-semibold text-slate-100">{translate('errors.viewCrashedTitle')}</h2>
             <p className="text-sm text-slate-400">{translate('errors.viewCrashedHint')}</p>

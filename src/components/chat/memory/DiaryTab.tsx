@@ -7,6 +7,7 @@ import { errorMessage } from '../../../utils/errors';
 import { BookHeart, CalendarDays, Moon, Sparkles } from 'lucide-react';
 import { writeJournal } from '../../../hooks/useJournal';
 import { dayPeriod, monthPeriod } from '../../../utils/journal';
+import { Illustration } from '../../ui/Illustration';
 
 export const DiaryTab = () => {
   const { t } = useTranslation();
@@ -174,7 +175,8 @@ export const DiaryTab = () => {
 
           {!memoryOverviewError && !isMemoryLoading && (!cognitiveOverview?.recent_diary ||
             cognitiveOverview.recent_diary.length === 0) && (
-            <div className="p-8 text-center text-xs text-slate-400 italic">
+            <div className="flex flex-col items-center gap-2 p-8 text-center text-xs text-slate-400 italic">
+              <Illustration name="empty-memory" className="h-24 w-24" />
               {t('memory.diaryEmpty')}
             </div>
           )}

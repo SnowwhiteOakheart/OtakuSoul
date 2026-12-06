@@ -272,10 +272,19 @@ pub fn run() {
                     let quit_i = MenuItem::with_id(app, "quit", &quit_label, true, None::<&str>)?;
                     let menu = Menu::with_items(app, &[&show_i, &pet_i, &come_i, &quit_i])?;
 
-                    let _tray = TrayIconBuilder::new()
+                    let builder = TrayIconBuilder::new();
+                    // macOS draws menu bar icons as templates (black shape, tinted by the system).
+                    #[cfg(target_os = "macos")]
+                    let builder = match macos_tray_template() {
+                        Some(template) => builder.icon_templated(template),
+                        None => builder.icon(icon),
+                    };
+                    #[cfg(not(target_os = "macos"))]
+                    let builder = builder.icon(icon);
+
+                    let _tray = builder
                         .menu(&menu)
                         .show_menu_on_left_click(false)
-                        .icon(icon)
                         .on_menu_event(|app, event| match event.id.as_ref() {
                             "quit" => {
                                 app.exit(0);
@@ -713,6 +722,20 @@ pub fn run() {
                 stop_model_servers(app);
             }
         });
+}
+
+/// The menu bar icon on macOS: the cat head as a black template shape.
+#[cfg(target_os = "macos")]
+fn macos_tray_template() -> Option<tauri::image::Image<'static>> {
+    let decoded = image::load_from_memory(include_bytes!("../icons/tray-template.png"))
+        .ok()?
+        .into_rgba8();
+    let (width, height) = decoded.dimensions();
+    Some(tauri::image::Image::new_owned(
+        decoded.into_raw(),
+        width,
+        height,
+    ))
 }
 
 /// Stops the app's model servers before the process ends (tray "Beenden", updater restart).

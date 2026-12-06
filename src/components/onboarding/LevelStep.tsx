@@ -4,7 +4,7 @@ import { useTranslation, type TranslationKey } from '../../i18n';
 import { useStoreFields } from '../../store/useAppStore';
 import { radioGroupKeyDown, radioTabIndex } from '../../utils/radioGroup';
 import { EXPERIENCE_LEVELS, type ExperienceLevel } from '../../utils/experienceLevel';
-import { illustration } from './illustrations';
+import { illustration } from '../ui/illustrations';
 
 const key = (level: ExperienceLevel, part: string) => `onboarding.level.${level}${part}` as TranslationKey;
 

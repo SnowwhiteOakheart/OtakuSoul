@@ -25,6 +25,7 @@ import {
   type ImageDraft,
 } from './imageDraft';
 import type { ImageStudioModel, RuntimeInfo, StudioImage } from '../../types';
+import { Illustration } from '../ui/Illustration';
 
 const inputClass =
   'w-full rounded-lg border border-slate-700 bg-slate-900/70 px-3 py-2 text-sm text-slate-100 placeholder:text-slate-500 outline-hidden focus-visible:ring-2 focus-visible:ring-accent-400 disabled:opacity-60';
@@ -480,7 +481,10 @@ const Gallery = ({ images, onRefresh, onReuse }: GalleryProps) => {
       {images === null ? (
         <Loader2 className="w-4 h-4 animate-spin text-slate-400" />
       ) : images.length === 0 ? (
-        <p className="rounded-xl border border-dashed border-slate-800 p-4 text-xs text-slate-500">{t('imageStudio.empty')}</p>
+        <div className="flex flex-col items-center gap-2 rounded-card border border-dashed border-slate-800 p-4 text-center text-xs text-slate-500">
+          <Illustration name="empty-images" className="h-24 w-24" />
+          <p>{t('imageStudio.empty')}</p>
+        </div>
       ) : (
         <>
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-3" data-testid="image-gallery">

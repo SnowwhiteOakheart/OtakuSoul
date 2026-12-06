@@ -431,6 +431,7 @@ export const CharacterLibraryView = () => {
         {availableCharacters.length === 0 ? (
           <EmptyState
             icon={UserPlus}
+            illustration="empty-characters"
             title={t('library.emptyTitle')}
             description={t('library.emptyText')}
             actions={
@@ -453,6 +454,7 @@ export const CharacterLibraryView = () => {
         ) : filteredCharacters.length === 0 ? (
           <EmptyState
             icon={SearchX}
+            illustration="empty-search"
             title={t('library.noMatchesTitle')}
             description={t('library.noMatchesText')}
             actions={

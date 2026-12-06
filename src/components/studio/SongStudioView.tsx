@@ -22,6 +22,7 @@ import { useSongJob } from './songJobStore';
 import type { SongEntry } from '../../types';
 import { StudioFolderPicker } from './StudioFolderPicker';
 import { DEFAULT_DRAFT, INSTRUMENTAL, fromRequest, loadDraft, saveDraft, toRequest, type SongDraft } from './songDraft';
+import { Illustration } from '../ui/Illustration';
 
 /** Languages ACE-Step's language model sings in (`music_gen::language_name`). */
 const VOCAL_LANGUAGES = ['en', 'de', 'ja', 'fr', 'es', 'it', 'pt', 'ko', 'zh', 'ru'];
@@ -515,7 +516,10 @@ const SongList = ({ songs, onRefresh, onReuse }: SongListProps) => {
       {songs === null ? (
         <Loader2 className="w-4 h-4 animate-spin text-slate-400" />
       ) : songs.length === 0 ? (
-        <p className="rounded-xl border border-dashed border-slate-800 p-4 text-xs text-slate-500">{t('songStudio.empty')}</p>
+        <div className="flex flex-col items-center gap-2 rounded-card border border-dashed border-slate-800 p-4 text-center text-xs text-slate-500">
+          <Illustration name="empty-songs" className="h-24 w-24" />
+          <p>{t('songStudio.empty')}</p>
+        </div>
       ) : (
         <ul className="space-y-2" data-testid="song-list">
           {songs.map((song) => (

@@ -31,7 +31,7 @@ export const GatewayScenesTab = () => {
         visibleCount={visible.length}
         loadingText={t('hub.loadingScenes')}
         emptyText={t('hub.noScenes')}
-        emptyIcon={Dice5}
+        emptyIllustration="empty-stories"
         loadingLayout="cards"
         errorText={(error) => t('hub.loadError', { error })}
         onRetry={load}

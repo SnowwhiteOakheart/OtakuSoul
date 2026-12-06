@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { convertFileSrc } from '@tauri-apps/api/core';
-import { Box, Camera, Check, Download, Feather, Loader2, Search, Sparkles, Star, Upload, UserRound, Wand2 } from 'lucide-react';
+import { Box, Camera, Check, Download, Feather, Loader2, Search, Sparkles, Star, Upload, Wand2 } from 'lucide-react';
 import { api } from '../../services/api';
 import { translate, useTranslation, type TranslationKey } from '../../i18n';
 import { useStoreFields } from '../../store/useAppStore';
@@ -20,6 +20,7 @@ import { VroidConditions, VroidHubPanel } from './VroidHubPanel';
 import { MotionPackOffer } from './MotionPackOffer';
 import type { VroidModel } from '../../types/generated/VroidModel';
 import type { AvatarKind, AvatarMode, CharacterProfile, Inochi2dCatalogItem } from '../../types';
+import { Illustration } from '../ui/Illustration';
 
 type Filter = 'all' | AvatarKind;
 const FILTERS: readonly Filter[] = ['all', 'vrm', 'live2d', 'inochi2d'];
@@ -390,7 +391,7 @@ export function AvatarManagerView() {
 
       {avatars.length === 0 ? (
         <div className="rounded-xl border border-dashed border-slate-700 p-8 text-center" data-avatar-empty>
-          <UserRound className="mx-auto mb-2 h-10 w-10 text-accent-400/60" />
+          <Illustration name="empty-avatars" className="mx-auto mb-2 h-28 w-28" />
           <p className="text-sm font-semibold text-slate-200">{t('avatars.emptyTitle')}</p>
           <p className="mx-auto mt-1 max-w-md text-xs text-slate-400">{t('avatars.emptyText')}</p>
         </div>

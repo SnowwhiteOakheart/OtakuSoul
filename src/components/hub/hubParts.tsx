@@ -1,11 +1,13 @@
 import type React from 'react';
-import { AlertCircle, Check, Download, Loader2, RefreshCw, type LucideIcon } from 'lucide-react';
+import { Check, Download, Loader2, RefreshCw } from 'lucide-react';
 import { useTranslation, translate } from '../../i18n';
 import { useAppStore } from '../../store/useAppStore';
 import type { ToastAction } from '../ui/feedback';
 import type { CharacterImportResult } from '../../types';
 import type { HubStatus, RemoteList } from './hubStore';
 import { ListSkeleton } from '../ui';
+import { Illustration } from '../ui/Illustration';
+import type { IllustrationName } from '../ui/illustrations';
 
 interface ListStateProps {
   list: RemoteList<unknown>;
@@ -13,7 +15,8 @@ interface ListStateProps {
   visibleCount: number;
   loadingText: string;
   emptyText: string;
-  emptyIcon: LucideIcon;
+  /** Picture of the empty state; searching by default. */
+  emptyIllustration?: IllustrationName;
   loadingLayout?: 'portrait' | 'cards';
   errorText: (error: string) => string;
   onRetry: () => void;
@@ -26,7 +29,7 @@ export const HubListState = ({
   visibleCount,
   loadingText,
   emptyText,
-  emptyIcon: EmptyIcon,
+  emptyIllustration = 'empty-search',
   loadingLayout,
   errorText,
   onRetry,
@@ -42,7 +45,7 @@ export const HubListState = ({
   if (list.error && list.items.length === 0) {
     return (
       <div role="alert" className="flex flex-col items-center justify-center py-20 text-rose-300 gap-3">
-        <AlertCircle className="w-8 h-8 text-rose-400" />
+        <Illustration name="mascot-oops" className="h-28 w-28" />
         <p className="text-sm">{errorText(list.error)}</p>
         <button
           onClick={onRetry}
@@ -56,7 +59,7 @@ export const HubListState = ({
   if (visibleCount === 0) {
     return (
       <div className="flex flex-col items-center justify-center py-20 text-slate-400 gap-2">
-        <EmptyIcon className="w-8 h-8" />
+        <Illustration name={emptyIllustration} className="h-28 w-28" />
         <p className="text-sm">{emptyText}</p>
       </div>
     );
