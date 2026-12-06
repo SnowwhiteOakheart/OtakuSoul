@@ -1,5 +1,12 @@
 # Changelog
 
+## [Unveröffentlicht]
+
+### Entfernt
+
+- Sprechende Porträts (Talking Head Anime 3 + anime-seg): liefen nicht zuverlässig genug. Das lebendige Porträt (Atmen, Bewegung beim Sprechen) bleibt.
+- Discord: Rich Presence und der Discord-Bot unter Einstellungen → Verbindungen. Ein gespeichertes Bot-Token bleibt im Schlüsselbund, bis du es dort löschst.
+
 ## [0.7.9]
 
 ### Neu
