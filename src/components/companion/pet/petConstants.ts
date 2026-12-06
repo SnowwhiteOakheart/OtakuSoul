@@ -16,8 +16,6 @@ export const FLOOR_SIT_DROP = 0.3;
 /** How much lower the head shows in the window while seated (the edge seat sinks the window). */
 export const seatDrop = (seat: PetSeat | null) =>
   seat === 'floor' ? FLOOR_SIT_DROP : seat === 'edge' ? PET_EDGE_SINK : 0;
-/** Share of the remaining sink the window moves per physics step (eases with the sitting pose). */
-export const SINK_EASE = 0.25;
 export const isGltfModel = (path: string) => /\.(glb|gltf)$/i.test(path);
 
 

@@ -8,6 +8,7 @@ import type { GestureRequest, LoopRole } from '../../../utils/avatarGestures';
 import type { PetHang, PetMode, PetRecover, PetSeat, SeatPose } from '../petBehavior';
 import type { PetEat } from '../../avatar/eatTimeline';
 import type { PetHands } from '../../avatar/handTimeline';
+import { SIT_DOWN_S } from '../../avatar/sitTimeline';
 import {
   GltfViewer,
   MmdViewer,
@@ -113,7 +114,11 @@ export const PetFigureCanvas: React.FC<PetFigureCanvasProps> = ({
       <div
         ref={figureRef}
         className={`absolute inset-0 ${hop ? 'pet-hop' : ''}`}
-        style={loop === 'sit' ? { transform: `translateY(${SIT_DROP * 100}%)` } : undefined}
+        // A sit motion is drawn lower; it sinks and rises over about as long as the pose takes.
+        style={{
+          transform: loop === 'sit' ? `translateY(${SIT_DROP * 100}%)` : undefined,
+          transition: `transform ${SIT_DOWN_S}s ease-in-out`,
+        }}
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
         onPointerUp={onPointerUp}

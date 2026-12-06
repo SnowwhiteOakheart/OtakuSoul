@@ -12,6 +12,7 @@ import {
 import type { PetFigure } from '../../avatar/avatarStage';
 import { api } from '../../../services/api';
 import { PET_EDGE_SINK } from '../../../services/avatarViewState';
+import { SeatEase } from '../../avatar/sitTimeline';
 import {
   clampPetHeight,
   loadPetPlacement,
@@ -31,7 +32,6 @@ import {
   JUMP_CHECK_TICKS,
   PHYSICS_TICK_MS,
   PLACEMENT_SAVE_MS,
-  SINK_EASE,
   THROW_STILL_MS,
   THROW_WINDOW_MS,
   WHEEL_STEP,
@@ -194,6 +194,10 @@ export function usePetWindowPhysics({
     let last = performance.now();
     let moving = false;
     let jumpCheck = 0;
+    // The edge seat's sink follows the same timeline as the figure sitting down (`sitTimeline.ts`).
+    const sinkEase = new SeatEase();
+    const fullSink = () => PET_EDGE_SINK * windowSize.current.height;
+    if (fullSink() > 0) sinkEase.set(sink.current / fullSink());
     const step = window.setInterval(() => {
       const now = performance.now();
       const dt = Math.min(0.1, (now - last) / 1000);
@@ -251,9 +255,7 @@ export function usePetWindowPhysics({
       }
       if (result.wall) behavior.bumped(result.wall, now);
       // Sitting on an edge: the window sinks below it so the hanging legs show (eased like the pose).
-      const sinkGoal = seatRef.current === 'edge' ? PET_EDGE_SINK * windowSize.current.height : 0;
-      sink.current =
-        Math.abs(sinkGoal - sink.current) < 1 ? sinkGoal : sink.current + (sinkGoal - sink.current) * SINK_EASE;
+      sink.current = sinkEase.update(seatRef.current === 'edge', dt) * fullSink();
       const [x, y] = [Math.round(result.body.x), Math.round(result.body.y + sink.current)];
       // Arms and hair swing with the window's moves.
       stageRef.current?.addWindowMove(result.body.x - current.x, result.body.y - current.y);

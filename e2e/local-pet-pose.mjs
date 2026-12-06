@@ -31,7 +31,8 @@ const state = (model, motions) => ({
   colorMode: 'dark', thinking: false,
 });
 
-for (const withPack of [true, false]) {
+// `OTAKUSOUL_PACK=0`: only without the motion pack (quicker when the pose is procedural anyway).
+for (const withPack of process.env.OTAKUSOUL_PACK === '0' ? [false] : [true, false]) {
   const { browser, close } = await launch({ avatar_mode: '3d' }, { homeFiles: withPack ? packFiles() : {} });
   // oxlint-disable-next-line no-underscore-dangle -- Tauri IPC in a disposable profile
   const invoke = (command, args = {}) => browser.execute((cmd, payload) => window.__TAURI_INTERNALS__.invoke(cmd, payload), command, args);
@@ -65,6 +66,16 @@ for (const withPack of [true, false]) {
         const tag = `${name}-${withPack ? 'mit-paket' : 'ohne-paket'}-${pose}`;
         await browser.saveScreenshot(path.join(out, `${tag}.png`));
         console.log(`${tag}: ${motions.length} Bewegungen`);
+        if (pose === 'sit' && process.env.OTAKUSOUL_SIT_SERIES === '1') {
+          // Getting up and sitting down again (`sitTimeline.ts`), a picture every ~0.25 s.
+          for (const next of ['stand', 'sit']) {
+            await emit('pet:prefs', { physics: false, idleActions: false, pose: next, frameRate: 30 });
+            for (let i = 0; i < 6; i++) {
+              await browser.pause(150);
+              await browser.saveScreenshot(path.join(out, `${tag}-wechsel-${next}-${i}.png`));
+            }
+          }
+        }
         if (pose !== 'stand') continue;
         // Gaze: pointer far above the head, then far below (the head and eyes must follow both ways).
         const { width: w, height: h } = await browser.getWindowSize();

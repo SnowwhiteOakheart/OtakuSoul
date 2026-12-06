@@ -333,6 +333,27 @@ export function legReach({ thigh, shin }: LegLengths, reach: number, drop: numbe
   return { flex: Math.PI / 2 - below + atHip, bend: Math.PI - atKnee };
 }
 
+/**
+ * Crouching on the way down to the ground (or up from it): the feet stay planted, the ankle
+ * `reach` in front of the hip joint and `drop` below it, knees a little apart, soles flat.
+ */
+export function squatLegs(leftArm: number, legs: LegLengths, reach: number, drop: number): BodyPose {
+  const out = Math.sign(leftArm) || 1;
+  const { flex, bend } = legReach(legs, reach, drop);
+  const apart = 0.08 * Math.min(1, flex / 1.2);
+  return forFacing(
+    {
+      leftUpperLeg: [-flex, 0, -out * apart],
+      leftLowerLeg: [bend, 0, 0],
+      leftFoot: [flex - bend, 0, 0],
+      rightUpperLeg: [-flex, 0, out * apart],
+      rightLowerLeg: [bend, 0, 0],
+      rightFoot: [flex - bend, 0, 0],
+    },
+    out,
+  );
+}
+
 /** Sitting on the ground with knees drawn up, when the legs were not measured. */
 const DEFAULT_SIT_LEGS: LegAngles = { flex: 2.2, bend: 2.6 };
 /** Default normalized leg proportions when no rig lengths were measured yet. */

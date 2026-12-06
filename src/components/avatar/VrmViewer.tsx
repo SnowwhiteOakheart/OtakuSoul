@@ -15,8 +15,18 @@ import { loadMotionClip, AvatarMotionPlayer } from './vrmMotions';
 import type { FigureTouch } from './avatarTouch';
 import { createAvatarStage, createBlinker, neverCull, type AvatarStage } from './avatarStage';
 import { AvatarViewerChrome } from './AvatarViewerChrome';
-import { bodyPose, BodySway, computeSitPose, walkBob, WALK_CYCLE_HZ, type BodyBone, type LegLengths, type SeatPose } from './proceduralBody';
+import { bodyPose, BodySway, computeSitPose, squatLegs, walkBob, WALK_CYCLE_HZ, type BodyBone, type LegLengths, type SeatPose } from './proceduralBody';
 import { PET_EDGE_SEAT } from '../../services/avatarViewState';
+import {
+  SeatEase,
+  SIT_LEAN_EDGE,
+  SIT_LEAN_FLOOR,
+  sitCurve,
+  sitLean,
+  SQUAT_HIPS_END,
+  SQUAT_LEGS_START,
+  SQUAT_REACH,
+} from './sitTimeline';
 import { reachWithArm } from './armReach';
 import { eatReach, type PetEat } from './eatTimeline';
 import { climbLift, handWeight, stretchArch, type PetHands } from './handTimeline';
@@ -83,6 +93,8 @@ const SEAT_BELOW_ANKLES = 0.02;
  * to keep the heels/soles grounded without cutting shoes below the window edge.
  */
 const FEET_BELOW_ANKLES = 0.015;
+/** Extra pull down on skirt springs while getting up (fully up: this much). */
+const SKIRT_HOLD = 1.5;
 const VISEME_KEYS = Object.keys(SILENT_VISEMES) as (keyof Visemes)[];
 const EXPRESSION_WEIGHTS: Record<string, number> = { happy: 0.9, angry: 0.8, sad: 0.7, surprised: 0.8, relaxed: 0.6 };
 
@@ -327,6 +339,11 @@ export const VrmViewer = ({
     let hipsRestY: number | null = null;
     /** How far the figure has sat down (0 standing … 1 sitting), eased; and where (kept while it gets up). */
     let seat = 0;
+    const seatEase = new SeatEase();
+    /** A forward turn about the rig's sideways axis (the lean while sitting down or getting up). */
+    const leanQuat = new THREE.Quaternion();
+    const crouchQuat = new THREE.Quaternion();
+    const leanAxis = new THREE.Vector3(1, 0, 0);
     let seatKind: 'floor' | 'edge' = 'floor';
     /** Leg lengths and the rest heights of hip joint and ankle (world), measured once loaded. */
     let legs: (LegLengths & { hipY: number; ankleY: number }) | null = null;
@@ -449,8 +466,13 @@ export const VrmViewer = ({
       const rigSeat = seatRef.current ? null : (hangRig?.seatShare(elapsed) ?? null);
       const wanted = seatRef.current ?? (rigSeat !== null ? 'floor' : null);
       if (wanted) seatKind = wanted;
-      if (rigSeat !== null) seat = rigSeat;
-      else seat += ((wanted ? 1 : 0) - seat) * Math.min(1, delta * 2.5);
+      // Sitting down and getting up follow one S-curve (`sitTimeline.ts`), like the window sinking at an edge.
+      if (rigSeat !== null) {
+        seat = rigSeat;
+        seatEase.set(rigSeat);
+      } else {
+        seat = seatEase.update(!!wanted, delta);
+      }
       const activeSeatPose: SeatPose =
         seatRef.current && seatPoseRef.current ? seatPoseRef.current : seatKind === 'edge' ? 'dangle' : 'hugKnees';
       let sitSpec: ReturnType<typeof computeSitPose> | null = null;
@@ -468,6 +490,20 @@ export const VrmViewer = ({
         const hipToAnkleDrop = legs ? hipTarget - (legs.ankleY - FEET_BELOW_ANKLES * modelHeight) : 0;
         sitSpec = computeSitPose(leftArmDirection, legs, hipToAnkleDrop, activeSeatPose, elapsed);
         const poseBlend = 1 - Math.exp(-delta * 6.5);
+        // Down to the ground (and up from it) through a crouch: the feet stay planted while the
+        // hips go down, only then the legs move into the seat (`sitTimeline.ts`).
+        const way = !edge && legs && rigSeat === null && seatEase.moving ? seatEase.progress : null;
+        const hipsWay = way === null ? seat : sitCurve(way / SQUAT_HIPS_END);
+        const legsWay = way === null ? 1 : sitCurve((way - SQUAT_LEGS_START) / (1 - SQUAT_LEGS_START));
+        const crouch =
+          way !== null && legs
+            ? squatLegs(
+                leftArmDirection,
+                legs,
+                SQUAT_REACH * legs.thigh * hipsWay,
+                legs.hipY - legs.ankleY + (hipTarget - legs.hipY) * hipsWay,
+              )
+            : null;
         for (const [bone, [x, y, z]] of Object.entries(sitSpec.pose)) {
           const node = model.humanoid.getNormalizedBoneNode(bone as BodyBone);
           if (!node) continue;
@@ -479,10 +515,25 @@ export const VrmViewer = ({
           } else {
             smoothed.slerp(poseQuaternion, poseBlend);
           }
-          node.quaternion.slerp(smoothed, seat);
+          const crouched = crouch?.[bone as BodyBone];
+          if (crouched && way !== null) {
+            crouchQuat.setFromEuler(poseEuler.set(crouched[0], crouched[1], crouched[2])).slerp(smoothed, legsWay);
+            node.quaternion.slerp(crouchQuat, Math.min(1, way / 0.08));
+          } else {
+            node.quaternion.slerp(smoothed, seat);
+          }
         }
         const hipsTarget = legs ? hipsRestY + (hipTarget - legs.hipY) : hipTarget;
-        hips.position.y = THREE.MathUtils.lerp(hips.position.y, hipsTarget, seat);
+        hips.position.y = THREE.MathUtils.lerp(hips.position.y, hipsTarget, hipsWay);
+        // On the way down or up the weight goes over the feet: the upper body leans forward
+        // (most when half seated) while the head keeps looking ahead. Not while getting up after a fall.
+        if (rigSeat === null && seatEase.moving) {
+          const lean = sitLean(seatEase.progress) * (edge ? SIT_LEAN_EDGE : SIT_LEAN_FLOOR) * leftArmDirection;
+          for (const [bone, share] of [['spine', 0.6], ['chest', 0.4], ['neck', -0.55]] as const) {
+            const node = model.humanoid.getNormalizedBoneNode(bone);
+            if (node) node.quaternion.multiply(leanQuat.setFromAxisAngle(leanAxis, lean * share));
+          }
+        }
       }
       // Roadmap 4.2 (HipsAnchor): vertikale Hüftübergänge bei Sitz-/Clip-Wechseln weich glätten.
       if (hips) {
@@ -669,6 +720,8 @@ export const VrmViewer = ({
       }
       // Hair and cloth: wind against the window's speed (sideways, and up while it drops).
       const speed = sway.windowSpeed;
+      // Getting up: the more the hips have risen, the more a skirt is held down (crouched it drapes the thighs).
+      const skirtHold = rigSeat === null && seatEase.moving && seatEase.rising ? SKIRT_HOLD * (1 - seat) : 0;
       wind.set(-speed.x * 0.5, speed.y * 0.5, 0);
       if (wind.lengthSq() > 4) wind.setLength(2);
       for (const joint of model.springBoneManager?.joints ?? []) {
@@ -680,6 +733,8 @@ export const VrmViewer = ({
         // Skirts fall along the legs however the body hangs (not over the head).
         const fallDir = hangRig && isSkirtJoint(joint.bone.name) ? skirtFall.copy(rest.dir).applyQuaternion(hangRig.turn) : rest.dir;
         const pull = poseVector.copy(fallDir).multiplyScalar(rest.power).add(wind);
+        // A skirt stays down instead of flipping up past the thighs.
+        if (skirtHold > 0 && isSkirtJoint(joint.bone.name)) pull.y -= skirtHold;
         joint.settings.gravityPower = pull.length();
         if (joint.settings.gravityPower > 1e-4) joint.settings.gravityDir.copy(pull.normalize());
         else joint.settings.gravityDir.copy(rest.dir);
