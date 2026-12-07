@@ -569,6 +569,11 @@ extensions: serde_json::Value::Null,
         }
     }
 
+    /// Forgets the undo steps of a scene (after jumping to a save point they lead elsewhere).
+    pub fn clear_snapshots(&self, scene_id: &str) {
+        self.snapshots.write().remove(scene_id);
+    }
+
     pub fn undo_turn(&self, scene_id: &str) -> Result<SceneState, String> {
         let mut snaps = self.snapshots.write();
         if let Some(queue) = snaps.get_mut(scene_id)

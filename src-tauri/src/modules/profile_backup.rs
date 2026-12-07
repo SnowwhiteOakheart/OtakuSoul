@@ -257,6 +257,14 @@ impl ProfileBackupManager {
                 "scenes",
                 &mut added_files,
             )?;
+            // Save points of the stories (`stage::checkpoints`).
+            Self::add_dir_to_zip_archive(
+                &mut zip,
+                options,
+                &data_dir.join("stage-checkpoints"),
+                "stage-checkpoints",
+                &mut added_files,
+            )?;
         }
 
         // 5. Cognitive Memory (SQLite database with chats, memories and relationships)
@@ -532,6 +540,9 @@ impl ProfileBackupManager {
                 } else if entry_str.starts_with("scenes/") && selection.stage {
                     let sub = entry_str.trim_start_matches("scenes/");
                     Some(scenes_dir.join(sub))
+                } else if entry_str.starts_with("stage-checkpoints/") && selection.stage {
+                    let sub = entry_str.trim_start_matches("stage-checkpoints/");
+                    Some(data_dir.join("stage-checkpoints").join(sub))
                 } else if entry_str == MEMORY_DB_ENTRY && selection.memory {
                     // The live DB is open; it is swapped in on the next start (see MemoryDb::apply_pending_restore).
                     Some(loc.memory_db.with_extension("db.restore"))

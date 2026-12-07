@@ -568,11 +568,22 @@ fn sync_party_memory(
     state: &State<'_, AppState>,
     scene: &mut crate::modules::stage::SceneState,
 ) -> Result<(), String> {
-    use tauri::Manager;
     let batches = crate::modules::stage::take_memory_sync_batches(scene);
+    remember_party_batches(app, state, scene, batches).map(|_| ())
+}
+
+/// Hands the party's views to the Soul Memory pipeline in the background; returns who gets one.
+fn remember_party_batches(
+    app: &tauri::AppHandle,
+    state: &State<'_, AppState>,
+    scene: &mut crate::modules::stage::SceneState,
+    batches: Vec<(String, String)>,
+) -> Result<Vec<String>, String> {
+    use tauri::Manager;
     if batches.is_empty() {
-        return Ok(());
+        return Ok(Vec::new());
     }
+    let names: Vec<String> = batches.iter().map(|(name, _)| name.clone()).collect();
     crate::modules::stage::save_scene_state(scene)?;
     state.stage_engine.set_state(scene.clone());
     let user_name = if scene.definition.persona.trim().is_empty() {
@@ -614,7 +625,27 @@ fn sync_party_memory(
             }
         }
     });
-    Ok(())
+    Ok(names)
+}
+
+/// Lets the party remember everything of the open story they have not remembered yet, without
+/// waiting for the next batch of lines (e.g. at the end of a session).
+#[tauri::command]
+pub fn sync_stage_memory_now(
+    app: tauri::AppHandle,
+    state: State<'_, AppState>,
+    scene_id: String,
+) -> Result<Vec<String>, String> {
+    let _turn = state
+        .stage_turn
+        .try_lock()
+        .map_err(|_| crate::err!("backend.stage.editorBusy"))?;
+    let mut scene = state.stage_engine.get_state();
+    if scene.definition.id != scene_id {
+        return Ok(Vec::new());
+    }
+    let batches = crate::modules::stage::take_memory_sync_batches_from(&mut scene, 1);
+    remember_party_batches(&app, &state, &mut scene, batches)
 }
 
 #[tauri::command]
@@ -628,6 +659,57 @@ pub fn undo_stage_turn(
         .try_lock()
         .map_err(|_| crate::err!("backend.stage.editorBusy"))?;
     state.stage_engine.undo_turn(&scene_id)
+}
+
+/// Save points of a story, newest first.
+#[tauri::command(async)]
+pub fn list_stage_checkpoints(
+    scene_id: String,
+) -> Vec<crate::modules::stage::checkpoints::StageCheckpointInfo> {
+    crate::modules::stage::checkpoints::list_checkpoints(&scene_id)
+}
+
+/// Keeps the current state of the open story as a named save point.
+#[tauri::command]
+pub fn create_stage_checkpoint(
+    state: State<'_, AppState>,
+    scene_id: String,
+    name: String,
+) -> Result<crate::modules::stage::checkpoints::StageCheckpointInfo, String> {
+    let _turn = state
+        .stage_turn
+        .try_lock()
+        .map_err(|_| crate::err!("backend.stage.editorBusy"))?;
+    let active = state.stage_engine.get_state();
+    let scene = if active.definition.id == scene_id {
+        active
+    } else {
+        crate::modules::stage::load_scene_by_id(&scene_id)?
+    };
+    crate::modules::stage::checkpoints::create_checkpoint(&scene, &name)
+}
+
+/// Goes back to a save point: it becomes the current state of the story (undo steps reset).
+#[tauri::command]
+pub fn restore_stage_checkpoint(
+    state: State<'_, AppState>,
+    scene_id: String,
+    checkpoint_id: String,
+) -> Result<crate::modules::stage::SceneState, String> {
+    let _turn = state
+        .stage_turn
+        .try_lock()
+        .map_err(|_| crate::err!("backend.stage.editorBusy"))?;
+    let restored = crate::modules::stage::checkpoints::load_checkpoint(&scene_id, &checkpoint_id)?;
+    crate::modules::stage::save_scene_state(&restored)?;
+    state.stage_engine.clear_snapshots(&scene_id);
+    state.stage_engine.set_state(restored.clone());
+    Ok(restored)
+}
+
+#[tauri::command(async)]
+pub fn delete_stage_checkpoint(scene_id: String, checkpoint_id: String) -> Result<(), String> {
+    crate::modules::stage::checkpoints::delete_checkpoint(&scene_id, &checkpoint_id)
 }
 
 #[tauri::command]

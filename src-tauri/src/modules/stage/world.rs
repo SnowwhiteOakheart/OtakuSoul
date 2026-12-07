@@ -492,6 +492,16 @@ pub const MEMORY_SYNC_LINES: usize = 10;
 /// Party members whose Soul Memory is due: `(name, transcript)` with only what each of them
 /// witnessed (whispers to others and thoughts stay hidden). Marks the lines as taken.
 pub fn take_memory_sync_batches(state: &mut SceneState) -> Vec<(String, String)> {
+    take_memory_sync_batches_from(state, MEMORY_SYNC_LINES)
+}
+
+/// Like [`take_memory_sync_batches`], but for everything new from `min_lines` on (1 = all that
+/// was not remembered yet, e.g. when the user asks for it at the end of a session).
+pub fn take_memory_sync_batches_from(
+    state: &mut SceneState,
+    min_lines: usize,
+) -> Vec<(String, String)> {
+    let min_lines = min_lines.max(1);
     let len = state.chat_log.len();
     let mut batches = Vec::new();
     for name in state.definition.party.clone() {
@@ -500,7 +510,7 @@ pub fn take_memory_sync_batches(state: &mut SceneState) -> Vec<(String, String)>
             .entry(name.clone())
             // First sync of an existing scene: only the recent part, not the whole history.
             .or_insert_with(|| len.saturating_sub(MEMORY_SYNC_LINES));
-        if len.saturating_sub(start) < MEMORY_SYNC_LINES {
+        if len.saturating_sub(start) < min_lines {
             continue;
         }
         let transcript = state.chat_log[start.min(len)..]
@@ -592,6 +602,12 @@ mod tests {
         assert!(!transcript.contains("SECRET_FOR_SORA"));
         // Taken lines are not sent again.
         assert!(take_memory_sync_batches(&mut state).is_empty());
+        // On request even a few new lines go, but only once.
+        state.chat_log.push(line("Kai", "LATE_LINE", "say", None));
+        let late = take_memory_sync_batches_from(&mut state, 1);
+        assert_eq!(late.len(), 1);
+        assert!(late[0].1.contains("LATE_LINE") && !late[0].1.contains("PUBLIC_0"));
+        assert!(take_memory_sync_batches_from(&mut state, 1).is_empty());
     }
 
     #[test]

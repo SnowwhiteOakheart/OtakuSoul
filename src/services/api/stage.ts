@@ -3,6 +3,7 @@ import { listen, UnlistenFn } from '@tauri-apps/api/event';
 import { withAvatarUrl } from '../../utils/characterAvatar';
 import type { WebtoonScript } from '../../types/generated/WebtoonScript';
 import type { ImprovisedMap } from '../../types/generated/ImprovisedMap';
+import type { StageCheckpointInfo } from '../../types/generated/StageCheckpointInfo';
 import type {
   BattleMap,
   CampaignClock,
@@ -309,6 +310,24 @@ export const stageApi = {
   undoStageTurn: async (sceneId: string): Promise<SceneState> => {
     return await invoke<SceneState>('undo_stage_turn', { sceneId });
   },
+
+  /** Party members remember what they have not yet remembered of the open story; returns their names. */
+  syncStageMemoryNow: (sceneId: string): Promise<string[]> => invoke<string[]>('sync_stage_memory_now', { sceneId }),
+
+  /** Save points of a story, newest first. */
+  listStageCheckpoints: (sceneId: string): Promise<StageCheckpointInfo[]> =>
+    invoke<StageCheckpointInfo[]>('list_stage_checkpoints', { sceneId }),
+
+  /** Keeps the open story as a save point (named after the place when `name` is empty). */
+  createStageCheckpoint: (sceneId: string, name: string): Promise<StageCheckpointInfo> =>
+    invoke<StageCheckpointInfo>('create_stage_checkpoint', { sceneId, name }),
+
+  /** Goes back to a save point; returns the restored scene state. */
+  restoreStageCheckpoint: (sceneId: string, checkpointId: string): Promise<SceneState> =>
+    invoke<SceneState>('restore_stage_checkpoint', { sceneId, checkpointId }),
+
+  deleteStageCheckpoint: (sceneId: string, checkpointId: string): Promise<void> =>
+    invoke<void>('delete_stage_checkpoint', { sceneId, checkpointId }),
 
   restStageParty: async (
     sceneId: string,

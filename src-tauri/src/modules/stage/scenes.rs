@@ -965,6 +965,7 @@ pub fn delete_scene(scene_id: &str) -> Result<(), String> {
             }
             fs::remove_file(target_file)
                 .map_err(|e| crate::err!("backend.common.delete", error = e))?;
+            super::checkpoints::delete_scene_checkpoints(scene_id);
         }
     }
     Ok(())

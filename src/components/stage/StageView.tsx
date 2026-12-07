@@ -19,6 +19,7 @@ import { isCalmStory } from './storyKind';
 import { useStageAmbient } from './useStageAmbient';
 import { useStageMusic } from './useStageMusic';
 import { StageMusicModal } from './StageMusicModal';
+import { StageCheckpointsModal } from './StageCheckpointsModal';
 import { usePersistentFlag } from '../../hooks/usePersistentFlag';
 import { CharacterVoiceModal } from '../voice/CharacterVoiceModal';
 import { STAGE_NARRATOR_VOICE_ID } from '../../services/stageVoice';
@@ -57,6 +58,7 @@ import {
   Sparkles,
   MessageCircle,
   Gauge,
+  Bookmark,
 } from 'lucide-react';
 import { api } from '../../services/api';
 import { ContributeDialog } from '../hub/ContributeDialog';
@@ -211,6 +213,7 @@ export const StageView: React.FC = () => {
   const [isAmbianceActive, setIsAmbianceActive] = useState(false);
   const [ambientWanted, setAmbientWanted] = useState(true);
   const [showNarratorVoice, setShowNarratorVoice] = useState(false);
+  const [showCheckpoints, setShowCheckpoints] = useState(false);
   const sceneAmbient = stageState?.definition.disable_ambient ? null : stageState?.current_ambient;
   const ambientOn = sceneAmbient ? ambientWanted : isAmbianceActive;
   useStageAmbient(sceneAmbient, ambientWanted);
@@ -657,6 +660,12 @@ export const StageView: React.FC = () => {
                 onSelect: () => void handleToggleLockBg(),
               },
               {
+                label: t('stage.menuCheckpoints'),
+                description: t('stage.checkpointsHint'),
+                icon: Bookmark,
+                onSelect: () => setShowCheckpoints(true),
+              },
+              {
                 label: t('stage.narratorVoice'),
                 description: t('stage.narratorVoiceHint'),
                 icon: Mic,
@@ -1068,6 +1077,9 @@ export const StageView: React.FC = () => {
       )}
 
       {/* Scene Lobby Modal */}
+      {showCheckpoints && stageState && (
+        <StageCheckpointsModal sceneId={stageState.definition.id} onClose={() => setShowCheckpoints(false)} />
+      )}
       {showNarratorVoice && (
         <CharacterVoiceModal
           onClose={() => setShowNarratorVoice(false)}
