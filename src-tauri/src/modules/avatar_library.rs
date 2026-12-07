@@ -310,8 +310,8 @@ mod tests {
             PathBuf::from("/home/u/data/avatars"),
         ];
         assert_eq!(
-            key_for(Path::new("/opt/app/assets/vrm/Anime Girl.vrm"), &roots),
-            "Anime Girl.vrm"
+            key_for(Path::new("/opt/app/assets/vrm/Hinata Sakurai.vrm"), &roots),
+            "Hinata Sakurai.vrm"
         );
         assert_eq!(
             key_for(Path::new("/home/u/data/avatars/pack/model.pmx"), &roots),

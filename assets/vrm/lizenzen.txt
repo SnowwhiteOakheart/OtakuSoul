@@ -2,10 +2,12 @@
 
 ## Mitgelieferte VRM-Modelle (im Repository versioniert)
 
-1. **Anime Girl.vrm** (AvatarSample_Y_VRM10)
-   - Urheber: pixiv VRoid Project (Modellierer: yomox9)
-   - Lizenz: VRoid Sample Model License (https://vroid.pixiv.help/hc/ja/articles/4402394424089-AvatarSample-A-Z)
-   - Bedingungen: Weitergabe und Modifikation erlaubt (allowRedistribution: true, modification: allowModificationRedistribution).
+1. **Hinata Sakurai.vrm** (VRM 1.0)
+   - Urheber: Snowwhite Oakheart ((C) 2026 Snowwhite Oakheart)
+   - Lizenz: Creative Commons Attribution 4.0 International (CC BY 4.0)
+     https://creativecommons.org/licenses/by/4.0/
+   - Herkunft: Erstellt mit VRoid Studio unter Verwendung offizieller Standard-Presets (pixiv Inc., https://vroid.com/en/studio/guidelines).
+   - Bedingungen: Weitergabe und Bearbeitung erlaubt (allowRedistribution: true, modification: allowModification, creditNotation: required, commercialUsage: personalNonProfit).
 
 2. **Anime Man.vrm** (AvatarSample_Z_VRM10)
    - Urheber: pixiv VRoid Project (Modellierer: yomox9)

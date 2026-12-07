@@ -12,7 +12,7 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 VRM_DIR="$ROOT/assets/vrm"
 LICENSES="$VRM_DIR/lizenzen.txt"
 OUT="${1:-$ROOT/dist/OtakuSoul-Avatare.zip}"
-BUNDLED=("Anime Girl.vrm" "Anime Man.vrm")
+BUNDLED=("Hinata Sakurai.vrm" "Anime Man.vrm")
 
 
 pack=()

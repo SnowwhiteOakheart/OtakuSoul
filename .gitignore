@@ -51,7 +51,7 @@ assets/test-avatars/
 # VRM-Modelle kommen als separates Avatar-Paket (tools/package_avatar_pack.sh);
 # nur die beiden mitgelieferten Standardmodelle sind versioniert.
 assets/vrm/*.vrm
-!assets/vrm/Anime Girl.vrm
+!assets/vrm/Hinata Sakurai.vrm
 !assets/vrm/Anime Man.vrm
 !assets/vrm/Seed-san.vrm
 assets/inochi2d/*
