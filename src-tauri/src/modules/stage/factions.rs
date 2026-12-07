@@ -195,17 +195,25 @@ pub fn factions_context(state: &SceneState) -> String {
         .join("\n")
 }
 
-/// Who believes what, with the truth only the planner knows, or `none`.
+/// Who believes what, with the truth only the planner knows, or `none`. Only NPCs present in
+/// the scene count (the others keep their beliefs for when they return): the prompt stays short.
 pub fn beliefs_context(state: &SceneState) -> String {
-    if state.npc_beliefs.is_empty() {
-        return "none".to_string();
-    }
-    state
+    let lines: Vec<String> = state
         .npc_beliefs
         .iter()
+        .filter(|b| {
+            state
+                .npcs
+                .iter()
+                .any(|n| n.active && n.name.trim().eq_ignore_ascii_case(b.npc.trim()))
+        })
         .map(|b| format!("- {} believes ({}): {}", b.npc, b.kind, b.text))
-        .collect::<Vec<_>>()
-        .join("\n")
+        .collect();
+    if lines.is_empty() {
+        "none".to_string()
+    } else {
+        lines.join("\n")
+    }
 }
 
 /// For an NPC's prompt: the party's reputation (common knowledge) and what the NPC itself
@@ -306,7 +314,19 @@ mod tests {
             !mira.contains("false"),
             "the NPC must not learn it is wrong"
         );
-        assert!(beliefs_context(&s).contains("- Mira believes (false): Der Hafenmeister"));
+        assert_eq!(beliefs_context(&s), "none", "Mira is not in the scene yet");
+        s.npcs.push(
+            serde_json::from_value(serde_json::json!({
+                "id": "npc_mira", "name": "Mira", "archetype": "merchant", "personality": "", "active": true,
+            }))
+            .unwrap(),
+        );
+        let planner = beliefs_context(&s);
+        assert!(planner.contains("- Mira believes (false): Der Hafenmeister"));
+        assert!(
+            !planner.contains("Tom"),
+            "absent NPCs stay out of the planner prompt"
+        );
         for i in 0..6 {
             apply_belief_updates(&mut s, &[belief("Mira", &format!("Gerücht {i}"), "rumor")]);
         }

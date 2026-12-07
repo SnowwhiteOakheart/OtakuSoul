@@ -207,6 +207,10 @@ pub fn scrub_secret_leaks(plan: &mut GmPlan, state: &SceneState) {
     for choice in &mut plan.player_choices {
         scrub(&mut choice.text);
     }
+    // The reason for a change in standing is shown to the player too.
+    for update in &mut plan.faction_updates {
+        scrub(&mut update.note);
+    }
 }
 
 #[cfg(test)]
