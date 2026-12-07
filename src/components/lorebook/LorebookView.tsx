@@ -12,8 +12,10 @@ import {
   Flame,
   Check,
   Share2,
+  Wand2,
 } from 'lucide-react';
 import { EntryEditorModal } from './EntryEditorModal';
+import { LoreDraftModal } from './LoreDraftModal';
 import { EntryCard } from './EntryCard';
 import { LorebookSidebar } from './LorebookSidebar';
 import { LorebookUsage } from './LorebookUsage';
@@ -51,6 +53,7 @@ export const LorebookView: React.FC = () => {
   const [triggerFilter, setTriggerFilter] = useState<'all' | 'keyword' | 'regex' | 'always_on' | 'tension'>('all');
   const [editingEntry, setEditingEntry] = useState<{ entry: LorebookEntry; isNew: boolean } | null>(null);
   const [isSavingBook, setIsSavingBook] = useState(false);
+  const [drafting, setDrafting] = useState(false);
   // The book as shown (unsaved edits included); stable objects, so the dialog checks it once.
   const [contributing, setContributing] = useState<Lorebook | null>(null);
   const contributingTarget = useMemo(() => (contributing ? { kind: 'lorebook' as const, lorebook: contributing } : null), [contributing]);
@@ -432,6 +435,16 @@ export const LorebookView: React.FC = () => {
             </div>
 
             <button
+              type="button"
+              onClick={() => setDrafting(true)}
+              title={t('loreDraft.openHint')}
+              data-lore-draft-open
+              className="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-xs font-medium flex items-center gap-1.5 transition-colors"
+            >
+              <Wand2 className="w-3.5 h-3.5" />
+              <span>{t('loreDraft.open')}</span>
+            </button>
+            <button
               onClick={() =>
                 setEditingEntry({
                   entry: {
@@ -544,6 +557,25 @@ export const LorebookView: React.FC = () => {
         />
       )}
 
+      {drafting && activeLorebook && (
+        <LoreDraftModal
+          existing={activeLorebook.entries.map((e) => e.name)}
+          onClose={() => setDrafting(false)}
+          onAdd={(entries) => {
+            const taken = new Set(activeLorebook.entries.map((e) => e.name));
+            // Names identify entries in the editor: a repeated one gets a number.
+            const unique = entries.map((entry) => {
+              let name = entry.name;
+              for (let n = 2; taken.has(name); n += 1) name = `${entry.name} (${n})`;
+              taken.add(name);
+              return { ...entry, name };
+            });
+            selectLorebook({ ...activeLorebook, entries: [...activeLorebook.entries, ...unique] });
+            setDrafting(false);
+            toast.success(translate('loreDraft.added', { count: unique.length }));
+          }}
+        />
+      )}
       {contributing && <ContributeDialog target={contributingTarget!} onClose={closeContribute} />}
     </div>
   );

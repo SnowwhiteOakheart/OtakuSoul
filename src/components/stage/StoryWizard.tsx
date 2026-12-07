@@ -18,6 +18,7 @@ import type { GmSecret, SceneDefinition } from '../../types';
 import { ModalOverlay } from '../ui/ModalOverlay';
 import { errorMessage } from '../../utils/errors';
 import { KINDS, type StoryKind } from './StoryGallery';
+import { parseStoryDraft, storyDraftPrompt } from '../../services/contentDrafts';
 
 /** Genres the wizard offers (the gallery kinds without the 5e adventure and own scenes). */
 export const WIZARD_GENRES = ['fantasy', 'adventure', 'slice_of_life', 'comedy', 'romance', 'mystery', 'scifi', 'horror'] as const;
@@ -160,6 +161,8 @@ export const StoryWizard: React.FC<StoryWizardProps> = ({ onClose, onCreated, on
   const [musicError, setMusicError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [elaborating, setElaborating] = useState(false);
+  const [ideaError, setIdeaError] = useState<string | null>(null);
   const update = (patch: Partial<StoryDraft>) => setDraft((current) => ({ ...current, ...patch }));
   const secrets = draft.secrets ?? [];
   const setSecret = (index: number, change: Partial<WizardSecret>) =>
@@ -184,6 +187,37 @@ export const StoryWizard: React.FC<StoryWizardProps> = ({ onClose, onCreated, on
     if (mood in moods) delete moods[mood];
     else moods[mood] = GENRE_MUSIC[draft.genre].moods[mood] ?? '';
     updateMusic({ moods });
+  };
+
+  /** The chat model works the own idea out: opening situation, starting place and the GM's secrets. */
+  const elaborateIdea = async () => {
+    setElaborating(true);
+    setIdeaError(null);
+    try {
+      const state = useAppStore.getState();
+      await state.ensureLocalAi();
+      const text = await api.quickReply({
+        ...llmTarget(state),
+        ...storyDraftPrompt(draft.ownIdea, draft.genre.replace(/_/g, ' '), state.replyLanguage || 'Deutsch'),
+      });
+      const worked = parseStoryDraft(text, MAX_WIZARD_SECRETS);
+      if (!worked) {
+        setIdeaError(t('storyWizard.elaborateUnusable'));
+        return;
+      }
+      // Secrets the author already wrote stay; the model's fill the free places.
+      const own = secrets.filter((secret) => secret.text.trim());
+      const added = worked.secrets.map((secret) => ({ kind: 'other' as const, about: secret.about, text: secret.text }));
+      update({
+        ownIdea: worked.situation,
+        ownLocation: worked.location || draft.ownLocation,
+        secrets: [...own, ...added].slice(0, MAX_WIZARD_SECRETS),
+      });
+    } catch (e) {
+      setIdeaError(t('storyWizard.elaborateFailed', { error: errorMessage(e) }));
+    } finally {
+      setElaborating(false);
+    }
   };
 
   /** Asks the chat model for the sound and the captions of the chosen moods. */
@@ -421,6 +455,18 @@ export const StoryWizard: React.FC<StoryWizardProps> = ({ onClose, onCreated, on
                     placeholder={t('storyWizard.ownLocation')}
                     className="w-full rounded-lg border border-slate-700 bg-app px-3 py-2 text-sm text-slate-100"
                   />
+                  <button
+                    type="button"
+                    onClick={() => void elaborateIdea()}
+                    disabled={elaborating || !draft.ownIdea.trim()}
+                    title={t('storyWizard.elaborateHint')}
+                    data-wizard-elaborate
+                    className="flex items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-800 px-3 py-1.5 text-xs font-semibold text-slate-200 hover:bg-slate-700 disabled:opacity-50"
+                  >
+                    {elaborating ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Wand2 className="w-3.5 h-3.5" />}
+                    {elaborating ? t('storyWizard.elaborating') : t('storyWizard.elaborate')}
+                  </button>
+                  {ideaError && <p role="alert" className="text-xs text-rose-300">{ideaError}</p>}
                 </div>
               )}
               {/* Spoilers for the author only: folded, optional. */}
