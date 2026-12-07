@@ -95,7 +95,19 @@ try {
 
   // 4. Memory: the host does not remember the whisper, Lirwen does.
   mock.stats.memoryRouterResult = { no_significant_change: true };
+  // The app may still run its own memory pass for Lirwen after her quiet reply: wait until no
+  // memory request has come in for a while, so only the triggered pass is counted.
+  const settle = async () => {
+    let seen = -1;
+    await browser.waitUntil(async () => {
+      const now = (mock.stats.memoryRequests ?? []).length;
+      const quiet = now === seen;
+      seen = now;
+      return quiet;
+    }, { timeout: 30_000, interval: 1500, timeoutMsg: 'Gedächtnis-Läufe kommen nicht zur Ruhe' });
+  };
   const remember = async (characterId) => {
+    await settle();
     const count = (mock.stats.memoryRequests ?? []).length;
     await invoke('trigger_memory_pipeline', {
       req: { character_id: characterId, user_name: 'Du', chat_id: chatId, recent_turn_count: 20, include_diary: false, ...target },
