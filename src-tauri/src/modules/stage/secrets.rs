@@ -186,6 +186,7 @@ pub fn scrub_secret_leaks(plan: &mut GmPlan, state: &SceneState) {
     // A plan that could not be parsed carries the raw reply: keep only its narration plan.
     if plan.narration_plan.contains("\"narration_plan\"")
         || plan.narration_plan.contains("\"secret_updates\"")
+        || plan.narration_plan.contains("\"belief_updates\"")
     {
         plan.narration_plan = raw_narration_plan(&plan.narration_plan).unwrap_or_default();
     }

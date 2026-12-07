@@ -456,6 +456,17 @@ pub(super) fn apply_mechanics(
     apply_overlay_updates(state, &gm_plan.overlay_updates);
     apply_lore_card_updates(state, &gm_plan.lore_card_updates);
     apply_secret_updates(state, &gm_plan.secret_updates);
+    apply_belief_updates(state, &gm_plan.belief_updates);
+    for (faction, standing, delta) in apply_faction_updates(state, &gm_plan.faction_updates) {
+        secondary_event_cards.push((
+            format!("{faction}: {standing:+}"),
+            StageEventCard::Reputation {
+                faction,
+                standing,
+                delta,
+            },
+        ));
+    }
     let revealed_secrets = reveal_secrets(state, &gm_plan.reveal_secrets);
     for secret in &revealed_secrets {
         let told = gm_plan

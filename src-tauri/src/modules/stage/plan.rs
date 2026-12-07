@@ -258,6 +258,12 @@ pub struct GmPlan {
     /// Ids of secrets the party discovers in this beat.
     #[serde(default)]
     pub reveal_secrets: Vec<String>,
+    /// The party's standing with factions moves (a new name adds a faction).
+    #[serde(default)]
+    pub faction_updates: Vec<PlanFactionUpdate>,
+    /// NPCs learn rumours, facts or mistaken ideas.
+    #[serde(default)]
+    pub belief_updates: Vec<PlanBeliefUpdate>,
 }
 
 /// Robust JSON repair function that extracts and parses GM JSON plans

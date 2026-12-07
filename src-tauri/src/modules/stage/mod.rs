@@ -22,6 +22,7 @@ mod dice;
 mod director;
 mod engine;
 mod explore5e;
+mod factions;
 #[cfg(test)]
 mod golden5e_tests;
 mod history;
@@ -45,6 +46,7 @@ pub use engine::*;
 pub use explore5e::{
     continue_adventure, ensure_exploring, equip_item, execute_exploration, unequip_item,
 };
+pub use factions::*;
 pub use models::*;
 pub use npc::*;
 pub use offscreen::*;

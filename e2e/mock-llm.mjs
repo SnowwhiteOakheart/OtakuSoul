@@ -236,6 +236,9 @@ export function startMockLlm() {
             ...(stats.sceneImage ? { scene_image: true } : {}),
             ...(stats.secretUpdates ? { secret_updates: stats.secretUpdates } : {}),
             ...(stats.revealSecrets ? { reveal_secrets: stats.revealSecrets } : {}),
+            // Fraktionen/Ruf und NPC-Annahmen (test stage-factions).
+            ...(stats.factionUpdates ? { faction_updates: stats.factionUpdates } : {}),
+            ...(stats.beliefUpdates ? { belief_updates: stats.beliefUpdates } : {}),
             ...(stats.stageEncounter ? { encounter: stats.stageEncounter } : {}),
             // `calmPlanner`: no damage or condition (screenshots of a peaceful story).
             ...(stats.calmPlanner ? {} : {

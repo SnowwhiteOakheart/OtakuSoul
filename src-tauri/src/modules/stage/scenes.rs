@@ -155,6 +155,8 @@ pub fn build_initial_scene_state(def: &SceneDefinition) -> SceneState {
         overlays: Vec::new(),
         lore_cards: Vec::new(),
         gm_secrets: def.gm_secrets.clone(),
+        factions: Vec::new(),
+        npc_beliefs: Vec::new(),
         memory_sync: HashMap::new(),
         private_knowledge: HashMap::new(),
         map: None,

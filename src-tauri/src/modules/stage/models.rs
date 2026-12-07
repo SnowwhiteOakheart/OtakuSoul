@@ -175,6 +175,13 @@ pub enum StageEventCard {
     /// A companion tells what happened between the sessions (with whom).
     #[serde(rename = "offscreen")]
     Offscreen { companions: Vec<String> },
+    /// The party's standing with a faction changed (`delta` this beat, `standing` -3…+3 now).
+    #[serde(rename = "reputation")]
+    Reputation {
+        faction: String,
+        standing: i32,
+        delta: i32,
+    },
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS, schemars::JsonSchema)]
@@ -577,6 +584,14 @@ pub struct SceneState {
     /// The game master's screen: secrets only the planner sees until it reveals them.
     #[serde(default)]
     pub gm_secrets: Vec<GmSecret>,
+    /// The powers of the story and the party's standing with them (public).
+    #[serde(default)]
+    #[ts(as = "Option<Vec<StageFaction>>", optional)]
+    pub factions: Vec<StageFaction>,
+    /// What NPCs believe: rumours, knowledge and mistaken ideas (truth known to the planner only).
+    #[serde(default)]
+    #[ts(as = "Option<Vec<NpcBelief>>", optional)]
+    pub npc_beliefs: Vec<NpcBelief>,
     /// Per character: how much of the log has gone into their Soul Memory.
     #[serde(default)]
     pub memory_sync: HashMap<String, usize>,

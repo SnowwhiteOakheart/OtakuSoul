@@ -9,8 +9,10 @@ import type { EncounterState } from "./EncounterState";
 import type { ExploreEvent } from "./ExploreEvent";
 import type { GmSecret } from "./GmSecret";
 import type { InventoryItem } from "./InventoryItem";
+import type { NpcBelief } from "./NpcBelief";
 import type { SceneDefinition } from "./SceneDefinition";
 import type { SceneTurnMessage } from "./SceneTurnMessage";
+import type { StageFaction } from "./StageFaction";
 import type { StageHistorySummary } from "./StageHistorySummary";
 import type { StageLoreCard } from "./StageLoreCard";
 import type { StageNpc } from "./StageNpc";
@@ -49,6 +51,14 @@ lore_cards: Array<StageLoreCard>,
  * The game master's screen: secrets only the planner sees until it reveals them.
  */
 gm_secrets: Array<GmSecret>, 
+/**
+ * The powers of the story and the party's standing with them (public).
+ */
+factions?: Array<StageFaction>, 
+/**
+ * What NPCs believe: rumours, knowledge and mistaken ideas (truth known to the planner only).
+ */
+npc_beliefs?: Array<NpcBelief>, 
 /**
  * Per character: how much of the log has gone into their Soul Memory.
  */

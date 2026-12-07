@@ -7,6 +7,8 @@ export interface StageNpcPromotion { scene: SceneState; character: CharacterProf
 // Types that match the Rust side exactly come from ts-rs (src/types/generated, created by
 // `cargo test`); the rest are still hand-written and checked against Rust in wireCheck.ts.
 import type { AppPaths } from './generated/AppPaths';
+import type { StageFaction } from './generated/StageFaction';
+import type { NpcBelief } from './generated/NpcBelief';
 import type { ProactiveSettings } from './generated/ProactiveSettings';
 import type { JournalSettings } from './generated/JournalSettings';
 import type { JournalRequest } from './generated/JournalRequest';
@@ -771,7 +773,16 @@ export interface OffscreenEventData {
   companions: string[];
 }
 
+/** The party's standing with a faction changed (-3 hostile … +3 allied). */
+export interface ReputationEventData {
+  type: 'reputation';
+  faction: string;
+  standing: number;
+  delta: number;
+}
+
 export type StageEventCard =
+  | ReputationEventData
   | OffscreenEventData
   | DiceEventData
   | ClockUpdateData
@@ -824,6 +835,10 @@ export interface SceneState {
   lore_cards?: StageLoreCard[];
   /** The game master's screen: secrets only the planner sees until it reveals them. */
   gm_secrets?: GmSecret[];
+  /** The powers of the story and the party's standing with them (-3 … +3). */
+  factions?: StageFaction[];
+  /** What NPCs believe (true, rumor or false – the truth is for the planner only). */
+  npc_beliefs?: NpcBelief[];
   memory_sync?: Record<string, number>;
   /** What each character was told in private (whispers). */
   private_knowledge?: Record<string, string[]>;
@@ -1214,3 +1229,5 @@ export interface UpdateInfo {
   release_url: string;
   published_at?: string | null;
 }
+
+export type { StageFaction, NpcBelief };

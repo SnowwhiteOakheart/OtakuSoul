@@ -189,6 +189,10 @@ Combat: {combat}
 
 GAME MASTER'S SCREEN (open secrets only you know – hidden motives, traps, threats, off-screen goals):
 {gm_screen}
+Factions and the party's standing (-3 hostile … +3 allied, the player sees it):
+{factions}
+What NPCs believe (true, rumor or false – only you know which; each NPC knows only its own):
+{beliefs}
 
 TASK:
 Analyse the player's latest action and plan the next dramatic beat.
@@ -225,6 +229,8 @@ Reply ONLY with a single valid JSON object in this format:
   "discovery": null,
   "secret_updates": [],
   "reveal_secrets": [],
+  "faction_updates": [],
+  "belief_updates": [],
   "scene_image": false
 }}
 
@@ -249,6 +255,8 @@ RULES:
 - secret_updates: keep the screen alive: {{"id": "short_snake_case_id", "kind": "motive|trap|threat|goal|other", "about": "NPC name or place, or empty", "text": "…"}} for a hidden motive, a trap, a threat or what someone pursues off-screen; same id changes one. Texts in {reply_language}.
 - The screen is SECRET: never put an open secret into narration_plan, player_choices, discovery or lasting_consequence. Let it show only through hints, signs and NPC behaviour until the party really uncovers it (a successful check, a confession, springing the trap).
 - reveal_secrets: ids of secrets the party uncovers in this very beat; only then may narration_plan and discovery tell them.
+- faction_updates: when the party's deeds change how a group sees them: {{"name": "Faction name", "standing_delta": -1, "note": "why, short, in {reply_language}"}}; at most ±2 per beat, a new name adds a faction. Let NPCs of a faction treat the party by its standing.
+- belief_updates: when an NPC hears a rumour, learns something or jumps to a wrong conclusion: {{"npc": "NPC name", "text": "what they now believe, in {reply_language}", "kind": "true|rumor|false"}}. NPCs act on their beliefs and on what they witnessed, never on your screen; use false beliefs for misunderstandings and red herrings.
 - scene_image: true only when this beat deserves a new picture (arriving at a striking new place, a dramatic reveal or monster); otherwise false.
 - inventory_add: optional items with name, description, quantity, item_type and optionally hp_restore/stress_restore/clears_condition. inventory_remove holds IDs or names.
 {encounter_rule}
@@ -315,6 +323,8 @@ RULES:
         lore_titles = lore_card_titles(state),
         chronicle = chronicle_context(state),
         gm_screen = gm_screen_context(state),
+        factions = factions_context(state),
+        beliefs = beliefs_context(state),
         combat = combat_context,
         first_party_or_player = state
             .definition

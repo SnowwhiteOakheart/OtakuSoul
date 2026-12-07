@@ -17,6 +17,7 @@ import { translate, useTranslation } from '../../i18n';
 import { confirmDialog, toast } from '../ui/feedback';
 import { errorMessage } from '../../utils/errors';
 import { StageWorldEditor } from './StageWorldEditor';
+import { standingKey } from './StageEventCardView';
 import { itemSummary, useSrdItems } from '../../utils/srdItems';
 
 const progressWidth = (current: number, max: number) =>
@@ -62,6 +63,28 @@ export const StageCampaignPanel: React.FC = () => {
         </button>
       </div>
       {editing && <StageWorldEditor onClose={() => setEditing(false)} />}
+      {(stageState.factions?.length ?? 0) > 0 && (
+        <section className="p-4 rounded-card ui-card shadow-xl space-y-3 xl:col-span-2" data-stage-factions>
+          <div className="border-b border-slate-800 pb-3">
+            <h3 className="text-sm font-bold text-slate-100">{t('stage.factionsTitle')}</h3>
+            <p className="text-xs text-slate-400">{t('stage.factionsIntro')}</p>
+          </div>
+          <ul className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            {stageState.factions?.map((faction) => (
+              <li key={faction.id} className="rounded-lg border border-slate-800 bg-app/60 p-2.5" data-faction={faction.id}>
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-sm font-semibold text-slate-100">{faction.name}</span>
+                  <span className={`text-xs font-semibold ${faction.standing > 0 ? 'text-emerald-300' : faction.standing < 0 ? 'text-rose-300' : 'text-slate-300'}`}>
+                    {t(standingKey(faction.standing))} ({faction.standing > 0 ? '+' : ''}{faction.standing})
+                  </span>
+                </div>
+                <meter min={-3} max={3} low={-1} high={1} optimum={3} value={faction.standing} className="mt-1.5 w-full h-1.5" aria-label={t('stage.factionStanding', { name: faction.name })} />
+                {faction.note && <p className="mt-1 text-xs text-slate-400">{faction.note}</p>}
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
       <section className="p-4 rounded-card ui-card shadow-xl space-y-3">
         <div className="flex items-center gap-2">
           <Backpack className="w-5 h-5 text-amber-400" />

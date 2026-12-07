@@ -1,11 +1,16 @@
 import React from 'react';
 import { StageEventCard } from '../../types';
-import { Dices, Clock, Flame, Sparkles, AlertTriangle, CheckCircle2, XCircle, PackageOpen, HeartHandshake, Swords, MoonStar } from 'lucide-react';
-import { useTranslation } from '../../i18n';
+import { Dices, Clock, Flame, Sparkles, AlertTriangle, CheckCircle2, XCircle, PackageOpen, HeartHandshake, Swords, MoonStar, Flag } from 'lucide-react';
+import { useTranslation, type TranslationKey } from '../../i18n';
 
 interface StageEventCardViewProps {
   card: StageEventCard;
 }
+
+
+/** The word for a standing from -3 (hostile) to +3 (allied). */
+export const standingKey = (standing: number): TranslationKey =>
+  `stage.standing.${Math.max(-3, Math.min(3, Math.round(standing)))}` as TranslationKey;
 
 export const StageEventCardView: React.FC<StageEventCardViewProps> = ({ card }) => {
   const { t } = useTranslation();
@@ -219,6 +224,20 @@ export const StageEventCardView: React.FC<StageEventCardViewProps> = ({ card }) 
         <p className="text-xs text-slate-300 mt-1">
           {t('stage.cardBondText', { affinity: card.affinity, milestone: card.milestone })}
         </p>
+      </div>
+    );
+  }
+
+  if (card.type === 'reputation') {
+    const up = card.delta > 0;
+    return (
+      <div className={`my-2 px-3 py-2 rounded-xl border flex items-center gap-2 ${up ? 'bg-emerald-950/30 border-emerald-500/30' : 'bg-rose-950/30 border-rose-500/30'}`} data-reputation-card={card.faction}>
+        <Flag className={`w-4 h-4 shrink-0 ${up ? 'text-emerald-300' : 'text-rose-300'}`} aria-hidden="true" />
+        <span className={`text-xs font-semibold ${up ? 'text-emerald-200' : 'text-rose-200'}`}>
+          {t(up ? 'stage.cardReputationUp' : 'stage.cardReputationDown', { faction: card.faction })}
+          {' · '}
+          {t(standingKey(card.standing))}
+        </span>
       </div>
     );
   }
