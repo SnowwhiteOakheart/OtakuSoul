@@ -26,7 +26,9 @@ try {
   const open = await browser.$('button[aria-label="Kognitives Gedächtnis öffnen"]');
   await open.waitForExist({ timeout: 20_000 });
   await jsClick(open);
-  await jsClick(await browser.$('button*=Episoden & Themen'));
+  const memoriesTab = await browser.$('button*=Episoden & Themen');
+  await memoriesTab.waitForExist({ timeout: 10_000 });
+  await jsClick(memoriesTab);
   mock.stats.cleanupResult = { groups: [{ memory_ids: [a, b, 99_999], category: 'fact', title: 'Tee', summary: 'User trinkt gern Tee: tagsüber Grüntee, abends Jasmintee' }] };
 
   const cleanup = await browser.$('button=Gedächtnis aufräumen');

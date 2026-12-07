@@ -89,8 +89,8 @@ try {
   await browser.$('button*=Los geht').click();
   await browser.$('textarea[aria-label="Nachricht"]').waitForDisplayed({ timeout: 10_000 });
   // New profiles show the character's picture, not the generic 3D model.
-  const pressed = await browser.execute(() => [...document.querySelectorAll('button[aria-pressed="true"]')].map((b) => b.textContent.trim()));
-  assert.ok(pressed.includes('Bild'), `Avatar-Modus: ${pressed}`);
+  const modes = await browser.execute(() => [...document.querySelectorAll('button[aria-label^="Avatar-Darstellung:"]')].map((b) => b.getAttribute('aria-label')));
+  assert.ok(modes.includes('Avatar-Darstellung: Bild'), `Avatar-Modus: ${modes}`);
   console.log('Einrichtungsassistent: Empfehlung für Chat, Bilder und Stimme, Verbindungstest, Charakterwahl und erste Antwort bestanden.');
 } finally {
   await close();
