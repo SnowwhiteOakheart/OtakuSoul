@@ -22,6 +22,7 @@ import {
 } from './helpers';
 import type { ChatRuntime } from './runtime';
 import type { ChatGet, ChatSet, ChatSlice } from './types';
+import { contextBreakdown } from '../../../utils/contextParts';
 
 export type ChatTurnsSlice = Pick<
   ChatSlice,
@@ -149,7 +150,7 @@ export function createChatTurnsSlice(rt: ChatRuntime, set: ChatSet, get: ChatGet
         }));
 
         if (!rt.isCurrentContext(activeChatId, activeCharacter.id)) return;
-        set({ contextUsage: done.context ?? null });
+        set({ contextUsage: done.context ?? null, contextBreakdown: contextBreakdown(promptMessages, prompt.parts, done.context) });
         if (stateUpdates) set({ stateVariables: applyStateUpdates(get().stateVariables, stateUpdates) });
         get().summarizeDroppedMessages(done.context, priorStored);
         set((state) => {
@@ -256,7 +257,7 @@ export function createChatTurnsSlice(rt: ChatRuntime, set: ChatSet, get: ChatGet
         }));
 
         if (!rt.isCurrentContext(activeChatId, activeCharacter.id)) return;
-        set({ contextUsage: done.context ?? null });
+        set({ contextUsage: done.context ?? null, contextBreakdown: contextBreakdown(promptMessages, prompt.parts, done.context) });
         if (stateUpdates) set({ stateVariables: applyStateUpdates(get().stateVariables, stateUpdates) });
         get().summarizeDroppedMessages(done.context, historyStored);
         set((state) => {

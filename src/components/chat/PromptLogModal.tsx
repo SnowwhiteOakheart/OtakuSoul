@@ -6,6 +6,8 @@ import { errorMessage } from '../../utils/errors';
 import { ModalOverlay } from '../ui/ModalOverlay';
 import { toast } from '../ui/feedback';
 import type { PromptLog } from '../../types';
+import { useAppStore } from '../../store/useAppStore';
+import { ContextBreakdownView } from './ContextBreakdownView';
 
 /** Plain text of the whole prompt, for copying into a bug report or another tool. */
 const asText = (log: PromptLog) =>
@@ -21,6 +23,13 @@ export const PromptLogModal = ({ onClose }: { onClose: () => void }) => {
   const { t } = useTranslation();
   const [log, setLog] = useState<PromptLog | null | undefined>(undefined);
   const [error, setError] = useState<string | null>(null);
+  const breakdown = useAppStore((s) => s.contextBreakdown);
+  // The split is known for the chat's last reply; it belongs to this log if the counts match.
+  const matching = breakdown && log?.context
+    && breakdown.usage.prompt_tokens === log.context.prompt_tokens
+    && breakdown.usage.context_tokens === log.context.context_tokens
+    ? breakdown
+    : null;
 
   useEffect(() => {
     let subscribed = true;
@@ -77,6 +86,12 @@ export const PromptLogModal = ({ onClose }: { onClose: () => void }) => {
           {error && <p role="alert" className="text-sm text-rose-300">{error}</p>}
           {log === undefined && !error && <Loader2 className="w-5 h-5 animate-spin text-slate-400" aria-label={t('promptLog.loading')} />}
           {log === null && <p className="text-sm text-slate-400">{t('promptLog.empty')}</p>}
+          {matching && (
+            <section className="rounded-lg border border-slate-800 bg-slate-950/60 p-3 space-y-2" aria-label={t('context.title')}>
+              <h3 className="text-[11px] font-mono uppercase tracking-wider text-accent-300">{t('context.title')}</h3>
+              <ContextBreakdownView breakdown={matching} />
+            </section>
+          )}
           {log?.messages.map((message, index) => (
             <section key={index} className="rounded-lg border border-slate-800 bg-app/60">
               <h3 className="px-3 py-1.5 border-b border-slate-800 text-[11px] font-mono uppercase tracking-wider text-accent-300">

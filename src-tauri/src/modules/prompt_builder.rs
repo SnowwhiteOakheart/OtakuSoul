@@ -213,6 +213,73 @@ pub fn assemble(ctx: &PromptContext) -> AssembledPrompt {
     otakusoul_prompt::assemble(&projection(ctx), &BackendServices)
 }
 
+/// Characters of the prompt (system part plus the instruction after the history) that each optional
+/// part brings in, measured by building the prompt once without it (template wrappers and headings
+/// count with the part). The rest is the character card and the instructions.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct PromptParts {
+    /// Lorebook entries and directives.
+    pub lore: u32,
+    /// Memory core: long-term memories, psychology and relationship.
+    pub core: u32,
+    /// Memories recalled for the current conversation and open intentions.
+    pub recall: u32,
+    /// Summary of older messages.
+    pub summary: u32,
+}
+
+/// The prompt for one reply and how it is made up (context insight in the chat).
+#[derive(Debug, Clone, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct PromptAssembly {
+    pub system: String,
+    pub post_history: Option<String>,
+    pub parts: PromptParts,
+}
+
+pub fn assemble_with_parts(ctx: &PromptContext) -> PromptAssembly {
+    let AssembledPrompt {
+        system,
+        post_history,
+    } = assemble(ctx);
+    let length = |system: &str, post: &Option<String>| {
+        system.chars().count() + post.as_deref().map_or(0, |p| p.chars().count())
+    };
+    let full = length(&system, &post_history);
+    let without = |change: &dyn Fn(&mut PromptContext)| {
+        let mut reduced = ctx.clone();
+        change(&mut reduced);
+        let rest = assemble(&reduced);
+        let rest = length(&rest.system, &rest.post_history);
+        full.saturating_sub(rest).min(u32::MAX as usize) as u32
+    };
+    let parts = PromptParts {
+        lore: without(&|c| {
+            c.active_lore.clear();
+            c.active_directives.clear();
+        }),
+        core: without(&|c| {
+            c.cognitive = None;
+            if let Some(memories) = c.memories.as_mut() {
+                memories.core.clear();
+            }
+        }),
+        recall: without(&|c| {
+            if let Some(memories) = c.memories.as_mut() {
+                memories.relevant.clear();
+                memories.intentions.clear();
+            }
+        }),
+        summary: without(&|c| c.chat_summary = None),
+    };
+    PromptAssembly {
+        system,
+        post_history,
+        parts,
+    }
+}
+
 pub fn build_system_prompt(ctx: &PromptContext) -> String {
     otakusoul_prompt::build_system_prompt(&projection(ctx), &BackendServices)
 }
@@ -600,5 +667,62 @@ mod tests {
             let path = directory.join(format!("{name}.txt"));
             assert_eq!(actual, std::fs::read_to_string(path).unwrap(), "{language}");
         }
+    }
+
+    #[test]
+    fn parts_measure_what_each_part_adds_to_the_system_prompt() {
+        let bare = assemble_with_parts(&context(None));
+        assert_eq!(bare.parts, PromptParts::default());
+
+        let mut ctx = context(None);
+        ctx.active_lore = vec![serde_json::from_value(serde_json::json!({
+            "uid": 1, "name": "Stadt", "content": "Die Stadt Kiri liegt am Meer und hat drei Brücken."
+        }))
+        .unwrap()];
+        ctx.chat_summary =
+            Some("Aiko und Kai haben sich im Café getroffen und über Bücher gesprochen.".into());
+        let memory = |id: i64, content: &str| -> crate::modules::memory::EpisodicMemory {
+            serde_json::from_value(serde_json::json!({
+                "id": id, "category": "fact", "content": content, "significance": 3,
+                "created_at": 0, "last_accessed_at": 0
+            }))
+            .unwrap()
+        };
+        ctx.memories = Some(crate::modules::memory::PromptMemories {
+            core: vec![memory(1, "Kai trinkt seinen Tee immer ohne Zucker.")],
+            relevant: vec![memory(
+                2,
+                "Letzte Woche regnete es beim Spaziergang am Hafen.",
+            )],
+            intentions: vec![],
+        });
+        ctx.cognitive = Some(
+            serde_json::from_value(serde_json::json!({
+                "psychology": { "primary_emotion": "calm", "intensity": 2, "psychological_tension": "none",
+                    "emotional_decay_counter": 0, "active_agenda": "none", "immediate_focus": "none", "updated_at": 0 },
+                "relationship": { "user_name": "Kai", "trust_level": "Neutral", "unspoken_tension": "none",
+                    "preferences_habits": [], "shared_milestones": [], "updated_at": 0 },
+                "recent_memories": [], "recent_diary": [], "healing_logs": []
+            }))
+            .unwrap(),
+        );
+        let assembly = assemble_with_parts(&ctx);
+        let parts = &assembly.parts;
+        for (name, value, text) in [
+            ("lore", parts.lore, "drei Brücken"),
+            ("summary", parts.summary, "über Bücher"),
+            ("core", parts.core, "ohne Zucker"),
+            ("recall", parts.recall, "am Hafen"),
+        ] {
+            let prompt = format!(
+                "{}{}",
+                assembly.system,
+                assembly.post_history.clone().unwrap_or_default()
+            );
+            assert!(prompt.contains(text), "{name} fehlt im Prompt");
+            assert!(value as usize >= text.len(), "{name}: {value}");
+        }
+        let sum = parts.lore + parts.core + parts.recall + parts.summary;
+        assert!((sum as usize) < assembly.system.chars().count());
     }
 }

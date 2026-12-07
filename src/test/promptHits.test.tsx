@@ -24,7 +24,7 @@ describe('prompt hits', () => {
     const tor = entry('Tor');
     const regel = entry('Regel', 'active');
     vi.mocked(api.evaluateMultiLorebooks).mockResolvedValue({ passive_entries: [tor], active_entries: [regel], activated_entry_names: [], triggered_tension_events: [], new_tension: 0 });
-    vi.mocked(api.assemblePrompt).mockResolvedValue({ system: 'S', post_history: null });
+    vi.mocked(api.assemblePrompt).mockResolvedValue({ system: 'S', post_history: null, parts: { lore: 0, core: 0, recall: 0, summary: 0 } });
     const state = {
       ...useAppStore.getState(),
       activeCharacter: { id: 'ayu', card: { data: { name: 'Ayu' } } } as CharacterProfile,

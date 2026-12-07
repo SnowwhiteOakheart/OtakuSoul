@@ -1,3 +1,4 @@
+import type { ContextBreakdown } from '../../../utils/contextParts';
 import type { SliceCreator } from '../../storeTypes';
 import type { PromptHits } from '../../helpers';
 import type {
@@ -43,6 +44,8 @@ export interface ChatSlice {
   retryGeneration: () => Promise<void>;
   /** How full the context window was for the last reply. */
   contextUsage: ContextUsage | null;
+  /** How that context split up (lorebook, memory, history …), approximately. */
+  contextBreakdown: ContextBreakdown | null;
   isSummarizing: boolean;
   /** After a reply: summarize the messages that no longer fit once enough have piled up. */
   summarizeDroppedMessages: (usage: ContextUsage | null | undefined, history: StoredChatMessage[]) => void;

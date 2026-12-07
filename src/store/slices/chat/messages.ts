@@ -24,6 +24,7 @@ export type ChatMessagesSlice = Pick<
   | 'promptHits'
   | 'replyEmotionTags'
   | 'contextUsage'
+  | 'contextBreakdown'
   | 'isSummarizing'
   | 'summarizeDroppedMessages'
   | 'translateText'
@@ -49,6 +50,7 @@ export function createChatMessagesSlice(rt: ChatRuntime, set: ChatSet, get: Chat
     promptHits: {},
     replyEmotionTags: {},
     contextUsage: null,
+    contextBreakdown: null,
     isSummarizing: false,
 
     summarizeDroppedMessages: (usage, history) => {

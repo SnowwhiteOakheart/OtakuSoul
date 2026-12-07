@@ -35,18 +35,19 @@ try {
     timeout: 20_000,
     timeoutMsg: 'Antwort des Mock-LLM erscheint nicht',
   });
-  const meter = () => browser.$('div[title*="Antwort frei"]');
+  const meter = () => browser.$('[data-context-meter][title*="Antwort frei"]');
+  const meterBox = () => meter().parentElement();
   assert.match(await meter().getText(), /Gesprächsgedächtnis: \d+ % belegt/);
   assert.match(await meter().getAttribute('title'), /Kontext ~[\d.]+k? \/ 4\.1k Tokens \(geschätzt\)/);
   await shot(browser, '02-erste-antwort');
 
   step('Weiterchatten, bis ältere Nachrichten aus dem Kontext fallen');
   let turns = 1;
-  while (!(await meter().getText()).includes('passen nicht mehr') && turns < 30) {
+  while (!(await meterBox().getText()).includes('passen nicht mehr') && turns < 30) {
     await send(`Erzähl mir mehr, Teil ${turns}.`);
     turns += 1;
   }
-  const meterText = await meter().getText();
+  const meterText = await meterBox().getText();
   assert.match(meterText, /\d+ ältere Nachrichten? pass/, 'Kontextanzeige meldet keine weggelassenen Nachrichten');
   console.log(`  ${turns} Runden: ${meterText.replace(/\n/g, ' ')}`);
   await shot(browser, '03-kontext-voll');

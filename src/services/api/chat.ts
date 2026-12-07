@@ -3,7 +3,7 @@ import { listen, UnlistenFn } from '@tauri-apps/api/event';
 import type { TokenEvent } from '../../types/generated/TokenEvent';
 import type { ThoughtEvent } from '../../types/generated/ThoughtEvent';
 import type {
-  AssembledPrompt,
+  PromptAssembly,
   Attachment,
   BuiltinPromptTemplate,
   ChatRequest,
@@ -32,8 +32,8 @@ export const chatApi = {
   },
 
   /** System prompt plus the instruction sent after the chat history. */
-  assemblePrompt: async (context: PromptContext): Promise<AssembledPrompt> => {
-    return await invoke<AssembledPrompt>('assemble_prompt', { context });
+  assemblePrompt: async (context: PromptContext): Promise<PromptAssembly> => {
+    return await invoke<PromptAssembly>('assemble_prompt', { context });
   },
 
   listPromptTemplates: async (): Promise<BuiltinPromptTemplate[]> => {

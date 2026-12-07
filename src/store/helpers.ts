@@ -4,7 +4,7 @@ import { waitWithAbort } from '../utils/cancellation';
 import { chatLorebooks } from '../utils/lorebookUsage';
 import { memoryIdFor } from '../utils/groupChat';
 import { resolveInochi2dPath, resolveLive2dPath } from '../components/avatars/avatarMatch';
-import type { AssembledPrompt, CharacterProfile, ChatMessage, CognitiveOverview, GroupMember, LorebookEntry, LlmProviderType, SamplingParams } from '../types';
+import type { PromptAssembly, CharacterProfile, ChatMessage, CognitiveOverview, GroupMember, LorebookEntry, LlmProviderType, SamplingParams } from '../types';
 import type { AppStoreState } from './storeTypes';
 
 /** What a reply could draw on beyond the chat: lorebook entries, memories, the summary. */
@@ -18,7 +18,9 @@ export interface PromptHits {
 export const NO_PROMPT_HITS: PromptHits = { lore: [], memories: [], summary: false };
 
 /** The assembled prompt plus what went into it (shown at the reply). */
-export type ResolvedPrompt = AssembledPrompt & { hits: PromptHits };
+const NO_PROMPT_PARTS = { lore: 0, core: 0, recall: 0, summary: 0 };
+
+export type ResolvedPrompt = PromptAssembly & { hits: PromptHits };
 
 /**
  * The character who writes a reply in a group chat, with their own memory, and who else is
@@ -56,7 +58,7 @@ export async function resolvePromptWithLore(
     sceneTensionEnabled,
   } = state;
 
-  if (!chatCharacter) return { system: '', post_history: null, hits: NO_PROMPT_HITS };
+  if (!chatCharacter) return { system: '', post_history: null, parts: NO_PROMPT_PARTS, hits: NO_PROMPT_HITS };
   // In a group chat the speaker writes with their own card and memory.
   const activeCharacter = speaker?.character ?? chatCharacter;
   const cognitiveOverview = speaker ? speaker.cognitive : chatCognitive;

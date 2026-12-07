@@ -65,6 +65,8 @@ import type { GroupRouteRequest } from './generated/GroupRouteRequest';
 import type { PromptTemplate } from './generated/PromptTemplate';
 import type { BuiltinPromptTemplate } from './generated/BuiltinPromptTemplate';
 import type { AssembledPrompt } from './generated/AssembledPrompt';
+import type { PromptAssembly } from './generated/PromptAssembly';
+import type { PromptParts } from './generated/PromptParts';
 import type { ChatSummaryRequest } from './generated/ChatSummaryRequest';
 import type { ConsequenceEntry } from './generated/ConsequenceEntry';
 import type { DcCheckResult } from './generated/DcCheckResult';
@@ -227,6 +229,8 @@ export type {
   PromptTemplate,
   BuiltinPromptTemplate,
   AssembledPrompt,
+  PromptAssembly,
+  PromptParts,
   DcCheckResult,
   DiaryEntry,
   DoneEvent,

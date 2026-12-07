@@ -97,8 +97,8 @@ pub fn abort_chat_generation(state: State<'_, AppState>) -> Result<(), String> {
 #[tauri::command]
 pub fn assemble_prompt(
     context: crate::modules::prompt_builder::PromptContext,
-) -> crate::modules::prompt_builder::AssembledPrompt {
-    crate::modules::prompt_builder::assemble(&context)
+) -> crate::modules::prompt_builder::PromptAssembly {
+    crate::modules::prompt_builder::assemble_with_parts(&context)
 }
 
 #[tauri::command]

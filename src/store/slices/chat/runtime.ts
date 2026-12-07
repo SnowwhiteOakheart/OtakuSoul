@@ -11,6 +11,7 @@ import { chatSpeakers, groupHistory, memoryCharacter, memoryId, memoryIdFor, pre
 import type { ChatMessage, DoneEvent, ReplyIdeasRequest, StoredChatMessage } from '../../../types';
 import type { ChatGet, ChatSet } from './types';
 import { makeRoomForChat, postHistory, toFlat, withAuthorNote, withEmotionTag } from './helpers';
+import { contextBreakdown } from '../../../utils/contextParts';
 
 /** Shared per-store session/generation state and reply pipeline helpers. */
 export function createChatRuntime(set: ChatSet, get: ChatGet) {
@@ -76,6 +77,7 @@ export function createChatRuntime(set: ChatSet, get: ChatGet) {
       storedMessages: [],
       messages: [],
       contextUsage: null,
+      contextBreakdown: null,
       generationSpeakerId: '',
       speakerEmotions: {},
       groupAutoTalk: false,
@@ -230,7 +232,7 @@ export function createChatRuntime(set: ChatSet, get: ChatGet) {
     }));
 
     if (!isCurrentContext(chatId, charId)) return null;
-    set({ contextUsage: done.context ?? null });
+    set({ contextUsage: done.context ?? null, contextBreakdown: contextBreakdown(promptMessages, prompt.parts, done.context) });
     if (stateUpdates) set({ stateVariables: applyStateUpdates(get().stateVariables, stateUpdates) });
     get().summarizeDroppedMessages(done.context, history);
     const finalStored = [...get().storedMessages, stored];

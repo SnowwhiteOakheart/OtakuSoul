@@ -16,6 +16,20 @@ try {
   await browser.waitUntil(() => mock.stats.chat > before, { timeout: 20_000 });
   await browser.$('button[aria-label="Nachricht senden"]').waitForExist({ timeout: 20_000 });
 
+  // Context insight: the meter opens how the context split up.
+  const meter = await browser.$('[data-context-meter]');
+  await meter.waitForDisplayed({ timeout: 10_000 });
+  await meter.click();
+  const panel = await browser.$('#context-breakdown-panel');
+  await panel.waitForDisplayed({ timeout: 5000 });
+  for (const part of ['instructions', 'history']) {
+    assert.ok(await panel.$(`[data-context-part="${part}"]`).isExisting(), `Teil ${part} fehlt im Kontext-Einblick`);
+  }
+  assert.ok((await textOf(panel)).includes('Gesprächsverlauf'), 'Legende fehlt');
+  await browser.saveScreenshot(path.join(screenshotDir, '54-kontext-einblick.png'));
+  await browser.keys('Escape');
+  await panel.waitForExist({ reverse: true, timeout: 5000 });
+
   await jsClick(await browser.$('button[aria-label="Weitere Chat-Aktionen"]'));
   await jsClick(await browser.$('button*=Letzten Prompt anzeigen'));
   const dialog = await browser.$('[aria-labelledby="prompt-log-title"]');
@@ -24,10 +38,11 @@ try {
   const text = await textOf(dialog);
   assert.ok(text.includes('# Role & Identity'), 'System-Prompt fehlt');
   assert.ok(!text.includes('sk-'), 'API-Schlüssel im Prompt-Log');
+  assert.ok(await dialog.$('[data-context-breakdown]').isExisting(), 'Kontext-Aufteilung fehlt im Prompt-Log');
   await browser.saveScreenshot(path.join(screenshotDir, '53-letzter-prompt.png'));
   await browser.keys('Escape');
   await dialog.waitForExist({ reverse: true, timeout: 5000 });
-  console.log('Prompt-Log: System-Prompt und Nachricht sichtbar, kein Schlüssel, Schließen per Escape bestanden.');
+  console.log('Prompt-Log: Kontext-Einblick, System-Prompt und Nachricht sichtbar, kein Schlüssel, Schließen per Escape bestanden.');
 } finally {
   await close();
 }

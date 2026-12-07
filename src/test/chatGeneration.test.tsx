@@ -17,7 +17,7 @@ const initial = useAppStore.getState();
 const character = { id: 'ayu', card: { data: { name: 'Ayu' } } } as CharacterProfile;
 const message: StoredChatMessage = { id: 'user-1', chat_id: 'chat-1', role: 'user', content: 'Hello', thought: null, order_index: 0, swipe_index: 0, swipes: [{ content: 'Hello', thought: null }], created_at: 0, attachments: [] };
 const reply: StoredChatMessage = { ...message, id: 'reply-1', role: 'assistant', content: 'Welcome', order_index: 1 };
-const prompt: ResolvedPrompt = { system: 'System', post_history: '', hits: NO_PROMPT_HITS };
+const prompt: ResolvedPrompt = { system: 'System', post_history: '', parts: { lore: 0, core: 0, recall: 0, summary: 0 }, hits: NO_PROMPT_HITS };
 const done = { generation_id: 'test-generation', full_text: 'Welcome', full_thought: '', aborted: false };
 beforeEach(() => {
   resetApiMocks();

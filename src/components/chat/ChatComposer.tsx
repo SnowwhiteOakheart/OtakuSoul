@@ -6,6 +6,7 @@ import { errorFix } from '../../utils/errorFixes';
 import { streamingTts } from '../../services/streamingTts';
 import { useTranslation, type TranslationKey } from '../../i18n';
 import { VoiceCallControls } from '../voice/VoiceCallControls';
+import { ContextBreakdownView } from './ContextBreakdownView';
 import { toast } from '../ui/feedback';
 import { errorMessage } from '../../utils/errors';
 import type { ContextUsage } from '../../types';
@@ -494,39 +495,76 @@ const ReplyLengthPicker: React.FC<{ chatId: string }> = ({ chatId }) => {
   );
 };
 
-/** How full the context window was for the last reply and how many old messages were left out. */
+/**
+ * How full the context window was for the last reply and how many old messages were left out; a
+ * click shows how it split up and, in the simple view, what "context" means.
+ */
 const ContextMeter: React.FC<{ usage: ContextUsage }> = ({ usage }) => {
   const { t, tPlural } = useTranslation();
   const expertMode = useAppStore((s) => s.expertMode);
+  const breakdown = useAppStore((s) => s.contextBreakdown);
+  const [open, setOpen] = useState(false);
+  const boxRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const onPointer = (event: PointerEvent) => {
+      if (!boxRef.current?.contains(event.target as Node)) setOpen(false);
+    };
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setOpen(false);
+    };
+    document.addEventListener('pointerdown', onPointer);
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('pointerdown', onPointer);
+      document.removeEventListener('keydown', onKey);
+    };
+  }, [open]);
   const room = Math.max(1, usage.context_tokens - usage.reserve_tokens);
   const percent = Math.min(100, Math.round((usage.prompt_tokens / room) * 100));
   const k = (n: number) => (n >= 1000 ? `${(n / 1000).toFixed(1)}k` : String(n));
+  const label = expertMode
+    ? t(usage.estimated ? 'chat.contextEstimated' : 'chat.context', { used: k(usage.prompt_tokens), total: k(usage.context_tokens) })
+    : t('chat.contextSimple', { percent });
   return (
-    <div
-      className="flex items-center gap-2 text-xs text-slate-400"
-      title={`${expertMode ? '' : `${t('chat.contextSimpleHint')} `}${t(usage.estimated ? 'chat.contextEstimated' : 'chat.context', {
-        used: k(usage.prompt_tokens),
-        total: k(usage.context_tokens),
-      })}. ${t('chat.contextTitle', { reserve: k(usage.reserve_tokens) })}`}
-    >
-      <div className="h-1 w-16 rounded-full bg-slate-800 overflow-hidden" aria-hidden="true">
-        <div
-          className={`h-full ${percent >= 90 ? 'bg-amber-500' : 'bg-accent-500'}`}
-          style={{ width: `${percent}%` }}
-        />
-      </div>
-      <span data-context-percent={percent}>
-        {expertMode
-          ? t(usage.estimated ? 'chat.contextEstimated' : 'chat.context', {
-              used: k(usage.prompt_tokens),
-              total: k(usage.context_tokens),
-            })
-          : t('chat.contextSimple', { percent })}
-      </span>
+    <div ref={boxRef} className="relative flex items-center gap-2 text-xs text-slate-400">
+      <button
+        type="button"
+        onClick={() => setOpen((value) => !value)}
+        aria-expanded={open}
+        aria-controls="context-breakdown-panel"
+        data-context-meter
+        className="flex items-center gap-2 rounded-md px-1 py-0.5 hover:bg-slate-800/60 hover:text-slate-200"
+        title={`${t(usage.estimated ? 'chat.contextEstimated' : 'chat.context', {
+          used: k(usage.prompt_tokens),
+          total: k(usage.context_tokens),
+        })}. ${t('chat.contextTitle', { reserve: k(usage.reserve_tokens) })}`}
+      >
+        <div className="h-1 w-16 rounded-full bg-slate-800 overflow-hidden" aria-hidden="true">
+          <div
+            className={`h-full ${percent >= 90 ? 'bg-amber-500' : 'bg-accent-500'}`}
+            style={{ width: `${percent}%` }}
+          />
+        </div>
+        <span data-context-percent={percent}>{label}</span>
+      </button>
       {usage.dropped_messages > 0 && (
         <span className="text-amber-400">
           {tPlural('chat.contextDropped', usage.dropped_messages)}
         </span>
+      )}
+      {open && (
+        <div
+          id="context-breakdown-panel"
+          role="dialog"
+          aria-label={t('context.title')}
+          className="absolute bottom-full left-0 z-30 mb-2 w-[min(26rem,calc(100vw-2rem))] space-y-3 rounded-xl border border-slate-700 bg-slate-900/95 p-4 text-slate-300 shadow-2xl backdrop-blur"
+        >
+          <p className="text-sm font-semibold text-slate-100">{t('context.title')}</p>
+          {!expertMode && <p className="text-xs text-slate-400">{t('chat.contextSimpleHint')}</p>}
+          {breakdown ? <ContextBreakdownView breakdown={breakdown} /> : <p className="text-xs text-slate-400">{t('context.noBreakdown')}</p>}
+          {usage.dropped_messages > 0 && <p className="text-xs text-amber-300/90">{t('context.droppedHint')}</p>}
+        </div>
       )}
     </div>
   );
