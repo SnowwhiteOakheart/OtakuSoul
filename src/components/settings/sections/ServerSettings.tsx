@@ -672,7 +672,7 @@ export const ServerSettings = ({ onNavigate }: { onNavigate?: (section: Settings
             disabled={serverStatus.state === 'running' || serverStatus.state === 'starting' || !serverConfig.model_path}
             onClick={() => void startServer().catch(() => {})}
             title={!serverConfig.model_path ? t('settings.startDisabledHint') : undefined}
-            className="flex-1 py-2.5 px-4 rounded-lg bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 text-white text-xs font-semibold flex items-center justify-center gap-2 transition-colors shadow-lg shadow-emerald-950/40"
+            className="flex-1 py-2.5 px-4 rounded-lg bg-emerald-700 hover:bg-emerald-600 disabled:opacity-50 text-white text-xs font-semibold flex items-center justify-center gap-2 transition-colors shadow-lg shadow-emerald-950/40"
           >
             <Play className="w-4 h-4 fill-white" />
             <span>{t('settings.startServer')}</span>
