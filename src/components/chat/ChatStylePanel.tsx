@@ -59,6 +59,12 @@ export const ChatStylePanel = ({ chatId }: { chatId: string }) => {
     // oxlint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  // A change made elsewhere (the ambient sound in the volume popover) shows here too, unless an
+  // own edit is still waiting to be saved.
+  useEffect(() => {
+    if (!pending.current) setStyle({ ...DEFAULT_CHAT_STYLE, ...saved });
+  }, [saved]);
+
   const save = (next: ChatStyle | null) => {
     pending.current = { style: next };
     clearTimeout(timer.current);

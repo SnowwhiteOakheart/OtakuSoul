@@ -4126,6 +4126,8 @@
   "chatStyle.bubble.contrast": "Контраст",
   "chatStyle.ambient": "Фоновый звук",
   "chatStyle.volume": "Громкость",
+  "chatStyle.quickHint": "Тихо звучит на фоне этого чата. Фоновое изображение и размер текста — в оформлении чата.",
+  "chatStyle.quickNoSounds": "Звуков пока нет — импортируйте свои в оформлении чата или скачайте пакеты Stage из хаба.",
   "chatStyle.reset": "Сбросить",
   "chatStyle.images": "Картинки",
   "chatStyle.sounds": "Звуки",

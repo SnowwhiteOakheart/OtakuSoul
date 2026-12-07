@@ -4127,6 +4127,8 @@
   "chatStyle.bubble.contrast": "高コントラスト",
   "chatStyle.ambient": "環境音",
   "chatStyle.volume": "音量",
+  "chatStyle.quickHint": "このチャットの背景で静かに流れます。背景画像や文字サイズはチャットのデザインで設定します。",
+  "chatStyle.quickNoSounds": "まだサウンドがありません。チャットのデザインで読み込むか、ハブからStageパックを入手してください。",
   "chatStyle.reset": "リセット",
   "chatStyle.images": "画像",
   "chatStyle.sounds": "サウンド",

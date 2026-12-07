@@ -4126,6 +4126,8 @@
   "chatStyle.bubble.contrast": "Contrast",
   "chatStyle.ambient": "Ambient sound",
   "chatStyle.volume": "Volume",
+  "chatStyle.quickHint": "Plays quietly behind this chat. Background picture and text size are in the chat style.",
+  "chatStyle.quickNoSounds": "No sounds yet – import your own in the chat style or get Stage packs from the hub.",
   "chatStyle.reset": "Reset",
   "chatStyle.images": "Pictures",
   "chatStyle.sounds": "Sounds",

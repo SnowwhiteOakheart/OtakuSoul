@@ -1,11 +1,12 @@
 // Chat in Glow and Pop (roadmap B8): one slim bar with the values chip and a "…" menu instead of the
 // toolbar and HUD, a "+" menu in the input field, bubbles in the style's look; the figure card in Pop.
 import assert from 'node:assert/strict';
+import { mkdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { clickSend, launch, screenshotDir } from './harness.mjs';
 import { REPLY_IDEAS } from './mock-llm.mjs';
 
-const { browser, mock, close } = await launch({ ui_style: 'glow', color_mode: 'dark' });
+const { browser, mock, home, close } = await launch({ ui_style: 'glow', color_mode: 'dark' });
 const shot = (name) => browser.saveScreenshot(path.join(screenshotDir, `${name}.png`));
 const jsClick = (element) => browser.execute((el) => el.click(), element);
 /** Opens a menu by its trigger's label and clicks the item with the marker. */
@@ -69,6 +70,8 @@ try {
 
   // Pop: figure card beside the chat card, name tags on the bubbles, light by default.
   await browser.keys(['Control', ',']);
+  await browser.$('#settings-tab-general').waitForExist({ timeout: 10_000 });
+  await browser.execute((el) => el.click(), await browser.$('#settings-tab-general'));
   const pop = await browser.$('[data-ui-style-option="pop"]');
   await pop.waitForDisplayed({ timeout: 10_000 });
   await jsClick(pop);
@@ -85,7 +88,30 @@ try {
   await browser.pause(600);
   await shot('chat-pop');
 
-  console.log('Chat in Glow und Pop: Leiste, Werte-Feld, „…“- und „+“-Menü, Blasen und Figurenkarte bestanden.');
+  // The chat's ambient sound right in the volume popover (B15), same setting as the chat style.
+  const ambientDir = path.join(home, 'data', 'ambient');
+  mkdirSync(ambientDir, { recursive: true });
+  const wav = Buffer.alloc(44 + 800);
+  wav.write('RIFF', 0); wav.writeUInt32LE(36 + 800, 4); wav.write('WAVEfmt ', 8); wav.writeUInt32LE(16, 16);
+  wav.writeUInt16LE(1, 20); wav.writeUInt16LE(1, 22); wav.writeUInt32LE(8000, 24); wav.writeUInt32LE(16000, 28);
+  wav.writeUInt16LE(2, 32); wav.writeUInt16LE(16, 34); wav.write('data', 36); wav.writeUInt32LE(800, 40);
+  writeFileSync(path.join(ambientDir, 'e2e-regen.wav'), wav);
+  await jsClick(await browser.$('button[aria-label="Lautstärke"]'));
+  const quick = await browser.$('#chat-quick-ambient');
+  await quick.waitForDisplayed({ timeout: 5000, timeoutMsg: 'Klang-Auswahl fehlt im Lautstärke-Feld' });
+  await browser.waitUntil(async () => (await quick.$$('option')).length > 1, { timeout: 5000, timeoutMsg: 'Klang nicht in der Auswahl' });
+  await quick.selectByAttribute('value', 'e2e-regen.wav');
+  await browser.$('#chat-quick-ambient-volume').waitForDisplayed({ timeout: 5000, timeoutMsg: 'Klang nicht gespeichert' });
+  await browser.keys('Escape');
+  // Saved in the chat's style, the same field the chat style panel shows.
+  // oxlint-disable-next-line no-underscore-dangle -- Tauri IPC in a disposable profile
+  const sessions = await browser.execute(async () => {
+    const settings = await window.__TAURI_INTERNALS__.invoke('load_settings');
+    return window.__TAURI_INTERNALS__.invoke('list_chat_sessions', { characterId: settings.active_character_id });
+  });
+  assert.ok(sessions.some((session) => session.style?.ambient === 'e2e-regen.wav'), 'Klang nicht in der Chat-Gestaltung gespeichert');
+
+  console.log('Chat in Glow und Pop: Leiste, Werte-Feld, „…“- und „+“-Menü, Blasen und Figurenkarte, Klang im Lautstärke-Feld bestanden.');
 } catch (error) {
   await shot('chat-styles-failure').catch(() => {});
   throw error;

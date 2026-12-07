@@ -4126,6 +4126,8 @@
   "chatStyle.bubble.contrast": "Kontrast",
   "chatStyle.ambient": "Ambient-Klang",
   "chatStyle.volume": "Lautstärke",
+  "chatStyle.quickHint": "Läuft leise im Hintergrund dieses Chats. Hintergrundbild und Textgröße findest Du in der Chat-Gestaltung.",
+  "chatStyle.quickNoSounds": "Noch keine Klänge vorhanden – importiere eigene in der Chat-Gestaltung oder lade Stage-Pakete aus dem Hub.",
   "chatStyle.reset": "Zurücksetzen",
   "chatStyle.images": "Bilder",
   "chatStyle.sounds": "Klänge",

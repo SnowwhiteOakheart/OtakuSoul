@@ -6,6 +6,7 @@ import { useStoreFields } from '../../store/useAppStore';
 import { translate, useTranslation } from '../../i18n';
 import { DropdownMenu, type DropdownMenuItem } from '../ui/DropdownMenu';
 import { VolumePopover } from '../ui/VolumePopover';
+import { ChatAmbientQuick } from './ChatAmbientQuick';
 import { streamingTts } from '../../services/streamingTts';
 import { localizeCard } from '../../utils/cardI18n';
 import { toast } from '../ui/feedback';
@@ -214,7 +215,10 @@ export const ModernChatBar = (props: ModernChatBarProps) => {
         <Brain className="h-3.5 w-3.5 text-accent-300" />
         <span className="hidden xl:inline">{t('hud.memory')}</span>
       </button>
-      <VolumePopover triggerClassName={`flex items-center gap-1.5 p-2 text-xs ${chip}`} labelClassName="hidden" />
+      {/* Volume plus this chat's ambient sound, without opening the chat style. */}
+      <VolumePopover triggerClassName={`flex items-center gap-1.5 p-2 text-xs ${chip}`} labelClassName="hidden">
+        <ChatAmbientQuick />
+      </VolumePopover>
       <DropdownMenu
         triggerLabel={t('chat.moreActions')}
         triggerClassName={`grid h-9 w-9 place-items-center ${chip}`}
