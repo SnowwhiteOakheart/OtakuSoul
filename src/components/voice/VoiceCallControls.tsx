@@ -6,6 +6,7 @@ import { audioPlayer } from '../../services/audioPlayer';
 import { streamingTts } from '../../services/streamingTts';
 import { BARGE_IN_DEFAULTS, VoiceCapture, VoiceCaptureResult } from '../../services/voiceCapture';
 import { translate, type TranslationKey } from '../../i18n';
+import { VoiceCallOverlay } from './VoiceCallOverlay';
 
 type VoiceCallState = 'idle' | 'listening' | 'transcribing' | 'thinking' | 'speaking' | 'error';
 
@@ -295,6 +296,17 @@ export function VoiceCallControls({
       >
         {callActive ? <PhoneOff className="w-4 h-4" /> : <Phone className="w-4 h-4" />}
       </button>
+      {callActive && (
+        <VoiceCallOverlay
+          state={state}
+          stateLabel={interrupted && state === 'listening' ? 'voice.state.interrupted' : STATE_LABELS[state]}
+          level={level}
+          micLabel={micLabel}
+          micDisabled={!config || config.stt.engine === 'disabled' || (busy && !canCutIn)}
+          onMic={() => void togglePushToTalk()}
+          onEnd={() => void stopCall()}
+        />
+      )}
       {error && (
         <div role="alert" className="absolute bottom-full right-0 mb-2 w-72 rounded-lg border border-rose-500/40 bg-rose-950/95 p-2 text-xs text-rose-200 shadow-xl">
           {error}
