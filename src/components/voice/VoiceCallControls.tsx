@@ -7,6 +7,13 @@ import { streamingTts } from '../../services/streamingTts';
 import { BARGE_IN_DEFAULTS, VoiceCapture, VoiceCaptureResult } from '../../services/voiceCapture';
 import { translate, type TranslationKey } from '../../i18n';
 import { VoiceCallOverlay } from './VoiceCallOverlay';
+import { useStoreFields } from '../../store/useAppStore';
+import { usePersistentFlag, usePersistentText } from '../../hooks/usePersistentFlag';
+import { chatSpeakers, presentedAs } from '../../utils/groupChat';
+import { afterWakeWord, WAKE_WINDOW_MS, wakeWordsFor } from '../../utils/wakeWord';
+
+/** Wall clock for the wake window (outside the component: only called from event handlers). */
+const clockNow = () => Date.now();
 
 type VoiceCallState = 'idle' | 'listening' | 'transcribing' | 'thinking' | 'speaking' | 'error';
 
@@ -54,6 +61,21 @@ export function VoiceCallControls({
   const [level, setLevel] = useState(0);
   const [error, setError] = useState('');
   const [interrupted, setInterrupted] = useState(false);
+  // Wake word: only utterances that address the character (or a guest) are sent.
+  const [wakeOn, setWakeOn] = usePersistentFlag('otakusoul.call.wakeWord', false);
+  const [wakePhrase, setWakePhrase] = usePersistentText('otakusoul.call.wakePhrase');
+  const [wakeArmed, setWakeArmed] = useState(false);
+  const { activeCharacter, activeChatId, chatSessions, availableCharacters, replyLanguage } = useStoreFields(
+    'activeCharacter', 'activeChatId', 'chatSessions', 'availableCharacters', 'replyLanguage',
+  );
+  const wakeWords = wakeWordsFor(
+    chatSpeakers(activeCharacter, chatSessions.find((c) => c.id === activeChatId), availableCharacters)
+      .map((p) => presentedAs(p.character, replyLanguage).name),
+    wakePhrase,
+  );
+  const wakeRef = useRef({ on: wakeOn, words: wakeWords });
+  /** Until when saying just the wake word keeps the next utterance addressed. */
+  const wakeArmedUntilRef = useRef(0);
 
   const updateCallActive = (active: boolean) => {
     callActiveRef.current = active;
@@ -139,11 +161,35 @@ export function VoiceCallControls({
     setState('transcribing');
     try {
       const transcript = await api.transcribeSpeech(recording.audioBase64, config.stt);
-      if (!transcript.trim()) throw new Error(translate('voice.noSpeech'));
+      const wake = autoSend && callActiveRef.current && wakeRef.current.on;
+      if (!transcript.trim() && !wake) throw new Error(translate('voice.noSpeech'));
       if (!autoSend) {
         onDraft(transcript.trim());
         resetToIdle();
         return;
+      }
+      let text = transcript.trim();
+      if (wake) {
+        const armed = clockNow() < wakeArmedUntilRef.current;
+        const rest = text ? afterWakeWord(text, wakeRef.current.words) : null;
+        if (rest === '' || (rest === null && !armed)) {
+          // Not addressed (or only the name): keep listening; the name alone opens a short window.
+          if (rest === '') {
+            const until = clockNow() + WAKE_WINDOW_MS;
+            wakeArmedUntilRef.current = until;
+            setWakeArmed(true);
+            setTimeout(() => {
+              if (mountedRef.current && wakeArmedUntilRef.current === until) setWakeArmed(false);
+            }, WAKE_WINDOW_MS);
+          }
+          if (turn !== turnRef.current || !callActiveRef.current) return;
+          setState('listening');
+          if (!captureRef.current.isActive()) await beginListening(true);
+          return;
+        }
+        if (rest) text = rest;
+        wakeArmedUntilRef.current = 0;
+        setWakeArmed(false);
       }
 
       // An interrupted reply is aborted and cut first, so it is complete before the next turn.
@@ -152,9 +198,10 @@ export function VoiceCallControls({
       setInterrupted(false);
       setState('thinking');
       // Listening along while the character answers, so the user can cut in.
-      const listenAlong = callActiveRef.current && config.stt.barge_in !== false;
+      // Not with a wake word: any voice in the room would cut her off.
+      const listenAlong = callActiveRef.current && config.stt.barge_in !== false && !wakeRef.current.on;
       if (listenAlong) await beginListening(true, true);
-      const sending = onSend(transcript.trim());
+      const sending = onSend(text);
       sendingRef.current = sending;
       await sending;
       if (turn !== turnRef.current) return;
@@ -205,6 +252,8 @@ export function VoiceCallControls({
     turnRef.current += 1;
     updateCallActive(false);
     setInterrupted(false);
+    wakeArmedUntilRef.current = 0;
+    setWakeArmed(false);
     if (captureRef.current.isActive()) await captureRef.current.cancel();
     streamingTts.cancel();
     if (isGenerating) await onAbort();
@@ -228,6 +277,10 @@ export function VoiceCallControls({
   useEffect(() => {
     generatingRef.current = isGenerating;
   }, [isGenerating]);
+
+  useEffect(() => {
+    wakeRef.current = { on: wakeOn, words: wakeWords };
+  });
 
   useEffect(() => {
     const unsubscribe = audioPlayer.onPlaybackState((playbackState) => {
@@ -305,6 +358,7 @@ export function VoiceCallControls({
           micDisabled={!config || config.stt.engine === 'disabled' || (busy && !canCutIn)}
           onMic={() => void togglePushToTalk()}
           onEnd={() => void stopCall()}
+          wake={{ on: wakeOn, phrase: wakePhrase, word: wakeWords[0] ?? '', armed: wakeArmed, setOn: setWakeOn, setPhrase: setWakePhrase }}
         />
       )}
       {error && (

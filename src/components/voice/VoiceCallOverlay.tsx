@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
-import { Captions, CaptionsOff, Maximize2, Mic, Minimize2, PhoneOff } from 'lucide-react';
+import { Captions, CaptionsOff, Ear, Maximize2, Mic, Minimize2, PhoneOff } from 'lucide-react';
 import { useStoreFields } from '../../store/useAppStore';
 import { useTranslation, type TranslationKey } from '../../i18n';
 import { audioPlayer } from '../../services/audioPlayer';
@@ -55,6 +55,17 @@ function CallWaveform({ level, listening, className }: { level: number; listenin
   return <canvas ref={canvas} width={SAMPLES * 6} height={48} className={className} aria-hidden="true" data-call-waveform />;
 }
 
+/** Wake word of the call: on/off, an own phrase (empty = the names), and whether it was just said. */
+export interface CallWakeWord {
+  on: boolean;
+  phrase: string;
+  /** The word shown in the hint (own phrase or the character's name). */
+  word: string;
+  armed: boolean;
+  setOn: (on: boolean) => void;
+  setPhrase: (phrase: string) => void;
+}
+
 interface VoiceCallOverlayProps {
   stateLabel: TranslationKey;
   state: string;
@@ -63,13 +74,14 @@ interface VoiceCallOverlayProps {
   micDisabled: boolean;
   onMic: () => void;
   onEnd: () => void;
+  wake?: CallWakeWord;
 }
 
 /**
  * Call mode: a calm full view while a voice call runs – the character in focus, a live waveform,
  * the conversation as captions that can be hidden, and a small dock to keep chatting beside it.
  */
-export function VoiceCallOverlay({ stateLabel, state, level, micLabel, micDisabled, onMic, onEnd }: VoiceCallOverlayProps) {
+export function VoiceCallOverlay({ stateLabel, state, level, micLabel, micDisabled, onMic, onEnd, wake }: VoiceCallOverlayProps) {
   const { t } = useTranslation();
   const [minimized, setMinimized] = usePersistentFlag('otakusoul.call.minimized', false);
   const [captions, setCaptions] = usePersistentFlag('otakusoul.call.captions', true);
@@ -104,6 +116,10 @@ export function VoiceCallOverlay({ stateLabel, state, level, micLabel, micDisabl
   }, [minimized, setMinimized]);
   const listening = state === 'listening';
   const status = t(stateLabel);
+  // While listening with a wake word: say who has to be addressed.
+  const wakeHint = wake?.on && listening
+    ? t(wake.armed ? 'voice.wake.armed' : 'voice.wake.waiting', { word: wake.word })
+    : null;
 
   const controls = (compact: boolean) => (
     <div className="flex items-center gap-2">
@@ -164,7 +180,7 @@ export function VoiceCallOverlay({ stateLabel, state, level, micLabel, micDisabl
         {speaker?.avatar_data_url && <img src={speaker.avatar_data_url} alt="" className="w-9 h-9 rounded-full object-cover" />}
         <div className="min-w-0">
           <p className="truncate text-xs font-semibold text-slate-100">{name}</p>
-          <p className="text-[11px] text-cyan-200" role="status">{status}</p>
+          <p className="text-[11px] text-cyan-200" role="status">{wakeHint ?? status}</p>
         </div>
         <CallWaveform level={level} listening={listening} className="h-6 w-24 text-cyan-400" />
         {controls(true)}
@@ -194,6 +210,7 @@ export function VoiceCallOverlay({ stateLabel, state, level, micLabel, micDisabl
         </div>
       )}
       <p className="text-base font-semibold text-cyan-200" role="status" data-call-status>{status}</p>
+      {wakeHint && <p className="-mt-3 text-sm text-slate-300" data-call-wake-hint>{wakeHint}</p>}
       <CallWaveform level={level} listening={listening} className="h-12 w-72 max-w-full text-cyan-400" />
       {captions && (
         <div className="w-full max-w-xl max-h-[30vh] overflow-y-auto space-y-1.5 rounded-xl border border-slate-800 bg-slate-900/70 p-3 text-sm" data-call-transcript aria-live="polite">
@@ -213,6 +230,30 @@ export function VoiceCallOverlay({ stateLabel, state, level, micLabel, micDisabl
         </div>
       )}
       {controls(false)}
+      {wake && (
+        <div className="flex flex-wrap items-center justify-center gap-2 text-xs text-slate-300">
+          <button
+            type="button"
+            onClick={() => wake.setOn(!wake.on)}
+            aria-pressed={wake.on}
+            title={t('voice.wake.hint')}
+            data-call-wake
+            className={`flex items-center gap-1.5 rounded-full border px-3 py-1.5 font-semibold ${wake.on ? 'border-cyan-400 bg-cyan-900/50 text-cyan-100' : 'border-slate-600 bg-slate-800 text-slate-200 hover:bg-slate-700'}`}
+          >
+            <Ear className="w-3.5 h-3.5" aria-hidden="true" /> {t('voice.wake.toggle')}
+          </button>
+          {wake.on && (
+            <input
+              value={wake.phrase}
+              onChange={(e) => wake.setPhrase(e.target.value)}
+              aria-label={t('voice.wake.phrase')}
+              placeholder={t('voice.wake.phrasePlaceholder')}
+              data-call-wake-phrase
+              className="w-56 rounded-full border border-slate-700 bg-slate-900 px-3 py-1.5 text-xs text-slate-100"
+            />
+          )}
+        </div>
+      )}
       <p className="text-xs text-slate-400">{t('voice.call.hint')}</p>
     </div>,
     document.body,

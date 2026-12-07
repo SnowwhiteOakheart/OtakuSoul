@@ -59,3 +59,15 @@ describe('call mode', () => {
     expect(onEnd).not.toHaveBeenCalled();
   });
 });
+
+describe('wake word in the call view', () => {
+  it('turns the wake word on and shows whom to address while listening', async () => {
+    const user = userEvent.setup();
+    const setOn = vi.fn();
+    const wake = { on: true, phrase: '', word: 'Ayu', armed: false, setOn, setPhrase: vi.fn() };
+    render(<VoiceCallOverlay state="listening" stateLabel="voice.state.listening" level={0} micLabel="voice.startRecording" micDisabled={false} onMic={vi.fn()} onEnd={vi.fn()} wake={wake} />);
+    expect(document.querySelector('[data-call-wake-hint]')?.textContent).toContain('Ayu');
+    await user.click(screen.getByRole('button', { name: 'Only when called' }));
+    expect(setOn).toHaveBeenCalledWith(false);
+  });
+});
