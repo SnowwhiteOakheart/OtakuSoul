@@ -198,7 +198,9 @@ await session({ start_tab: 'home', stage_last_scene: '', active_character_id: 's
 
   // Ctrl+, rather than a number: the studios sit before the settings in the navigation.
   await browser.keys(['Control', ',']);
-  await browser.$('[data-ui-style-option="glow"]').waitForDisplayed({ timeout: 10_000 });
+  // They open with "Local chat AI", the model downloads included.
+  await browser.$('#settings-tab-server[aria-selected="true"]').waitForDisplayed({ timeout: 10_000 });
+  await browser.$('#settings-model-hub').waitForExist({ timeout: 10_000 });
   await browser.pause(800);
   await shot('settings');
 });

@@ -127,8 +127,8 @@ zugänglicher oder verlässlicher, und was stärkt den Kern (Pet, Gedächtnis, P
 
 ## V. Verfeinern – Einsteigersicht und Verlässlichkeit
 
-> Gefunden bei der Durchsicht am 06.12.2026. V1–V4 sind erledigt (06.12.2026, siehe `roadmap_abgeschlossen.md`);
-> offen: README-Screenshots neu erzeugen (`story-play.png`, `chat.png`, `settings.png` zeigen noch den alten Stand).
+> Gefunden bei der Durchsicht am 06.12.2026. V1–V4 sind erledigt (06.12.2026, siehe `roadmap_abgeschlossen.md`),
+> die README-Screenshots zeigen seit 07.12.2026 den neuen Stand.
 
 - [ ] **V5 · Strukturierte Ausgabe – Rest von B9.** Umgesetzt für Gedächtnis-Router, Aufräumen und Stage-Planer
   (`structured_output.rs`). Offen: Stage-Routing und Faktenprüfung ebenfalls auf JSON-Schema umstellen; Vorher/Nachher
