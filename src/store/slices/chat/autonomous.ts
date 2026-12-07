@@ -5,7 +5,7 @@ import { chatSampling, llmTarget, resolvePromptWithLore, type PromptSpeaker } fr
 import { errorMessage } from '../../../utils/errors';
 import { waitWithAbort } from '../../../utils/cancellation';
 import { applyRepliesAsync, forPromptAsync } from '../../../utils/replyFilters';
-import { GROUP_MAX_REPLIES, chatSpeakers, groupHistory, memoryIdFor, presentedAs } from '../../../utils/groupChat';
+import { GROUP_MAX_REPLIES, chatSpeakers, groupHistory, memoryIdFor, presentedAs, privateView, relationBetween } from '../../../utils/groupChat';
 import type { ChatMessage, StoredChatMessage } from '../../../types';
 import {
   hasBackgroundWrite,
@@ -72,10 +72,12 @@ export function createChatAutonomousSlice(rt: ChatRuntime, set: ChatSet, get: Ch
       const { preparation } = rt.startGeneration(activeChatId);
       let wrote = false;
       try {
-        let last = { name: nameOf(lastMessage.speaker_id ?? ''), text: lastMessage.content };
+        // The routing model does not need to know what was whispered.
+        const shown = (m: { content: string; whisper_to?: string | null }) => (m.whisper_to ? '(whispers)' : m.content);
+        let last = { name: nameOf(lastMessage.speaker_id ?? ''), text: shown(lastMessage) };
         const thisTurn = [last.name];
         for (let n = 0; n < GROUP_MAX_REPLIES && !rt.stopped(); n += 1) {
-          const next = await rt.nextSpeaker(activeChatId, last, thisTurn, false, preparation.signal, lastUser?.content ?? '', true);
+          const next = await rt.nextSpeaker(activeChatId, last, thisTurn, false, preparation.signal, lastUser ? shown(lastUser) : '', true);
           if (next === null || rt.stopped() || !rt.inContext(activeChatId, activeCharacter.id)) break;
           const replyId = crypto.randomUUID();
           set({ generationId: replyId });
@@ -146,9 +148,22 @@ export function createChatAutonomousSlice(rt: ChatRuntime, set: ChatSet, get: Ch
             signal,
           );
           const group = speakers.length > 1;
-          const flat = group ? groupHistory(history, '', nameOf, userName) : history.map(toFlat);
+          const nameOfCharacter = (id: string) => {
+            const known = state.availableCharacters.find((c) => c.id === id);
+            return known ? presentedAs(known, state.replyLanguage).name : 'someone';
+          };
+          // Whispers meant for a guest stay theirs.
+          const seen = privateView(history, charId, { user: userName, ofCharacter: nameOfCharacter, ofSpeaker: nameOf });
+          const flat = group ? groupHistory(seen, '', nameOf, userName) : seen.map(toFlat);
           const speaker: PromptSpeaker | undefined = group
-            ? { character, cognitive, others: speakers.slice(1).map((s) => presentedAs(s.character, state.replyLanguage)) }
+            ? {
+                character,
+                cognitive,
+                others: speakers.slice(1).map((s) => ({
+                  ...presentedAs(s.character, state.replyLanguage),
+                  relation: relationBetween(session.relations, charId, s.character.id),
+                })),
+              }
             : undefined;
           // The prompt as if this chat were open; the open chat's scene state stays untouched.
           const view = {

@@ -55,7 +55,7 @@ describe('group chats', () => {
     await useAppStore.getState().replyAs('sora');
     const [, recent, , , speaker] = vi.mocked(resolvePromptWithLore).mock.calls[0]!;
     expect(speaker?.character.id).toBe('sora');
-    expect(speaker?.others).toEqual([{ name: 'Ayu', description: 'Eine Fuchsdame.' }]);
+    expect(speaker?.others).toEqual([{ name: 'Ayu', description: 'Eine Fuchsdame.', relation: '' }]);
     expect(api.getCognitiveOverview).toHaveBeenCalledWith('sora', 'Kai');
     expect(recent.at(-1)).toEqual({ role: 'assistant', content: 'Klar.', thought: undefined, attachments: undefined });
     const payload = vi.mocked(api.sendChatMessage).mock.calls[0]![0].messages;

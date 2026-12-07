@@ -10,4 +10,9 @@ attachments: Array<Attachment>,
 /**
  * Character that wrote an assistant message in a group chat; empty = the chat's character.
  */
-speaker_id: string, };
+speaker_id: string, 
+/**
+ * A private whisper in a group chat: only this character (by ID) sees the content; the
+ * others only learn that something was whispered. `None` = for everyone.
+ */
+whisper_to?: string, };

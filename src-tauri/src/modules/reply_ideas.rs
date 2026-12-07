@@ -308,6 +308,7 @@ mod tests {
             created_at: 0,
             attachments: Vec::new(),
             speaker_id: String::new(),
+            whisper_to: None,
         }
     }
 

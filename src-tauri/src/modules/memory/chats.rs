@@ -16,6 +16,7 @@ type BranchRow = (
     u64,
     String,
     String,
+    Option<String>,
 );
 
 /// Invited characters a group chat can have besides its own (5 speakers in all).
@@ -105,7 +106,40 @@ impl MemoryDb {
             style: None,
             members: Vec::new(),
             memory_branch: String::new(),
+            relations: Vec::new(),
         })
+    }
+
+    /// Stores the notes on how the characters of a chat stand to each other: one per pair,
+    /// trimmed, empty notes and self-pairs dropped, at most 300 characters each.
+    pub fn set_chat_relations(
+        &self,
+        chat_id: &str,
+        relations: &[ChatRelation],
+    ) -> Result<Vec<ChatRelation>, rusqlite::Error> {
+        let mut clean: Vec<ChatRelation> = Vec::new();
+        for r in relations {
+            let (a, b) = (r.a.trim(), r.b.trim());
+            let note: String = r.note.trim().chars().take(300).collect();
+            if a.is_empty() || b.is_empty() || a == b || note.is_empty() {
+                continue;
+            }
+            let same = |c: &ChatRelation| (c.a == a && c.b == b) || (c.a == b && c.b == a);
+            clean.retain(|c| !same(c));
+            clean.push(ChatRelation {
+                a: a.to_string(),
+                b: b.to_string(),
+                note,
+            });
+        }
+        self.conn.lock().execute(
+            "UPDATE chat_sessions SET relations_json = ?1 WHERE id = ?2",
+            params![
+                serde_json::to_string(&clean).unwrap_or_else(|_| "[]".into()),
+                chat_id
+            ],
+        )?;
+        Ok(clean)
     }
 
     /// Stores the look and sound of a chat; `None` restores the defaults.
@@ -197,7 +231,7 @@ impl MemoryDb {
         let mut stmt = conn.prepare(
             "SELECT s.id, s.character_id, s.title, s.created_at, s.updated_at, s.author_note, s.author_note_depth,
                     (SELECT COUNT(*) FROM chat_messages m WHERE m.chat_id = s.id) AS msg_count,
-                    s.summary, s.summary_until, s.style_json, s.members_json, s.memory_branch
+                    s.summary, s.summary_until, s.style_json, s.members_json, s.memory_branch, s.relations_json
              FROM chat_sessions s
              WHERE s.character_id = ?1
              ORDER BY s.updated_at DESC",
@@ -219,6 +253,7 @@ impl MemoryDb {
                 style: parse_style(&row.get::<_, String>(10)?),
                 members: serde_json::from_str(&row.get::<_, String>(11)?).unwrap_or_default(),
                 memory_branch: row.get(12)?,
+                relations: serde_json::from_str(&row.get::<_, String>(13)?).unwrap_or_default(),
             })
         })?;
 
@@ -234,7 +269,7 @@ impl MemoryDb {
         let mut stmt = conn.prepare(
             "SELECT s.id, s.character_id, s.title, s.created_at, s.updated_at, s.author_note, s.author_note_depth,
                     (SELECT COUNT(*) FROM chat_messages m WHERE m.chat_id = s.id) AS msg_count,
-                    s.summary, s.summary_until, s.style_json, s.members_json, s.memory_branch
+                    s.summary, s.summary_until, s.style_json, s.members_json, s.memory_branch, s.relations_json
              FROM chat_sessions s
              WHERE s.id = ?1",
         )?;
@@ -256,6 +291,7 @@ impl MemoryDb {
                 style: parse_style(&row.get::<_, String>(10)?),
                 members: serde_json::from_str(&row.get::<_, String>(11)?).unwrap_or_default(),
                 memory_branch: row.get(12)?,
+                relations: serde_json::from_str(&row.get::<_, String>(13)?).unwrap_or_default(),
             }))
         } else {
             Ok(None)
@@ -384,7 +420,7 @@ impl MemoryDb {
             )?;
             // The continued story keeps the look and sound and the guests of its chat.
             tx.execute(
-                "UPDATE chat_sessions SET (style_json, members_json) = (SELECT style_json, members_json FROM chat_sessions WHERE id = ?1) WHERE id = ?2",
+                "UPDATE chat_sessions SET (style_json, members_json, relations_json) = (SELECT style_json, members_json, relations_json FROM chat_sessions WHERE id = ?1) WHERE id = ?2",
                 params![chat_id, new_id],
             )?;
 
@@ -396,7 +432,7 @@ impl MemoryDb {
             };
             let rows: Vec<BranchRow> = {
                 let mut stmt = tx.prepare(
-                    "SELECT id, role, content, thought, order_index, swipe_index, swipes_json, created_at, attachments_json, speaker_id
+                    "SELECT id, role, content, thought, order_index, swipe_index, swipes_json, created_at, attachments_json, speaker_id, whisper_to
                      FROM chat_messages WHERE chat_id = ?1 AND order_index <= ?2 ORDER BY order_index ASC",
                 )?;
                 stmt.query_map(params![chat_id, up_to], |row| {
@@ -411,6 +447,7 @@ impl MemoryDb {
                         row.get(7)?,
                         row.get(8)?,
                         row.get(9)?,
+                        row.get(10)?,
                     ))
                 })?
                 .collect::<Result<_, _>>()?
@@ -428,6 +465,7 @@ impl MemoryDb {
                     created_at,
                     attachments_json,
                     speaker_id,
+                    whisper_to,
                 ),
             ) in rows.into_iter().enumerate()
             {
@@ -441,8 +479,8 @@ impl MemoryDb {
                     .map(|a| crate::modules::attachments::copy_to_chat(a, &new_id))
                     .collect();
                 tx.execute(
-                    "INSERT INTO chat_messages (id, chat_id, role, content, thought, order_index, swipe_index, swipes_json, created_at, attachments_json, speaker_id)
-                     VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11)",
+                    "INSERT INTO chat_messages (id, chat_id, role, content, thought, order_index, swipe_index, swipes_json, created_at, attachments_json, speaker_id, whisper_to)
+                     VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12)",
                     params![
                         id,
                         new_id,
@@ -454,7 +492,8 @@ impl MemoryDb {
                         swipes_json,
                         created_at,
                         serde_json::to_string(&attachments).unwrap_or_else(|_| "[]".into()),
-                        speaker_id
+                        speaker_id,
+                        whisper_to
                     ],
                 )?;
                 if bookmarked.contains(&old_id) {
@@ -536,7 +575,7 @@ impl MemoryDb {
         let conn = self.conn.lock();
         let mut stmt = conn.prepare(
             "SELECT id, chat_id, role, content, thought, order_index, swipe_index, swipes_json, created_at,
-                    attachments_json, speaker_id
+                    attachments_json, speaker_id, whisper_to
              FROM chat_messages
              WHERE chat_id = ?1
              ORDER BY order_index ASC",
@@ -568,6 +607,7 @@ impl MemoryDb {
                 created_at: row.get(8)?,
                 attachments: parse_attachments(&row.get::<_, String>(9)?),
                 speaker_id: row.get(10)?,
+                whisper_to: row.get(11)?,
             })
         })?;
 
@@ -586,11 +626,12 @@ impl MemoryDb {
         thought: Option<&str>,
         attachments: &[crate::modules::attachments::Attachment],
     ) -> Result<StoredChatMessage, rusqlite::Error> {
-        self.add_chat_message_by(chat_id, role, content, thought, attachments, "")
+        self.add_chat_message_by(chat_id, role, content, thought, attachments, "", None)
     }
 
     /// A new message; `speaker_id` names the character of a reply in a group chat ('' = the
-    /// chat's own character).
+    /// chat's own character), `whisper_to` the only character meant to read it (by ID).
+    #[allow(clippy::too_many_arguments)]
     pub fn add_chat_message_by(
         &self,
         chat_id: &str,
@@ -599,7 +640,9 @@ impl MemoryDb {
         thought: Option<&str>,
         attachments: &[crate::modules::attachments::Attachment],
         speaker_id: &str,
+        whisper_to: Option<&str>,
     ) -> Result<StoredChatMessage, rusqlite::Error> {
+        let whisper_to = whisper_to.map(str::trim).filter(|t| !t.is_empty());
         let conn = self.conn.lock();
         let now = current_timestamp();
         let id = format!("msg_{}_{:08x}", now, rand::random::<u32>());
@@ -617,9 +660,9 @@ impl MemoryDb {
         let swipes_json = serde_json::to_string(&swipes).unwrap_or_else(|_| "[]".to_string());
 
         conn.execute(
-            "INSERT INTO chat_messages (id, chat_id, role, content, thought, order_index, swipe_index, swipes_json, created_at, attachments_json, speaker_id)
-             VALUES (?1, ?2, ?3, ?4, ?5, ?6, 0, ?7, ?8, ?9, ?10)",
-            params![id, chat_id, role, content, thought, next_order, swipes_json, now, attachments_json, speaker_id],
+            "INSERT INTO chat_messages (id, chat_id, role, content, thought, order_index, swipe_index, swipes_json, created_at, attachments_json, speaker_id, whisper_to)
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6, 0, ?7, ?8, ?9, ?10, ?11)",
+            params![id, chat_id, role, content, thought, next_order, swipes_json, now, attachments_json, speaker_id, whisper_to],
         )?;
 
         conn.execute(
@@ -639,6 +682,7 @@ impl MemoryDb {
             created_at: now,
             attachments: attachments.to_vec(),
             speaker_id: speaker_id.to_string(),
+            whisper_to: whisper_to.map(str::to_string),
         })
     }
 
@@ -711,6 +755,7 @@ impl MemoryDb {
             created_at,
             attachments: stored_attachments(&conn, msg_id),
             speaker_id: stored_speaker(&conn, msg_id),
+            whisper_to: stored_whisper(&conn, msg_id),
         })
     }
 
@@ -774,6 +819,7 @@ impl MemoryDb {
             created_at,
             attachments: stored_attachments(&conn, msg_id),
             speaker_id: stored_speaker(&conn, msg_id),
+            whisper_to: stored_whisper(&conn, msg_id),
         })
     }
 
@@ -832,6 +878,7 @@ impl MemoryDb {
             created_at,
             attachments: stored_attachments(&conn, msg_id),
             speaker_id: stored_speaker(&conn, msg_id),
+            whisper_to: stored_whisper(&conn, msg_id),
         })
     }
 
@@ -957,7 +1004,9 @@ impl MemoryDb {
                 "swipe_info": swipe_info,
                 "swipe_variants": swipe_variants,
                 "swipe_id": msg.swipe_index,
-                "speaker_id": msg.speaker_id
+                "speaker_id": msg.speaker_id,
+                // A private whisper stays private after an import.
+                "whisper_to": msg.whisper_to
             });
             lines.push(msg_obj.to_string());
         }
@@ -1135,7 +1184,20 @@ impl MemoryDb {
                 } else {
                     String::new()
                 };
-                parsed.push((role, parsed_swipes, swipe_idx, created_at, speaker_id));
+                let whisper_to = v
+                    .get("whisper_to")
+                    .and_then(|s| s.as_str())
+                    .map(str::trim)
+                    .filter(|t| !t.is_empty())
+                    .map(str::to_string);
+                parsed.push((
+                    role,
+                    parsed_swipes,
+                    swipe_idx,
+                    created_at,
+                    speaker_id,
+                    whisper_to,
+                ));
             }
         }
 
@@ -1151,7 +1213,7 @@ impl MemoryDb {
                 title.trim()
             };
             let mut members: Vec<&String> = Vec::new();
-            for (_, _, _, _, speaker) in &parsed {
+            for (_, _, _, _, speaker, _) in &parsed {
                 if !speaker.is_empty() && !members.contains(&speaker) {
                     members.push(speaker);
                 }
@@ -1169,14 +1231,15 @@ impl MemoryDb {
                     serde_json::to_string(&members).unwrap_or_else(|_| "[]".into())
                 ],
             )?;
-            for (order, (role, swipes, swipe_idx, created_at, speaker)) in parsed.iter().enumerate()
+            for (order, (role, swipes, swipe_idx, created_at, speaker, whisper_to)) in
+                parsed.iter().enumerate()
             {
                 let active = &swipes[*swipe_idx];
                 let swipes_json =
                     serde_json::to_string(swipes).unwrap_or_else(|_| "[]".to_string());
                 tx.execute(
-                    "INSERT INTO chat_messages (id, chat_id, role, content, thought, order_index, swipe_index, swipes_json, created_at, attachments_json, speaker_id)
-                     VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, '[]', ?10)",
+                    "INSERT INTO chat_messages (id, chat_id, role, content, thought, order_index, swipe_index, swipes_json, created_at, attachments_json, speaker_id, whisper_to)
+                     VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, '[]', ?10, ?11)",
                     params![
                         format!("msg_{}_{:08x}", now, rand::random::<u32>()),
                         id,
@@ -1187,7 +1250,8 @@ impl MemoryDb {
                         *swipe_idx as i64,
                         swipes_json,
                         created_at.unwrap_or(now),
-                        speaker
+                        speaker,
+                        whisper_to
                     ],
                 )?;
             }
@@ -1243,6 +1307,15 @@ fn stored_attachments(
 fn stored_speaker(conn: &rusqlite::Connection, msg_id: &str) -> String {
     conn.query_row(
         "SELECT speaker_id FROM chat_messages WHERE id = ?1",
+        params![msg_id],
+        |row| row.get(0),
+    )
+    .unwrap_or_default()
+}
+
+fn stored_whisper(conn: &rusqlite::Connection, msg_id: &str) -> Option<String> {
+    conn.query_row(
+        "SELECT whisper_to FROM chat_messages WHERE id = ?1",
         params![msg_id],
         |row| row.get(0),
     )

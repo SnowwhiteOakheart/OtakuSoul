@@ -195,6 +195,8 @@ const ChatMessageItem = React.memo<ChatMessageItemProps>(
     // A guest's reply in a group chat shows the guest's name.
     const guest = useAppStore((s) => (msg.speaker_id ? s.availableCharacters.find((c) => c.id === msg.speaker_id) : undefined));
     const replyLanguage = useAppStore((s) => s.replyLanguage);
+    // A private whisper in a group chat names who it was meant for.
+    const whisperTarget = useAppStore((s) => (msg.whisper_to ? s.availableCharacters.find((c) => c.id === msg.whisper_to) : undefined));
     // Regex scripts that only change how messages look (the stored text stays).
     const scripts = useAppStore((s) => s.replyReplacements);
     // A guest who is hidden (adult content off) or gone is not named as somebody else.
@@ -286,6 +288,13 @@ const ChatMessageItem = React.memo<ChatMessageItemProps>(
           <span className="chat-sender-name text-xs font-semibold text-slate-400" data-from={isUser ? 'user' : 'char'}>
             {isUser ? t('chat.you') : speakerName}
           </span>
+          {msg.whisper_to && (
+            <span className="rounded-full border border-emerald-500/40 bg-emerald-950/40 px-1.5 text-[10px] text-emerald-200" data-whisper={msg.whisper_to}>
+              {isUser
+                ? t('group.whisperedTo', { name: whisperTarget ? presentedAs(whisperTarget, replyLanguage).name : t('group.hiddenSpeaker') })
+                : t('group.whisperedReply')}
+            </span>
+          )}
 
           {/* SillyTavern Swipes Pagination for Assistant */}
           {hasMultipleSwipes && (

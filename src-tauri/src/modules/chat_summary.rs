@@ -57,6 +57,8 @@ fn chunks(
 fn transcript(chunk: &[&StoredChatMessage], char_name: &str, user_name: &str) -> String {
     chunk
         .iter()
+        // The summary reaches every character of a group chat: private whispers stay out.
+        .filter(|m| m.whisper_to.is_none())
         .filter_map(|m| {
             let speaker = if m.role == "user" {
                 user_name
@@ -177,6 +179,7 @@ mod tests {
             created_at: 0,
             attachments: Vec::new(),
             speaker_id: String::new(),
+            whisper_to: None,
         }
     }
 

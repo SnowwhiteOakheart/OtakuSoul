@@ -561,6 +561,7 @@ pub fn run() {
             commands::hub::export_lorebook_contribution,
             commands::chat::import_chat_jsonl,
             commands::chat::set_chat_members,
+            commands::chat::set_chat_relations,
             commands::chat::route_group_chat,
             commands::chat::fetch_openrouter_models,
             commands::llm::load_llm_presets,

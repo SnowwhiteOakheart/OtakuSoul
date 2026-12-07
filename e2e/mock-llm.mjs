@@ -111,13 +111,17 @@ export function startMockLlm() {
       const isUserDraft = system.includes('[CHAT — USER DRAFT]');
       if (isUserDraft) { stats.userDraftRequests = (stats.userDraftRequests ?? 0) + 1; stats.lastUserDraftSystem = system; }
       if (isReplyIdeas) { stats.replyIdeasRequests = (stats.replyIdeasRequests ?? 0) + 1; stats.lastReplyIdeasMessages = request.messages ?? []; }
-      if (isSummary) stats.summary += 1;
+      if (isSummary) {
+        stats.summary += 1;
+        (stats.summaryRequests ??= []).push(JSON.stringify(request.messages));
+      }
       if (isTranslation) stats.translate += 1;
       if (isChat) {
         stats.chat += 1;
         stats.lastChatSystemPrompt = system;
         stats.lastChatMessages = request.messages ?? [];
         stats.lastChatRequest = request;
+        (stats.chatRequests ??= []).push(JSON.stringify(request.messages ?? []));
       }
       // Chat tools: with the tool instructions present the reply first calls the calculator,
       // then answers with the result it got back.

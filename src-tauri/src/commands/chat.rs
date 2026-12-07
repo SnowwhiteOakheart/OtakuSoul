@@ -326,7 +326,9 @@ pub fn get_chat_messages(
 }
 
 #[tauri::command]
-/// A new message; `speaker_id` names the character of a reply in a group chat.
+/// A new message; `speaker_id` names the character of a reply in a group chat, `whisper_to`
+/// the only character meant to read it (a private whisper).
+#[allow(clippy::too_many_arguments)]
 pub fn add_chat_message(
     state: State<'_, AppState>,
     chat_id: String,
@@ -335,6 +337,7 @@ pub fn add_chat_message(
     thought: Option<String>,
     attachments: Option<Vec<crate::modules::attachments::Attachment>>,
     speaker_id: Option<String>,
+    whisper_to: Option<String>,
 ) -> Result<crate::modules::memory::StoredChatMessage, String> {
     state
         .memory_db
@@ -345,6 +348,7 @@ pub fn add_chat_message(
             thought.as_deref(),
             attachments.as_deref().unwrap_or_default(),
             speaker_id.as_deref().unwrap_or_default(),
+            whisper_to.as_deref(),
         )
         .map_err(|e| e.to_string())
 }
@@ -368,6 +372,19 @@ pub fn set_chat_members(
     state
         .memory_db
         .set_chat_members(&chat_id, &members)
+        .map_err(|e| e.to_string())
+}
+
+/// Stores how the characters of a group chat stand to each other; returns what was kept.
+#[tauri::command]
+pub fn set_chat_relations(
+    state: State<'_, AppState>,
+    chat_id: String,
+    relations: Vec<crate::modules::memory::ChatRelation>,
+) -> Result<Vec<crate::modules::memory::ChatRelation>, String> {
+    state
+        .memory_db
+        .set_chat_relations(&chat_id, &relations)
         .map_err(|e| e.to_string())
 }
 

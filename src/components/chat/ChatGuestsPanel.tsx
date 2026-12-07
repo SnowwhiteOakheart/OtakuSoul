@@ -5,8 +5,10 @@ import { useStoreFields } from '../../store/useAppStore';
 import { useTranslation } from '../../i18n';
 import { ModalOverlay } from '../ui/ModalOverlay';
 import { reportFailure } from '../../store/reportFailure';
-import { MAX_CHAT_GUESTS, chatGuests, presentedAs } from '../../utils/groupChat';
-import type { CharacterProfile } from '../../types';
+import { MAX_CHAT_GUESTS, chatGuests, presentedAs, relationBetween } from '../../utils/groupChat';
+import { api } from '../../services/api';
+import { useAppStore } from '../../store/useAppStore';
+import type { CharacterProfile, ChatRelation, ChatSession } from '../../types';
 
 /**
  * Who takes part in the open chat: its own character and invited guests (group chat). Guests
@@ -44,6 +46,9 @@ export const ChatGuestsPanel = ({ chatId, startPicking = false }: { chatId: stri
         {t('group.invite')}
       </button>
       {guests.length >= MAX_CHAT_GUESTS && <p className="text-slate-500">{t('group.full', { count: MAX_CHAT_GUESTS })}</p>}
+      {guests.length > 0 && (
+        <RelationNotes session={session} people={[activeCharacter, ...guests]} replyLanguage={replyLanguage} />
+      )}
       {picking && (
         <GuestPicker
           exclude={[activeCharacter.id, ...guests.map((g) => g.id)]}
@@ -55,6 +60,57 @@ export const ChatGuestsPanel = ({ chatId, startPicking = false }: { chatId: stri
         />
       )}
     </div>
+  );
+};
+
+/** Notes on how each pair of characters in the chat stands to each other; saved on leaving a field. */
+const RelationNotes = ({ session, people, replyLanguage }: {
+  session: ChatSession | undefined; people: CharacterProfile[]; replyLanguage: string;
+}) => {
+  const { t } = useTranslation();
+  const [drafts, setDrafts] = useState<Record<string, string>>({});
+  if (!session) return null;
+  const pairs: [CharacterProfile, CharacterProfile][] = [];
+  people.forEach((a, i) => people.slice(i + 1).forEach((b) => pairs.push([a, b])));
+  const key = (a: string, b: string) => `${a}|${b}`;
+  const save = (a: string, b: string, note: string) => {
+    const others = (session.relations ?? []).filter((r) => !((r.a === a && r.b === b) || (r.a === b && r.b === a)));
+    const relations: ChatRelation[] = note.trim() ? [...others, { a, b, note }] : others;
+    api.setChatRelations(session.id, relations)
+      .then((stored) => useAppStore.setState((st) => ({
+        chatSessions: st.chatSessions.map((s) => (s.id === session.id ? { ...s, relations: stored } : s)),
+      })))
+      .catch((e) => reportFailure('Saving chat relations failed:', e));
+  };
+  return (
+    <section className="space-y-2 border-t border-slate-800 pt-3" data-chat-relations aria-describedby="chat-relations-hint">
+      <h3 className="font-semibold text-slate-200">{t('group.relationsTitle')}</h3>
+      <p id="chat-relations-hint" className="text-slate-400">{t('group.relationsHint')}</p>
+      {pairs.map(([a, b]) => {
+        const id = `chat-relation-${a.id}-${b.id}`.replace(/[^\w-]/g, '_');
+        const stored = relationBetween(session.relations, a.id, b.id);
+        const value = drafts[key(a.id, b.id)] ?? stored;
+        return (
+          <div key={key(a.id, b.id)}>
+            <label htmlFor={id} className="block text-slate-300 mb-0.5">
+              {t('group.relationLabel', { a: presentedAs(a, replyLanguage).name, b: presentedAs(b, replyLanguage).name })}
+            </label>
+            <input
+              id={id}
+              value={value}
+              maxLength={300}
+              placeholder={t('group.relationPlaceholder')}
+              onChange={(e) => setDrafts((d) => ({ ...d, [key(a.id, b.id)]: e.target.value }))}
+              onBlur={() => {
+                if (value.trim() !== stored) save(a.id, b.id, value.trim());
+              }}
+              data-relation={`${a.id}|${b.id}`}
+              className="w-full rounded-lg border border-slate-700 bg-app px-2 py-1 text-xs text-slate-100"
+            />
+          </div>
+        );
+      })}
+    </section>
   );
 };
 

@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Clapperboard, FileText, Lightbulb, Loader2, Paperclip, PenLine, Plus, Send, Square, X } from 'lucide-react';
+import { Clapperboard, Ear, FileText, Lightbulb, Loader2, Paperclip, PenLine, Plus, Send, Square, X } from 'lucide-react';
 import { DropdownMenu } from '../ui/DropdownMenu';
 import { useAppStore, useStoreFields } from '../../store/useAppStore';
 import { errorFix } from '../../utils/errorFixes';
@@ -49,6 +49,9 @@ export const ChatComposer: React.FC = () => {
   const [files, setFiles] = useState<File[]>([]);
   // Direction mode: the next message is a note to the AI, sent as ((…)).
   const [directing, setDirecting] = useState(false);
+  /** Group chat: speaker ID of a private whisper ('' = the chat's own character), per chat. */
+  const [whisper, setWhisper] = useState<{ chatId: string | null; to: string | null }>({ chatId: null, to: null });
+  const whisperTo = whisper.chatId === activeChatId ? whisper.to : null;
   const fileInput = useRef<HTMLInputElement>(null);
   const textInput = useRef<HTMLTextAreaElement>(null);
   // Reply ideas and drafts belong to the chat they were asked for; another chat shows none.
@@ -136,7 +139,7 @@ export const ChatComposer: React.FC = () => {
     setFiles([]);
     setIdeas({ key: null, items: [] });
     setDirecting(false);
-    sendMessage(text, attached).catch((e) => {
+    (whisperTo === null ? sendMessage(text, attached) : sendMessage(text, attached, undefined, undefined, whisperTo)).catch((e) => {
       // Upload/user-write failure: restore the unsaved draft without discarding new typing.
       toast.error(errorMessage(e));
       setInput((current) => current ? `${text}\n${current}` : text);
@@ -223,7 +226,11 @@ export const ChatComposer: React.FC = () => {
           )}
         </div>
       )}
-      <SpeakerChips typing={input.trim() !== ''} />
+      <SpeakerChips
+        typing={input.trim() !== ''}
+        whisperTo={whisperTo}
+        onWhisperChange={(to) => setWhisper({ chatId: activeChatId, to })}
+      />
       <QuickReplyBar onUse={applyQuickReply} disabled={isGenerating || !activeChatId || isChatLoading || !!chatLoadError} />
       {imagesWithoutVision && (
         <p className="max-w-4xl mx-auto mb-2 text-xs text-amber-300">{t('chat.noVisionHint')}</p>
@@ -400,7 +407,11 @@ const QuickReplyBar: React.FC<{ onUse: (reply: QuickReply) => void; disabled: bo
  * Group chat: who answers now, and "Auto" – the characters carry on among themselves after a
  * pause (and once their voices are done) while the user is not typing.
  */
-const SpeakerChips: React.FC<{ typing: boolean }> = ({ typing }) => {
+const SpeakerChips: React.FC<{
+  typing: boolean;
+  whisperTo: string | null;
+  onWhisperChange: (to: string | null) => void;
+}> = ({ typing, whisperTo, onWhisperChange }) => {
   const { t } = useTranslation();
   const {
     activeChatId, chatSessions, activeCharacter, availableCharacters, replyLanguage, replyAs, isGenerating, isChatLoading, chatLoadError,
@@ -465,6 +476,25 @@ const SpeakerChips: React.FC<{ typing: boolean }> = ({ typing }) => {
           </button>
         );
       })}
+      <label className="ml-auto flex items-center gap-1.5 text-slate-400" title={t('group.whisperHint')}>
+        <Ear className="w-3.5 h-3.5" aria-hidden="true" />
+        {t('group.whisperLabel')}
+        <select
+          value={whisperTo ?? '-'}
+          onChange={(e) => onWhisperChange(e.target.value === '-' ? null : e.target.value)}
+          aria-describedby="chat-whisper-hint"
+          data-chat-whisper
+          className={`rounded-md border px-1.5 py-0.5 text-xs ${whisperTo !== null
+            ? 'border-emerald-500/60 bg-emerald-950/40 text-emerald-200'
+            : 'border-slate-700 bg-app text-slate-200'}`}
+        >
+          <option value="-">{t('group.whisperNobody')}</option>
+          {speakers.map(({ id, character }) => (
+            <option key={id || 'host'} value={id}>{t('group.whisperTo', { name: presentedAs(character, replyLanguage).name })}</option>
+          ))}
+        </select>
+      </label>
+      <span id="chat-whisper-hint" className="sr-only">{t('group.whisperHint')}</span>
     </div>
   );
 };

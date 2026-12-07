@@ -361,10 +361,12 @@ mod tests {
             GroupMember {
                 name: "Sora".into(),
                 description: "Ein ruhiger Bogenschütze.".into(),
+                relation: "Alte Rivalen, heimlich befreundet.".into(),
             },
             GroupMember {
                 name: " ".into(),
                 description: String::new(),
+                relation: String::new(),
             },
         ]);
         let prompt = build_system_prompt(&ctx);
@@ -372,6 +374,10 @@ mod tests {
             prompt
                 .contains("## Others in this conversation\n- **Sora**: Ein ruhiger Bogenschütze.")
         );
+        assert!(prompt.contains(
+            "  Aiko and Sora: Alte Rivalen, heimlich befreundet.
+"
+        ));
         assert!(prompt.contains(
             "Write only Aiko's reply. Never write lines, actions or thoughts for Sora or Kai"
         ));
@@ -597,6 +603,7 @@ mod tests {
         ctx.group = Some(vec![GroupMember {
             name: "Sora".into(),
             description: "Bogenschütze".into(),
+            ..Default::default()
         }]);
         ctx.author_note = Some("{{user}} sieht den Weg.".into());
         ctx.author_note_depth = Some(2);

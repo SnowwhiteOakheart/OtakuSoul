@@ -399,6 +399,7 @@ async fn test_group_chat_local_pipeline() {
             .map(|p| GroupMember {
                 name: p.card.data.name.clone(),
                 description: p.card.data.description.chars().take(200).collect(),
+                relation: String::new(),
             })
             .collect();
 

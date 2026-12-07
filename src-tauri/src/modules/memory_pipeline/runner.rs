@@ -189,6 +189,12 @@ pub async fn execute_memory_pipeline(
         }
     };
 
+    // A private whisper in a group chat is only remembered by the character it was meant for.
+    let learner = crate::modules::memory::base_character_id(char_id);
+    let messages: Vec<_> = messages
+        .into_iter()
+        .filter(|m| m.visible_to(learner))
+        .collect();
     let recent_slice = if messages.len() > turn_limit {
         &messages[messages.len() - turn_limit..]
     } else {

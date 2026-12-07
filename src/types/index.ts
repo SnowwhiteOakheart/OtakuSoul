@@ -45,6 +45,7 @@ import type { CampaignClock } from './generated/CampaignClock';
 import type { CampaignObjective } from './generated/CampaignObjective';
 import type { CharacterDraft } from './generated/CharacterDraft';
 import type { ChatSession } from './generated/ChatSession';
+import type { ChatRelation } from './generated/ChatRelation';
 import type { ChatStyle } from './generated/ChatStyle';
 import type { ChubCharacterDetail } from './generated/ChubCharacterDetail';
 import type { CombatCondition } from './generated/CombatCondition';
@@ -207,6 +208,7 @@ export type {
   CampaignObjective,
   CharacterDraft,
   ChatSession,
+  ChatRelation,
   ChatStyle,
   ChatSummaryRequest,
   ChubCharacterDetail,
@@ -1037,6 +1039,8 @@ export interface StoredChatMessage {
   attachments: Attachment[];
   /** Character of a reply in a group chat; empty or missing = the chat's own character. */
   speaker_id?: string;
+  /** A private whisper in a group chat: the only character (by ID) who may read it. */
+  whisper_to?: string | null;
 }
 
 export interface HudPreset {

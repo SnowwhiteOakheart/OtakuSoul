@@ -290,11 +290,18 @@ export function createChatTurnsSlice(rt: ChatRuntime, set: ChatSet, get: ChatGet
       }
     },
 
-    sendMessage: async (content, files = [], storedMessageId, replySpeaker) => {
+    sendMessage: async (content, files = [], storedMessageId, replySpeaker, whisperTo) => {
       let { activeChatId } = get();
       /** The saved reply nearly repeats an earlier one: it is written anew once the send is done. */
       let repeatedReplyId: string | null = null;
       const { activeCharacter } = get();
+      /** A private whisper in a group chat: the character (by ID) it is meant for. */
+      const whisperCharId = (chatId: string) => {
+        if (whisperTo === undefined || whisperTo === null) return undefined;
+        const state = get();
+        return chatSpeakers(activeCharacter, state.chatSessions.find((s) => s.id === chatId), state.availableCharacters)
+          .find((s) => s.id === whisperTo)?.character.id;
+      };
 
       if (get().isChatLoading || get().chatLoadError) throw new Error(get().chatLoadError ?? translate('chat.historyLoading'));
       if (get().isGenerating || (!content.trim() && files.length === 0 && !storedMessageId)) return;
@@ -338,7 +345,10 @@ export function createChatTurnsSlice(rt: ChatRuntime, set: ChatSet, get: ChatGet
           // A script takes a moment: the send may have been stopped or the chat left meanwhile.
           if (rt.stopped()) throw new Error(translate('chat.sendCancelled'));
           if (!rt.inContext(chatId, activeCharacter?.id)) return;
-          userStored = await api.addChatMessage(chatId, 'user', content, null, attachments);
+          const privateTo = whisperCharId(chatId);
+          userStored = privateTo
+            ? await api.addChatMessage(chatId, 'user', content, null, attachments, null, privateTo)
+            : await api.addChatMessage(chatId, 'user', content, null, attachments);
         }
         if (!rt.isCurrentContext(chatId, activeCharacter?.id)) return;
         const updatedStored = storedMessageId ? get().storedMessages : [...get().storedMessages, userStored];
@@ -356,11 +366,16 @@ export function createChatTurnsSlice(rt: ChatRuntime, set: ChatSet, get: ChatGet
         // A group chat answers with whoever the user picked or addressed, else the director decides.
         const state = get();
         const speakers = chatSpeakers(activeCharacter, state.chatSessions.find((s) => s.id === chatId), state.availableCharacters);
-        const round = speakers.length > 1 && replySpeaker === undefined;
+        // A whisper is answered by the one it was meant for, privately, and nobody else.
+        const whispered = userStored.whisper_to || undefined;
+        const round = speakers.length > 1 && replySpeaker === undefined && !whispered;
         const nameOf = (id: string) => presentedAs((speakers.find((s) => s.id === id) ?? speakers[0]!).character, state.replyLanguage).name;
-        const firstSpeaker = round
-          ? (await rt.nextSpeaker(chatId, { name: state.activePersona.name, text: content }, [], true, preparation.signal, content)) ?? ''
-          : replySpeaker ?? '';
+        const firstSpeaker = whispered
+          ? (speakers.find((s) => s.character.id === whispered)?.id ?? '')
+          : round
+            ? (await rt.nextSpeaker(chatId, { name: state.activePersona.name, text: content }, [], true, preparation.signal, content)) ?? ''
+            : replySpeaker ?? '';
+        const userName = state.activePersona.name;
         const written = await rt.writeReply({
           chatId,
           charId: activeCharacter?.id,
@@ -369,6 +384,10 @@ export function createChatTurnsSlice(rt: ChatRuntime, set: ChatSet, get: ChatGet
           latestUserText: content,
           generationId,
           preparation,
+          whisperTo: whispered,
+          instruction: whispered
+            ? (name) => `[${userName} whispered this to ${name} alone. ${name} answers quietly, only for ${userName}; the others do not hear what is said.]`
+            : undefined,
         });
         if (!written) return;
         const { stored: asstStored, done, cleanedText } = written;

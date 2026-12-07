@@ -17,6 +17,7 @@ pub(super) const MIGRATIONS: &[fn(&Connection) -> rusqlite::Result<()>] = &[
     migrate_v10_journal,
     migrate_v11_memory_branches,
     migrate_v12_pet_bond,
+    migrate_v13_group_whispers,
 ];
 
 /// Brings the database to the latest schema, one transaction per step. A database written by a
@@ -457,6 +458,30 @@ pub(super) fn migrate_v12_pet_bond(conn: &Connection) -> rusqlite::Result<()> {
             updated_at INTEGER NOT NULL
         );",
     )
+}
+
+/// v13: private whispers in group chats (`whisper_to`: the character a message is meant for,
+/// NULL = everyone) and notes on how the characters of a chat stand to each other.
+pub(super) fn migrate_v13_group_whispers(conn: &Connection) -> rusqlite::Result<()> {
+    let has_table = |name: &str| -> rusqlite::Result<bool> {
+        conn.query_row(
+            "SELECT EXISTS(SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ?1)",
+            [name],
+            |row| row.get(0),
+        )
+    };
+    if has_table("chat_messages")? {
+        add_column_if_missing(conn, "chat_messages", "whisper_to", "TEXT")?;
+    }
+    if has_table("chat_sessions")? {
+        add_column_if_missing(
+            conn,
+            "chat_sessions",
+            "relations_json",
+            "TEXT NOT NULL DEFAULT '[]'",
+        )?;
+    }
+    Ok(())
 }
 
 fn add_column_if_missing(

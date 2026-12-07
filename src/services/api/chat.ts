@@ -3,6 +3,7 @@ import { listen, UnlistenFn } from '@tauri-apps/api/event';
 import type { TokenEvent } from '../../types/generated/TokenEvent';
 import type { ThoughtEvent } from '../../types/generated/ThoughtEvent';
 import type {
+  ChatRelation,
   PromptAssembly,
   Attachment,
   BuiltinPromptTemplate,
@@ -124,6 +125,8 @@ export const chatApi = {
     thought?: string | null,
     attachments?: Attachment[],
     speakerId?: string | null,
+    /** A private whisper in a group chat: the only character (by ID) who may read it. */
+    whisperTo?: string | null,
   ): Promise<StoredChatMessage> => {
     return await invoke<StoredChatMessage>('add_chat_message', {
       chatId,
@@ -132,6 +135,7 @@ export const chatApi = {
       thought: thought ?? null,
       attachments: attachments ?? null,
       speakerId: speakerId || null,
+      whisperTo: whisperTo || null,
     });
   },
 
@@ -144,6 +148,10 @@ export const chatApi = {
   setChatMembers: async (chatId: string, members: string[]): Promise<string[]> => {
     return await invoke<string[]>('set_chat_members', { chatId, members });
   },
+
+  /** How the characters of a group chat stand to each other; returns the stored notes. */
+  setChatRelations: (chatId: string, relations: ChatRelation[]): Promise<ChatRelation[]> =>
+    invoke<ChatRelation[]>('set_chat_relations', { chatId, relations }),
 
   /** Stores a file for the next message; `data` is base64. */
   saveAttachment: async (chatId: string, name: string, data: string): Promise<Attachment> => {

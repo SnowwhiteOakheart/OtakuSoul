@@ -7,4 +7,8 @@ export type GroupMember = { name: string,
 /**
  * Short description (appearance, role); may be empty.
  */
-description: string, };
+description: string, 
+/**
+ * How the speaker stands to them, as the user noted it for this chat; may be empty.
+ */
+relation?: string, };

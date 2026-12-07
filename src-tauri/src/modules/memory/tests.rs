@@ -1183,7 +1183,15 @@ fn group_chats_keep_guests_and_speakers() {
     db.add_chat_message(&chat.id, "user", "Sora, was meinst du?", None, &[])
         .unwrap();
     let reply = db
-        .add_chat_message_by(&chat.id, "assistant", "Ich bin dabei.", None, &[], "sora")
+        .add_chat_message_by(
+            &chat.id,
+            "assistant",
+            "Ich bin dabei.",
+            None,
+            &[],
+            "sora",
+            None,
+        )
         .unwrap();
     assert_eq!(reply.speaker_id, "sora");
     // A new variant or a switch keeps the speaker.
@@ -2309,5 +2317,96 @@ fn a_branch_reopens_plans_resolved_after_the_branch_point() {
     assert_eq!(
         db.get_intentions("ayu", "Kai", true).unwrap()[0].status,
         "fulfilled"
+    );
+}
+
+#[test]
+fn whispers_stay_private_through_branches_and_exports() {
+    let db = MemoryDb::new_in_memory().expect("in-memory db failed");
+    let chat = db
+        .create_chat_session_with_greeting("ayu", "Gruppe", &["Hallo!"])
+        .unwrap();
+    db.set_chat_members(&chat.id, &["sora".into()]).unwrap();
+    db.add_chat_message(&chat.id, "user", "Alle zusammen!", None, &[])
+        .unwrap();
+    let secret = db
+        .add_chat_message_by(&chat.id, "user", "GEHEIM", None, &[], "", Some("sora"))
+        .unwrap();
+    assert_eq!(secret.whisper_to.as_deref(), Some("sora"));
+    let reply = db
+        .add_chat_message_by(
+            &chat.id,
+            "assistant",
+            "Psst.",
+            None,
+            &[],
+            "sora",
+            Some("sora"),
+        )
+        .unwrap();
+    // A new variant keeps the whisper.
+    assert_eq!(
+        db.add_message_swipe(&reply.id, "Pssst!", None)
+            .unwrap()
+            .whisper_to
+            .as_deref(),
+        Some("sora")
+    );
+    let stored = db.get_chat_messages(&chat.id).unwrap();
+    assert!(stored[1].visible_to("ayu") && stored[1].visible_to("sora"));
+    assert!(!stored[2].visible_to("ayu") && stored[2].visible_to("sora"));
+
+    // A branch copies the marker along.
+    let branch = db.branch_chat(&chat.id, &reply.id, "Zweig", false).unwrap();
+    let copied = db.get_chat_messages(&branch.id).unwrap();
+    assert_eq!(copied[2].whisper_to.as_deref(), Some("sora"));
+
+    // Export and import keep it too.
+    let names = std::collections::HashMap::from([
+        (String::new(), "Ayu".to_string()),
+        ("sora".to_string(), "Sora".to_string()),
+    ]);
+    let jsonl = db
+        .export_chat_jsonl(&chat.id, "Ayu", "Kai", &names)
+        .unwrap();
+    let known = std::collections::HashMap::from([("sora".to_string(), "sora".to_string())]);
+    let imported = db.import_chat_jsonl("ayu", &jsonl, None, &known).unwrap();
+    let back = db.get_chat_messages(&imported.id).unwrap();
+    assert!(
+        back.iter()
+            .any(|m| m.content == "GEHEIM" && m.whisper_to.as_deref() == Some("sora"))
+    );
+    assert!(
+        back.iter()
+            .any(|m| m.content == "Alle zusammen!" && m.whisper_to.is_none())
+    );
+}
+
+#[test]
+fn chat_relations_keep_one_note_per_pair() {
+    let db = MemoryDb::new_in_memory().expect("in-memory db failed");
+    let chat = db
+        .create_chat_session_with_greeting("ayu", "Gruppe", &[])
+        .unwrap();
+    let rel = |a: &str, b: &str, note: &str| ChatRelation {
+        a: a.into(),
+        b: b.into(),
+        note: note.into(),
+    };
+    let kept = db
+        .set_chat_relations(
+            &chat.id,
+            &[
+                rel("ayu", "sora", "Rivalen"),
+                rel("sora", "ayu", " Beste Freunde "),
+                rel("ayu", "ayu", "selbst"),
+                rel("ayu", "shiro", "   "),
+            ],
+        )
+        .unwrap();
+    assert_eq!(kept, [rel("sora", "ayu", "Beste Freunde")]);
+    assert_eq!(
+        db.get_chat_session(&chat.id).unwrap().unwrap().relations,
+        kept
     );
 }

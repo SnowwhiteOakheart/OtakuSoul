@@ -64,7 +64,8 @@ export interface ChatSlice {
    * Sends a message; retries pass the ID of the already saved user message. In a group chat
    * `replySpeaker` picks who answers ('' = the chat's own character).
    */
-  sendMessage: (content: string, files?: File[], storedMessageId?: string, replySpeaker?: string) => Promise<void>;
+  /** `whisperTo`: speaker ID ('' = the chat's own character) of a private whisper in a group chat. */
+  sendMessage: (content: string, files?: File[], storedMessageId?: string, replySpeaker?: string, whisperTo?: string | null) => Promise<void>;
   /** A reply by one character of a group chat ('' = the chat's own) without a new user message. */
   replyAs: (speakerId: string) => Promise<void>;
   /** Group chat "Auto": the characters keep talking among themselves while the user is quiet. */

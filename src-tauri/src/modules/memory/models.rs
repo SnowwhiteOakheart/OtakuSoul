@@ -256,6 +256,20 @@ pub struct ChatSession {
     /// memory id is then `<character>@branch-<this>`.
     #[serde(default)]
     pub memory_branch: String,
+    /// How the characters of a group chat stand to each other (notes the user wrote).
+    #[serde(default)]
+    #[ts(as = "Option<Vec<ChatRelation>>", optional)]
+    pub relations: Vec<ChatRelation>,
+}
+
+/// A note on how two characters of a group chat stand to each other ("old rivals").
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct ChatRelation {
+    /// Character IDs (the chat's own character by its ID too), in any order.
+    pub a: String,
+    pub b: String,
+    pub note: String,
 }
 
 /// Per-chat look and sound. Pictures and sounds come from the Stage library
@@ -305,4 +319,18 @@ pub struct StoredChatMessage {
     /// Character that wrote an assistant message in a group chat; empty = the chat's character.
     #[serde(default)]
     pub speaker_id: String,
+    /// A private whisper in a group chat: only this character (by ID) sees the content; the
+    /// others only learn that something was whispered. `None` = for everyone.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub whisper_to: Option<String>,
+}
+
+impl StoredChatMessage {
+    /// Whether the character `character_id` may read this message.
+    pub fn visible_to(&self, character_id: &str) -> bool {
+        self.whisper_to
+            .as_deref()
+            .is_none_or(|target| target == character_id)
+    }
 }

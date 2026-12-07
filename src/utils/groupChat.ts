@@ -1,4 +1,4 @@
-import type { CharacterProfile, ChatMessage, ChatSession, GroupMember, StoredChatMessage } from '../types';
+import type { CharacterProfile, ChatMessage, ChatRelation, ChatSession, GroupMember, StoredChatMessage } from '../types';
 import { languageCode, localizeCard } from './cardI18n';
 
 /** Separates the character from the branch in a memory id (as `BRANCH_MARK` in `memory/branches.rs`). */
@@ -59,7 +59,35 @@ export function chatSpeakers(
 export function presentedAs(character: CharacterProfile, replyLanguage: string): GroupMember {
   const data = localizeCard(character.card.data, languageCode(replyLanguage));
   const description = (data.description || data.personality || '').replace(/\s+/g, ' ').trim();
-  return { name: data.name || character.card.data.name, description: description.slice(0, 300) };
+  return { name: data.name || character.card.data.name, description: description.slice(0, 300), relation: '' };
+}
+
+/** The note on how two characters of a chat stand to each other ('' = none). */
+export function relationBetween(relations: ChatRelation[] | undefined, a: string, b: string): string {
+  return (relations ?? []).find((r) => (r.a === a && r.b === b) || (r.a === b && r.b === a))?.note ?? '';
+}
+
+/**
+ * What the character `viewerId` may read of a chat: a private whisper meant for someone else only
+ * shows that something was whispered (as in Stage), never what. The one it was meant for sees it
+ * marked as whispered to them. `nameOfCharacter` names a character by ID, `nameOfSpeaker` the
+ * writer of a reply by speaker ID.
+ */
+export function privateView(
+  stored: StoredChatMessage[],
+  viewerId: string,
+  names: { user: string; ofCharacter: (characterId: string) => string; ofSpeaker: (speakerId: string) => string },
+): StoredChatMessage[] {
+  return stored.map((m) => {
+    if (!m.whisper_to) return m;
+    if (m.whisper_to === viewerId) {
+      return m.role === 'user' ? { ...m, content: `(whispers to you, only you hear it) ${m.content}` } : m;
+    }
+    const line = m.role === 'user'
+      ? `(${names.user} whispers something to ${names.ofCharacter(m.whisper_to)} that you cannot hear.)`
+      : `(${names.ofSpeaker(m.speaker_id ?? '')} whispers something to ${names.user} that you cannot hear.)`;
+    return { ...m, content: line, thought: null, attachments: [], swipes: [] };
+  });
 }
 
 /**

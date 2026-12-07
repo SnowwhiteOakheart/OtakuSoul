@@ -122,6 +122,10 @@ pub struct GroupMember {
     pub name: String,
     /// Short description (appearance, role); may be empty.
     pub description: String,
+    /// How the speaker stands to them, as the user noted it for this chat; may be empty.
+    #[serde(default)]
+    #[ts(as = "Option<String>", optional)]
+    pub relation: String,
 }
 
 /// Who else is in a group chat and that the speaker writes only their own part.
@@ -140,6 +144,13 @@ fn group_section(others: &[GroupMember], char_name: &str, user_name: &str) -> Op
             text.push_str(&format!("- **{}**\n", member.name.trim()));
         } else {
             text.push_str(&format!("- **{}**: {}\n", member.name.trim(), description));
+        }
+        let relation: String = member.relation.trim().chars().take(300).collect();
+        if !relation.is_empty() {
+            text.push_str(&format!(
+                "  {char_name} and {}: {relation}\n",
+                member.name.trim()
+            ));
         }
     }
     let names: Vec<&str> = others.iter().map(|m| m.name.trim()).collect();

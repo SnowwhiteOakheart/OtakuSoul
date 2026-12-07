@@ -650,6 +650,7 @@ async fn test_full_soulstage_lorebooks_multi_llm_benchmark() {
                 .map(|p| GroupMember {
                     name: p.card.data.name.clone(),
                     description: p.card.data.description.chars().take(150).collect(),
+                    relation: String::new(),
                 })
                 .collect();
 

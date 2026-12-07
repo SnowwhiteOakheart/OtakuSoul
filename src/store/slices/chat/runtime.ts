@@ -7,7 +7,7 @@ import { chatSampling, llmTarget, hitKey, resolvePromptWithLore, type PromptSpea
 import { waitWithAbort } from '../../../utils/cancellation';
 import { languageCode, localizeCard } from '../../../utils/cardI18n';
 import { applyRepliesAsync, forPromptAsync } from '../../../utils/replyFilters';
-import { chatSpeakers, groupHistory, memoryCharacter, memoryId, memoryIdFor, presentedAs } from '../../../utils/groupChat';
+import { chatSpeakers, groupHistory, memoryCharacter, memoryId, memoryIdFor, presentedAs, privateView, relationBetween } from '../../../utils/groupChat';
 import type { ChatMessage, DoneEvent, ReplyIdeasRequest, StoredChatMessage } from '../../../types';
 import type { ChatGet, ChatSet } from './types';
 import { makeRoomForChat, postHistory, toFlat, withAuthorNote, withEmotionTag } from './helpers';
@@ -150,10 +150,19 @@ export function createChatRuntime(set: ChatSet, get: ChatGet) {
     const state = get();
     const session = state.chatSessions.find((s) => s.id === chatId);
     const speakers = chatSpeakers(state.activeCharacter, session, state.availableCharacters);
-    if (speakers.length < 2) return { speaker: undefined, flat: stored.map(toFlat), name: state.activeCharacter?.card.data.name ?? '' };
+    const nameOf = (id: string) => presentedAs((speakers.find((s) => s.id === id) ?? speakers[0]!).character, state.replyLanguage).name;
+    // Whispers to a guest who left the chat stay theirs: named from the library.
+    const nameOfCharacter = (id: string) => {
+      const character = state.availableCharacters.find((c) => c.id === id) ?? speakers.find((s) => s.character.id === id)?.character;
+      return character ? presentedAs(character, state.replyLanguage).name : 'someone';
+    };
+    const names = { user: state.activePersona.name, ofCharacter: nameOfCharacter, ofSpeaker: nameOf };
+    if (speakers.length < 2) {
+      const own = privateView(stored, state.activeCharacter?.id ?? '', names);
+      return { speaker: undefined, flat: own.map(toFlat), name: state.activeCharacter?.card.data.name ?? '' };
+    }
     // A guest who left the chat (or whose card is gone) falls back to the chat's own character.
     const self = speakers.find((s) => s.id === speakerId) ?? speakers[0]!;
-    const nameOf = (id: string) => presentedAs((speakers.find((s) => s.id === id) ?? speakers[0]!).character, state.replyLanguage).name;
     // The loaded overview is the host's unless the memory drawer shows a guest right now.
     const showsHost = memoryCharacter(state)?.id === state.activeCharacter?.id;
     const cognitive = self.id === '' && showsHost
@@ -162,9 +171,13 @@ export function createChatRuntime(set: ChatSet, get: ChatGet) {
     const speaker: PromptSpeaker = {
       character: self.character,
       cognitive,
-      others: speakers.filter((s) => s.id !== self.id).map((s) => presentedAs(s.character, state.replyLanguage)),
+      others: speakers.filter((s) => s.id !== self.id).map((s) => ({
+        ...presentedAs(s.character, state.replyLanguage),
+        relation: relationBetween(session?.relations, self.character.id, s.character.id),
+      })),
     };
-    return { speaker, flat: groupHistory(stored, self.id, nameOf, state.activePersona.name), name: nameOf(self.id) };
+    const seen = privateView(stored, self.character.id, names);
+    return { speaker, flat: groupHistory(seen, self.id, nameOf, state.activePersona.name), name: nameOf(self.id) };
   };
 
   /**
@@ -184,6 +197,8 @@ export function createChatRuntime(set: ChatSet, get: ChatGet) {
     nudge?: boolean;
     /** Instead of the nudge: why the character writes now (on their own), given their name. */
     instruction?: (name: string) => string;
+    /** A private whisper: the reply too is only for this character (by ID) and the user. */
+    whisperTo?: string;
   }) => {
     const { chatId, charId, history, speakerId, generationId, preparation } = run;
     // The local AI starts with the first message (the task list shows the loading).
@@ -223,9 +238,11 @@ export function createChatRuntime(set: ChatSet, get: ChatGet) {
     // <state> tags update the HUD; the user's replacement rules apply first.
     const { cleanedText, stateUpdates } = extractStateUpdates(withoutEmotionTag(await applyRepliesAsync(done.full_text, get().replyReplacements)));
     const thought = done.full_thought.trim() ? done.full_thought : null;
-    const stored = speakerId
-      ? await api.addChatMessage(chatId, 'assistant', cleanedText, thought, undefined, speakerId)
-      : await api.addChatMessage(chatId, 'assistant', cleanedText, thought);
+    const stored = run.whisperTo
+      ? await api.addChatMessage(chatId, 'assistant', cleanedText, thought, undefined, speakerId, run.whisperTo)
+      : speakerId
+        ? await api.addChatMessage(chatId, 'assistant', cleanedText, thought, undefined, speakerId)
+        : await api.addChatMessage(chatId, 'assistant', cleanedText, thought);
     set((st) => ({
       promptHits: { ...st.promptHits, [hitKey(stored.id, stored.swipe_index)]: prompt.hits },
       replyEmotionTags: withEmotionTag(st.replyEmotionTags, hitKey(stored.id, stored.swipe_index), done.full_text),

@@ -162,6 +162,7 @@ fn a_group_chat_transcript_names_every_speaker() {
         created_at: 0,
         attachments: Vec::new(),
         speaker_id: speaker.into(),
+        whisper_to: None,
     };
     let names = std::collections::HashMap::from([
         (String::new(), "Ayu".to_string()),
