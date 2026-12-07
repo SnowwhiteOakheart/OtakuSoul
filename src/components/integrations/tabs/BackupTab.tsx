@@ -99,22 +99,26 @@ export const BackupTab: React.FC = () => {
         </div>
 
         <div>
-          <label className="block text-xs font-semibold text-slate-300 mb-1.5">
+          <label htmlFor="backup-note" className="block text-xs font-semibold text-slate-300 mb-1.5">
             {t('int.backupNote')}
           </label>
           <input
+            id="backup-note"
+            aria-describedby="backup-note-hint"
             type="text"
             value={backupLabel}
             onChange={(e) => setBackupLabel(e.target.value)}
             placeholder={t('int.backupNotePlaceholder')}
             className="w-full bg-app border border-slate-700 rounded-xl px-3 py-2 text-xs text-slate-100"
           />
+          <p id="backup-note-hint" className="mt-1 text-[11px] text-slate-400">{t('int.backupNoteHint')}</p>
         </div>
 
         <div className="space-y-2">
           <span className="block text-xs font-semibold text-slate-300">
             {t('int.backupGroups')}
           </span>
+          <p id="backup-groups-hint" className="text-[11px] text-slate-400">{t('int.backupGroupsHint')}</p>
           {BACKUP_GROUPS.map((item) => (
             <label
               key={item.key}
@@ -122,6 +126,7 @@ export const BackupTab: React.FC = () => {
             >
               <input
                 type="checkbox"
+                aria-describedby="backup-groups-hint"
                 checked={backupGroups[item.key]}
                 onChange={(e) =>
                   setBackupGroups({ ...backupGroups, [item.key]: e.target.checked })

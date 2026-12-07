@@ -258,6 +258,7 @@ export const WebClientTab: React.FC = () => {
             </label>
             <input
               id="web-port"
+              aria-describedby="web-port-hint"
               type="number"
               value={localWebConfig.port}
               onChange={(e) =>
@@ -265,6 +266,7 @@ export const WebClientTab: React.FC = () => {
               }
               className="w-full bg-app border border-slate-700 rounded-xl px-3 py-2 text-xs text-slate-100 font-mono"
             />
+            <p id="web-port-hint" className="mt-1 text-[11px] text-slate-400">{t('int.portHint')}</p>
           </div>
 
           <div>
@@ -274,6 +276,7 @@ export const WebClientTab: React.FC = () => {
             <div className="flex items-center gap-2">
               <input
                 id="web-token"
+                aria-describedby="web-token-hint"
                 type="text"
                 readOnly
                 value={localWebConfig.auth_token}
@@ -287,6 +290,7 @@ export const WebClientTab: React.FC = () => {
                 <RefreshCw className="w-4 h-4" />
               </button>
             </div>
+            <p id="web-token-hint" className="mt-1 text-[11px] text-slate-400">{t('int.authTokenHint')}</p>
           </div>
         </div>
 

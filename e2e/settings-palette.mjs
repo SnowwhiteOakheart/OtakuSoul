@@ -35,10 +35,10 @@ try {
   await browser.keys('Enter');
   await browser.waitUntil(async () => (await browser.$('#settings-tab-image').getAttribute('aria-selected')) === 'true', { timeout: 5000, timeoutMsg: 'Bild-Einstellungen nicht geöffnet' });
 
-  // An integration tab.
+  // A view found by what it holds: the picture gallery lives in the image studio.
   await openPalette('galerie');
   await browser.keys('Enter');
-  await browser.$('button*=Bild-Einstellungen').waitForExist({ timeout: 10_000 });
+  await browser.$('#image-studio-tab-local').waitForExist({ timeout: 10_000 });
   // Voices: per character and for the Stage narrator, saved inside the settings.
   await openPalette('whisper');
   await browser.keys('Enter');

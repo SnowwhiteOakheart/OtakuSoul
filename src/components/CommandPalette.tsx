@@ -1,11 +1,19 @@
 import { useCallback, useEffect, useState, type KeyboardEvent } from 'react';
-import { ArrowRight, CircleHelp, Command, Cpu, Download, FileText, Globe, Image, Key, Mic, Palette, Search, Settings2, Sliders, Sparkles, Terminal, Users } from 'lucide-react';
+import { ArrowRight, Bug, CircleHelp, Command, Cpu, Download, FileText, Globe, Image, Key, Mic, Palette, Search, Settings2, Sliders, Sparkles, Terminal, Users } from 'lucide-react';
 import type { SettingsSection } from '../store/useAppStore';
 import { revealSetting } from '../utils/revealSetting';
 import { useTranslation } from '../i18n';
 import { useAppStore } from '../store/useAppStore';
 import { ModalOverlay } from './ui/ModalOverlay';
 import { NAV_GROUPS } from './navigation';
+
+/** Words that find a view by what it holds, not only by its name. */
+const VIEW_KEYWORDS: Partial<Record<string, string>> = {
+  images: 'galerie gallery bilder images picture stable diffusion flux галерея изображения ギャラリー 画像',
+  music: 'musik music song lied ace-step песня музыка 音楽 曲',
+  avatars: 'vrm live2d inochi2d 3d modell model аватар アバター',
+  hub: 'katalog catalog download herunterladen каталог カタログ',
+};
 
 interface CommandPaletteProps {
   open: boolean;
@@ -57,6 +65,7 @@ export const CommandPalette = ({ open, onOpen, onClose }: CommandPaletteProps) =
         label: t(item.label),
         category: t(group.label),
         icon: item.icon,
+        keywords: VIEW_KEYWORDS[item.tab],
         run: () => setActiveTab(item.tab),
       }))
     ),
@@ -135,6 +144,14 @@ export const CommandPalette = ({ open, onOpen, onClose }: CommandPaletteProps) =
       icon: CircleHelp,
       keywords: 'help hilfe glossar glossary anleitung guide begriffe помощь глоссарий',
       run: () => useAppStore.getState().setIsHelpOpen(true),
+    },
+    {
+      id: 'report-problem',
+      label: t('feedback.title'),
+      category: t('palette.actions'),
+      icon: Bug,
+      keywords: 'feedback problem fehler bug melden report issue github ошибка сообщить バグ 報告',
+      run: () => useAppStore.getState().setIsFeedbackOpen(true),
     },
     {
       id: 'manage-personas',
