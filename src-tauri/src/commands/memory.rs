@@ -422,6 +422,12 @@ pub async fn generate_manual_diary_entry(
             Vec::new()
         }
     };
+    // A whisper to someone else in a group chat is not part of this character's day.
+    let reader = crate::modules::memory::base_character_id(char_id);
+    let messages: Vec<_> = messages
+        .into_iter()
+        .filter(|m| m.visible_to(reader))
+        .collect();
 
     let recent = if messages.len() > 8 {
         &messages[messages.len() - 8..]

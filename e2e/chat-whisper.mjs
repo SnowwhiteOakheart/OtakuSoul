@@ -110,7 +110,18 @@ try {
     assert.equal(pass.owner, lirwen.id, `Geflüstertes landet im Gedächtnis von ${pass.owner}`);
   }
   assert.ok(passes.some((p) => p.owner === lirwen.id && p.text.includes(SECRET)), 'Lirwen merkt sich das Geflüsterte nicht');
-  console.log('Gruppen-Flüstern: nur das Ziel liest mit, leise Antwort privat, Zusammenfassung und fremdes Gedächtnis ohne Inhalt, Beziehungsnotizen im Prompt bestanden.');
+  // 5. The host's evening journal leaves the whisper out too.
+  const now = Math.floor(Date.now() / 1000);
+  await invoke('write_journal_entry', {
+    req: {
+      character_id: host, chat_character_id: host, character_name: hostName, user_name: 'Du', kind: 'evening',
+      period: '2099-01-01', title: 'Abend', period_label: 'heute', from: now - 3600, to: now + 60, replace: true, ...target,
+    },
+  });
+  const journal = JSON.stringify(mock.stats.journalRequests?.at(-1) ?? {});
+  assert.ok(journal.includes('was meinst du'), 'Abend-Rückblick bekam den Verlauf nicht');
+  assert.ok(!journal.includes(SECRET) && !journal.includes(QUIET), 'Geflüstertes landet im Abend-Rückblick der Gastgeberin');
+  console.log('Gruppen-Flüstern: nur das Ziel liest mit, leise Antwort privat, Zusammenfassung, fremdes Gedächtnis und Tagebuch ohne Inhalt, Beziehungsnotizen im Prompt bestanden.');
 } finally {
   await close();
 }

@@ -117,11 +117,13 @@ pub fn evening_input(db: &MemoryDb, req: &JournalRequest) -> Result<Option<Strin
         let chat = db
             .get_chat_messages(&session.id)
             .map_err(|e| e.to_string())?;
-        messages.extend(
-            chat.into_iter().filter(|m| {
-                m.role != "system" && m.created_at >= req.from && m.created_at < req.to
-            }),
-        );
+        messages.extend(chat.into_iter().filter(|m| {
+            m.role != "system"
+                    && m.created_at >= req.from
+                    && m.created_at < req.to
+                    // Whispers to someone else in a group chat stay theirs.
+                    && m.visible_to(&req.chat_character_id)
+        }));
     }
     if !messages.iter().any(|m| m.role == "user") {
         return Ok(None);
