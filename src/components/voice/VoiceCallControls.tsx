@@ -172,7 +172,8 @@ export function VoiceCallControls({
       if (wake) {
         const armed = clockNow() < wakeArmedUntilRef.current;
         const rest = text ? afterWakeWord(text, wakeRef.current.words) : null;
-        if (rest === '' || (rest === null && !armed)) {
+        // Silence or noise never goes out, also not inside the window after the name.
+        if (!text || rest === '' || (rest === null && !armed)) {
           // Not addressed (or only the name): keep listening; the name alone opens a short window.
           if (rest === '') {
             const until = clockNow() + WAKE_WINDOW_MS;

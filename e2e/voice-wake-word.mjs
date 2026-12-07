@@ -90,6 +90,11 @@ try {
   await say(`${hostName}.`);
   await browser.$('[data-call-wake-hint]=Ja? Ich höre zu …').waitForDisplayed({ timeout: 5000 });
   await browser.saveScreenshot(path.join(screenshotDir, '84-anruf-weckwort.png'));
+  // Noise inside the window (empty transcript) is not sent and does not end the call.
+  await say('');
+  await browser.pause(800);
+  assert.equal(mock.stats.chat, chats, 'Leere Erkennung im Fenster wurde gesendet');
+  assert.equal(await callState(), 'listening');
   await say('Wie wird das Wetter morgen?');
   await browser.waitUntil(() => mock.stats.chat > chats, { timeout: 20_000, timeoutMsg: 'Bitte nach dem Namen nicht gesendet' });
   await browser.waitUntil(() => userLines().length > usersBefore, { timeout: 10_000 });

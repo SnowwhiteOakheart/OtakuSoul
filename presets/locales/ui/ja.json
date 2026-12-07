@@ -4563,6 +4563,7 @@
   "voice.wake.phrasePlaceholder": "空欄＝キャラクター名",
   "voice.wake.waiting": "「{{word}}、…」を待っています",
   "voice.wake.armed": "はい？聞いています…",
+  "voice.wake.callHint": "キャラクターを名前で呼びかけてください。部屋の他の会話は無視されます。割り込みはマイクボタンで。",
   "voiceCfg.bargeIn": "割り込みを許可",
   "voiceCfg.bargeInText": "通話中はキャラクターが話している間もマイクが聞き取ります。話しかけるとすぐに黙り、どこで遮られたかを覚えます。スピーカーでは自分の声で中断されることがあるので、ヘッドホンを使うかここでオフにしてください。",
   "voiceCfg.speechModel": "AI で発話を検出（Silero）",

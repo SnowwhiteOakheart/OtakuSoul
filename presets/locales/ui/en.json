@@ -4562,6 +4562,7 @@
   "voice.wake.phrasePlaceholder": "Empty = character's name",
   "voice.wake.waiting": "Waiting for \"{{word}}, …\"",
   "voice.wake.armed": "Yes? I'm listening …",
+  "voice.wake.callHint": "Address the character by name – everything else in the room is ignored. To cut in, use the microphone button.",
   "voiceCfg.bargeIn": "Allow cutting in",
   "voiceCfg.bargeInText": "During a voice call the microphone keeps listening while the character speaks. If you talk over her, she stops at once and remembers where she was interrupted. With speakers her own voice may interrupt her – use headphones or turn this off.",
   "voiceCfg.speechModel": "Recognise speech with AI (Silero)",

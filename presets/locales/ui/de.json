@@ -4562,6 +4562,7 @@
   "voice.wake.phrasePlaceholder": "Leer = Name der Figur",
   "voice.wake.waiting": "Wartet auf „{{word}}, …“",
   "voice.wake.armed": "Ja? Ich höre zu …",
+  "voice.wake.callHint": "Sprich die Figur mit Namen an – alles andere im Raum bleibt liegen. Unterbrechen geht dabei über den Mikrofonknopf.",
   "voiceCfg.bargeIn": "Ins Wort fallen erlauben",
   "voiceCfg.bargeInText": "Im Sprachanruf hört das Mikrofon mit, während die Figur spricht. Sprichst du dazwischen, verstummt sie sofort und merkt sich, wo sie unterbrochen wurde. Mit Lautsprechern kann ihre eigene Stimme sie unterbrechen – dann Kopfhörer nutzen oder hier ausschalten.",
   "voiceCfg.speechModel": "Sprache per KI erkennen (Silero)",

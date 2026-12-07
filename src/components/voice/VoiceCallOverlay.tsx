@@ -254,7 +254,7 @@ export function VoiceCallOverlay({ stateLabel, state, level, micLabel, micDisabl
           )}
         </div>
       )}
-      <p className="text-xs text-slate-400">{t('voice.call.hint')}</p>
+      <p className="text-xs text-slate-400">{t(wake?.on ? 'voice.wake.callHint' : 'voice.call.hint')}</p>
     </div>,
     document.body,
   );
