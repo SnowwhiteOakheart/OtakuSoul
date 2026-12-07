@@ -31,6 +31,8 @@ try {
 
   // Ctrl+, opens the settings in every style; there the style changes to Pop at once.
   await browser.keys(['Control', ',']);
+  await browser.$('#settings-tab-general').waitForExist({ timeout: 10_000 });
+  await browser.execute((el) => el.click(), await browser.$('#settings-tab-general'));
   const pop = await browser.$('[data-ui-style-option="pop"]');
   await pop.waitForDisplayed({ timeout: 10_000 });
   await jsClick(pop);
@@ -46,6 +48,8 @@ try {
 
   // Back to Glow; the retired Classic look is no longer offered.
   await openTab('Einstellungen');
+  await browser.$('#settings-tab-general').waitForExist({ timeout: 10_000 });
+  await browser.execute((el) => el.click(), await browser.$('#settings-tab-general'));
   const glow = await browser.$('[data-ui-style-option="glow"]');
   await glow.waitForDisplayed({ timeout: 10_000 });
   assert.equal(await browser.$('[data-ui-style-option="classic"]').isExisting(), false, 'Klassisch wird noch angeboten');

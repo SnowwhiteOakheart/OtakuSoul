@@ -32,6 +32,8 @@ try {
 
   // It survives leaving the chat and coming back.
   await browser.keys(['Control', ',']);
+  await browser.$('#settings-tab-general').waitForExist({ timeout: 10_000 });
+  await browser.execute((el) => el.click(), await browser.$('#settings-tab-general'));
   await browser.$('[data-ui-style-option="glow"]').waitForDisplayed({ timeout: 10_000 });
   await browser.keys(['Control', '2']);
   await browser.$('[data-density="compact"]').waitForExist({ timeout: 10_000 });
