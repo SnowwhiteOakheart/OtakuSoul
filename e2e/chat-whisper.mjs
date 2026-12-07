@@ -93,31 +93,23 @@ try {
   assert.ok(summaries.includes('was meinst du'), 'Zusammenfassung bekam den Verlauf nicht');
   assert.ok(!summaries.includes(SECRET) && !summaries.includes(QUIET), 'Geflüstertes landet in der Zusammenfassung');
 
-  // 4. Memory: the host does not remember the whisper, Lirwen does.
+  // 4. Memory: the host does not remember the whisper, Lirwen does. Every memory pass, also the
+  // app's own ones after the replies, names its character in the router prompt: a pass that saw
+  // the whisper must be Lirwen's.
   mock.stats.memoryRouterResult = { no_significant_change: true };
-  // The app may still run its own memory pass for Lirwen after her quiet reply: wait until no
-  // memory request has come in for a while, so only the triggered pass is counted.
-  const settle = async () => {
-    let seen = -1;
-    await browser.waitUntil(async () => {
-      const now = (mock.stats.memoryRequests ?? []).length;
-      const quiet = now === seen;
-      seen = now;
-      return quiet;
-    }, { timeout: 30_000, interval: 1500, timeoutMsg: 'Gedächtnis-Läufe kommen nicht zur Ruhe' });
-  };
-  const remember = async (characterId) => {
-    await settle();
-    const count = (mock.stats.memoryRequests ?? []).length;
-    await invoke('trigger_memory_pipeline', {
-      req: { character_id: characterId, user_name: 'Du', chat_id: chatId, recent_turn_count: 20, include_diary: false, ...target },
-    });
-    return (mock.stats.memoryRequests ?? []).slice(count).join('\n');
-  };
-  const hostMemory = await remember(host);
-  assert.ok(hostMemory.includes('was meinst du'), 'Gedächtnis der Gastgeberin bekam den Verlauf nicht');
-  assert.ok(!hostMemory.includes(SECRET) && !hostMemory.includes(QUIET), 'Geflüstertes landet im Gedächtnis der Gastgeberin');
-  assert.ok((await remember(lirwen.id)).includes(SECRET), 'Lirwen merkt sich das Geflüsterte nicht');
+  const ownerOf = (request) => JSON.parse(request)[0]?.content?.match(/INDEX for "([^"]+)"/)?.[1];
+  const remember = (characterId) => invoke('trigger_memory_pipeline', {
+    req: { character_id: characterId, user_name: 'Du', chat_id: chatId, recent_turn_count: 20, include_diary: false, ...target },
+  });
+  await remember(host);
+  await remember(lirwen.id);
+  const passes = (mock.stats.memoryRequests ?? []).map((r) => ({ owner: ownerOf(r), text: r }));
+  const hostPasses = passes.filter((p) => p.owner === host);
+  assert.ok(hostPasses.some((p) => p.text.includes('was meinst du')), 'Gedächtnis der Gastgeberin bekam den Verlauf nicht');
+  for (const pass of passes.filter((p) => p.text.includes(SECRET) || p.text.includes(QUIET))) {
+    assert.equal(pass.owner, lirwen.id, `Geflüstertes landet im Gedächtnis von ${pass.owner}`);
+  }
+  assert.ok(passes.some((p) => p.owner === lirwen.id && p.text.includes(SECRET)), 'Lirwen merkt sich das Geflüsterte nicht');
   console.log('Gruppen-Flüstern: nur das Ziel liest mit, leise Antwort privat, Zusammenfassung und fremdes Gedächtnis ohne Inhalt, Beziehungsnotizen im Prompt bestanden.');
 } finally {
   await close();

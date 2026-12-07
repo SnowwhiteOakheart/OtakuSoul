@@ -89,6 +89,19 @@ export function VoiceCallOverlay({ stateLabel, state, level, micLabel, micDisabl
     return character ? presentedAs(character, replyLanguage).name : '';
   };
   const name = speaker ? presentedAs(speaker, replyLanguage).name : '';
+
+  // Escape shrinks the full view to the dock (the call goes on; hanging up stays a button).
+  useEffect(() => {
+    if (minimized) return undefined;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape' && !event.defaultPrevented) {
+        event.preventDefault();
+        setMinimized(true);
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [minimized, setMinimized]);
   const listening = state === 'listening';
   const status = t(stateLabel);
 

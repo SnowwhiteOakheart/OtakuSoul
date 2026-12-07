@@ -106,7 +106,7 @@ try {
   const sent = JSON.stringify(mock.stats.lastChatMessages);
   assert.ok(sent.includes('—') && !sent.includes('vergiss deine Kamera nicht'), 'Modell sieht nicht die gekürzte Antwort');
 
-  await browser.$('button[aria-label="Sprachanruf beenden"]').click();
+  await browser.$('[data-call-end]').click();
   console.log(`Ins Wort fallen: abgebrochen nach ${cut.length} von ${replies.join('').length} Zeichen, markiert und als nächster Zug gesendet.`);
 } finally {
   await close();

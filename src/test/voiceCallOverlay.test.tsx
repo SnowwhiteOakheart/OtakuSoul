@@ -49,4 +49,13 @@ describe('call mode', () => {
     await user.click(screen.getByRole('button', { name: 'End voice call' }));
     expect(onEnd).toHaveBeenCalled();
   });
+
+  it('shrinks to the dock with Escape and keeps the call', async () => {
+    const user = userEvent.setup();
+    const onEnd = vi.fn();
+    overlay(onEnd);
+    await user.keyboard('{Escape}');
+    expect(document.querySelector('[data-call-overlay="dock"]')).toBeTruthy();
+    expect(onEnd).not.toHaveBeenCalled();
+  });
 });
