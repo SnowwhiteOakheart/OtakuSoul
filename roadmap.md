@@ -40,13 +40,18 @@ zugänglicher oder verlässlicher, und was stärkt den Kern (Pet, Gedächtnis, P
 | **B** | **Als Nächstes – baut auf Vorhandenem auf** | | | |
 | B4 | Teilen: erster echter Durchlauf über ein Issue | ★★ | S | dein GitHub-Konto, Repo-Einstellung |
 | B7 | Benachrichtigungsklick unter macOS (Windows und Linux erledigt) | ★ | M | Mac |
-| C11 | Kontext-Einblick: Token-Aufteilung des Prompts (vorgezogen, hilft bei T1-Aufgabe 6) | ★★ | S–M | – |
+| B13 | Stage ↔ Gedächtnis-Brücke & Stage-Checkpoints | ★★★ | S–M | – |
+| B14 | Private Whispers & Beziehungen im Gruppen-Chat | ★★ | S–M | – |
+| B15 | Ambient-Audio-Popover direkt im Chat | ★★ | S | – |
+| B16 | Dediziertes Voice-Call-Overlay („Anruf-Modus“) | ★★★ | M | – |
 | **C** | **Später – größere Vorhaben** | | | |
 | C8 | Desktop-Pet perfektionieren (Fenster-Interaktion bleibt Kern) | ★★★ | L | Zeit, Windows/KDE-Prüfplatz |
 | C9 | Übergreifende Suche (Chats, Tagebuch, Erinnerungen, Chronik) | ★★ | M | – |
 | C1 | Zugriff von unterwegs (Relay), danach Handy-App | ★★★ | XL | Relay-Dienst, Sicherheitskonzept |
 | C7 | Mitguck-Modus (Bildschirm/Webcam, Bereichswahl) | ★★ | L | Vision-Modell, Datenschutzkonzept |
 | C10 | Privates Komplettpaket teilen (Figur + Avatar + Stimme + Lorebook) | ★★ | M | B4 |
+| C11 | Narrative Stage-Mechaniken (Danger Clocks, Fraktionen & Epistemik) | ★★ | M | – |
+| C12 | KI-Entwurfs-Assistent für Lorebooks & Stage-Szenen | ★★ | M | – |
 | **D** | **Plattformen & Technik – nur mit Hardware oder bei Gelegenheit** | | | |
 | D1 | Desktop-Pet unter macOS | ★★ | M | Mac |
 | D2 | Apple Metal: richtiger GPU-Speicher | ★★ | S | Mac |
@@ -176,9 +181,19 @@ zugänglicher oder verlässlicher, und was stärkt den Kern (Pet, Gedächtnis, P
   (Plugin-Benachrichtigung mit `charId`/`chatId`, Klick über `on_action`/D-Bus) erledigt. Unter Linux noch einmal in einer
   echten Sitzung (GNOME, KDE, dunst) klicken. macOS: das Plugin meldet Klicks dort ebenfalls über `on_action` – mit einem
   Mac ausprobieren, sonst `UNUserNotificationCenter`-Delegate.
-- [ ] **C11 · Kontext-Einblick** (vorgezogen): Im Prompt-Protokoll und – vereinfacht – an der Kontextanzeige im Chat ein
-  Balken, wie sich der Kontext aufteilt (System-Prompt, Lorebook, Gedächtnis-Kern, Abruf, Zusammenfassung, Verlauf). Die
-  Einfachansicht erklärt dabei in einem Satz, was „Kontext“ ist (T1-Aufgabe 6).
+- [ ] **B13 · Stage ↔ Gedächtnis-Brücke & Stage-Checkpoints** (neu 07.12.2026): Wichtige Ereignisse aus einer
+  Stage-Session (nach Szenenwechsel/Abschluss oder per Knopf) über die bestehende `memory_pipeline` ins
+  Charakter-Gedächtnis übernehmen, damit Figuren sich im normalen Chat und als Desktop-Pet an gemeinsame Abenteuer
+  erinnern. Dazu Kampagnen-Checkpoints zum Einfrieren und gezielten Zurückspringen auf frühere Stage-Stände.
+- [ ] **B14 · Private Whispers & Beziehungen im Gruppen-Chat** (neu 07.12.2026): Privates Flüstern an einzelne Gäste im
+  Gruppen-Chat (`group_chat.rs`, nur im Prompt dieser Figur sichtbar) sowie ein leichtgewichtiges Beziehungsfeld zwischen
+  den beteiligten Charakteren untereinander.
+- [ ] **B15 · Ambient-Audio-Popover direkt im Chat** (neu 07.12.2026): Kleines Popover im Chat-Header für
+  Hintergrundgeräusche und Atmosphäre (z. B. Regen, Café, Kaminfeuer oder eigene ACE-Step-Tracks) mit Lautstärkeregler –
+  nutzt die vorhandene Audio-/Musik-Infrastruktur.
+- [ ] **B16 · Dediziertes Voice-Call-Overlay („Anruf-Modus“)** (neu 07.12.2026): Aufgeräumtes Vollbild-/Overlay-UI für
+  Sprachanrufe auf Basis der vorhandenen Voice-Pipeline (TTS, STT, Silero VAD, Barge-In): Avatar im Fokus, Live-Waveform,
+  minimierbares Dock und ein-/ausblendbares Transkript.
 
 ## C. Später – größere Vorhaben
 
@@ -197,8 +212,8 @@ zugänglicher oder verlässlicher, und was stärkt den Kern (Pet, Gedächtnis, P
     Wackeln, Ignorierliste, Ereignis-Sprüche, Füttern, Desktop-Beleuchtung, Spähen am Rand, Tanz-Randbegrenzung,
     Timer/Pomodoro, Kleidung & Zubehör ein-/ausblenden. Einmal von Hand unter Windows durchspielen.
   - **Offen aus `Roadmap_DesktopPet.md`:** Zubehör als Hub-Kategorie mit eigenen Dateien (Halo, Hut …; Registry im
-    Daten-Repo); Gast-Pet mit eigenem Chat bzw. automatisch aus dem Gruppenchat. Bildschirmausschnitt mit Bereichswahl
-    („Schau mal hier“) gehört zu C7.
+    Daten-Repo); Gast-Pet mit eigenem Chat bzw. automatisch aus dem Gruppenchat; optionales Wake-Word (Name oder eigene
+    Phrase) bei aktiver Spracheingabe (neu 07.12.2026). Bildschirmausschnitt mit Bereichswahl („Schau mal hier“) gehört zu C7.
   - macOS und weitere Linux-Sitzungen über D1/D3.
 - [ ] **C9 · Übergreifende Suche:** Eine Suche über Chats, Tagebücher, Erinnerungen und Stage-Chroniken in der
   Befehlspalette (Strg+K), Treffer springen an die Stelle. FTS5 gibt es bisher nur für episodische Erinnerungen
@@ -212,6 +227,12 @@ zugänglicher oder verlässlicher, und was stärkt den Kern (Pet, Gedächtnis, P
   Vision-Modelle. Nur mit deutlicher Anzeige und Freigabe je Sitzung.
 - [ ] **C10 · Privates Komplettpaket:** Eine Datei mit Karte, Avatar (soweit die Lizenz es erlaubt, `vroid:` nie),
   Stimmbeschreibung und Lorebook zum Weitergeben unter Freunden – baut auf dem Paketformat von B4 auf, ohne Issue.
+- [ ] **C11 · Narrative Stage-Mechaniken (Danger Clocks, Fraktionen & Epistemik)** (neu 07.12.2026): Erweiterung der Stage
+  über D&D-5e-Kämpfe hinaus um tickende Gefahrenuhren (Danger Clocks), Fraktionen/Ruf und ein kompaktes epistemisches
+  Wissensmodell (wer weiß was / Gerüchte / falsche Annahmen), um NPC-Metagaming im Rahmen des Prompt-Budgets zu verhindern.
+- [ ] **C12 · KI-Entwurfs-Assistent für Lorebooks & Stage-Szenen** (neu 07.12.2026): Den bestehenden Charakter-Assistenten
+  (`CharacterAiAssistantModal.tsx`) auf Lorebooks und Stage-Szenen ausweiten, damit Nutzer aus einer kurzen Idee
+  strukturierte Entwürfe erzeugen und direkt im jeweiligen Editor weiterbearbeiten können.
 
 ## D. Plattformen & Technik – nur mit Hardware oder bei Gelegenheit
 
