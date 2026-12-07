@@ -7,6 +7,7 @@ import type { UiStyle } from '../services/theme';
 import { APP_NAME } from '../constants/branding';
 import { AboutDialog } from './AboutDialog';
 import { HelpDialog } from './HelpDialog';
+import { FeedbackDialog } from './FeedbackDialog';
 import { PersonaAvatar } from './characters/PersonaAvatar';
 import { TaskCenter } from './TaskCenter';
 import { Cpu, AlertCircle, Loader2, Info, Terminal, Sparkles, Command, CircleHelp } from 'lucide-react';
@@ -54,6 +55,8 @@ export const Header = ({ onOpenCommandPalette, variant = 'glow' }: HeaderProps) 
   const expertMode = useAppStore((s) => s.expertMode);
   const isHelpOpen = useAppStore((s) => s.isHelpOpen);
   const setIsHelpOpen = useAppStore((s) => s.setIsHelpOpen);
+  const isFeedbackOpen = useAppStore((s) => s.isFeedbackOpen);
+  const setIsFeedbackOpen = useAppStore((s) => s.setIsFeedbackOpen);
   // Until the settings are loaded the backend isn't known; showing "server stopped" would be wrong for cloud.
   const settingsLoaded = useAppStore((s) => s.settingsLoaded);
 
@@ -222,6 +225,7 @@ export const Header = ({ onOpenCommandPalette, variant = 'glow' }: HeaderProps) 
 
       {showAbout && <AboutDialog onClose={() => setShowAbout(false)} />}
       {isHelpOpen && <HelpDialog onClose={() => setIsHelpOpen(false)} />}
+      {isFeedbackOpen && <FeedbackDialog onClose={() => setIsFeedbackOpen(false)} />}
     </>
   );
 };

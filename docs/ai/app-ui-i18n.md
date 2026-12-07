@@ -13,6 +13,7 @@
   Neue Einstellungen brauchen einen Satz darunter (`OptionHint` + `aria-describedby`); `e2e/settings-hints.mjs` prüft das.
   Auswahlkarten mit `role="radio"` bekommen `radioGroupKeyDown`/`radioTabIndex` (`utils/radioGroup.ts`, Pfeiltasten, ein Tab-Halt); Dialoge immer über `ModalOverlay` (Fokus-Falle, Escape, Fokus-Rückgabe) – `e2e/keyboard.mjs` prüft das.
 - **Hilfe:** `components/HelpDialog.tsx` (`GUIDE_STEPS`, `GLOSSARY_TERMS`, Texte `help.*`/`glossary.*`), geöffnet über `appSlice.isHelpOpen` (Kopfzeile, Befehlspalette); Anleitung `docs/guide-getting-started{,.de,.ru}.md` bei neuen Abläufen nachziehen.
+- **Problem melden:** `components/FeedbackDialog.tsx` (`appSlice.isFeedbackOpen`; Hilfe, Befehlspalette) baut über `utils/feedbackReport.ts` ein vorbefülltes Issue im App-Repo; alles Übertragene steht vorher in der Vorschau, `redact()` schwärzt Benutzerordner und Schlüssel – neue Felder im Bericht immer durch `redact()` schicken.
 - **Lösungsknöpfe:** `utils/errorFixes.ts` `errorFix(error, store)` ordnet häufige Codes einem Schritt zu (Chat-Banner über `generationFailure.cause`, Toasts über `reportFailure`); neue Codes mit klarer Abhilfe dort ergänzen.
 
 ## Oberflächensprachen, Fehlercodes & Spieltexte

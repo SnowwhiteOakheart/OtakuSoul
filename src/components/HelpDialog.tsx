@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { BookA, ExternalLink, Footprints, Search, X } from 'lucide-react';
+import { BookA, Bug, ExternalLink, Footprints, Search, X } from 'lucide-react';
 import { openUrl } from '@tauri-apps/plugin-opener';
 import { useTranslation, type TranslationKey } from '../i18n';
 import { useAppStore } from '../store/useAppStore';
@@ -80,6 +80,20 @@ export const HelpDialog: React.FC<{ onClose: () => void; initialTab?: 'guide' | 
                 <button type="button" onClick={() => void openUrl(guideUrl)} className="inline-flex items-center gap-1.5 text-sm text-accent-300 hover:text-accent-200">
                   <ExternalLink className="h-4 w-4" />
                   {t('help.fullGuide')}
+                </button>
+              </li>
+              <li>
+                <button
+                  type="button"
+                  data-open-feedback
+                  onClick={() => {
+                    onClose();
+                    useAppStore.getState().setIsFeedbackOpen(true);
+                  }}
+                  className="inline-flex items-center gap-1.5 text-sm text-accent-300 hover:text-accent-200"
+                >
+                  <Bug className="h-4 w-4" />
+                  {t('feedback.title')}
                 </button>
               </li>
             </ol>

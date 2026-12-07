@@ -134,6 +134,9 @@ export interface AppSlice {
   /** Help dialog (first steps, glossary). */
   isHelpOpen: boolean;
   setIsHelpOpen: (open: boolean) => void;
+  /** "Report a problem": prefilled GitHub issue (A7). */
+  isFeedbackOpen: boolean;
+  setIsFeedbackOpen: (open: boolean) => void;
   isPersonaManagerOpen: boolean;
   setIsPersonaManagerOpen: (open: boolean) => void;
   logs: LogEntry[];
@@ -609,6 +612,8 @@ export const createAppSlice: SliceCreator<AppSlice> = (set, get) => ({
   setIsUpdaterOpen: (isUpdaterOpen) => set({ isUpdaterOpen }),
   isHelpOpen: false,
   setIsHelpOpen: (isHelpOpen) => set({ isHelpOpen }),
+  isFeedbackOpen: false,
+  setIsFeedbackOpen: (isFeedbackOpen) => set({ isFeedbackOpen }),
 
   isPersonaManagerOpen: false,
 

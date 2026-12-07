@@ -28,13 +28,11 @@ zugänglicher oder verlässlicher, und was stärkt den Kern (Pet, Gedächtnis, P
 | A1 | VRoid Hub mit echtem Konto testen, dann bei pixiv melden | ★★★ | S | Release-Build, VRoid-Konto |
 | A2 | Musik: Rest des Prüfstands (Klang, Überblenden, frische Installation) | ★★ | S | GPU, Zeit zum Anhören |
 | A3 | Sync zwischen Geräten und Sprechblasen im Alltag prüfen | ★★ | S | zwei Geräte, Nextcloud o. Ä. |
-| A7 | Feedback-Knopf: vorbefülltes GitHub-Issue mit Version, System, GPU, Protokollauszug | ★★ | S | – |
 | A8 | Kleiner Prüf-Workflow bei jedem Push (`check:fast` + Vitest, Linux) | ★★ | S | Entscheidung „doch CI“ |
 | A9 | Live2D: Lizenzbedingungen der mitgelieferten Cubism Core prüfen | ★★ | S | Lesen der Live2D-Lizenz |
 | **V** | **Verfeinern – Einsteigersicht und Verlässlichkeit** | | | |
 | V5 | Strukturierte Ausgabe: Rest (Routing, Faktenprüfung, Messung) | ★★ | S–M | GPU für die Messung |
 | V6 | Große Dateien außerhalb des Pets zerlegen | ★ | M | – |
-| V7 | Zwei rote E2E-Tests reparieren (`settings-hints`, `settings-palette`) | ★★ | S | – |
 | **T** | **Wartet auf Tester – erst nach deren Rückmeldung** | | | |
 | T1 | Nutzertests mit 2–3 Einsteigern | ★★★ | S | Testpersonen |
 | T2 | Stage: separates Spielleiter-Modell – erst nach V5-Messung entscheiden | – | M–L | Messung, Nutzerfeedback |
@@ -112,10 +110,6 @@ zugänglicher oder verlässlicher, und was stärkt den Kern (Pet, Gedächtnis, P
   es schon). Protokoll-Test gegen eigene Nextcloud: `cargo test --lib real_webdav_server -- --ignored` (siehe
   `docs/ai/memory-sqlite.md`). Sprechblasen: passt die Satzaufteilung nach Textlänge zur echten Stimme, auch bei
   Erzählerstimme für Aktionen?
-- [ ] **A7 · Feedback-Knopf** (neu 06.12.2026): Im Hilfe- bzw. Über-Dialog „Problem melden / Feedback geben“ öffnet ein
-  vorbefülltes GitHub-Issue (Version, Betriebssystem, GPU, gewählter Anbieter, optional die letzten Protokollzeilen – vorher
-  angezeigt, Pfade und Schlüssel geschwärzt). Baut auf dem vorbefüllten Issue aus B4 auf. *Nutzen:* Befunde kommen ohne
-  organisierte Testtermine; entlastet T1.
 - [ ] **A8 · Kleiner Prüf-Workflow** (neu 06.12.2026): Bisher gibt es nur `release.yml`, `release-notes.yml` und
   `acestep.yml`; über 900 Commits gingen ohne automatische Prüfung direkt auf `main`. Ein Workflow bei jedem Push (Linux,
   `npm run check:fast` + Vitest, optional `cargo test` mit Cache) kostet bei einem öffentlichen Repo nichts. *Entscheidung
@@ -139,10 +133,6 @@ zugänglicher oder verlässlicher, und was stärkt den Kern (Pet, Gedächtnis, P
   `voice/CharacterVoiceModal.tsx` (~42 KB), `stage/SceneLobbyModal.tsx` (~40 KB); im Backend `local_image.rs`,
   `runtimes.rs`, `models_hub.rs`, `llama_manager.rs` (je ~50 KB). Nur bei Gelegenheit: jeweils dann, wenn ohnehin an der
   Datei gearbeitet wird, und nur entlang klarer Nähte (Reiter, Abschnitte, Download vs. Prozess).
-- [ ] **V7 · Zwei rote E2E-Tests reparieren.** Scheitern schon vor V1–V4 (Gegenprobe am 06.12.2026):
-  `settings-hints.mjs` findet in „Daten“ (Sicherungsauswahl, 8 Optionen) und „Verbindungen“ (Port, Sicherheitstoken)
-  Optionen ohne erklärenden Satz; `settings-palette.mjs` erwartet nach dem Paletteneintrag „galerie“ den Knopf
-  „Bild-Einstellungen“, der nur noch im Bild-Studio (externe Bilder) steht.
 
 ## T. Wartet auf Tester – erst nach deren Rückmeldung
 
