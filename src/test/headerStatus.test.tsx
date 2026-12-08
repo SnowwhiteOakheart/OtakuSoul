@@ -25,7 +25,7 @@ describe('header status', () => {
     expect(screen.getByText('Cloud')).toBeInTheDocument();
     expect(screen.getByText('anthropic/claude-sonnet-5')).toBeInTheDocument();
     expect(screen.queryByText('Server stopped')).not.toBeInTheDocument();
-    await user.click(screen.getByTitle('Set up the cloud provider and model'));
+    await user.click(screen.getByTitle(/– Set up the cloud provider and model$/));
     expect(useAppStore.getState()).toMatchObject({ activeTab: 'settings', pendingSettingsSection: 'providers' });
   });
 

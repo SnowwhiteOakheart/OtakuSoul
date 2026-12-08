@@ -15,14 +15,16 @@ import { Cpu, AlertCircle, Loader2, Info, Terminal, Sparkles, Command, CircleHel
 const FOCUS = 'outline-hidden transition-colors focus-visible:ring-2 focus-visible:ring-accent-400';
 
 /** Look of the header's chips and buttons per interface style. */
-const CHROME: Record<UiStyle, { header: string; chip: string; action: string }> = {
+const CHROME: Record<UiStyle, { header: string; chip: string; action: string; gap: string }> = {
   glow: {
     header: 'h-16 px-6',
+    gap: 'gap-2.5',
     chip: 'rounded-full border border-white/10 bg-white/6 backdrop-blur-md',
     action: 'rounded-full border border-white/10 bg-white/6 p-2 backdrop-blur-md',
   },
   pop: {
     header: 'h-[4.5rem] px-5',
+    gap: 'gap-1.5',
     chip: 'rounded-full ui-surface ui-press',
     action: 'rounded-control ui-surface ui-press p-2',
   },
@@ -36,8 +38,9 @@ interface HeaderProps {
 
 export const Header = ({ onOpenCommandPalette, variant = 'glow' }: HeaderProps) => {
   const chrome = CHROME[variant];
-  // Pop shares the header with the tab bar: below 1280 px the chips keep only dot and avatar.
-  const roomy = variant === 'pop' ? 'hidden xl:inline' : '';
+  // Pop shares the header with the tab bar, which needs the room: the chips keep only dot and
+  // avatar, their text stays for screen readers and in the tooltip.
+  const roomy = variant === 'pop' ? 'sr-only' : '';
   const ACTION_BUTTON_CLASS = `flex items-center gap-1.5 ${chrome.action} text-xs text-slate-400 hover:border-accent-500/40 hover:text-accent-200 ${FOCUS}`;
   const [showAbout, setShowAbout] = useState(false);
   const { t } = useTranslation();
@@ -61,6 +64,16 @@ export const Header = ({ onOpenCommandPalette, variant = 'glow' }: HeaderProps) 
   const settingsLoaded = useAppStore((s) => s.settingsLoaded);
 
   const gpu = hardware?.gpus[0];
+  const backendLabel = isCloud
+    ? [t('header.cloud'), cloudModel].filter(Boolean).join(' · ')
+    : serverStatus.state === 'running'
+      ? `${t('header.serverRunning')} :${serverStatus.port}`
+      : serverStatus.state === 'starting'
+        ? t('header.serverStarting')
+        : serverStatus.state === 'failed'
+          ? t('header.serverFailed')
+          : t('header.serverStopped');
+  const backendTitle = `${backendLabel} – ${isCloud ? t('header.openCloudSettings') : t('header.openServerSettings')}`;
 
   return (
     <>
@@ -75,7 +88,7 @@ export const Header = ({ onOpenCommandPalette, variant = 'glow' }: HeaderProps) 
             className={`flex shrink-0 items-center gap-2.5 rounded-control ${FOCUS}`}
           >
             <img src={popIconUrl} alt="" className="h-10 w-10 -rotate-6 rounded-xl ui-press" />
-            <span className="hidden lg:inline font-display text-xl font-extrabold text-accent-300 whitespace-nowrap">{APP_NAME}</span>
+            <span className="hidden min-[1800px]:inline font-display text-xl font-extrabold text-accent-300 whitespace-nowrap">{APP_NAME}</span>
           </button>
         )}
 
@@ -85,7 +98,7 @@ export const Header = ({ onOpenCommandPalette, variant = 'glow' }: HeaderProps) 
           </div>
         )}
 
-        <div className="flex items-center gap-2.5 min-w-0">
+        <div className={`flex shrink-0 items-center ${chrome.gap} min-w-0`}>
           {expertMode && gpu && gpu.total_vram_mb > 0 && (
             <div
               title={t('header.gpuTooltip', {
@@ -119,8 +132,9 @@ export const Header = ({ onOpenCommandPalette, variant = 'glow' }: HeaderProps) 
             <button
               type="button"
               onClick={() => openSettingsSection(isCloud ? 'providers' : 'server')}
-              title={isCloud ? t('header.openCloudSettings') : t('header.openServerSettings')}
-              className={`flex items-center gap-2 px-2.5 py-1 ${chrome.chip} text-xs whitespace-nowrap hover:border-slate-600 ${FOCUS} min-w-0`}
+              title={backendTitle}
+              data-backend-status={isCloud ? 'cloud' : serverStatus.state}
+              className={`flex items-center gap-2 ${variant === 'pop' ? 'p-3' : 'px-2.5 py-1'} ${chrome.chip} text-xs whitespace-nowrap hover:border-slate-600 ${FOCUS} min-w-0`}
             >
               {isCloud && (
                 <>
@@ -145,7 +159,7 @@ export const Header = ({ onOpenCommandPalette, variant = 'glow' }: HeaderProps) 
               {!isCloud && serverStatus.state === 'stopped' && (
                 <>
                   <span className="w-2 h-2 rounded-full bg-slate-500" />
-                  <span className="text-slate-400">{t('header.serverStopped')}</span>
+                  <span className={`text-slate-400 ${roomy}`}>{t('header.serverStopped')}</span>
                 </>
               )}
               {!isCloud && serverStatus.state === 'failed' && (
@@ -162,9 +176,9 @@ export const Header = ({ onOpenCommandPalette, variant = 'glow' }: HeaderProps) 
             onClick={() => setIsPersonaManagerOpen(true)}
             title={t('header.persona', { name: activePersona.name })}
             aria-label={t('header.persona', { name: activePersona.name })}
-            className={`flex items-center gap-2 ${chrome.chip} py-0.5 pl-0.5 pr-2.5 text-xs text-slate-300 hover:border-accent-500/40 hover:text-accent-200 ${FOCUS} min-w-0`}
+            className={`flex items-center gap-2 ${chrome.chip} p-0.5 ${variant === 'pop' ? '' : 'pr-2.5'} text-xs text-slate-300 hover:border-accent-500/40 hover:text-accent-200 ${FOCUS} min-w-0`}
           >
-            <PersonaAvatar persona={activePersona} className="w-6 h-6 text-[11px]" />
+            <PersonaAvatar persona={activePersona} className={variant === 'pop' ? 'w-8 h-8 text-xs' : 'w-6 h-6 text-[11px]'} />
             <span className={`${roomy || 'hidden sm:inline'} max-w-32 truncate font-medium`}>{activePersona.name}</span>
           </button>
 
