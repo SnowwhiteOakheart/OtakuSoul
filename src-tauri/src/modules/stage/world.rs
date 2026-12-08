@@ -171,6 +171,29 @@ struct AuditResult {
     updated_facts: HashMap<String, String>,
 }
 
+/// Schema of the fact check: only known facts can be removed or corrected (keys as listed in
+/// the prompt), corrections are text.
+fn audit_schema(keys: &[String]) -> crate::modules::structured_output::ResponseSchema {
+    crate::modules::structured_output::ResponseSchema {
+        name: "fact_audit",
+        schema: serde_json::json!({
+            "type": "object",
+            "properties": {
+                "prune_keys": { "type": "array", "items": { "type": "string", "enum": keys } },
+                "updated_facts": {
+                    "type": "object",
+                    "properties": keys
+                        .iter()
+                        .map(|key| (key.clone(), serde_json::json!({ "type": "string" })))
+                        .collect::<serde_json::Map<_, _>>(),
+                    "additionalProperties": false,
+                },
+            },
+            "required": ["prune_keys", "updated_facts"],
+        }),
+    }
+}
+
 /// Every few turns the model checks the facts against recent events: obsolete ones go,
 /// wrong ones are corrected. New facts are not added here (that is the planner's job).
 pub async fn audit_facts(state: &mut SceneState, inference: &InferenceClient, llm: &StageLlm) {
@@ -190,8 +213,11 @@ pub async fn audit_facts(state: &mut SceneState, inference: &InferenceClient, ll
         facts_context(state).replace("; ", "\n"),
         recent_history(state)
     );
+    let mut keys: Vec<String> = state.world.key_facts.keys().cloned().collect();
+    keys.sort();
+    let schema = audit_schema(&keys);
     let Some(result) = inference
-        .with_abort(inference.generate_direct(llm.request(prompt, 300)))
+        .with_abort(inference.generate_with_schema(llm.request(prompt, 300), &schema))
         .await
     else {
         return;
@@ -526,6 +552,25 @@ pub fn take_memory_sync_batches_from(
 
 #[cfg(test)]
 mod tests {
+
+    #[test]
+    fn fact_audit_schema_names_only_known_facts() {
+        let schema = audit_schema(&["gate".into(), "king".into()]).schema;
+        assert_eq!(
+            schema["properties"]["prune_keys"]["items"]["enum"],
+            serde_json::json!(["gate", "king"])
+        );
+        let updated = &schema["properties"]["updated_facts"];
+        assert_eq!(updated["additionalProperties"], false);
+        assert!(updated["properties"]["king"].is_object());
+        // An answer within the schema is read as before.
+        let answer: AuditResult =
+            serde_json::from_str(r#"{"prune_keys": ["gate"], "updated_facts": {"king": "tot"}}"#)
+                .unwrap();
+        assert_eq!(answer.prune_keys, vec!["gate"]);
+        assert_eq!(answer.updated_facts["king"], "tot");
+    }
+
     use super::*;
 
     #[tokio::test]

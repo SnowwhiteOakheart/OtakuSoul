@@ -31,7 +31,7 @@ zugänglicher oder verlässlicher, und was stärkt den Kern (Pet, Gedächtnis, P
 | A8 | Kleiner Prüf-Workflow bei jedem Push (`check:fast` + Vitest, Linux) | ★★ | S | Entscheidung „doch CI“ |
 | A9 | Live2D: Lizenzbedingungen der mitgelieferten Cubism Core prüfen | ★★ | S | Lesen der Live2D-Lizenz |
 | **V** | **Verfeinern – Einsteigersicht und Verlässlichkeit** | | | |
-| V5 | Strukturierte Ausgabe: Rest (Routing, Faktenprüfung, Messung) | ★★ | S–M | GPU für die Messung |
+| V5 | Strukturierte Ausgabe: Messung mit echten Modellen | ★★ | S–M | GPU für die Messung |
 | V6 | Große Dateien außerhalb des Pets zerlegen | ★ | M | – |
 | **T** | **Wartet auf Tester – erst nach deren Rückmeldung** | | | |
 | T1 | Nutzertests mit 2–3 Einsteigern | ★★★ | S | Testpersonen |
@@ -119,8 +119,8 @@ zugänglicher oder verlässlicher, und was stärkt den Kern (Pet, Gedächtnis, P
 > die README-Screenshots zeigen seit 07.12.2026 den neuen Stand.
 
 - [ ] **V5 · Strukturierte Ausgabe – Rest von B9.** Umgesetzt für Gedächtnis-Router, Aufräumen und Stage-Planer
-  (`structured_output.rs`). Offen: Stage-Routing und Faktenprüfung ebenfalls auf JSON-Schema umstellen; Vorher/Nachher
-  mit `gpu_e2e` messen (Reparatur-/Fehlerquote, Ersatzwahl beim Routing, Latenz je Modell). Das Ergebnis entscheidet T2.
+  (`structured_output.rs`); seit 08.12.2026 auch Stage-/Gruppenchat-Routing (Namen als `enum`) und Faktenprüfung
+  (*nicht unter echten Bedingungen geprüft*). Offen: Vorher/Nachher mit `gpu_e2e` messen (Reparatur-/Fehlerquote, Ersatzwahl beim Routing, Latenz je Modell). Das Ergebnis entscheidet T2.
 - [ ] **V6 · Große Dateien außerhalb des Pets zerlegen.** C8 zerlegt nur die Pet-Dateien. Ebenso groß und häufig geändert:
   `characters/CharacterEditorModal.tsx` (~50 KB), `stage/StageView.tsx` (~48 KB), `avatar/VrmViewer.tsx` (~47 KB),
   `voice/CharacterVoiceModal.tsx` (~42 KB), `stage/SceneLobbyModal.tsx` (~40 KB); im Backend `local_image.rs`,

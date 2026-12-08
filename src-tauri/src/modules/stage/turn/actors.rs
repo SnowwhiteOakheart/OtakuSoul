@@ -280,8 +280,9 @@ Reply in {reply_language}.{memories}{secrets}"#,
                             reasoning_mode: Some(false),
                             provider: provider.clone(),
                         };
+                        let schema = routing_schema(&candidates);
                         let Some(routing_result) = inference
-                            .with_abort(inference.generate_direct(routing))
+                            .with_abort(inference.generate_with_schema(routing, &schema))
                             .await
                         else {
                             return false;

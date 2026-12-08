@@ -477,12 +477,22 @@ impl InferenceClient {
         request: ChatRequest,
         name: &'static str,
     ) -> Result<String, String> {
+        let schema = crate::modules::structured_output::ResponseSchema::of::<T>(name);
+        self.generate_with_schema(request, &schema).await
+    }
+
+    /// Like [`Self::generate_json`] with a schema built for this call (e.g. limited to the
+    /// names that may answer).
+    pub async fn generate_with_schema(
+        &self,
+        request: ChatRequest,
+        schema: &crate::modules::structured_output::ResponseSchema,
+    ) -> Result<String, String> {
         // `OTAKUSOUL_JSON_SCHEMA=off` sends no schema (comparison runs, providers that misbehave).
         if std::env::var("OTAKUSOUL_JSON_SCHEMA").is_ok_and(|v| v.eq_ignore_ascii_case("off")) {
             return self.generate_direct_with(request, None).await;
         }
-        let schema = crate::modules::structured_output::ResponseSchema::of::<T>(name);
-        self.generate_direct_with(request, Some(&schema)).await
+        self.generate_direct_with(request, Some(schema)).await
     }
 
     async fn generate_direct_with(

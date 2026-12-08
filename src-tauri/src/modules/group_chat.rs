@@ -5,6 +5,7 @@
 use crate::modules::inference::{ChatMessage, ChatRequest, InferenceClient, SamplingParams};
 use crate::modules::stage::{
     detect_direct_address, detect_direct_addresses, parse_routing, routing_prompt_with,
+    routing_schema,
 };
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
@@ -101,9 +102,10 @@ pub async fn route(client: &InferenceClient, req: GroupRouteRequest) -> String {
         reasoning_mode: Some(false),
         provider: req.provider,
     };
+    let schema = routing_schema(&others);
     let answer = tokio::time::timeout(
         std::time::Duration::from_secs(60),
-        client.generate_direct(request),
+        client.generate_with_schema(request, &schema),
     )
     .await;
     match answer {

@@ -198,6 +198,21 @@ Reply ONLY with JSON: {{"next_actor": "<name or PLAYER>"}}"#,
     )
 }
 
+/// Schema of the routing answer: `next_actor` is one of the candidates or `PLAYER`, so a local
+/// model's grammar cannot name anyone else (or answer in prose).
+pub fn routing_schema(candidates: &[String]) -> crate::modules::structured_output::ResponseSchema {
+    let mut names: Vec<&str> = candidates.iter().map(String::as_str).collect();
+    names.push("PLAYER");
+    crate::modules::structured_output::ResponseSchema {
+        name: "next_speaker",
+        schema: serde_json::json!({
+            "type": "object",
+            "properties": { "next_actor": { "type": "string", "enum": names } },
+            "required": ["next_actor"],
+        }),
+    }
+}
+
 /// The routed speaker: a known candidate, or `PLAYER` for anything else.
 pub fn parse_routing(raw: &str, candidates: &[String]) -> Option<String> {
     let start = raw.find('{')?;
@@ -216,6 +231,21 @@ mod tests {
 
     fn names() -> Vec<String> {
         vec!["Ayu Ikue".into(), "Sora".into(), "Shiro".into()]
+    }
+
+    #[test]
+    fn routing_schema_allows_only_candidates_and_the_player() {
+        let schema = routing_schema(&names()).schema;
+        assert_eq!(
+            schema["properties"]["next_actor"]["enum"],
+            serde_json::json!(["Ayu Ikue", "Sora", "Shiro", "PLAYER"])
+        );
+        assert_eq!(schema["required"], serde_json::json!(["next_actor"]));
+        // The answer it allows is read back as before.
+        assert_eq!(
+            parse_routing(r#"{"next_actor": "Sora"}"#, &names()).as_deref(),
+            Some("Sora")
+        );
     }
 
     #[test]
