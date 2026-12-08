@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { lorebookDraftPrompt, MAX_DRAFT_ENTRIES, parseLorebookDraft, parseStoryDraft, storyDraftPrompt } from '../services/contentDrafts';
+import { lorebookDraftPrompt, MAX_DRAFT_ENTRIES, parseLorebookDraft, parseSceneDraft, parseStoryDraft, sceneDraftPrompt, storyDraftPrompt } from '../services/contentDrafts';
 
 describe('lorebook drafts', () => {
   it('names existing entries and the language in the prompt', () => {
@@ -46,5 +46,26 @@ describe('story drafts', () => {
       secrets: [{ about: 'Gilde', text: 'Sie war es.' }, { about: '', text: 'Zwei' }],
     });
     expect(parseStoryDraft('{"location":"nur ein Ort"}', 3)).toBeNull();
+  });
+});
+
+describe('scene drafts', () => {
+  it('names tone, companions and language in the prompt', () => {
+    const prompt = sceneDraftPrompt(' Karawane im Sandsturm ', 'Dark Fantasy', ['Lirwen', ''], 'Deutsch');
+    expect(prompt.system).toContain('[DRAFT — SCENE]');
+    expect(prompt.user).toContain('Tone: Dark Fantasy\nCompanions in the party: Lirwen\n');
+    expect(prompt.user).toContain('Idea:\nKarawane im Sandsturm\n');
+    expect(prompt.user).toContain('Write in Deutsch');
+    expect(sceneDraftPrompt('x', 'Epic Fantasy', [], 'English').user).not.toContain('Companions');
+  });
+
+  it('reads the fields and gives nothing without title and opening', () => {
+    const answer = '<think>…</think>```json\n{"title":" Sandtempel ","description":"Gestrandet.","location":"Tempeltor",' +
+      '"world":"Eine Wüste.","opening":"Der Sturm legt sich."}\n```';
+    expect(parseSceneDraft(answer)).toEqual({
+      title: 'Sandtempel', description: 'Gestrandet.', location: 'Tempeltor', world: 'Eine Wüste.', opening: 'Der Sturm legt sich.',
+    });
+    expect(parseSceneDraft('{"world":"nur Welt"}')).toBeNull();
+    expect(parseSceneDraft('Kein JSON')).toBeNull();
   });
 });

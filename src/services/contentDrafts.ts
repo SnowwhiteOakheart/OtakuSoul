@@ -111,3 +111,44 @@ export function parseStoryDraft(text: string, maxSecrets: number): StoryIdeaDraf
     .slice(0, maxSecrets);
   return { situation, location: clean(raw.location, 120), secrets };
 }
+
+export interface SceneDraft {
+  title: string;
+  description: string;
+  location: string;
+  world: string;
+  opening: string;
+}
+
+export function sceneDraftPrompt(idea: string, tone: string, party: string[], language: string) {
+  const members = party.filter(Boolean).slice(0, 8);
+  return {
+    system:
+      '[DRAFT — SCENE] You help an author set up a roleplay scene that a language model runs as game master. ' +
+      'From a short idea you write the title, a one-line description, the starting place, the world context the ' +
+      'game master keeps in mind and the opening narration the players read first. Reply ONLY with JSON.',
+    user:
+      `Tone: ${tone}\n` +
+      (members.length > 0 ? `Companions in the party: ${members.join(', ')}\n` : '') +
+      `Idea:\n${idea.trim()}\n\n` +
+      `Write in ${language}. "title": a few words. "description": one sentence. "location": the starting place in ` +
+      'a few words. "world": 2 to 4 sentences on the setting, its powers and what is at stake. "opening": 2 to 4 ' +
+      'sentences of narration in the second person that set the scene, without speaking or acting for the player.\n' +
+      'Format: {"title":"…","description":"…","location":"…","world":"…","opening":"…"}',
+    max_tokens: 1000,
+  };
+}
+
+/** The scene draft, or null when the answer has neither title nor opening. */
+export function parseSceneDraft(text: string): SceneDraft | null {
+  const raw = jsonObject(text);
+  if (!raw) return null;
+  const draft = {
+    title: clean(raw.title, 120),
+    description: clean(raw.description, 300),
+    location: clean(raw.location, 120),
+    world: clean(raw.world, 1500),
+    opening: clean(raw.opening, 1500),
+  };
+  return draft.title || draft.opening ? draft : null;
+}

@@ -1,8 +1,9 @@
 // KI-Entwürfe (C12): Lorebook-Einträge aus einer Idee (Auswahl, Übernahme, Speichern) und das
-// Ausarbeiten einer eigenen Story-Idee im Assistenten (Ausgangslage, Startort, Geheimnis).
+// Ausarbeiten einer eigenen Story-Idee im Assistenten (Ausgangslage, Startort, Geheimnis) und der
+// Szenen-Entwurf im erweiterten Szenen-Editor (Titel, Beschreibung, Startort, Welt, Eröffnung).
 import assert from 'node:assert/strict';
 import path from 'node:path';
-import { launch, screenshotDir } from './harness.mjs';
+import { launch, openSceneLobby, screenshotDir } from './harness.mjs';
 
 const { browser, mock, close } = await launch({ stage_last_scene: '' });
 const shot = (name) => browser.saveScreenshot(path.join(screenshotDir, `${name}.png`));
@@ -74,7 +75,33 @@ try {
   const secretText = await browser.execute((el) => [...el.querySelectorAll('textarea, input')].map((f) => f.value).join(' | '), secrets);
   assert.match(secretText, /versenkt die Schiffe selbst/);
   await shot('115-story-ki-ausgearbeitet');
-  console.log('KI-Entwürfe: Lorebook-Einträge auswählen und speichern, eigene Story-Idee ausarbeiten bestanden.');
+
+  // 3. Extended scene editor: a scene drafted from an idea, then created.
+  await browser.keys('Escape');
+  await browser.$('[data-story-wizard]').waitForExist({ reverse: true, timeout: 5000 });
+  await openSceneLobby(browser);
+  await jsClick(await browser.$('button=Neue Szene'));
+  await browser.$('#scene-title').waitForDisplayed({ timeout: 5000 });
+  await jsClick(await browser.$('[data-scene-draft] summary'));
+  await browser.$('#scene-draft-idea').setValue('Eine Karawane strandet im Sandsturm');
+  await browser.$('[data-scene-draft-generate]').click();
+  await browser.waitUntil(async () => (await browser.$('#scene-title').getValue()) === 'Der Sandtempel', {
+    timeout: 30_000,
+    timeoutMsg: 'Szene nicht entworfen',
+  });
+  const sceneRequest = mock.stats.draftRequests.at(-1);
+  assert.ok(sceneRequest.includes('[DRAFT — SCENE]') && sceneRequest.includes('Sandsturm'), 'Idee fehlt im Szenen-Prompt');
+  assert.equal(await browser.$('#scene-location').getValue(), 'Das eingestürzte Tempeltor');
+  assert.match(await browser.$('#scene-world').getValue(), /Wüste von Qarim/);
+  assert.match(await browser.$('#scene-opening').getValue(), /Säulen der Tempelstadt/);
+  await shot('116-szene-ki-entwurf');
+  await browser.$('button=Szene starten').click();
+  await browser.$('#scene-title').waitForExist({ reverse: true, timeout: 15_000 });
+  const scenes = await invoke('list_stage_scenes');
+  const created = scenes.find((scene) => scene.title === 'Der Sandtempel');
+  assert.ok(created, 'Entworfene Szene nicht angelegt');
+  assert.equal(created.description, 'Eine Karawane strandet vor einer vergessenen Tempelstadt.');
+  console.log('KI-Entwürfe: Lorebook-Einträge auswählen und speichern, eigene Story-Idee ausarbeiten, Szene entwerfen bestanden.');
 } finally {
   await close();
 }

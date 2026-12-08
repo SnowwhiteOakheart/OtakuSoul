@@ -22,6 +22,13 @@ export const STORY_DRAFT = {
   location: 'Die Kaimauer im Morgennebel',
   secrets: [{ about: 'Die Gilde', text: 'Die Gilde versenkt die Schiffe selbst, um Schmuggelware zu verstecken.' }],
 };
+export const SCENE_DRAFT = {
+  title: 'Der Sandtempel',
+  description: 'Eine Karawane strandet vor einer vergessenen Tempelstadt.',
+  location: 'Das eingestürzte Tempeltor',
+  world: 'Die Wüste von Qarim verschlingt jede Spur. Wer den Tempel betritt, weckt die schlafenden Wächter.',
+  opening: 'Der Sturm legt sich, und vor euch ragen die Säulen der Tempelstadt aus dem Sand.',
+};
 export const USER_DRAFT = '*breitet die Karte auf dem Tisch aus* "Weißt du, wohin dieser Weg führt?"';
 export const REPLY_IDEAS = ['*nickt* "Erzähl mir mehr."', 'Wohin führt dieser Weg?', '*zieht die Karte hervor* "Lass uns aufbrechen!"'];
 export const STAGE_NARRATION =
@@ -121,10 +128,11 @@ export function startMockLlm() {
       if (isImagePrompt) stats.lastImagePromptRequest = request.messages ?? [];
       // „Schreib für mich“: `stats.userDraft` überschreibt den Entwurf.
       const isUserDraft = system.includes('[CHAT — USER DRAFT]');
-      // KI-Entwürfe (C12): `stats.loreDraft` / `stats.storyDraft` überschreiben die JSON-Antwort.
+      // KI-Entwürfe (C12): `stats.loreDraft` / `stats.storyDraft` / `stats.sceneDraft` überschreiben die JSON-Antwort.
       const isLoreDraft = system.includes('[DRAFT — LOREBOOK]');
       const isStoryDraft = system.includes('[DRAFT — STORY]');
-      if (isLoreDraft || isStoryDraft) (stats.draftRequests ??= []).push(JSON.stringify(request.messages ?? []));
+      const isSceneDraft = system.includes('[DRAFT — SCENE]');
+      if (isLoreDraft || isStoryDraft || isSceneDraft) (stats.draftRequests ??= []).push(JSON.stringify(request.messages ?? []));
       if (isUserDraft) { stats.userDraftRequests = (stats.userDraftRequests ?? 0) + 1; stats.lastUserDraftSystem = system; }
       if (isReplyIdeas) { stats.replyIdeasRequests = (stats.replyIdeasRequests ?? 0) + 1; stats.lastReplyIdeasMessages = request.messages ?? []; }
       if (isSummary) {
@@ -262,6 +270,8 @@ export function startMockLlm() {
                 ? JSON.stringify(stats.loreDraft ?? LORE_DRAFT)
               : isStoryDraft
                 ? JSON.stringify(stats.storyDraft ?? STORY_DRAFT)
+              : isSceneDraft
+                ? JSON.stringify(stats.sceneDraft ?? SCENE_DRAFT)
               : isImagePrompt
                 ? '1girl, shrine gate, night, lanterns'
               : (isChat && stats.chatReply) || (toolReply(request.messages ?? []) ?? REPLY);

@@ -1,13 +1,15 @@
 import React, { startTransition, useActionState, useEffect, useState } from 'react';
-import { useStoreFields } from '../../store/useAppStore';
+import { useAppStore, useStoreFields } from '../../store/useAppStore';
 import type { BattleMap, SceneDefinition, SceneRules } from '../../types';
-import { X, Sparkles, MapPin, Sun, UserCheck } from 'lucide-react';
+import { X, Sparkles, MapPin, Sun, UserCheck, Wand2, Loader2 } from 'lucide-react';
 import { ModalOverlay } from '../ui/ModalOverlay';
 import { translate, useTranslation } from '../../i18n';
 import { open } from '@tauri-apps/plugin-dialog';
 import { api } from '../../services/api';
 import { errorMessage } from '../../utils/errors';
 import { localizedName } from '../../utils/combatEvents';
+import { llmTarget } from '../../store/helpers';
+import { parseSceneDraft, sceneDraftPrompt } from '../../services/contentDrafts';
 
 const FIVE_E_CLASSES = ['fighter', 'wizard', 'rogue', 'cleric'] as const;
 
@@ -177,6 +179,37 @@ export const SceneCreateModal: React.FC<SceneCreateModalProps> = ({
     } catch (err) { setAssetError(errorMessage(err)); }
     finally { setImporting(false); }
   };
+  const [draftIdea, setDraftIdea] = useState('');
+  const [drafting, setDrafting] = useState(false);
+  const [draftError, setDraftError] = useState<string | null>(null);
+  /** The chat model drafts title, description, starting place, world and opening from a short idea. */
+  const draftScene = async () => {
+    setDrafting(true);
+    setDraftError(null);
+    try {
+      const state = useAppStore.getState();
+      await state.ensureLocalAi();
+      const text = await api.quickReply({
+        ...llmTarget(state),
+        ...sceneDraftPrompt(draftIdea, gmTone, selectedParty, state.replyLanguage || 'Deutsch'),
+      });
+      const draft = parseSceneDraft(text);
+      if (!draft) {
+        setDraftError(t('sceneDraft.unusable'));
+        return;
+      }
+      // Empty parts of the answer keep what the field already holds.
+      if (draft.title) setTitle(draft.title);
+      if (draft.description) setDescription(draft.description);
+      if (draft.location) setStartingLocation(draft.location);
+      if (draft.world) setWorldContext(draft.world);
+      if (draft.opening) setOpeningNarration(draft.opening);
+    } catch (e) {
+      setDraftError(t('sceneDraft.failed', { error: errorMessage(e) }));
+    } finally {
+      setDrafting(false);
+    }
+  };
   const loreOptions = [...allLorebooks.map((book) => ({ id: book.id || book.name, name: book.name })),
     ...lorebooks.filter((id) => !allLorebooks.some((book) => book.id === id || book.name === id)).map((id) => ({ id, name: id }))];
   const partyOptions = [...new Set([...availableCharacters.map((char) => char.card.data.name || char.id), ...selectedParty])];
@@ -268,6 +301,33 @@ export const SceneCreateModal: React.FC<SceneCreateModalProps> = ({
         {/* Form Body */}
         <form onSubmit={handleSubmit} className="p-5 space-y-4 max-h-[75vh] overflow-y-auto text-xs">
           <h3 className="text-[11px] font-bold uppercase tracking-wider text-slate-400 border-b border-slate-800 pb-1">{t('sceneEdit.sectionStory')}</h3>
+          <details data-scene-draft className="rounded-xl border border-indigo-500/30 bg-indigo-500/5 p-3 [&[open]>summary]:mb-2">
+            <summary className="cursor-pointer flex items-center gap-1.5 font-semibold text-indigo-200">
+              <Wand2 className="w-4 h-4" aria-hidden /> {t('sceneDraft.open')}
+            </summary>
+            <label htmlFor="scene-draft-idea" className="block mb-1 text-slate-300">{t('sceneDraft.ideaLabel')}</label>
+            <textarea
+              id="scene-draft-idea"
+              rows={2}
+              value={draftIdea}
+              onChange={(e) => setDraftIdea(e.target.value)}
+              placeholder={t('sceneDraft.ideaPlaceholder')}
+              aria-describedby="scene-draft-hint"
+              className="w-full px-3 py-2 bg-app border border-slate-700 rounded-xl text-slate-100 placeholder-slate-500 focus:outline-hidden focus:border-accent-500 resize-none"
+            />
+            <p id="scene-draft-hint" className="mt-1 text-slate-400">{t('sceneDraft.hint')}</p>
+            <button
+              type="button"
+              onClick={() => void draftScene()}
+              disabled={drafting || isSubmitting || !draftIdea.trim()}
+              data-scene-draft-generate
+              className="mt-2 flex items-center gap-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 px-3 py-1.5 font-semibold text-white disabled:opacity-50"
+            >
+              {drafting ? <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden /> : <Wand2 className="w-3.5 h-3.5" aria-hidden />}
+              {drafting ? t('sceneDraft.working') : t('sceneDraft.generate')}
+            </button>
+            {draftError && <p role="alert" className="mt-2 text-rose-300">{draftError}</p>}
+          </details>
           {/* Title & Location */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
