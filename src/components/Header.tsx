@@ -147,7 +147,6 @@ export const Header = ({ onOpenCommandPalette, variant = 'glow' }: HeaderProps) 
                 <>
                   <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse motion-reduce:animate-none" />
                   <span className={`text-emerald-400 font-medium ${roomy}`}>{t('header.serverRunning')}</span>
-                  <span className={`text-slate-400 ${roomy}`}>:{serverStatus.port}</span>
                 </>
               )}
               {!isCloud && serverStatus.state === 'starting' && (
