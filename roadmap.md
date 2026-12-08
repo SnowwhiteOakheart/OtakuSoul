@@ -29,9 +29,7 @@ zugänglicher oder verlässlicher, und was stärkt den Kern (Pet, Gedächtnis, P
 | A2 | Musik: Rest des Prüfstands (Klang, Überblenden, frische Installation) | ★★ | S | GPU, Zeit zum Anhören |
 | A3 | Sync zwischen Geräten und Sprechblasen im Alltag prüfen | ★★ | S | zwei Geräte, Nextcloud o. Ä. |
 | A8 | Kleiner Prüf-Workflow bei jedem Push (`check:fast` + Vitest, Linux) | ★★ | S | Entscheidung „doch CI“ |
-| A9 | Live2D: Lizenzbedingungen der mitgelieferten Cubism Core prüfen | ★★ | S | Lesen der Live2D-Lizenz |
 | **V** | **Verfeinern – Einsteigersicht und Verlässlichkeit** | | | |
-| V5 | Strukturierte Ausgabe: Messung mit echten Modellen | ★★ | S–M | GPU für die Messung |
 | V6 | Große Dateien außerhalb des Pets zerlegen | ★ | M | – |
 | **T** | **Wartet auf Tester – erst nach deren Rückmeldung** | | | |
 | T1 | Nutzertests mit 2–3 Einsteigern | ★★★ | S | Testpersonen |
@@ -88,7 +86,7 @@ zugänglicher oder verlässlicher, und was stärkt den Kern (Pet, Gedächtnis, P
 ## A. Absichern – Ausgeliefertes unter echten Bedingungen prüfen (0.8)
 
 > Diese Funktionen sind seit 0.7.2–0.7.9 enthalten, aber noch nicht unter echten Bedingungen geprüft. Ein Fehler hier
-> trifft sofort Nutzer, deshalb zuerst. Mit A, V5 und T1 ist 0.8 fertig. (A4 ist jetzt T1, A6 war „Kleine Altlasten“ und ist erledigt; V1–V4 erledigt 06.12.2026;
+> trifft sofort Nutzer, deshalb zuerst. Mit A und T1 ist 0.8 fertig (V5 erledigt 08.12.2026). (A4 ist jetzt T1, A6 war „Kleine Altlasten“ und ist erledigt; V1–V4 erledigt 06.12.2026;
 > A5 als E12 geparkt.)
 
 - [ ] **A1 · VRoid Hub mit echtem Konto testen, dann bei pixiv melden.** Nur mit Secret möglich
@@ -118,9 +116,6 @@ zugänglicher oder verlässlicher, und was stärkt den Kern (Pet, Gedächtnis, P
 > Gefunden bei der Durchsicht am 06.12.2026. V1–V4 sind erledigt (06.12.2026, siehe `roadmap_abgeschlossen.md`),
 > die README-Screenshots zeigen seit 07.12.2026 den neuen Stand.
 
-- [ ] **V5 · Strukturierte Ausgabe – Rest von B9.** Umgesetzt für Gedächtnis-Router, Aufräumen und Stage-Planer
-  (`structured_output.rs`); seit 08.12.2026 auch Stage-/Gruppenchat-Routing (Namen als `enum`) und Faktenprüfung
-  (*nicht unter echten Bedingungen geprüft*). Offen: Vorher/Nachher mit `gpu_e2e` messen (Reparatur-/Fehlerquote, Ersatzwahl beim Routing, Latenz je Modell). Das Ergebnis entscheidet T2.
 - [ ] **V6 · Große Dateien außerhalb des Pets zerlegen.** C8 zerlegt nur die Pet-Dateien. Ebenso groß und häufig geändert:
   `characters/CharacterEditorModal.tsx` (~50 KB), `stage/StageView.tsx` (~48 KB), `avatar/VrmViewer.tsx` (~47 KB),
   `voice/CharacterVoiceModal.tsx` (~42 KB), `stage/SceneLobbyModal.tsx` (~40 KB); im Backend `local_image.rs`,
@@ -147,8 +142,10 @@ zugänglicher oder verlässlicher, und was stärkt den Kern (Pet, Gedächtnis, P
 - [ ] **T2 · Separates Spielleiter-Modell** – zurückgestellt (15.11.2026), Plan in
   `roadmap_spielleiter_als_seperates_modell.md` (lokal). Steuernde Stage-Aufrufe (Planer, Routing, Kampfwahl, Archiv,
   Faktenprüfung) an ein eigenes Instruct-Modell statt ans Erzählmodell. Lohnt vor allem bei RP-Fine-Tunes als
-  Erzählmodell oder für „lokal erzählen, Cloud plant“. **Erst die Messung aus V5**; bleibt die Fehlerquote mit Schema
-  niedrig, Punkt streichen. Sonst nur Phase A (zweiter Endpoint über `StageLlm`); ein zweiter lokaler llama-server
+  Erzählmodell oder für „lokal erzählen, Cloud plant“. **Messung aus V5 (08.12.2026, `gpu_e2e stage_control`):**
+  Gemma 4 12B, Rocinante 12B und Cydonia 24B (beide RP-Fine-Tunes) antworten beim Routing immer gültig (6/6, 5/6 wie
+  erwartet) und bestehen die Faktenprüfung (2/2) – mit und ohne Schema. Nach der Regel hier also streichen; der Planer
+  (`GmPlan`) ist dabei nicht eigens gemessen. Sonst nur Phase A (zweiter Endpoint über `StageLlm`); ein zweiter lokaler llama-server
   kostet auf 8–12-GB-Karten mehr, als er bringt.
 - [ ] **T3 · Hauptnavigation bündeln:** Heute 11 Einträge in drei Gruppen (Spielen: Start, Chat, Geschichten, Begleiter;
   Bibliothek: Charaktere, Avatare, Lorebooks, Hub, Musik, Bilder; System: Einstellungen). Vorschlag: Spielen (Start, Chat,
@@ -256,8 +253,9 @@ zugänglicher oder verlässlicher, und was stärkt den Kern (Pet, Gedächtnis, P
 - **LLM-Benchmark** (`llm_benchmark.rs`, Expertenmodus).
 - **Lokale Stimmen:** Edge-TTS, Kokoro, die CrispASR-Modelle, OmniVoice und VoxCPM2 decken alles ab. Statt weiterer
   Engines je Sprache eine empfohlene Stimme festlegen und in der Ersteinrichtung vorschlagen.
-- **Live2D** bleibt als Avatar-Art (Entscheidung 06.12.2026), Lizenzprüfung in A9; neue Darstellungsfunktionen gehen
-  zuerst an 3D und Inochi2D.
+- **Live2D** bleibt als Avatar-Art (Entscheidung 06.12.2026). Die Cubism Core wird seit 08.12.2026 nicht mehr
+  mitgeliefert, sondern nach Zustimmung geladen (A9); offen bleibt nur, ob Live2D die App als „Expandable Application“
+  einstuft (Anfrage bei Live2D, deine Entscheidung). Neue Darstellungsfunktionen gehen zuerst an 3D und Inochi2D.
 
 ## X. Verworfen bzw. entfernt
 

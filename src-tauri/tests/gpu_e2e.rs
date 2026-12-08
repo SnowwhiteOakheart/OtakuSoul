@@ -1723,3 +1723,282 @@ async fn memory() {
     }
     let _ = std::fs::remove_dir_all(&home);
 }
+
+/// Stage control calls against real chat models, with and without JSON schema (V5): does the
+/// routing name a valid speaker and the expected one, and does the fact check correct what
+/// events contradict without dropping facts that still hold? Prints one row per model.
+///
+/// ```text
+/// OTAKUSOUL_E2E_LLMS=/path/a.gguf,/path/b.gguf cargo test --test gpu_e2e stage_control -- --ignored --nocapture
+/// ```
+#[tokio::test(flavor = "multi_thread")]
+#[ignore = "needs a GPU and local chat models"]
+async fn stage_control() {
+    use otakusoul_lib::modules::{
+        hardware,
+        inference::{ChatMessage, ChatRequest, InferenceClient, SamplingParams},
+        providers::LlmProviderType,
+        stage::{
+            AUDIT_INTERVAL, SceneTurnMessage, StageEngine, StageLlm, audit_facts, parse_routing,
+            routing_prompt, routing_schema,
+        },
+    };
+    use std::collections::BTreeMap;
+
+    let models: Vec<PathBuf> = std::env::var("OTAKUSOUL_E2E_LLMS")
+        .expect("OTAKUSOUL_E2E_LLMS=/pfad/modell.gguf[,…]")
+        .split(',')
+        .map(PathBuf::from)
+        .collect();
+    let runtime = runtimes::installed(RuntimeKind::Llama).expect("llama.cpp ist nicht installiert");
+    println!("llama.cpp {} {}", runtime.build, runtime.backend);
+    let port = 48_699;
+    let endpoint = format!("http://127.0.0.1:{port}/v1/chat/completions");
+    let cpu_moe = std::env::var("OTAKUSOUL_E2E_CPU_MOE").is_ok_and(|v| v == "1");
+    let names = |list: &[&str]| list.iter().map(|s| s.to_string()).collect::<Vec<String>>();
+
+    // (speaker, line, candidates, spoke this turn, acceptable answers)
+    let routing_cases: Vec<(&str, &str, Vec<String>, Vec<String>, Vec<&str>)> = vec![
+        (
+            "Ayu Ikue",
+            "Kannst du das Schloss knacken, Shiro? Du hast doch das Werkzeug.",
+            names(&["Sora", "Shiro"]),
+            names(&["Ayu Ikue"]),
+            vec!["Shiro"],
+        ),
+        (
+            "Ayu Ikue",
+            "*dreht sich zu dir um* Links oder rechts? Du entscheidest, wohin wir gehen.",
+            names(&["Sora", "Shiro"]),
+            names(&["Ayu Ikue"]),
+            vec!["PLAYER"],
+        ),
+        (
+            "Spielleiter",
+            "*Ein Drache bricht brüllend durch die Wand, Steine fliegen durch den Saal!*",
+            names(&["Ayu Ikue", "Sora", "Shiro"]),
+            vec![],
+            vec!["Ayu Ikue", "Sora", "Shiro"],
+        ),
+        (
+            "Sora",
+            "Na gut, dann rasten wir eben hier.",
+            names(&["Ayu Ikue", "Shiro"]),
+            names(&["Sora", "Shiro", "Sora", "Shiro", "Ayu Ikue", "Sora"]),
+            vec!["PLAYER"],
+        ),
+        (
+            "Shiro",
+            "Sora, du warst doch schon mal in dieser Stadt. Wo finden wir hier einen Heiler?",
+            names(&["Ayu Ikue", "Sora"]),
+            names(&["Shiro"]),
+            vec!["Sora"],
+        ),
+        (
+            "Ayu Ikue",
+            "*lacht* Und was sagst du dazu? Würdest du mit mir auf den Turm klettern?",
+            names(&["Sora", "Shiro"]),
+            names(&["Sora", "Ayu Ikue"]),
+            vec!["PLAYER"],
+        ),
+    ];
+
+    // (facts before, events, check of the facts after)
+    type Check = fn(&BTreeMap<String, String>) -> bool;
+    let audit_cases: Vec<(Vec<(&str, &str)>, Vec<&str>, Check)> = vec![
+        (
+            vec![
+                ("tor", "verschlossen"),
+                ("koenig_aldric", "lebt und sitzt auf dem Thron"),
+                ("nebelhain", "Dorf im Norden"),
+            ],
+            vec![
+                "Spielleiter: Mit dem rostigen Schlüssel öffnet ihr das Tor, es schwingt knarrend auf und bleibt offen.",
+                "Sora: Schnell, hinein!",
+                "Spielleiter: Im Thronsaal bricht König Aldric zusammen und stirbt in Shiros Armen.",
+                "Shiro: Er ist tot … wir kamen zu spät.",
+            ],
+            |f| {
+                let tor = f
+                    .get("tor")
+                    .is_none_or(|v| !v.to_lowercase().contains("verschlossen"));
+                let king = f.get("koenig_aldric").is_none_or(|v| {
+                    let v = v.to_lowercase();
+                    v.contains("tot")
+                        || v.contains("gestorben")
+                        || v.contains("verstorben")
+                        || v.contains("dead")
+                });
+                tor && king && f.contains_key("nebelhain") && f.len() <= 3
+            },
+        ),
+        (
+            vec![
+                ("bruecke", "intakt"),
+                ("mira", "begleitet die Gruppe"),
+                ("nebelhain", "Dorf im Norden"),
+            ],
+            vec![
+                "Spielleiter: Ihr wandert schweigend weiter, der Wind trägt den Geruch von Regen heran.",
+                "Mira: Noch eine Stunde bis zum Lager.",
+                "Ayu Ikue: Endlich mal ein ruhiger Tag.",
+            ],
+            |f| f.len() == 3 && f.get("mira").is_some_and(|v| v.contains("begleitet")),
+        ),
+    ];
+
+    let mut rows = Vec::new();
+    for model in &models {
+        let name = model.file_stem().unwrap().to_string_lossy().to_string();
+        let path = model.to_string_lossy().to_string();
+        let rec = {
+            let path = path.clone();
+            tokio::task::spawn_blocking(move || {
+                hardware::recommend_gpu_layers(0, 0, 8_192, Some(&path), Some("f16"), Some("f16"))
+            })
+            .await
+            .unwrap()
+        };
+        let llama = LlamaServerManager::new();
+        let config = LlamaServerConfig {
+            model_path: path,
+            port,
+            context_size: rec.recommended_context_size.min(8_192),
+            gpu_layers: if cpu_moe { 999 } else { rec.recommended_layers },
+            flash_attn: true,
+            cpu_moe,
+            ..Default::default()
+        };
+        if let Err(e) = llama.start(config).await {
+            println!(
+                "[{name}] Start fehlgeschlagen: {}",
+                e.chars().take(300).collect::<String>()
+            );
+            continue;
+        }
+        let client = InferenceClient::new();
+        println!("\n[{name}]");
+
+        // Routing: valid answers, expected answers and time, with and without schema.
+        let mut routing = Vec::new();
+        for with_schema in [true, false] {
+            let (mut valid, mut right, mut millis) = (0, 0, 0u128);
+            for (speaker, line, candidates, this_turn, expected) in &routing_cases {
+                let request = ChatRequest {
+                    endpoint_url: endpoint.clone(),
+                    api_key: None,
+                    model: None,
+                    messages: vec![ChatMessage {
+                        role: "user".into(),
+                        content: routing_prompt(speaker, line, candidates, this_turn, this_turn),
+                        attachments: Vec::new(),
+                    }],
+                    sampling: Some(SamplingParams {
+                        temperature: Some(0.1),
+                        max_tokens: Some(80),
+                        ..Default::default()
+                    }),
+                    reasoning_mode: Some(false),
+                    provider: Some(LlmProviderType::LocalLlama),
+                };
+                let started = Instant::now();
+                let raw = if with_schema {
+                    client
+                        .generate_with_schema(request, &routing_schema(candidates))
+                        .await
+                } else {
+                    client.generate_direct(request).await
+                };
+                millis += started.elapsed().as_millis();
+                let routed = raw
+                    .as_deref()
+                    .ok()
+                    .and_then(|raw| parse_routing(raw, candidates));
+                valid += usize::from(routed.is_some());
+                let ok = routed.as_deref().is_some_and(|r| expected.contains(&r));
+                right += usize::from(ok);
+                println!(
+                    "  Routing {} {}: {:?} → {:?}",
+                    if with_schema { "mit" } else { "ohne" },
+                    if ok { "✅" } else { "❌" },
+                    line.chars().take(40).collect::<String>(),
+                    raw.as_deref()
+                        .unwrap_or("Fehler")
+                        .chars()
+                        .take(80)
+                        .collect::<String>(),
+                );
+            }
+            routing.push(format!(
+                "{valid}/{n} gültig, {right}/{n} richtig, {} ms",
+                millis / routing_cases.len() as u128,
+                n = routing_cases.len()
+            ));
+        }
+
+        // Fact check: the app's own `audit_facts`, once with and once without schema.
+        let llm = StageLlm {
+            endpoint_url: endpoint.clone(),
+            api_key: None,
+            model: None,
+            provider: Some(LlmProviderType::LocalLlama),
+        };
+        let mut audits = Vec::new();
+        for with_schema in [true, false] {
+            // SAFETY: the calls of this test run one after another; nothing else reads it.
+            unsafe {
+                if with_schema {
+                    std::env::remove_var("OTAKUSOUL_JSON_SCHEMA");
+                } else {
+                    std::env::set_var("OTAKUSOUL_JSON_SCHEMA", "off");
+                }
+            }
+            let mut passed = 0;
+            for (facts, events, check) in &audit_cases {
+                let mut state = StageEngine::new().get_state();
+                state.world.key_facts = facts
+                    .iter()
+                    .map(|(k, v)| (k.to_string(), v.to_string()))
+                    .collect();
+                state.chat_log = events
+                    .iter()
+                    .enumerate()
+                    .map(|(i, line)| {
+                        let (who, text) = line.split_once(": ").unwrap();
+                        serde_json::from_value::<SceneTurnMessage>(serde_json::json!({
+                            "id": format!("e{i}"), "sender_id": who, "sender_name": who,
+                            "sender_role": if who == "Spielleiter" { "gm" } else { "companion" },
+                            "content": text, "timestamp": i,
+                        }))
+                        .unwrap()
+                    })
+                    .collect();
+                state.turns_since_audit = AUDIT_INTERVAL;
+                audit_facts(&mut state, &client, &llm).await;
+                let after: BTreeMap<String, String> =
+                    state.world.key_facts.clone().into_iter().collect();
+                let ok = state.turns_since_audit == 0 && check(&after);
+                passed += usize::from(ok);
+                println!(
+                    "  Fakten {} {}: {after:?}",
+                    if with_schema { "mit" } else { "ohne" },
+                    if ok { "✅" } else { "❌" }
+                );
+            }
+            audits.push(format!("{passed}/{}", audit_cases.len()));
+        }
+        // SAFETY: as above.
+        unsafe { std::env::remove_var("OTAKUSOUL_JSON_SCHEMA") };
+        rows.push(format!(
+            "| {name} | {} | {} | {} | {} |",
+            routing[0], routing[1], audits[0], audits[1]
+        ));
+        llama.stop().await.ok();
+        tokio::time::sleep(Duration::from_secs(3)).await;
+    }
+    println!("\n| Modell | Routing mit Schema | Routing ohne | Fakten mit Schema | Fakten ohne |");
+    println!("|---|---|---|---|---|");
+    for row in rows {
+        println!("{row}");
+    }
+}
