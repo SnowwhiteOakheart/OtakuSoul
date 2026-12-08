@@ -23,6 +23,7 @@ import {
   type HangHold,
   type HangPoint,
   type Recover,
+  type RecoverPhases,
   type Swing,
 } from './hangTimeline';
 
@@ -116,6 +117,29 @@ interface Grabbed {
   at: number;
 }
 
+/** Getting up: since when, the turn and tilt it landed with, the hand that rubs. */
+type Rising = Recover & { start: number; from: number; pitchFrom: number; rubSide: 'left' | 'right'; springsReset: boolean };
+
+/** What one `apply` frame works with, shared by its steps. */
+interface ApplyStep {
+  dt: number;
+  /** Small steps for the swing and the tipping. */
+  steps: number;
+  step: number;
+  elapsed: number;
+  sway: { x: number; y: number };
+  hang: Hang | null;
+  grabbed: Grabbed | null;
+  recover: Rising | null;
+  /** Time on the getting-up timeline and its phases. */
+  t: number;
+  phases: RecoverPhases | null;
+  /** Lying as it fell, before tipping into the seat. */
+  lying: boolean;
+  ragdolled: boolean;
+  kind: Hang['grip'] | undefined;
+}
+
 export class HangRig {
   private roll = 0;
   private rollSpeed = 0;
@@ -129,7 +153,7 @@ export class HangRig {
   private hold: HangHold | null = null;
   private grabbed: Grabbed | null = null;
   /** Getting up: since when, the turn and tilt it landed with, the hand that rubs. */
-  private recover: (Recover & { start: number; from: number; pitchFrom: number; rubSide: 'left' | 'right'; springsReset: boolean }) | null = null;
+  private recover: Rising | null = null;
   /** When it last hung (a landing long after that came from standing: no hanging pose to keep). */
   private lastHangAt = Number.NEGATIVE_INFINITY;
   private lastRecoverId = -1;
@@ -471,6 +495,34 @@ export class HangRig {
     // Lying as it fell until the impact is over; then tipping into the seat.
     const lying = !!recover && !!phases && t < phases.impact && !ragdolled;
 
+    const kind = (hang ?? grabbed?.hang)?.grip;
+    const f: ApplyStep = { dt, steps, step, elapsed, sway, hang, grabbed, recover, t, phases, lying, ragdolled, kind };
+    this.swingBody(f);
+    const still =
+      !recover &&
+      !hang &&
+      this.weight < 0.001 &&
+      Math.abs(this.roll) < 1e-3 &&
+      Math.abs(this.pitch) < 1e-3 &&
+      this.offset.lengthSq() < 1e-8;
+    if (still) {
+      if (this.roll !== 0 || this.pitch !== 0) this.roll = this.pitch = this.rollSpeed = this.pitchSpeed = 0;
+      this.offset.set(0, 0, 0);
+      this.reset();
+      return;
+    }
+
+    this.holdPose(f);
+    this.turnBody(f);
+    this.placeBody(f);
+    this.hangLimbs(f);
+    this.sitUp(f);
+    this.blendFromDoll(f);
+  }
+
+  /** Roll, pitch and the limbs' lag: a pendulum while hanging, the timeline while getting up, springing back otherwise. */
+  private swingBody(f: ApplyStep) {
+    const { dt, steps, step, sway, hang, grabbed, recover, t, phases, lying, ragdolled } = f;
     let rollTarget = 0;
     let pitchTarget = 0;
     let weightTarget = 0;
@@ -539,24 +591,11 @@ export class HangRig {
     }
     const rate = weightTarget > this.weight ? 10 : 5;
     this.weight += (weightTarget - this.weight) * Math.min(1, dt * rate);
+  }
 
-    const scene = this.vrm.scene;
-    const still =
-      !recover &&
-      !hang &&
-      this.weight < 0.001 &&
-      Math.abs(this.roll) < 1e-3 &&
-      Math.abs(this.pitch) < 1e-3 &&
-      this.offset.lengthSq() < 1e-8;
-    if (still) {
-      if (this.roll !== 0 || this.pitch !== 0) this.roll = this.pitch = this.rollSpeed = this.pitchSpeed = 0;
-      this.offset.set(0, 0, 0);
-      this.reset();
-      return;
-    }
-
-    // 1. The body's own pose while hanging (and lying as it fell).
-    const kind = (hang ?? grabbed?.hang)?.grip;
+  /** 1. The body's own pose while hanging (and lying as it fell); landing on the feet crouches. */
+  private holdPose(f: ApplyStep) {
+    const { elapsed, hang, grabbed, recover, t, phases, kind } = f;
     this.curl = 0;
     if (this.weight > 0.001 && kind) {
       if (kind === 'shoulder' && grabbed?.kitten) {
@@ -617,8 +656,12 @@ export class HangRig {
       );
       if (hips) hips.position.y -= 0.16 * this.height * down;
     }
+  }
 
-    // 2. The whole body turned: on the screen (roll about the view axis), forwards over the hand (pitch).
+  /** 2. The whole body turned: on the screen (roll about the view axis), forwards over the hand (pitch). */
+  private turnBody(f: ApplyStep) {
+    const { dt, kind } = f;
+    const scene = this.vrm.scene;
     const towardsCamera = this.camera.getWorldDirection(this.viewAxis).negate();
     this.limbDown.copy(DOWN).applyAxisAngle(towardsCamera, this.limbAngle);
     // Forwards is a turn about +X: the figure faces the camera (+Z), its top goes towards it.
@@ -638,8 +681,12 @@ export class HangRig {
       }
       scene.updateMatrixWorld(true);
     }
+  }
 
-    // 3. Where it is: the grabbed part under the pointer; after the landing its lowest point on the floor.
+  /** 3. Where it is: the grabbed part under the pointer; after the landing its lowest point on the floor. */
+  private placeBody(f: ApplyStep) {
+    const { dt, hang, grabbed, recover } = f;
+    const scene = this.vrm.scene;
     if (hang && grabbed) {
       const pivot = this.bone(grabbed.pivot);
       if (pivot) {
@@ -666,8 +713,11 @@ export class HangRig {
     }
     scene.position.copy(this.restPosition).add(this.offset);
     scene.updateMatrixWorld(true);
+  }
 
-    // 4. Limp limbs hang straight down; held by the shoulders the legs kick at first.
+  /** 4. Limp limbs hang straight down; held by the shoulders the legs kick at first. */
+  private hangLimbs(f: ApplyStep) {
+    const { elapsed, hang, grabbed, kind } = f;
     if (this.weight > 0.001 && kind) {
       const struggle = hang && grabbed ? 1 - ramp(elapsed - grabbed.at, STRUGGLE_S * 0.6, STRUGGLE_S) : 0;
       const front = this.c.set(0, 0, 1).applyQuaternion(this.turn);
@@ -718,8 +768,13 @@ export class HangRig {
         this.reach(side, 'Leg', target, this.weight);
       }
     }
+  }
 
-    // 5. Sitting after the landing: one hand rubs the head (or the lower back).
+  /** 5. Sitting after the landing: pushing up, leaning forward, one hand rubs the head (or the lower back). */
+  private sitUp(f: ApplyStep) {
+    const { elapsed, recover, t, phases, ragdolled } = f;
+    const scene = this.vrm.scene;
+    const hips = this.bone('hips');
     if (recover && phases && recover.kind !== 'feet') {
       // Pushing itself up: the hand on the floor side leans on the ground beside the hips.
       const push = recoverPush(recover.kind, t, ragdolled);
@@ -771,8 +826,12 @@ export class HangRig {
         }
       }
     }
+  }
 
-    // Just handed over from the ragdoll: the bones blend from how it lay into getting up.
+  /** Just handed over from the ragdoll: the bones blend from how it lay into getting up. */
+  private blendFromDoll(f: ApplyStep) {
+    const { elapsed, recover } = f;
+    const scene = this.vrm.scene;
     if (this.dollEndAt !== null) {
       const share = (elapsed - this.dollEndAt) / DOLL_BLEND_S;
       if (share >= 1 || !recover) {

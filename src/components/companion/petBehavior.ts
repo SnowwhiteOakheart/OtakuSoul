@@ -974,29 +974,22 @@ export class PetBehavior {
 
   /** Advances to `now` and returns the frame plus the one-time cues since the last tick. */
   tick(now: number): { frame: PetFrame; cues: PetCue[] } {
+    this.advance(now);
+    const frame = this.modeFrame(now);
+    this.dressFrame(frame, now);
+    const cues = this.cues;
+    this.cues = [];
+    return { frame, cues };
+  }
+
+  /** Moves timers and the mode on: poses run out, the meal ends, it dozes off or starts an action. */
+  private advance(now: number) {
     // Let go near the ground (no fall): it still drops out of the hanging pose.
     if (this.hang && this.releasedAt !== null && this.mode !== 'falling' && now - this.releasedAt > HANG_RELEASE_MS) {
       this.landFromHang(now, 0);
     }
     if (this.recovering && now >= this.recovering.start + recoverMs(this.recovering)) this.recovering = null;
-    // The meal is over: delighted, a hop and a happy gesture.
-    const eating = this.eating;
-    if (eating && now >= eating.start + EAT_TOTAL_S * 1000) {
-      this.eating = null;
-      if (this.mode === 'reacting') {
-        if (eating.taste === 'disliked') {
-          // Not its thing: a pulled face, no hop.
-          this.react(now, 'sad', 1300, { x: 0, y: -0.1 });
-        } else if (eating.taste === 'again') {
-          this.react(now, 'relaxed', 1000, { x: 0, y: 0.1 });
-        } else {
-          this.react(now, 'happy', eating.taste === 'favorite' ? 1800 : 1200, { x: 0, y: 0.1 });
-          this.hopUntil = now + HOP_MS;
-          this.cues.push({ kind: 'gesture', role: 'happy' });
-          if (eating.taste === 'favorite') this.showFx(now, 'hearts', 2400);
-        }
-      }
-    }
+    this.finishMeal(now);
     if (this.mode === 'reacting' && now >= this.modeUntil) this.mode = 'idle';
     const talking = this.speaking || now < this.talkUntil;
     if (this.mode === 'idle' || this.mode === 'talking') this.mode = talking ? 'talking' : 'idle';
@@ -1027,7 +1020,31 @@ export class PetBehavior {
     }
     if (this.handPose && now >= this.handPose.start + HAND_POSE_S[this.handPose.kind] * 1000) this.handPose = null;
     if (this.fx && now >= this.fx.until) this.fx = null;
+  }
 
+  /** The meal is over: delighted, a hop and a happy gesture. */
+  private finishMeal(now: number) {
+    const eating = this.eating;
+    if (eating && now >= eating.start + EAT_TOTAL_S * 1000) {
+      this.eating = null;
+      if (this.mode === 'reacting') {
+        if (eating.taste === 'disliked') {
+          // Not its thing: a pulled face, no hop.
+          this.react(now, 'sad', 1300, { x: 0, y: -0.1 });
+        } else if (eating.taste === 'again') {
+          this.react(now, 'relaxed', 1000, { x: 0, y: 0.1 });
+        } else {
+          this.react(now, 'happy', eating.taste === 'favorite' ? 1800 : 1200, { x: 0, y: 0.1 });
+          this.hopUntil = now + HOP_MS;
+          this.cues.push({ kind: 'gesture', role: 'happy' });
+          if (eating.taste === 'favorite') this.showFx(now, 'hearts', 2400);
+        }
+      }
+    }
+  }
+
+  /** The frame of the current mode (and action), before hands, effects and seat pose. */
+  private modeFrame(now: number): PetFrame {
     const still = {
       mouth: 0,
       hop: false,
@@ -1101,6 +1118,11 @@ export class PetBehavior {
         };
       }
     }
+    return frame;
+  }
+
+  /** Adds what applies in every mode: hands, effects, eating, hop and the seat pose. */
+  private dressFrame(frame: PetFrame, now: number) {
     this.dancingNow = frame.loop === 'dance';
     // Hanging from a ledge the legs dangle (the falling loop, where the figure has one).
     if (this.onLedge) frame.loop = 'fall';
@@ -1126,9 +1148,6 @@ export class PetBehavior {
       this.nextPoseShiftAt = Number.POSITIVE_INFINITY;
       frame.seatPose = null;
     }
-    const cues = this.cues;
-    this.cues = [];
-    return { frame, cues };
   }
 }
 

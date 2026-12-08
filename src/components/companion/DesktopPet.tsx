@@ -1,11 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type React from 'react';
 import { emitTo, listen } from '@tauri-apps/api/event';
-import { getCurrentWindow, LogicalSize, PhysicalPosition } from '@tauri-apps/api/window';
+import { getCurrentWindow } from '@tauri-apps/api/window';
 import type { PetFigure } from '../avatar/avatarStage';
-import type { HangHold } from '../avatar/hangTimeline';
 import { JUMP_CROUCH_S, KICK_HIT_S } from '../avatar/handTimeline';
-import { StrokeDetector } from './petStroke';
 import { openGuestMenu } from './pet/PetMenu';
 import { PET_FOODS } from './petFood';
 import type { PetEvent } from '../../types/generated/PetEvent';
@@ -27,15 +25,12 @@ import {
   bubbleMs,
   eyeLine,
   headZoneEnd,
-  HOLD_HAND_MS,
   isNightHour,
   NEUTRAL_DRIVE,
   PetBehavior,
-  touchZoneAt,
   type BubbleSide,
   type Gaze,
   type PetDrive,
-  type PetHang,
   type PetBubbleCue,
   type TouchZone,
 } from './petBehavior';
@@ -74,9 +69,7 @@ import {
   petWindowSize,
   listenOwn,
   loadHiddenParts,
-  saveHiddenParts,
   savePetPrefs,
-  toggledPart,
   watchOnBattery,
   type PetAudioFrame,
   type PetCursor,
@@ -94,24 +87,20 @@ import {
   BEHAVIOR_TICK_MS,
   BUBBLE_AFTER_VOICE_MS,
   BUBBLE_MS,
-  DRAG_THRESHOLD,
   PROACTIVE_BUBBLE_MS,
   REMARK_GAP_MS,
   PEEK_MS,
   GUEST_ASK_MS,
   FLOOR_SIT_DROP,
-  HANG_ASPECT,
   SIT_DROP,
   STATUS_POLL_MS,
   clamp,
   seatDrop,
-  within,
 } from './pet/petConstants';
 import { PetComposeForm } from './pet/PetComposeForm';
 import { PetStatusCard } from './pet/PetStatusCard';
 import { openPetContextMenu } from './pet/PetMenu';
 import { buildPetMenu, type PetMenuArgs, type PetMenuItem } from './pet/petMenuModel';
-import { lacksPetMotions, recommendedMotionPack } from '../../utils/motionPacks';
 import { PetFigureCanvas } from './pet/PetFigureCanvas';
 import { usePetWindowPhysics } from './pet/usePetWindowPhysics';
 import { usePetLife } from './pet/usePetLife';
@@ -120,12 +109,15 @@ import { usePetSurroundings } from './pet/usePetSurroundings';
 import { usePetMenuWindow } from './pet/usePetMenuWindow';
 import { usePetAlarm } from './pet/usePetAlarm';
 import { PetProps } from './pet/PetProps';
-import { closeAfterHang, grabbedAt, GROUND_DRAG_SHARE, handGrab, openForHang } from './pet/petHangWindow';
+import { closeAfterHang } from './pet/petHangWindow';
 import { PetMenuLayer } from './pet/PetMenuLayer';
 import { PetFootprints, stepFootprints, type PetFootprint } from './pet/petFootprints';
 import { PetFoodLayer } from './pet/PetFoodLayer';
 import { applyTestHang } from './pet/petTestHang';
 import { usePetFrame } from './pet/usePetFrame';
+import { usePetFootDrag } from './pet/usePetFootDrag';
+import { usePetPointer } from './pet/usePetPointer';
+import { usePetMenuContext } from './pet/usePetMenuContext';
 
 /** Pointer flitting past faster than this (logical px/s) may start a chase. */
 const CHASE_SPEED = 1800;
@@ -211,21 +203,6 @@ export const DesktopPet: React.FC = () => {
   const peekRef = useRef<-1 | 0 | 1>(0);
   const [peeking, setPeeking] = useState(false);
   const lastRemarkAt = useRef(Number.NEGATIVE_INFINITY);
-  /** Recognises stroking (pointer wiggling over the figure). */
-  const strokeRef = useRef(new StrokeDetector());
-  const pressRef = useRef<{
-    x: number;
-    y: number;
-    /** Where in the window it was pressed (logical px). */
-    cx: number;
-    cy: number;
-    dragging: boolean;
-    /** Pressed on one of the figure's hands. */
-    hand: boolean;
-    /** Held long enough on the hand: the figure holds hands. */
-    holding: boolean;
-    holdTimer?: number;
-  } | null>(null);
   const bubbleTimer = useRef<number | null>(null);
   /** A letter (a message from the character) is carried until then. */
   const letterTimer = useRef<number | null>(null);
@@ -306,66 +283,18 @@ export const DesktopPet: React.FC = () => {
   /** The left button's last state, to see a new click outside the menu. */
   const lastButton = useRef<boolean | null>(null);
 
-  /**
-   * Held by a foot (VRM): the pet moves its window with the pointer itself (no system drag), so
-   * the foot stays under the pointer and the body above the floor: lifted high it hangs head
-   * down, held low it lies at an angle or flat and is dragged along the taskbar or title bar.
-   */
-  const footDragRef = useRef<{
-    /** The foot sideways from the window's middle (window heights). */
-    anchorX: number;
-    /** Where the foot hangs from with room enough (share of the height from the top). */
-    topAnchor: number;
-    /** Where the feet stand on the floor, and the body's length from foot to head top (shares). */
-    feetLine: number;
-    reach: number;
-    /** The window's size (logical px) and the monitor's scale. */
-    width: number;
-    height: number;
-    factor: number;
-    /** A move is on its way; the newest wish waits for it. */
-    busy: boolean;
-    next: { x: number; y: number; hold: HangHold } | null;
-    lastAt: { x: number; y: number } | null;
-  } | null>(null);
-  /** The pointer's last global position (physical px). */
-  const lastCursorRef = useRef<{ x: number; y: number } | null>(null);
-
-  /** Puts the window so the held foot is at the pointer, never lower than standing on the floor below it. */
-  const placeFoot = useCallback(
-    (gx: number, gy: number) => {
-      const held = footDragRef.current;
-      if (!held) return;
-      const height = held.height * held.factor;
-      const floor = floorBelow(gx, gy);
-      const hanging = gy - held.topAnchor * height;
-      const top = floor === null ? hanging : Math.min(hanging, floor - held.feetLine * height);
-      const left = gx - (held.width / 2 + held.anchorX * held.height) * held.factor;
-      const floorShare = floor === null ? Number.POSITIVE_INFINITY : (floor - top) / height;
-      const hold: HangHold = {
-        anchor: { x: held.anchorX, y: Math.min((gy - top) / height, floorShare) },
-        floor: floorShare,
-        reach: held.reach,
-      };
-      const moved = !!held.lastAt && Math.hypot(gx - held.lastAt.x, gy - held.lastAt.y) > 2 * held.factor;
-      held.lastAt = { x: gx, y: gy };
-      behavior.dragAlong(performance.now(), hold.floor - hold.anchor.y < held.reach * GROUND_DRAG_SHARE, moved);
-      held.next = { x: Math.round(left), y: Math.round(top), hold };
-      if (held.busy) return;
-      held.busy = true;
-      void (async () => {
-        while (footDragRef.current === held && held.next) {
-          const { x, y, hold: placed } = held.next;
-          held.next = null;
-          await within(getCurrentWindow().setPosition(new PhysicalPosition(x, y))).catch(() => {});
-          // The foot is drawn at its new place once the window is there (no jump in between).
-          stageRef.current?.setHangHold?.(placed);
-        }
-        held.busy = false;
-      })();
-    },
-    [behavior, floorBelow],
-  );
+  /** Remembers the window's own width when it widens for hanging (restored after the hang). */
+  const rememberWidth = useCallback((width: number) => {
+    if (widenedFrom.current === null) widenedFrom.current = width;
+  }, []);
+  const { startFootDrag, followPointer } = usePetFootDrag({
+    behavior,
+    stageRef,
+    framingRef,
+    floorBelow,
+    isDragging,
+    onWidened: rememberWidth,
+  });
 
   useEffect(() => {
     prefsRef.current = prefs;
@@ -710,9 +639,8 @@ export const DesktopPet: React.FC = () => {
       listenOwn<PetCursor>(PET_CURSOR_EVENT, ({ payload: { x, y, inside, button, through, gx, gy, t: polledAt } }) => {
         throughRef.current = through !== false;
         recordCursorMove(gx, gy, button, polledAt);
-        const lastCursor = lastCursorRef.current;
-        if (!lastCursor || lastCursor.x !== gx || lastCursor.y !== gy) lifeRef.current.pointerMoved();
-        lastCursorRef.current = { x: gx, y: gy };
+        // Held by a foot, the window follows the pointer until the button is let go.
+        if (followPointer(gx, gy, button)) lifeRef.current.pointerMoved();
         // The pointer flits past nearby: now and then it chases it (a game; more often when bored).
         const chase = chaseRef.current;
         const dt = (polledAt - chase.t) / 1000;
@@ -733,11 +661,6 @@ export const DesktopPet: React.FC = () => {
         chase.x = gx;
         chase.y = gy;
         chase.t = polledAt;
-        // Held by a foot: the window follows the pointer until the button is let go.
-        if (footDragRef.current) {
-          if (button === false || !isDragging()) footDragRef.current = null;
-          else placeFoot(gx, gy);
-        }
         // A new click anywhere but on the menu closes it (clicks outside never reach this window).
         const clicked = button === true && lastButton.current !== true;
         lastButton.current = button;
@@ -814,7 +737,7 @@ export const DesktopPet: React.FC = () => {
     overlayRef,
     spreadRef,
     isDragging,
-    placeFoot,
+    followPointer,
     windowAt,
     sittingRef,
   ]);
@@ -900,28 +823,13 @@ export const DesktopPet: React.FC = () => {
     }
   };
 
-  /** What the menu needs beyond the pet's state: the motion pack offer, the last program, the model's parts. */
-  const [menuContext, setMenuContext] = useState<{
-    motionPack: MotionPackItem | null;
-    lastApp: string;
-    parts: string[];
-    /** The pet's height when the menu opened (marks the chosen size). */
-    height: number;
-  }>({ motionPack: null, lastApp: '', parts: [], height: 0 });
-  /** Bumped when a part is shown or hidden, so the settings card shows it. */
-  const [, setPartsVersion] = useState(0);
-  const loadMenuContext = async () => {
-    // A 3D figure without walking or sitting motions: the menu offers the motion pack.
-    const motionPack =
-      pet && modelPath && lacksPetMotions(pet.motions ?? [])
-        ? recommendedMotionPack((await api.getMotionPacks(currentLanguage).catch(() => [])) ?? [])
-        : null;
-    // The program in front before the menu opened (the pet itself never counts).
-    const lastApp = await api.getPetLastApp().catch(() => '');
-    const next = { motionPack, lastApp, parts: stageRef.current?.listParts?.() ?? [], height: currentHeight() };
-    setMenuContext(next);
-    return next;
-  };
+  const { menuContext, loadMenuContext, togglePart, hiddenParts } = usePetMenuContext({
+    modelPath,
+    motions: pet ? (pet.motions ?? []) : null,
+    language: currentLanguage,
+    stageRef,
+    currentHeight,
+  });
 
   /** Runs `then` once the menu has given the window back (resizing, walking and feeding need it). */
   const afterMenu = (then: () => void) => void closeMenu().then(then);
@@ -937,7 +845,7 @@ export const DesktopPet: React.FC = () => {
         stopFeeding,
         feeding: isFeeding,
         parts: stageRef.current?.listParts?.() ?? [],
-        hiddenParts: modelRef.current ? loadHiddenParts(modelRef.current) : [],
+        hiddenParts,
         togglePart,
         dismiss: () => void api.togglePetGuest(false),
       });
@@ -972,149 +880,36 @@ export const DesktopPet: React.FC = () => {
     }
   };
 
-  /** A quick click on a hand. */
-  const highFive = async () => {
-    behavior.highFive(performance.now());
-    if (!IS_GUEST_PET) say(Math.random() < 0.5 ? t('pet.highFiveReply1') : t('pet.highFiveReply2'));
-    life.care('highFive');
-    await applyHormoneInteraction('high_five');
-  };
-
-  const onPointerDown = (e: React.PointerEvent) => {
-    if (e.button !== 0) return;
-    // With the menu open, a click on the figure only closes it.
-    if (spreadRef.current) {
-      void closeMenu();
-      return;
-    }
-    holdRef.current = true;
-    // Sitting draws the figure lower than the window: ask where it really is.
-    const y = sittingRef.current ? e.clientY - window.innerHeight * SIT_DROP : e.clientY;
-    const hand = !!stageRef.current?.handAt(e.clientX, y);
-    const press: NonNullable<typeof pressRef.current> = {
-      x: e.screenX,
-      y: e.screenY,
-      cx: e.clientX,
-      cy: e.clientY,
-      dragging: false,
-      hand,
-      holding: false,
-    };
-    // Pressed on a hand and kept there: the figure holds hands until it is let go.
-    if (hand) {
-      press.holdTimer = window.setTimeout(() => {
-        if (pressRef.current !== press || press.dragging) return;
-        press.holding = true;
-        behavior.holdHand(performance.now());
-        if (!IS_GUEST_PET) say(Math.random() < 0.5 ? t('pet.holdHandReply1') : t('pet.holdHandReply2'));
-        lifeRef.current.care('holdHand');
-        void applyHormoneInteraction('hold_hand');
-      }, HOLD_HAND_MS);
-    }
-    pressRef.current = press;
-  };
-  /**
-   * Starts dragging by a foot: the window widens (the body may lie sideways), the foot stays
-   * where it was grabbed, standing on the floor, until the window follows the pointer.
-   */
-  const startFootDrag = (held: PetHang) => {
-    const { innerWidth: width, innerHeight: height } = window;
-    const framed = framingRef.current;
-    const feetLine = 1 - PET_FEET_SHARE - framed.lift;
-    const reach = Math.max(0.3, feetLine - petFigureTop(framed));
-    stageRef.current?.setHangHold?.({ anchor: held.at, floor: feetLine, reach });
-    const win = getCurrentWindow();
-    void (async () => {
-      const [position, factor] = await within(Promise.all([win.outerPosition(), win.scaleFactor()]));
-      const wide = Math.max(width, Math.round(height * HANG_ASPECT));
-      if (wide > width) {
-        await within(win.setSize(new LogicalSize(wide, height)));
-        await within(win.setPosition(new PhysicalPosition(Math.round(position.x - ((wide - width) / 2) * factor), position.y)));
-        if (widenedFrom.current === null) widenedFrom.current = width;
-      }
-      // Let go meanwhile: the drag is over before it began.
-      if (!isDragging()) return;
-      footDragRef.current = {
-        anchorX: held.at.x,
-        topAnchor: held.anchor.y,
-        feetLine,
-        reach,
-        width: wide,
-        height,
-        factor,
-        busy: false,
-        next: null,
-        lastAt: null,
-      };
-      const cursor = lastCursorRef.current;
-      if (cursor) placeFoot(cursor.x, cursor.y);
-    })().catch(() => {});
-  };
+  const { onPointerDown, onPointerMove, onPointerUp } = usePetPointer({
+    behavior,
+    t,
+    say,
+    care: (kind) => lifeRef.current.care(kind),
+    applyHormoneInteraction,
+    pat,
+    headEnd,
+    stageRef,
+    framingRef,
+    sittingRef,
+    seatRef,
+    menuOpen: () => !!spreadRef.current,
+    closeMenu,
+    peeking: () => peekRef.current !== 0,
+    endPeek,
+    beginDrag,
+    hasFood,
+    eatFood,
+    setHeld: (held) => {
+      holdRef.current = held;
+    },
+    onWidened: rememberWidth,
+    startFootDrag,
+  });
 
   // The hang is over (landed, standing again): the foot's place goes back to the hang's own.
   useEffect(() => {
     if (!hang) stageRef.current?.setHangHold?.(null);
   }, [hang]);
-
-  const onPointerMove = (e: React.PointerEvent) => {
-    const press = pressRef.current;
-    // Without a pressed button, wiggling or circling over the figure is stroking it.
-    if (!press && e.buttons === 0) {
-      if (strokeRef.current.move(e.clientX, e.clientY, performance.now())) {
-        void pat(touchZoneAt(e.clientY / window.innerHeight, headEnd()));
-      }
-      return;
-    }
-    if (!press || press.dragging) return;
-    if (Math.hypot(e.screenX - press.x, e.screenY - press.y) < DRAG_THRESHOLD) return;
-    press.dragging = true;
-    if (press.holdTimer !== undefined) window.clearTimeout(press.holdTimer);
-    const now = performance.now();
-    beginDrag(now);
-    endPeek();
-    // Where it was grabbed decides how it hangs (VRM pose): the window moves so the grabbed
-    // part (drawn at `anchor`) is under the pointer before the system drag keeps that offset.
-    // Pulled by a hand it dangles from the raised arm; elsewhere the height decides the grip.
-    const held =
-      behavior.canHang && !sittingRef.current
-        ? press.hand
-          ? handGrab(press, framingRef.current)
-          : grabbedAt(press, framingRef.current, seatDrop(seatRef.current))
-        : null;
-    behavior.dragStart(now, held);
-    if (held?.grip === 'feet') {
-      // The pet moves the window itself; the press keeps its pointer until it is let go.
-      (e.target as Element).setPointerCapture?.(e.pointerId);
-      startFootDrag(held);
-      return;
-    }
-    const win = getCurrentWindow();
-    void openForHang(held)
-      .then((width) => {
-        if (width !== null && widenedFrom.current === null) widenedFrom.current = width;
-      })
-      .catch(() => {})
-      // The system moves the window from here and keeps the button release (on Windows the
-      // call returns at once; the drag ends when the moves stop).
-      .then(() => win.startDragging())
-      .catch(() => {})
-      .finally(() => {
-        pressRef.current = null;
-        holdRef.current = false;
-      });
-  };
-  const onPointerUp = (e: React.PointerEvent) => {
-    const press = pressRef.current;
-    pressRef.current = null;
-    holdRef.current = false;
-    if (!press || press.dragging) return;
-    if (press.holdTimer !== undefined) window.clearTimeout(press.holdTimer);
-    if (peekRef.current !== 0) endPeek();
-    if (hasFood()) eatFood();
-    else if (press.holding) behavior.releaseHand(performance.now());
-    else if (press.hand) void highFive();
-    else void pat(touchZoneAt(e.clientY / window.innerHeight, headEnd()));
-  };
 
   const onStage = useCallback((stage: PetFigure | null) => {
     stageRef.current = stage;
@@ -1163,19 +958,6 @@ export const DesktopPet: React.FC = () => {
     framingRef.current = framing;
     stageRef.current?.setFraming(framing);
   }, [framing, modelPath]);
-  // The parts hidden for this model (clothes, accessories) stay hidden.
-  useEffect(() => {
-    if (modelPath) stageRef.current?.setHiddenParts?.(loadHiddenParts(modelPath));
-  }, [modelPath]);
-  /** Shows or hides one of the model's parts (menu) and remembers it for the model. */
-  const togglePart = useCallback((name: string) => {
-    const model = modelRef.current;
-    if (!model) return;
-    const next = toggledPart(loadHiddenParts(model), name);
-    saveHiddenParts(model, next);
-    stageRef.current?.setHiddenParts?.(next);
-    setPartsVersion((version) => version + 1);
-  }, []);
   useEffect(() => {
     const remembered = modelPath ? loadPetModelHeight(modelPath) : undefined;
     if (remembered !== undefined) void resizePet(remembered);
@@ -1193,7 +975,7 @@ export const DesktopPet: React.FC = () => {
     openCompose: () => afterMenu(openCompose),
     pat: () => afterMenu(() => void pat()),
     parts: menuContext.parts,
-    hiddenParts: modelPath ? loadHiddenParts(modelPath) : [],
+    hiddenParts,
     togglePart: (name) => togglePart(name),
     peeking,
     startPeek: () => afterMenu(startPeek),
