@@ -113,11 +113,26 @@ zugänglicher oder verlässlicher, und was stärkt den Kern (Pet, Gedächtnis, P
   `acestep.yml`; über 900 Commits gingen ohne automatische Prüfung direkt auf `main`. Ein Workflow bei jedem Push (Linux,
   `npm run check:fast` + Vitest, optional `cargo test` mit Cache) kostet bei einem öffentlichen Repo nichts. *Entscheidung
   des Nutzers:* `AI.md` sagt bisher „Kein GitHub-CI“ – bleibt es dabei, Punkt streichen.
-- [ ] **A9 · Live2D-Lizenz prüfen** (neu 06.12.2026, Live2D bleibt – Entscheidung 06.12.2026): Die Cubism Core liegt als
-  `public/live2d/live2dcubismcore.min.js` im öffentlichen Repo und in jedem Installer. Ihr Dateikopf verweist auf die
-  *Live2D Proprietary Software License Agreement*. Nachlesen, welche Bedingungen für Weitergabe in einer kostenlosen
-  Open-Source-App gelten (Hinweis- oder Anzeigepflichten, Umsatzgrenzen), und `LICENSE`/README/Über-Dialog entsprechend
-  ergänzen. Falls die Weitergabe nicht erlaubt ist: Cubism Core beim ersten Live2D-Import von der Quelle laden (SHA-256).
+- [ ] **A9 · Live2D-Lizenz prüfen** (neu 06.12.2026, Live2D bleibt – Entscheidung 06.12.2026; **geprüft 08.12.2026,
+  Entscheidung offen**): Die Cubism Core liegt als `public/live2d/live2dcubismcore.min.js` im öffentlichen Repo und in
+  jedem Installer. Gelesen: *Live2D Proprietary Software License Agreement* v2.1 (03.02.2025; die japanische Fassung
+  geht vor), SDK-Lizenzseite, Seite „Expandable Applications“. Keine Rechtsberatung. Befund:
+  - **Weitergabe** (§ 5) nur unverändert, als Teil einer App mit wesentlichen Funktionen darauf, und nur, wenn auch
+    Endnutzer gleichwertigen Schutzbestimmungen zustimmen (§ 5.2.2) – einen solchen Zustimmungsschritt gibt es nicht.
+  - **Öffentliches Repo unter GPLv3:** nicht ausdrücklich geregelt; § 5.3.2/§ 6.8 verbieten aber, Teile unter eine
+    fremde Lizenz zu stellen, die Quelltext freigibt oder Änderungen erlaubt (z. B. GPL). Der README-Hinweis
+    (GPLv3 § 7) grenzt die Datei ab, das Risiko bleibt.
+  - **Größter Punkt – „Expandable Application“:** Apps, die beliebig viele Modelle laden („e.g. avatar“), brauchen vor
+    der Veröffentlichung eine Prüfung und einen eigenen Publication License Agreement, ausdrücklich auch für Einzelne
+    und Kleinunternehmen; kostenlose Apps werden in der Regel nicht genehmigt, nur „in some cases“ unter besonderen
+    Bedingungen (dann Logo und Showcase-Eintrag). Antrag: https://www.live2d.jp/eng/application-publication-license/
+    – ob OtakuSoul darunter fällt, entscheidet Live2D.
+  - Umsatzgrenze sonst: Einzelne/Kleinunternehmen unter 10 Mio. Yen sind von der Publication License befreit (außer
+    Expandable Applications); keine Pflichtnennung im Programm.
+  - **Optionen:** (a) bei Live2D anfragen (Formular oben) und bis zur Antwort so lassen; (b) Cubism Core nicht mehr
+    mitliefern, sondern beim ersten Live2D-Import nach Zustimmung von Live2D laden (SHA-256) – löst Repo/GPL und
+    Weitergabe, nicht aber die Frage „Expandable Application“; (c) Live2D entfernen bzw. nur noch als Hub-Erweiterung.
+    Inochi2D (eigene Laufzeit, BSD-2) ist die freie Alternative für 2D-Puppen.
 
 ## V. Verfeinern – Einsteigersicht und Verlässlichkeit
 
