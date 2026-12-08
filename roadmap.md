@@ -178,9 +178,10 @@ zugänglicher oder verlässlicher, und was stärkt den Kern (Pet, Gedächtnis, P
 
 - [ ] **C8 · Desktop-Pet perfektionieren** (dein Schwerpunkt): Die Interaktion mit Fenstern (Sitzen, Klettern, Springen
   auf Fensterkanten, Fenster anschubsen) ist Kern und bleibt; ebenso die Zusatzfunktionen.
-  - **Zerlegen** (begonnen mit `companion/pet/`): `DesktopPet.tsx` (~62 KB), `petBehavior.ts` (~56 KB),
-    `avatar/petHang.ts` (~42 KB) entlang Interaktion, Fensterphysik, Menü und Render-Hülle, damit Feinschliff kein
-    Regressionsrisiko wird.
+  - **Zerlegen** (zweiter Schritt 08.12.2026: `usePetFrame`, Fußspuren, Futter-Ebene, Posentest-Empfänger,
+    `petBehaviorModel.ts`, `boneTurns.ts`, `hangRagdoll.ts`): jetzt `DesktopPet.tsx` ~56 KB, `petBehavior.ts` ~48 KB,
+    `avatar/petHang.ts` ~38 KB. Rest nur noch mit Umbau der Logik: Menü und Zeiger-Handler in `DesktopPet`,
+    `PetBehavior.tick`, `HangRig.apply` (je eine lange Methode).
   - **Stand 06.12.2026:** Bewegung, Sitzen, Springen, Klettern poliert. KDE Wayland hat Ignorierliste, Fenster
     anschubsen und Leerlauf (Begrüßung/Pausenerinnerung) – gebaut und in WSL getestet, **in einer echten
     Plasma-Sitzung noch ungeprüft**. Umgebungsfarben bleiben Windows-only.
