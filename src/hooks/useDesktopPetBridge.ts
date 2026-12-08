@@ -172,12 +172,13 @@ export function useDesktopPetBridge(enabled = true) {
           });
       }),
       // Motions loaded from the pet's menu: read them again (the pet gets them with the next state).
-      // What happened to the pet (thrown, landed, woken, sat, a game): one short line of the character.
+      // What happened to the pet (thrown, landed, woken, sat, a game, a look at the screen): one
+      // short line of the character.
       listen<PetRemark>(PET_REMARK_EVENT, (event) => {
         const state = useAppStore.getState();
         const char = state.activeCharacter;
         if (!open || !char || state.isGenerating) return;
-        const { event: kind, minutes, quiet } = event.payload;
+        const { event: kind, minutes, quiet, screen } = event.payload;
         // A game line the model does not word: a fixed one (no line for other events).
         const fixed = () => {
           const text = gameLine(kind, minutes);
@@ -198,6 +199,7 @@ export function useDesktopPetBridge(enabled = true) {
               event: kind,
               detail: event.payload.detail ?? null,
               minutes,
+              screen_call: screen,
               char_name: localizeCard(char.card.data, languageCode(s.replyLanguage)).name || char.card.data.name,
               char_description: char.card.data.description ?? '',
               user_name: s.activePersona.name,
@@ -209,7 +211,12 @@ export function useDesktopPetBridge(enabled = true) {
             if (text === null) fixed();
             else if (open && text) void emitTo(PET_LABEL, PET_SAY_EVENT, { text } satisfies PetSay).catch(() => {});
           })
-          .catch(fixed);
+          .catch((e: unknown) => {
+            // A look at the screen that failed says why (above all: the model cannot see images).
+            if (kind !== 'screen') return fixed();
+            const text = translate('pet.screenFailed', { error: errorMessage(e) });
+            if (open) void emitTo(PET_LABEL, PET_SAY_EVENT, { text } satisfies PetSay).catch(() => {});
+          });
       }),
       listen(PET_MOTIONS_EVENT, () => {
         void useAppStore.getState().refreshAvatarMotions();

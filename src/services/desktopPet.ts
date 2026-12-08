@@ -121,6 +121,8 @@ export interface PetRemark {
   detail?: string;
   /** Minutes played (`gameLong`, `gameOver`). */
   minutes?: number;
+  /** The approved screenshot's tool call (`screen`); the picture itself stays in the backend. */
+  screen?: string;
   /**
    * Over a game: a local model that is not running is not started for it (it would take the
    * game's graphics memory); a fixed line comes instead.

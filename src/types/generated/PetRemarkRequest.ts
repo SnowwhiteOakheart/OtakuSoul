@@ -16,6 +16,10 @@ detail: string | null,
  */
 minutes?: number, 
 /**
+ * The approved screenshot's tool call (`Screen`); the picture itself stays in Rust.
+ */
+screen_call?: string, 
+/**
  * Language name as written into the prompt, e.g. "Deutsch".
  */
 language: string, endpoint_url: string, api_key: string | null, model: string | null, provider: LlmProviderType | null, };

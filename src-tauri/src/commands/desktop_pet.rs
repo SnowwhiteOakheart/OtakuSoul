@@ -625,7 +625,38 @@ pub async fn pet_remark(
     state: tauri::State<'_, crate::state::AppState>,
     request: crate::modules::pet_remark::PetRemarkRequest,
 ) -> Result<String, String> {
-    crate::modules::pet_remark::remark(&state.inference_client, request).await
+    use crate::modules::providers::{LlmProviderType, ProviderRegistry};
+    if request.event != crate::modules::pet_remark::PetEvent::Screen {
+        return crate::modules::pet_remark::remark(&state.inference_client, request).await;
+    }
+    // A look at the screen: only the picture the user approved, and only to a model that sees.
+    let local = ProviderRegistry::detect_provider(&request.endpoint_url, request.provider.as_ref())
+        == LlmProviderType::LocalLlama;
+    let vision = !local
+        || state
+            .llama_manager
+            .running_config()
+            .await
+            .and_then(|c| c.mmproj_path)
+            .is_some_and(|p| !p.trim().is_empty());
+    if !vision {
+        return Err(crate::err!("backend.pet.noVision"));
+    }
+    // Taken only now: a model that cannot see does not use the picture up.
+    let url = request
+        .screen_call
+        .as_deref()
+        .and_then(|id| state.companion_engine.take_screen(id))
+        .ok_or_else(|| crate::err!("backend.pet.noScreen"))?;
+    let png = url
+        .split_once(',')
+        .and_then(|(_, b64)| {
+            use base64::Engine;
+            base64::engine::general_purpose::STANDARD.decode(b64).ok()
+        })
+        .ok_or_else(|| crate::err!("backend.pet.noScreen"))?;
+    let screen = crate::modules::attachments::inline_image("screen", &png)?;
+    crate::modules::pet_remark::remark_seeing(&state.inference_client, request, Some(screen)).await
 }
 
 /// The program that was in front last (not the pet), for "ignore this program"; empty if unknown.

@@ -140,6 +140,8 @@ export function startMockLlm() {
         (stats.summaryRequests ??= []).push(JSON.stringify(request.messages));
       }
       if (isTranslation) stats.translate += 1;
+      // Desktop pet remarks (the look at the screen sends a picture along).
+      if (system.includes('[DESKTOP PET — REMARK]')) (stats.petRemarks ??= []).push(request.messages ?? []);
       if (isChat) {
         stats.chat += 1;
         stats.lastChatSystemPrompt = system;

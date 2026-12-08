@@ -401,6 +401,9 @@ pub struct CompanionEngine {
     mcp_manager: McpManager,
     /// The user let the companion look at the screen for this session (local model only).
     screen_granted: std::sync::atomic::AtomicBool,
+    /// The last approved screenshot (tool call id, PNG `data:` URL) until the pet's remark takes
+    /// it (`take_screen`); only in memory, the newest replaces an older one.
+    last_screen: parking_lot::Mutex<Option<(String, String)>>,
 }
 
 impl Default for CompanionEngine {
@@ -437,6 +440,7 @@ impl CompanionEngine {
             }),
             mcp_manager,
             screen_granted: std::sync::atomic::AtomicBool::new(false),
+            last_screen: parking_lot::Mutex::new(None),
         }
     }
 
@@ -531,6 +535,21 @@ impl CompanionEngine {
                 || self
                     .screen_granted
                     .load(std::sync::atomic::Ordering::SeqCst))
+    }
+
+    /// The screenshot of this approved tool call, once (it is forgotten when taken).
+    pub fn take_screen(&self, call_id: &str) -> Option<String> {
+        let mut last = self.last_screen.lock();
+        if last.as_ref().is_some_and(|(id, _)| id == call_id) {
+            last.take().map(|(_, url)| url)
+        } else {
+            None
+        }
+    }
+
+    #[cfg(test)]
+    fn keep_screen(&self, call_id: &str, url: &str) {
+        *self.last_screen.lock() = Some((call_id.to_string(), url.to_string()));
     }
 
     /// Approved with "for this session" (local model only): further looks at the screen go
@@ -681,6 +700,10 @@ impl CompanionEngine {
                 let res = Self::run_async(CompanionTools::take_screenshot_with_options(Some(
                     arguments,
                 )));
+                // Kept for the pet's look at the screen (`take_screen`), never stored on disk.
+                if let Ok(url) = &res {
+                    *self.last_screen.lock() = Some((call_id.to_string(), url.clone()));
+                }
                 ToolExecutionResult {
                     call_id: call_id.to_string(),
                     tool_name: tool_name.to_string(),
@@ -871,6 +894,18 @@ mod tests {
         }
 
         assert!(tool_allows_auto_approval("set_timer"));
+    }
+
+    #[test]
+    fn a_screenshot_is_handed_out_once_and_only_for_its_call() {
+        let engine = CompanionEngine::new();
+        engine.keep_screen("call_1", "data:image/png;base64,AA");
+        assert_eq!(engine.take_screen("call_2"), None);
+        assert_eq!(
+            engine.take_screen("call_1").as_deref(),
+            Some("data:image/png;base64,AA")
+        );
+        assert_eq!(engine.take_screen("call_1"), None);
     }
 
     #[test]

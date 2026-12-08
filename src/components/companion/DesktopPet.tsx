@@ -815,12 +815,32 @@ export const DesktopPet: React.FC = () => {
     await applyHormoneInteraction(zone === 'head' ? 'headpat' : 'poke');
   };
 
-  // Screenshots and the clipboard need the user's yes in the main window.
+  /** The approved screenshot goes to the model with the character; the answer comes as a bubble. */
+  const lookAtScreen = (callId: string) => {
+    say(t('pet.screenLooking'));
+    void emitTo('main', PET_REMARK_EVENT, { event: 'screen', screen: callId } satisfies PetRemark).catch(() => {});
+  };
+
+  // Screenshots and the clipboard need the user's yes in the main window (a look at the screen
+  // with a local model may be allowed for the session or in the settings: then it goes at once).
   const askTool = async (tool: 'take_screenshot' | 'read_clipboard') => {
     const request = await requestToolCall(tool, {});
-    if (request) {
-      say(t('pet.confirmInApp'));
-      await api.showMainWindow();
+    if (!request) return;
+    if (tool === 'take_screenshot' && !request.requires_confirmation) {
+      lookAtScreen(request.id);
+      return;
+    }
+    say(t('pet.confirmInApp'));
+    await api.showMainWindow();
+    if (tool !== 'take_screenshot') return;
+    // Waits for the answer in the main window (it rejects by itself after the countdown).
+    const until = performance.now() + ((companionState?.settings.countdown_seconds ?? 25) + 10) * 1000;
+    while (performance.now() < until) {
+      await new Promise((resolve) => window.setTimeout(resolve, 1000));
+      const state = await api.getCompanionState().catch(() => null);
+      if (!state || state.pending_tool_calls.some((call) => call.id === request.id)) continue;
+      if (state.tool_history.find((done) => done.call_id === request.id)?.success) lookAtScreen(request.id);
+      return;
     }
   };
 

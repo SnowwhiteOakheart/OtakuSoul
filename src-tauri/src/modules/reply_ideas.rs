@@ -197,6 +197,28 @@ pub(crate) async fn ask(
     temperature: f32,
     max_tokens: u32,
 ) -> Result<String, String> {
+    ask_with(
+        client,
+        req,
+        system,
+        user,
+        temperature,
+        max_tokens,
+        Vec::new(),
+    )
+    .await
+}
+
+/// Like [`ask`], with attachments (images) on the user's message.
+pub(crate) async fn ask_with(
+    client: &InferenceClient,
+    req: &ReplyIdeasRequest,
+    system: String,
+    user: String,
+    temperature: f32,
+    max_tokens: u32,
+    attachments: Vec<crate::modules::attachments::Attachment>,
+) -> Result<String, String> {
     let request = ChatRequest {
         endpoint_url: req.endpoint_url.clone(),
         api_key: req.api_key.clone(),
@@ -210,7 +232,7 @@ pub(crate) async fn ask(
             ChatMessage {
                 role: "user".into(),
                 content: user,
-                attachments: Vec::new(),
+                attachments,
             },
         ],
         sampling: Some(SamplingParams {

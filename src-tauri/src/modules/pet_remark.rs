@@ -4,7 +4,7 @@
 //! two remarks); this only builds the prompt and cleans the answer.
 
 use crate::modules::inference::InferenceClient;
-use crate::modules::reply_ideas::{ReplyIdeasRequest, ask};
+use crate::modules::reply_ideas::{ReplyIdeasRequest, ask_with};
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
@@ -30,6 +30,8 @@ pub enum PetEvent {
     GameLong,
     /// The user just came back from a long game (`minutes` played).
     GameOver,
+    /// The user let the pet look at the screen (`screen_call`: the approved screenshot).
+    Screen,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, TS)]
@@ -47,6 +49,10 @@ pub struct PetRemarkRequest {
     #[serde(default)]
     #[ts(optional)]
     pub minutes: Option<u32>,
+    /// The approved screenshot's tool call (`Screen`); the picture itself stays in Rust.
+    #[serde(default)]
+    #[ts(optional)]
+    pub screen_call: Option<String>,
     /// Language name as written into the prompt, e.g. "Deutsch".
     pub language: String,
     pub endpoint_url: String,
@@ -87,12 +93,14 @@ fn what_happened(
     match event {
         PetEvent::Program => match program {
             Some(program) => format!(
-                "{user} has been busy with the program \"{program}\" for a while; you may comment on that,                  but do not claim to know what exactly they are doing in it"
+                "{user} has been busy with the program \"{program}\" for a while; you may comment \
+                 on that, but do not claim to know what exactly they are doing in it"
             ),
             None => format!("{user} has been busy with the same program for a while"),
         },
         PetEvent::Game => format!(
-            "{user} is playing {game} and just called you to keep them company; cheer them on,              but do not claim to know what is happening in the game"
+            "{user} is playing {game} and just called you to keep them company; cheer them on, \
+             but do not claim to know what is happening in the game"
         ),
         PetEvent::GameLong => format!(
             "{user} has been playing {game} for {played} without a break; gently suggest a short pause"
@@ -104,6 +112,11 @@ fn what_happened(
         PetEvent::Landed => "you just landed on the floor after a fall".to_string(),
         PetEvent::Woke => format!("you were dozing and {user} came back and woke you up"),
         PetEvent::Sat => "you just sat down on the edge of a window".to_string(),
+        PetEvent::Screen => format!(
+            "{user} lets you look at their screen (the attached picture), like a friend looking \
+             over their shoulder; react to what is on it, and never read out private things \
+             such as messages, names, addresses or numbers"
+        ),
     }
 }
 
@@ -146,6 +159,15 @@ pub fn clean_remark(answer: &str) -> String {
 }
 
 pub async fn remark(client: &InferenceClient, req: PetRemarkRequest) -> Result<String, String> {
+    remark_seeing(client, req, None).await
+}
+
+/// A remark; with `screen` the model gets the picture of the screen along (`PetEvent::Screen`).
+pub async fn remark_seeing(
+    client: &InferenceClient,
+    req: PetRemarkRequest,
+    screen: Option<crate::modules::attachments::Attachment>,
+) -> Result<String, String> {
     let system = instructions(&req);
     let shell = ReplyIdeasRequest {
         chat_id: String::new(),
@@ -159,7 +181,17 @@ pub async fn remark(client: &InferenceClient, req: PetRemarkRequest) -> Result<S
         model: req.model.clone(),
         provider: req.provider.clone(),
     };
-    let answer = ask(client, &shell, system, "React now.".to_string(), 0.9, 60).await?;
+    let seeing = screen.is_some();
+    let answer = ask_with(
+        client,
+        &shell,
+        system,
+        "React now.".to_string(),
+        0.9,
+        if seeing { 90 } else { 60 },
+        screen.into_iter().collect(),
+    )
+    .await?;
     let text = clean_remark(&answer);
     if text.is_empty() {
         return Err(crate::err!("backend.chat.noReplyDraft"));
@@ -179,6 +211,7 @@ mod tests {
             user_name: "Kai".into(),
             detail: None,
             minutes: None,
+            screen_call: None,
             language: "Deutsch".into(),
             endpoint_url: String::new(),
             api_key: None,
@@ -240,5 +273,17 @@ mod tests {
         let long = "wort ".repeat(60);
         let cut = clean_remark(&long);
         assert!(cut.chars().count() <= REMARK_CHARS + 1 && cut.ends_with('…'));
+    }
+
+    #[test]
+    fn prompts_are_single_spaced_and_the_screen_stays_private() {
+        let mut req = request(PetEvent::Program);
+        req.detail = Some("code.exe".into());
+        assert!(!instructions(&req).contains("  "), "{}", instructions(&req));
+        assert!(!instructions(&request(PetEvent::Game)).contains("  "));
+        let screen = instructions(&request(PetEvent::Screen));
+        assert!(screen.contains("look at their screen"));
+        assert!(screen.contains("never read out private things"));
+        assert!(!screen.contains("  "));
     }
 }

@@ -15,6 +15,8 @@ use ts_rs::TS;
 const MAX_IMAGE_SIDE: u32 = 1568;
 /// Text sent per attachment; the rest is cut off with a note.
 const MAX_TEXT_CHARS: usize = 30_000;
+/// Longest side of a look at the screen sent to the model (enough to read what is open).
+const SCREEN_SIDE: u32 = 1280;
 /// Largest file accepted before decoding.
 const MAX_FILE_BYTES: usize = 25 * 1024 * 1024;
 
@@ -170,8 +172,47 @@ pub fn path_of(file: &str) -> Option<PathBuf> {
     Some(root().join(chat).join(name))
 }
 
+/// An image kept only in memory (the pet's look at the screen): scaled down to `SCREEN_SIDE`,
+/// as JPEG, with its `data:` URL as `file`. Nothing is written; `path_of` never resolves it.
+pub fn inline_image(name: &str, bytes: &[u8]) -> Result<Attachment, String> {
+    let image = image::load_from_memory(bytes)
+        .map_err(|e| crate::err!("backend.attachment.unreadable", name = name, error = e))?;
+    let image = if image.width().max(image.height()) > SCREEN_SIDE {
+        image.resize(
+            SCREEN_SIDE,
+            SCREEN_SIDE,
+            image::imageops::FilterType::Triangle,
+        )
+    } else {
+        image
+    };
+    let mut jpeg = Vec::new();
+    image::DynamicImage::ImageRgb8(image.to_rgb8())
+        .write_to(
+            &mut std::io::Cursor::new(&mut jpeg),
+            image::ImageFormat::Jpeg,
+        )
+        .map_err(|e| e.to_string())?;
+    Ok(Attachment {
+        id: "inline".into(),
+        kind: "image".into(),
+        name: name.to_string(),
+        mime: "image/jpeg".into(),
+        file: format!(
+            "data:image/jpeg;base64,{}",
+            base64::engine::general_purpose::STANDARD.encode(jpeg)
+        ),
+        text: None,
+        truncated: false,
+    })
+}
+
 /// `data:` URL of an image attachment, for the model and for showing it in the chat.
 pub fn data_url(attachment: &Attachment) -> Option<String> {
+    // Kept in memory only (`inline_image`).
+    if attachment.file.starts_with("data:image/") {
+        return Some(attachment.file.clone());
+    }
     let bytes = fs::read(path_of(&attachment.file)?).ok()?;
     Some(format!(
         "data:{};base64,{}",
@@ -550,5 +591,22 @@ mod tests {
             text_block(&a).unwrap(),
             "[Attached file: notes.md]\n```\nHallo\n[… truncated]\n```"
         );
+    }
+
+    #[test]
+    fn a_look_at_the_screen_stays_in_memory_and_is_scaled_down() {
+        let big = image::DynamicImage::new_rgb8(2560, 1440);
+        let mut png = Vec::new();
+        big.write_to(&mut std::io::Cursor::new(&mut png), image::ImageFormat::Png)
+            .unwrap();
+        let shot = inline_image("screen", &png).unwrap();
+        let url = data_url(&shot).unwrap();
+        assert!(url.starts_with("data:image/jpeg;base64,"));
+        assert!(path_of(&shot.file).is_none());
+        let jpeg = base64::engine::general_purpose::STANDARD
+            .decode(url.split_once(',').unwrap().1)
+            .unwrap();
+        let back = image::load_from_memory(&jpeg).unwrap();
+        assert_eq!((back.width(), back.height()), (SCREEN_SIDE, 720));
     }
 }
