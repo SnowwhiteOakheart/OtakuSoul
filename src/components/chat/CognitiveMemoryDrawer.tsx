@@ -80,13 +80,22 @@ export const CognitiveMemoryDrawer: React.FC<CognitiveMemoryDrawerProps> = ({
     'chatSessions', 'activeChatId', 'availableCharacters', 'replyLanguage',
   );
   const speakers = chatSpeakers(activeCharacter, chatSessions.find((s) => s.id === activeChatId), availableCharacters);
+  const memoryFocus = useAppStore((s) => s.memoryFocus);
+  const setMemoryFocus = useAppStore((s) => s.setMemoryFocus);
   useEffect(() => {
     if (!isOpen && memoryCharacterId) setMemoryCharacter(null);
-  }, [isOpen, memoryCharacterId, setMemoryCharacter]);
+    if (!isOpen && memoryFocus) setMemoryFocus(null);
+  }, [isOpen, memoryCharacterId, setMemoryCharacter, memoryFocus, setMemoryFocus]);
 
   const [activeTab, setActiveTab] = useState<
     'psychology' | 'relationship' | 'markdown' | 'memories' | 'diary' | 'healing' | 'backups' | 'intentions' | 'atlas'
   >('psychology');
+  // A search hit (command palette) opens the drawer on its tab.
+  const [seenFocus, setSeenFocus] = useState<typeof memoryFocus>(null);
+  if (memoryFocus !== seenFocus) {
+    setSeenFocus(memoryFocus);
+    if (memoryFocus) setActiveTab(memoryFocus.tab);
+  }
 
   // Keep edits through tab switches and closing; never reuse another character/persona's draft.
   const [drafts, setDrafts] = useState<MemoryDrafts>(readMemoryDrafts);
@@ -412,8 +421,10 @@ export const CognitiveMemoryDrawer: React.FC<CognitiveMemoryDrawerProps> = ({
               onDraftsChange={(markdown) => changeDraft({ markdown })}
               onPendingChange={(markdownPending) => changeDraft({ markdownPending })} />
           </div>
-          {activeTab === 'memories' && <MemoriesTab />}
-          {activeTab === 'diary' && <DiaryTab />}
+          {activeTab === 'memories' && (
+            <MemoriesTab key={memoryFocus?.nonce ?? 0} initialSearch={memoryFocus?.tab === 'memories' ? memoryFocus.query : ''} />
+          )}
+          {activeTab === 'diary' && <DiaryTab focusId={memoryFocus?.tab === 'diary' ? Number(memoryFocus.id) : null} />}
           {activeTab === 'healing' && <HealingTab />}
           {activeTab === 'backups' && <MemoryBackupsTab />}
           {activeTab === 'intentions' && <IntentionsTab />}

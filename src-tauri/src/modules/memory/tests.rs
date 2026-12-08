@@ -2410,3 +2410,158 @@ fn chat_relations_keep_one_note_per_pair() {
         kept
     );
 }
+
+fn search_ids(db: &MemoryDb, query: &str, kind: &str) -> Vec<String> {
+    db.global_search(query, 20)
+        .unwrap()
+        .into_iter()
+        .filter(|hit| hit.kind == kind)
+        .map(|hit| hit.id)
+        .collect()
+}
+
+#[test]
+fn global_search_follows_chat_edits_swipes_and_deletes() {
+    let db = MemoryDb::new_in_memory().unwrap();
+    let chat = db.create_chat_session("hina", "Ausflug").unwrap();
+    let first = db
+        .add_chat_message(&chat.id, "user", "Wir fahren morgen ans Meer.", None, &[])
+        .unwrap();
+    let second = db
+        .add_chat_message(
+            &chat.id,
+            "assistant",
+            "Ich packe die Badesachen ein!",
+            None,
+            &[],
+        )
+        .unwrap();
+
+    let hits = db.global_search("meer", 20).unwrap();
+    assert_eq!(hits.len(), 1);
+    assert_eq!(hits[0].id, first.id);
+    assert_eq!(hits[0].chat_id, chat.id);
+    assert_eq!(hits[0].owner_id, "hina");
+    assert_eq!(hits[0].title, "Ausflug");
+    // Every word must occur; case and order do not matter.
+    assert_eq!(
+        search_ids(&db, "MORGEN meer", "chat"),
+        vec![first.id.clone()]
+    );
+    assert!(search_ids(&db, "meer badesachen", "chat").is_empty());
+
+    db.update_chat_message(&first.id, "Wir fahren morgen in die Berge.", None)
+        .unwrap();
+    assert!(search_ids(&db, "meer", "chat").is_empty());
+    assert_eq!(search_ids(&db, "berge", "chat"), vec![first.id.clone()]);
+
+    db.add_message_swipe(&second.id, "Ich hole den Sonnenhut.", None)
+        .unwrap();
+    assert_eq!(
+        search_ids(&db, "sonnenhut", "chat"),
+        vec![second.id.clone()]
+    );
+    db.switch_message_swipe(&second.id, 0).unwrap();
+    assert!(search_ids(&db, "sonnenhut", "chat").is_empty());
+    assert_eq!(
+        search_ids(&db, "badesachen", "chat"),
+        vec![second.id.clone()]
+    );
+
+    db.delete_chat_message(&first.id).unwrap();
+    assert!(search_ids(&db, "berge", "chat").is_empty());
+    db.delete_chat_session(&chat.id).unwrap();
+    assert!(search_ids(&db, "badesachen", "chat").is_empty());
+    let conn = db.conn.lock();
+    conn.execute(
+        "INSERT INTO chat_messages_fts(chat_messages_fts) VALUES ('integrity-check')",
+        [],
+    )
+    .unwrap();
+}
+
+#[test]
+fn global_search_short_words_and_rebuild() {
+    let db = MemoryDb::new_in_memory().unwrap();
+    let chat = db.create_chat_session("hina", "Japan").unwrap();
+    let msg = db
+        .add_chat_message(&chat.id, "assistant", "今日は海に行こう", None, &[])
+        .unwrap();
+    // Two letters: too short for the trigram index, found anyway.
+    assert_eq!(search_ids(&db, "海に", "chat"), vec![msg.id.clone()]);
+    assert!(search_ids(&db, "x", "chat").is_empty());
+    // Quotes and LIKE wildcards are plain text.
+    assert!(search_ids(&db, "\"海に", "chat").is_empty());
+    assert!(search_ids(&db, "%_", "chat").is_empty());
+
+    let conn = db.conn.lock();
+    super::schema::rebuild_chat_search(&conn).unwrap();
+    drop(conn);
+    assert_eq!(search_ids(&db, "海に行こう", "chat"), vec![msg.id]);
+}
+
+#[test]
+fn global_search_finds_diary_and_current_memories_of_the_main_line() {
+    let db = MemoryDb::new_in_memory().unwrap();
+    let diary = db
+        .add_diary_entry(
+            "hina",
+            "Ein Tag am Strand",
+            "Wir haben Muscheln gesammelt.",
+            "Happy",
+        )
+        .unwrap();
+    db.add_diary_entry(
+        "hina@branch-x",
+        "Was wäre wenn",
+        "Muscheln im Zweig.",
+        "Happy",
+    )
+    .unwrap();
+    let memory = db
+        .add_episodic_memory(
+            "hina",
+            "event",
+            "Sammelt gern ÜBERRASCHUNGEN und Muscheln.",
+            3,
+        )
+        .unwrap();
+
+    assert_eq!(
+        search_ids(&db, "muscheln", "diary"),
+        vec![diary.to_string()]
+    );
+    assert_eq!(search_ids(&db, "strand", "diary"), vec![diary.to_string()]);
+    let entry = db.get_diary_entry("hina", diary).unwrap().unwrap();
+    assert_eq!(entry.title, "Ein Tag am Strand");
+    assert!(db.get_diary_entry("other", diary).unwrap().is_none());
+    assert_eq!(
+        search_ids(&db, "muscheln", "memory"),
+        vec![memory.to_string()]
+    );
+    // Case is ignored beyond ASCII as well.
+    assert_eq!(
+        search_ids(&db, "überraschungen", "memory"),
+        vec![memory.to_string()]
+    );
+
+    let conn = db.conn.lock();
+    conn.execute(
+        "UPDATE soul_episodic_memory SET superseded_at = 1 WHERE id = ?1",
+        [memory],
+    )
+    .unwrap();
+    drop(conn);
+    assert!(search_ids(&db, "muscheln", "memory").is_empty());
+}
+
+#[test]
+fn search_snippet_cuts_around_the_hit() {
+    let terms = super::search_terms("Ziel");
+    let text = format!("{}Das Ziel\nist nah.{}", "a ".repeat(60), " b".repeat(80));
+    let snippet = super::search_snippet(&text, &terms);
+    assert!(snippet.starts_with('…') && snippet.ends_with('…'));
+    assert!(snippet.contains("Das Ziel ist nah."));
+    assert_eq!(super::search_snippet("Kurz", &terms), "Kurz");
+    assert!(super::search_terms("a").is_empty());
+}

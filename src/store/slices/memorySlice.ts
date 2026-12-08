@@ -27,6 +27,17 @@ import { trackTask } from './taskSlice';
 import { llmTarget } from '../helpers';
 import { chatSpeakers, memoryId, memoryIdFor, presentedAs } from '../../utils/groupChat';
 
+/** Where the memory drawer opens: the diary with one entry, or the memories searched for a text. */
+export interface MemoryFocus {
+  tab: 'diary' | 'memories';
+  /** Diary entry or memory id. */
+  id: string;
+  /** What was searched (the memories tab searches for it). */
+  query: string;
+  /** Tells two requests for the same entry apart. */
+  nonce: number;
+}
+
 /** Cognitive soul memory: psychology, relationship, diary, reflection and memory backups. */
 export interface MemorySlice {
   /** The memory of the character `memoryCharacter` names (the active one, or a guest the drawer shows). */
@@ -66,6 +77,9 @@ export interface MemorySlice {
   /** The memory drawer of the chat HUD; in the store so a hint elsewhere can open it. */
   isMemoryDrawerOpen: boolean;
   setMemoryDrawerOpen: (open: boolean) => void;
+  /** An entry the drawer shows on opening (a hit of the search in the command palette). */
+  memoryFocus: MemoryFocus | null;
+  setMemoryFocus: (focus: Omit<MemoryFocus, 'nonce'> | null) => void;
   addManualDiary: (title: string, entryText: string, mood: string) => Promise<void>;
   triggerEmotionalDecay: () => Promise<void>;
   /** Reflects on the open chat; `characterId` = a guest of a group chat learning into their own memory. */
@@ -261,6 +275,12 @@ export const createMemorySlice: SliceCreator<MemorySlice> = (set, get) => {
     isMemoryDrawerOpen: false,
 
     setMemoryDrawerOpen: (isMemoryDrawerOpen) => set({ isMemoryDrawerOpen }),
+
+    memoryFocus: null,
+
+    setMemoryFocus: (focus) => set((state) => ({
+      memoryFocus: focus ? { ...focus, nonce: (state.memoryFocus?.nonce ?? 0) + 1 } : null,
+    })),
 
     addManualDiary: async (title, entryText, mood) => {
       const cid = memoryCid();

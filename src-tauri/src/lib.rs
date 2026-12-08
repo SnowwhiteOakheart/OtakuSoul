@@ -367,6 +367,8 @@ pub fn run() {
             commands::memory::save_pet_bond,
             commands::memory::get_prompt_memories,
             commands::memory::search_episodic_memories,
+            commands::memory::global_search,
+            commands::memory::get_diary_entry,
             commands::memory::get_superseded_memories,
             commands::memory::restore_superseded_memory,
             commands::memory::get_intentions,

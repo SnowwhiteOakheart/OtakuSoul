@@ -231,7 +231,7 @@ describe('CommandPalette', () => {
     await user.keyboard('{Control>}k{/Control}');
     expect(screen.getByRole('dialog', { name: 'Befehlspalette' })).toBeInTheDocument();
 
-    const search = screen.getByRole('combobox', { name: 'Befehle durchsuchen' });
+    const search = screen.getByRole('combobox', { name: 'Befehle und Inhalte durchsuchen' });
     await user.type(search, 'Prompt');
     expect(screen.getAllByRole('option')).toHaveLength(1);
     await user.keyboard('{Enter}');
@@ -246,7 +246,7 @@ describe('CommandPalette', () => {
     render(<Harness />);
 
     await user.keyboard('{Control>}k{/Control}');
-    await user.type(screen.getByRole('combobox', { name: 'Befehle durchsuchen' }), 'lora');
+    await user.type(screen.getByRole('combobox', { name: 'Befehle und Inhalte durchsuchen' }), 'lora');
     expect(screen.getAllByRole('option')).toHaveLength(1);
     await user.keyboard('{Enter}');
     expect(useAppStore.getState()).toMatchObject({ activeTab: 'settings', pendingSettingsSection: 'image' });
@@ -257,7 +257,7 @@ describe('CommandPalette', () => {
     option.scrollIntoView = vi.fn();
     document.body.append(option);
     await user.keyboard('{Control>}k{/Control}');
-    await user.type(screen.getByRole('combobox', { name: 'Befehle durchsuchen' }), 'quit');
+    await user.type(screen.getByRole('combobox', { name: 'Befehle und Inhalte durchsuchen' }), 'quit');
     await user.keyboard('{Enter}');
     expect(useAppStore.getState()).toMatchObject({ activeTab: 'settings', pendingSettingsSection: 'general' });
     expect(option.scrollIntoView).toHaveBeenCalled();

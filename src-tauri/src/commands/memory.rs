@@ -141,6 +141,43 @@ pub fn search_episodic_memories(
         .map_err(|e| e.to_string())
 }
 
+/// One diary entry of a character (a search hit beyond the latest entries).
+#[tauri::command]
+pub fn get_diary_entry(
+    state: State<'_, AppState>,
+    char_id: String,
+    id: i64,
+) -> Result<Option<crate::modules::memory::DiaryEntry>, String> {
+    state
+        .memory_db
+        .get_diary_entry(&char_id, id)
+        .map_err(|e| e.to_string())
+}
+
+/// Hits of each kind the search across chats, diaries, memories and stories returns at most.
+const GLOBAL_SEARCH_PER_KIND: usize = 20;
+
+/// Search across all chats, diary entries, memories and saved stories (command palette).
+#[tauri::command]
+pub async fn global_search(
+    state: State<'_, AppState>,
+    query: String,
+) -> Result<Vec<crate::modules::memory::SearchHit>, String> {
+    let db = state.memory_db.clone();
+    tauri::async_runtime::spawn_blocking(move || {
+        let mut hits = db
+            .global_search(&query, GLOBAL_SEARCH_PER_KIND)
+            .map_err(|e| e.to_string())?;
+        hits.extend(crate::modules::stage::search_scene_logs(
+            &query,
+            GLOBAL_SEARCH_PER_KIND,
+        ));
+        Ok(hits)
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
 #[tauri::command]
 pub fn get_superseded_memories(
     state: State<'_, AppState>,

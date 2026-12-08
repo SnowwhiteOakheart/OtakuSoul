@@ -42,7 +42,6 @@ zugänglicher oder verlässlicher, und was stärkt den Kern (Pet, Gedächtnis, P
 | B7 | Benachrichtigungsklick unter macOS (Windows und Linux erledigt) | ★ | M | Mac |
 | **C** | **Später – größere Vorhaben** | | | |
 | C8 | Desktop-Pet perfektionieren (Fenster-Interaktion bleibt Kern) | ★★★ | L | Zeit, Windows/KDE-Prüfplatz |
-| C9 | Übergreifende Suche (Chats, Tagebuch, Erinnerungen, Chronik) | ★★ | M | – |
 | C1 | Zugriff von unterwegs (Relay), danach Handy-App | ★★★ | XL | Relay-Dienst, Sicherheitskonzept |
 | C7 | Mitguck-Modus (Bildschirm/Webcam, Bereichswahl) | ★★ | L | Vision-Modell, Datenschutzkonzept |
 | C10 | Privates Komplettpaket teilen (Figur + Avatar + Stimme + Lorebook) | ★★ | M | B4 |
@@ -192,10 +191,6 @@ zugänglicher oder verlässlicher, und was stärkt den Kern (Pet, Gedächtnis, P
     Daten-Repo); Gast-Pet mit eigenem Chat bzw. automatisch aus dem Gruppenchat. (Wake-Word im Sprachanruf erledigt 07.12.2026.)
     Bildschirmausschnitt mit Bereichswahl („Schau mal hier“) gehört zu C7.
   - macOS und weitere Linux-Sitzungen über D1/D3.
-- [ ] **C9 · Übergreifende Suche:** Eine Suche über Chats, Tagebücher, Erinnerungen und Stage-Chroniken in der
-  Befehlspalette (Strg+K), Treffer springen an die Stelle. FTS5 gibt es bisher nur für episodische Erinnerungen
-  (`soul_episodic_memory_fts`); Chatnachrichten brauchen einen eigenen Index (Migration, Trigramm wie dort). Stärkt das
-  Gedächtnis als Kern, darum vor C1.
 - [ ] **C1 · Zugriff von unterwegs:** Web-Client außerhalb des WLANs über eine verschlüsselte Relay-Verbindung ohne
   Portfreigabe, mit Push-Benachrichtigungen; danach eine eigene Handy-App über Tauri 2 (Android/iOS) prüfen. *Nutzen:*
   größte Lücke gegenüber Character.AI, Kindroid und Replika; *aber:* braucht einen Relay-Dienst und ein Sicherheitskonzept.

@@ -47,7 +47,7 @@ try {
 
   // The palette finds the check by "Mikrofon".
   await browser.keys(['Control', 'k']);
-  const search = await browser.$('input[aria-label="Befehle durchsuchen"]');
+  const search = await browser.$('input[aria-label="Befehle und Inhalte durchsuchen"]');
   await search.waitForDisplayed();
   await search.setValue('Mikrofon');
   await browser.keys('Enter');

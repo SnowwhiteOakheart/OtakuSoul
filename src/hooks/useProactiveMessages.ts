@@ -4,6 +4,7 @@ import { notify, onNotificationClick } from '../services/notifications';
 import { announceOnPet } from '../services/desktopPet';
 import { translate } from '../i18n';
 import { useAppStore } from '../store/useAppStore';
+import { openChat } from '../utils/openContent';
 import { toast } from '../components/ui/feedback';
 import { chatSpeakers, memoryIdFor, presentedAs } from '../utils/groupChat';
 import { inQuietHours, otherChatCandidates, proactiveInstruction, proactiveReason, sentToday } from '../utils/proactive';
@@ -68,16 +69,6 @@ function mayWrite(): boolean {
   const state = useAppStore.getState();
   if (!state.proactive.enabled || !state.settingsLoaded || !state.onboardingCompleted || state.isGenerating) return false;
   return state.selectedBackend !== 'local' || state.serverStatus.state === 'running';
-}
-
-/** Opens `chatId` of `charId` in the chat view (from the toast about a message on their own). */
-async function openChat(charId: string, chatId: string) {
-  const store = useAppStore.getState;
-  const character = store().availableCharacters.find((c) => c.id === charId);
-  if (!character) return;
-  if (store().activeCharacter?.id !== charId) await store().selectCharacter(character);
-  if (store().activeChatId !== chatId) await store().switchChatSession(chatId);
-  store().setActiveTab('chat');
 }
 
 /**

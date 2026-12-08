@@ -16,7 +16,12 @@ type MemoryCategory = 'fact' | 'secret' | 'promise' | 'event' | 'location';
 /** The full-text search needs three letters (trigrams). */
 const MIN_SEARCH_CHARS = 3;
 
-export const MemoriesTab = () => {
+interface MemoriesTabProps {
+  /** Text to search for at once (a hit of the command palette search). */
+  initialSearch?: string;
+}
+
+export const MemoriesTab = ({ initialSearch = '' }: MemoriesTabProps) => {
   const { t } = useTranslation();
   const {
     cognitiveOverview, memoryOverviewError, isMemoryLoading, addManualMemory,
@@ -30,7 +35,7 @@ export const MemoriesTab = () => {
   const [isSaving, setIsSaving] = useState(false);
   const characterId = useAppStore(memoryId);
   const [showSuperseded, setShowSuperseded] = useState(false);
-  const [search, setSearch] = useState('');
+  const [search, setSearch] = useState(initialSearch);
   // The answer belongs to one query; an older one is not shown for newer text.
   const [searchResult, setSearchResult] = useState<{ query: string; hits: EpisodicMemory[]; error: string | null } | null>(null);
   const query = search.trim();

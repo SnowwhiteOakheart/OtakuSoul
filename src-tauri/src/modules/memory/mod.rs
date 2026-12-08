@@ -20,6 +20,7 @@ mod models;
 mod pet_bond;
 mod recall;
 mod schema;
+mod search;
 mod snapshots;
 mod soul;
 #[cfg(test)]
@@ -32,6 +33,7 @@ pub use intentions::{IntentionChanges, parse_due};
 pub use models::*;
 pub use recall::{MemoryBudget, PROMPT_MEMORY_BUDGET, STAGE_MEMORY_BUDGET};
 use schema::migrate;
+pub use search::{SearchHit, matches_terms, search_snippet, search_terms};
 pub use soul::{
     MemorySource, MemorySupersede, ReflectionChanges, ReflectionOutcome, TopicMemory,
     normalize_topic_key, topic_body,
@@ -85,7 +87,15 @@ impl MemoryDb {
             let _ = std::fs::remove_file(format!("{}{}", db_path.display(), suffix));
         }
         match std::fs::rename(&pending, db_path) {
-            Ok(()) => tracing::info!("Soul-Memory-Datenbank aus Backup übernommen: {:?}", db_path),
+            Ok(()) => {
+                tracing::info!("Soul-Memory-Datenbank aus Backup übernommen: {:?}", db_path);
+                // The backup copy may have renumbered the rowids the chat search follows.
+                if let Err(e) =
+                    Connection::open(db_path).and_then(|conn| schema::rebuild_chat_search(&conn))
+                {
+                    tracing::warn!("Chat-Suchindex nicht neu aufgebaut: {}", e);
+                }
+            }
             Err(e) => tracing::warn!(
                 "Wiederhergestellte Datenbank konnte nicht übernommen werden: {}",
                 e

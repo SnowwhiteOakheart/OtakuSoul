@@ -5,7 +5,7 @@ import { launch, screenshotDir } from './harness.mjs';
 const { browser, close } = await launch();
 const openPalette = async (query) => {
   await browser.keys(['Control', 'k']);
-  const search = await browser.$('input[aria-label="Befehle durchsuchen"]');
+  const search = await browser.$('input[aria-label="Befehle und Inhalte durchsuchen"]');
   await search.waitForDisplayed();
   await search.setValue(query);
   return search;

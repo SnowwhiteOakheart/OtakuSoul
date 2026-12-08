@@ -1,6 +1,8 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useAppStore, useStoreFields } from '../../../store/useAppStore';
-import { memoryCharacter } from '../../../utils/groupChat';
+import { memoryCharacter, memoryId } from '../../../utils/groupChat';
+import { api } from '../../../services/api';
+import type { DiaryEntry } from '../../../types';
 import { translate, useTranslation } from '../../../i18n';
 import { toast } from '../../ui/feedback';
 import { errorMessage } from '../../../utils/errors';
@@ -9,7 +11,42 @@ import { writeJournal } from '../../../hooks/useJournal';
 import { dayPeriod, monthPeriod } from '../../../utils/journal';
 import { Illustration } from '../../ui/Illustration';
 
-export const DiaryTab = () => {
+/** One diary entry; `found` marks the one a search led to. */
+const DiaryCard = ({ entry, found = false }: { entry: DiaryEntry; found?: boolean }) => {
+  const { t } = useTranslation();
+  return (
+    <div
+      data-testid={found ? 'diary-found' : undefined}
+      // A search hit scrolls into view once it is shown.
+      ref={found ? (node) => node?.scrollIntoView({ block: 'nearest' }) : undefined}
+      className={`p-3.5 rounded-xl border space-y-1.5 ${
+        found ? 'bg-accent-950/30 border-accent-500/60' : 'bg-slate-800/30 border-slate-700/60'
+      }`}
+    >
+      {found && <p className="text-[11px] font-semibold uppercase tracking-wide text-accent-300">{t('palette.foundEntry')}</p>}
+      <div className="flex items-center justify-between">
+        <h4 className="text-xs font-bold text-slate-200 flex items-center gap-1.5">
+          {entry.kind === 'evening' && <Moon className="w-3.5 h-3.5 text-sky-300" aria-label={t('journal.kindEvening')} />}
+          {entry.kind === 'monthly' && <CalendarDays className="w-3.5 h-3.5 text-amber-300" aria-label={t('journal.kindMonthly')} />}
+          {entry.title}
+        </h4>
+        <span className="text-[11px] px-2 py-0.5 rounded-full bg-accent2-900/40 text-accent2-300 border border-accent2-500/30">
+          {entry.mood}
+        </span>
+      </div>
+      <p className="text-xs text-slate-300 italic leading-relaxed whitespace-pre-wrap">
+        "{entry.entry_text}"
+      </p>
+    </div>
+  );
+};
+
+interface DiaryTabProps {
+  /** A diary entry a search led to: shown on top, also when it is older than the latest ones. */
+  focusId?: number | null;
+}
+
+export const DiaryTab = ({ focusId = null }: DiaryTabProps) => {
   const { t } = useTranslation();
   const {
     activeCharacter, cognitiveOverview, memoryOverviewError, isMemoryLoading, addManualDiary, generateManualDiary,
@@ -27,6 +64,19 @@ export const DiaryTab = () => {
   const [journalBusy, setJournalBusy] = useState<'evening' | 'monthly' | null>(null);
   // Written by hand only for the open chat's character (the journal reads its chats).
   const journalAvailable = !!shown && shown.id === activeCharacter?.id;
+  const shownMemoryId = useAppStore(memoryId);
+  // The entry a search led to, with the request it answers (an older answer is not shown).
+  const [found, setFound] = useState<{ key: string; entry: DiaryEntry | null } | null>(null);
+  const foundKey = focusId != null && shownMemoryId ? `${shownMemoryId}:${focusId}` : null;
+  useEffect(() => {
+    if (focusId == null || !shownMemoryId || !foundKey) return;
+    let current = true;
+    api.getDiaryEntry(shownMemoryId, focusId)
+      .then((entry) => { if (current) setFound({ key: foundKey, entry }); })
+      .catch(() => { if (current) setFound({ key: foundKey, entry: null }); });
+    return () => { current = false; };
+  }, [focusId, shownMemoryId, foundKey]);
+  const foundEntry = found && found.key === foundKey ? found.entry : null;
 
   /** Writes (or rewrites) today's reflection or this month's review so far. */
   const handleJournal = async (kind: 'evening' | 'monthly') => {
@@ -152,25 +202,12 @@ export const DiaryTab = () => {
         </form>
 
         <div className="space-y-3">
+          {/* An entry among the latest is marked there; an older one is shown on top. */}
+          {foundEntry && !cognitiveOverview?.recent_diary.some((entry) => entry.id === foundEntry.id) && (
+            <DiaryCard entry={foundEntry} found />
+          )}
           {cognitiveOverview?.recent_diary.map((entry) => (
-            <div
-              key={entry.id}
-              className="p-3.5 rounded-xl bg-slate-800/30 border border-slate-700/60 space-y-1.5"
-            >
-              <div className="flex items-center justify-between">
-                <h4 className="text-xs font-bold text-slate-200 flex items-center gap-1.5">
-                  {entry.kind === 'evening' && <Moon className="w-3.5 h-3.5 text-sky-300" aria-label={t('journal.kindEvening')} />}
-                  {entry.kind === 'monthly' && <CalendarDays className="w-3.5 h-3.5 text-amber-300" aria-label={t('journal.kindMonthly')} />}
-                  {entry.title}
-                </h4>
-                <span className="text-[11px] px-2 py-0.5 rounded-full bg-accent2-900/40 text-accent2-300 border border-accent2-500/30">
-                  {entry.mood}
-                </span>
-              </div>
-              <p className="text-xs text-slate-300 italic leading-relaxed whitespace-pre-wrap">
-                "{entry.entry_text}"
-              </p>
-            </div>
+            <DiaryCard key={entry.id} entry={entry} found={entry.id === foundEntry?.id} />
           ))}
 
           {!memoryOverviewError && !isMemoryLoading && (!cognitiveOverview?.recent_diary ||

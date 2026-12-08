@@ -12,7 +12,7 @@ try {
 
   // From the command palette.
   await browser.keys(['Control', 'k']);
-  const search = await browser.$('input[aria-label="Befehle durchsuchen"]');
+  const search = await browser.$('input[aria-label="Befehle und Inhalte durchsuchen"]');
   await search.waitForDisplayed();
   await search.setValue('problem melden');
   await browser.keys('Enter');

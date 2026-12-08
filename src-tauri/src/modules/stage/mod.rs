@@ -32,6 +32,7 @@ mod offscreen;
 mod party;
 mod plan;
 pub use otakusoul_rules5e as rules5e;
+mod scene_search;
 mod scenes;
 mod secrets;
 #[cfg(test)]
@@ -52,6 +53,7 @@ pub use npc::*;
 pub use offscreen::*;
 pub use party::*;
 pub use plan::*;
+pub use scene_search::*;
 pub use scenes::*;
 pub use secrets::*;
 pub use turn::*;

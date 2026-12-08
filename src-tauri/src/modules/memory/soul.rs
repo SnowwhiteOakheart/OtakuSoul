@@ -663,6 +663,32 @@ impl MemoryDb {
         self.get_diary_entries_between(char_id, 0, u64::MAX, limit)
     }
 
+    /// One diary entry of `char_id` (for a search hit beyond the latest entries).
+    pub fn get_diary_entry(
+        &self,
+        char_id: &str,
+        id: i64,
+    ) -> Result<Option<DiaryEntry>, rusqlite::Error> {
+        let conn = self.conn.lock();
+        conn.query_row(
+            "SELECT id, title, entry_text, mood, created_at, kind, period FROM soul_diary
+             WHERE character_id = ?1 AND id = ?2",
+            params![char_id, id],
+            |row| {
+                Ok(DiaryEntry {
+                    id: row.get(0)?,
+                    title: row.get(1)?,
+                    entry_text: row.get(2)?,
+                    mood: row.get(3)?,
+                    created_at: row.get(4)?,
+                    kind: row.get(5)?,
+                    period: row.get(6)?,
+                })
+            },
+        )
+        .optional()
+    }
+
     /// Diary entries written in `from..to` (UNIX seconds), newest first.
     pub fn get_diary_entries_between(
         &self,

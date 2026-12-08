@@ -1,11 +1,16 @@
-import { useCallback, useEffect, useState, type KeyboardEvent } from 'react';
-import { ArrowRight, Bug, CircleHelp, Command, Cpu, Download, FileText, Globe, Image, Key, Mic, Palette, Search, Settings2, Sliders, Sparkles, Terminal, Users } from 'lucide-react';
+import { useCallback, useEffect, useState, type KeyboardEvent, type ReactNode } from 'react';
+import { ArrowRight, Bookmark, BookHeart, Bug, CircleHelp, Command, Cpu, Download, Drama, FileText, Globe, Image, Key, Loader2, MessageSquare, Mic, Palette, Search, Settings2, Sliders, Sparkles, Terminal, Users } from 'lucide-react';
 import type { SettingsSection } from '../store/useAppStore';
 import { revealSetting } from '../utils/revealSetting';
 import { useTranslation } from '../i18n';
 import { useAppStore } from '../store/useAppStore';
 import { ModalOverlay } from './ui/ModalOverlay';
 import { NAV_GROUPS } from './navigation';
+import { useContentSearch } from '../hooks/useContentSearch';
+import { openSearchHit } from '../utils/openContent';
+import { presentedAs } from '../utils/groupChat';
+import type { SearchHit } from '../types/generated/SearchHit';
+import type { TranslationKey } from '../i18n';
 
 /** Words that find a view by what it holds, not only by its name. */
 const VIEW_KEYWORDS: Partial<Record<string, string>> = {
@@ -29,6 +34,25 @@ interface PaletteCommand {
   run: () => void;
   /** Extra search words (other languages, synonyms); not shown. */
   keywords?: string;
+  /** A second line (the text around a search hit). */
+  detail?: ReactNode;
+}
+
+const HIT_KINDS: Record<string, { label: TranslationKey; icon: typeof Command }> = {
+  chat: { label: 'palette.hitChat', icon: MessageSquare },
+  diary: { label: 'palette.hitDiary', icon: BookHeart },
+  memory: { label: 'palette.hitMemory', icon: Bookmark },
+  stage: { label: 'palette.hitStage', icon: Drama },
+};
+
+/** `text` with every search word marked (plain text, never HTML). */
+function markTerms(text: string, query: string): ReactNode {
+  const terms = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  if (terms.length === 0) return text;
+  const pattern = new RegExp(`(${terms.map((term) => term.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|')})`, 'gi');
+  return text.split(pattern).map((part, index) =>
+    index % 2 === 1 ? <mark key={index} className="rounded-sm bg-accent-500/30 text-slate-100">{part}</mark> : part
+  );
 }
 
 export const CommandPalette = ({ open, onOpen, onClose }: CommandPaletteProps) => {
@@ -40,6 +64,9 @@ export const CommandPalette = ({ open, onOpen, onClose }: CommandPaletteProps) =
   const openSettingsSection = useAppStore((state) => state.openSettingsSection);
   const [query, setQuery] = useState('');
   const [activeIndex, setActiveIndex] = useState(0);
+  const availableCharacters = useAppStore((state) => state.availableCharacters);
+  const replyLanguage = useAppStore((state) => state.replyLanguage);
+  const { hits, searching } = useContentSearch(query, open);
 
   const close = useCallback(() => {
     setQuery('');
@@ -182,7 +209,23 @@ export const CommandPalette = ({ open, onOpen, onClose }: CommandPaletteProps) =
         `${command.label} ${command.category} ${command.keywords ?? ''}`.toLocaleLowerCase(currentLanguage).includes(normalizedQuery)
       )
     : commands;
-  const selectedIndex = Math.min(activeIndex, Math.max(filteredCommands.length - 1, 0));
+  const hitCommands: PaletteCommand[] = hits.map((hit: SearchHit) => {
+    const kind = HIT_KINDS[hit.kind] ?? HIT_KINDS.chat!;
+    const character = availableCharacters.find((c) => c.id === hit.owner_id);
+    const name = character ? presentedAs(character, replyLanguage).name : '';
+    const label = [name, hit.title].filter(Boolean).join(' – ');
+    const searched = query;
+    return {
+      id: `hit-${hit.kind}-${`${hit.owner_id}-${hit.id}`.replace(/[^\w-]/g, '_')}`,
+      label: label || t(kind.label),
+      category: t(kind.label),
+      icon: kind.icon,
+      detail: markTerms(hit.snippet, searched),
+      run: () => void openSearchHit(hit, searched).catch((e) => console.warn('Opening the search hit failed:', e)),
+    };
+  });
+  const items = [...filteredCommands, ...hitCommands];
+  const selectedIndex = Math.min(activeIndex, Math.max(items.length - 1, 0));
 
   const runCommand = (command: PaletteCommand) => {
     close();
@@ -190,15 +233,15 @@ export const CommandPalette = ({ open, onOpen, onClose }: CommandPaletteProps) =
   };
 
   const handleKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
-    if (event.key === 'ArrowDown' && filteredCommands.length > 0) {
+    if (event.key === 'ArrowDown' && items.length > 0) {
       event.preventDefault();
-      setActiveIndex((selectedIndex + 1) % filteredCommands.length);
-    } else if (event.key === 'ArrowUp' && filteredCommands.length > 0) {
+      setActiveIndex((selectedIndex + 1) % items.length);
+    } else if (event.key === 'ArrowUp' && items.length > 0) {
       event.preventDefault();
-      setActiveIndex((selectedIndex - 1 + filteredCommands.length) % filteredCommands.length);
+      setActiveIndex((selectedIndex - 1 + items.length) % items.length);
     } else if (event.key === 'Enter') {
       event.preventDefault();
-      const command = filteredCommands[selectedIndex];
+      const command = items[selectedIndex];
       if (command) runCommand(command);
     }
   };
@@ -221,7 +264,7 @@ export const CommandPalette = ({ open, onOpen, onClose }: CommandPaletteProps) =
             role="combobox"
             aria-expanded="true"
             aria-controls="command-palette-results"
-            aria-activedescendant={filteredCommands.length > 0 ? `command-${filteredCommands[selectedIndex]?.id}` : undefined}
+            aria-activedescendant={items.length > 0 ? `command-${items[selectedIndex]?.id}` : undefined}
             aria-label={t('palette.searchLabel')}
             placeholder={t('palette.placeholder')}
             value={query}
@@ -239,32 +282,47 @@ export const CommandPalette = ({ open, onOpen, onClose }: CommandPaletteProps) =
           {t('palette.title')}
         </h2>
         <div id="command-palette-results" role="listbox" className="max-h-80 overflow-y-auto p-2">
-          {filteredCommands.length === 0 ? (
+          {items.length === 0 && !searching ? (
             <p className="px-3 py-8 text-center text-sm text-slate-400">{t('palette.noResults')}</p>
           ) : (
-            filteredCommands.map((command, index) => {
+            items.map((command, index) => {
               const Icon = command.icon;
               const isActive = index === selectedIndex;
               return (
-                <button
-                  id={`command-${command.id}`}
-                  key={command.id}
-                  type="button"
-                  role="option"
-                  aria-selected={isActive}
-                  onMouseEnter={() => setActiveIndex(index)}
-                  onClick={() => runCommand(command)}
-                  className={`flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left outline-hidden transition-colors ${
-                    isActive ? 'bg-accent-600/20 text-slate-100' : 'text-slate-300 hover:bg-slate-800'
-                  }`}
-                >
-                  <Icon className={`h-4 w-4 shrink-0 ${isActive ? 'text-accent-300' : 'text-slate-400'}`} aria-hidden />
-                  <span className="min-w-0 flex-1 truncate text-sm font-medium">{command.label}</span>
-                  <span className="text-xs text-slate-400">{command.category}</span>
-                  {isActive && <ArrowRight className="h-4 w-4 shrink-0 text-accent-400" aria-hidden />}
-                </button>
+                <div key={command.id} role="presentation">
+                  {index === filteredCommands.length && (
+                    <p role="presentation" className="px-3 pb-1 pt-3 text-[11px] font-semibold uppercase tracking-wide text-slate-400">
+                      {t('palette.contentHits')}
+                    </p>
+                  )}
+                  <button
+                    id={`command-${command.id}`}
+                    type="button"
+                    role="option"
+                    aria-selected={isActive}
+                    onMouseEnter={() => setActiveIndex(index)}
+                    onClick={() => runCommand(command)}
+                    className={`flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left outline-hidden transition-colors ${
+                      isActive ? 'bg-accent-600/20 text-slate-100' : 'text-slate-300 hover:bg-slate-800'
+                    }`}
+                  >
+                    <Icon className={`h-4 w-4 shrink-0 ${isActive ? 'text-accent-300' : 'text-slate-400'}`} aria-hidden />
+                    <span className="flex min-w-0 flex-1 flex-col">
+                      <span className="truncate text-sm font-medium">{command.label}</span>
+                      {command.detail && <span className="line-clamp-2 text-xs text-slate-400">{command.detail}</span>}
+                    </span>
+                    <span className="shrink-0 text-xs text-slate-400">{command.category}</span>
+                    {isActive && <ArrowRight className="h-4 w-4 shrink-0 text-accent-400" aria-hidden />}
+                  </button>
+                </div>
               );
             })
+          )}
+          {searching && (
+            <p role="status" className="flex items-center gap-2 px-3 py-2 text-xs text-slate-400">
+              <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden />
+              {t('palette.searchingContent')}
+            </p>
           )}
         </div>
       </div>

@@ -18,6 +18,7 @@ pub(super) const MIGRATIONS: &[fn(&Connection) -> rusqlite::Result<()>] = &[
     migrate_v11_memory_branches,
     migrate_v12_pet_bond,
     migrate_v13_group_whispers,
+    migrate_v14_chat_search,
 ];
 
 /// Brings the database to the latest schema, one transaction per step. A database written by a
@@ -479,6 +480,58 @@ pub(super) fn migrate_v13_group_whispers(conn: &Connection) -> rusqlite::Result<
             "chat_sessions",
             "relations_json",
             "TEXT NOT NULL DEFAULT '[]'",
+        )?;
+    }
+    Ok(())
+}
+
+/// v14: a full-text index over chat messages for the search across all chats (command palette).
+/// `chat_messages` has no integer key, so the index follows its implicit `rowid`; a copy made
+/// with `VACUUM INTO` may renumber those, which is why a restored database rebuilds the index
+/// ([`rebuild_chat_search`]).
+pub(super) fn migrate_v14_chat_search(conn: &Connection) -> rusqlite::Result<()> {
+    let has_messages: bool = conn.query_row(
+        "SELECT EXISTS(SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'chat_messages')",
+        [],
+        |row| row.get(0),
+    )?;
+    if !has_messages {
+        return Ok(());
+    }
+    conn.execute_batch(
+        "CREATE VIRTUAL TABLE IF NOT EXISTS chat_messages_fts USING fts5(
+            content,
+            content='chat_messages',
+            content_rowid='rowid',
+            tokenize='trigram remove_diacritics 1'
+        );
+        CREATE TRIGGER IF NOT EXISTS chat_msg_fts_ai AFTER INSERT ON chat_messages BEGIN
+            INSERT INTO chat_messages_fts(rowid, content) VALUES (new.rowid, new.content);
+        END;
+        CREATE TRIGGER IF NOT EXISTS chat_msg_fts_ad AFTER DELETE ON chat_messages BEGIN
+            INSERT INTO chat_messages_fts(chat_messages_fts, rowid, content)
+            VALUES ('delete', old.rowid, old.content);
+        END;
+        CREATE TRIGGER IF NOT EXISTS chat_msg_fts_au AFTER UPDATE OF content ON chat_messages BEGIN
+            INSERT INTO chat_messages_fts(chat_messages_fts, rowid, content)
+            VALUES ('delete', old.rowid, old.content);
+            INSERT INTO chat_messages_fts(rowid, content) VALUES (new.rowid, new.content);
+        END;
+        INSERT INTO chat_messages_fts(chat_messages_fts) VALUES ('rebuild');",
+    )
+}
+
+/// Rebuilds the chat search index (after a database was swapped in from a backup).
+pub(super) fn rebuild_chat_search(conn: &Connection) -> rusqlite::Result<()> {
+    let has_index: bool = conn.query_row(
+        "SELECT EXISTS(SELECT 1 FROM sqlite_master WHERE name = 'chat_messages_fts')",
+        [],
+        |row| row.get(0),
+    )?;
+    if has_index {
+        conn.execute(
+            "INSERT INTO chat_messages_fts(chat_messages_fts) VALUES ('rebuild')",
+            [],
         )?;
     }
     Ok(())

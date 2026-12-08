@@ -2,6 +2,7 @@ import { invoke } from '@tauri-apps/api/core';
 import type { JournalOutcome } from '../../types/generated/JournalOutcome';
 import type { JournalRequest } from '../../types/generated/JournalRequest';
 import type { MemoryAtlas } from '../../types/generated/MemoryAtlas';
+import type { SearchHit } from '../../types/generated/SearchHit';
 import type {
   CleanupGroup,
   CleanupProposal,
@@ -46,6 +47,16 @@ export const memoryApi = {
 
   deleteIntention: async (charId: string, id: number): Promise<void> => {
     await invoke('delete_intention', { charId, id });
+  },
+
+  /** Search across all chats, diary entries, memories and saved stories (command palette). */
+  globalSearch: async (query: string): Promise<SearchHit[]> => {
+    return await invoke<SearchHit[]>('global_search', { query });
+  },
+
+  /** One diary entry of a character; null when it is gone. */
+  getDiaryEntry: async (charId: string, id: number): Promise<DiaryEntry | null> => {
+    return await invoke<DiaryEntry | null>('get_diary_entry', { charId, id });
   },
 
   searchEpisodicMemories: async (charId: string, query: string): Promise<EpisodicMemory[]> => {
