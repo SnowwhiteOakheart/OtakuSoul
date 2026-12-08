@@ -33,7 +33,6 @@ zugänglicher oder verlässlicher, und was stärkt den Kern (Pet, Gedächtnis, P
 | V6 | Große Dateien außerhalb des Pets zerlegen | ★ | M | – |
 | **T** | **Wartet auf Tester – erst nach deren Rückmeldung** | | | |
 | T1 | Nutzertests mit 2–3 Einsteigern | ★★★ | S | Testpersonen |
-| T2 | Stage: separates Spielleiter-Modell – erst nach V5-Messung entscheiden | – | M–L | Messung, Nutzerfeedback |
 | T3 | Hauptnavigation bündeln (11 → ~7 Bereiche) | ★★ | M | Befunde aus T1 |
 | **B** | **Als Nächstes – baut auf Vorhandenem auf** | | | |
 | B4 | Teilen: erster echter Durchlauf über ein Issue | ★★ | S | dein GitHub-Konto, Repo-Einstellung |
@@ -139,14 +138,6 @@ zugänglicher oder verlässlicher, und was stärkt den Kern (Pet, Gedächtnis, P
   7. „Hol dir eine neue Figur aus dem Hub.“
   8. „Lass Musik für deine Geschichte erzeugen.“
   9. „Hol dir die Figur als Desktop-Begleiter auf den Bildschirm.“ (neu – das Alleinstellungsmerkmal)
-- [ ] **T2 · Separates Spielleiter-Modell** – zurückgestellt (15.11.2026), Plan in
-  `roadmap_spielleiter_als_seperates_modell.md` (lokal). Steuernde Stage-Aufrufe (Planer, Routing, Kampfwahl, Archiv,
-  Faktenprüfung) an ein eigenes Instruct-Modell statt ans Erzählmodell. Lohnt vor allem bei RP-Fine-Tunes als
-  Erzählmodell oder für „lokal erzählen, Cloud plant“. **Messung aus V5 (08.12.2026, `gpu_e2e stage_control`):**
-  Gemma 4 12B, Rocinante 12B und Cydonia 24B (beide RP-Fine-Tunes) antworten beim Routing immer gültig (6/6, 5/6 wie
-  erwartet) und bestehen die Faktenprüfung (2/2) – mit und ohne Schema. Nach der Regel hier also streichen; der Planer
-  (`GmPlan`) ist dabei nicht eigens gemessen. Sonst nur Phase A (zweiter Endpoint über `StageLlm`); ein zweiter lokaler llama-server
-  kostet auf 8–12-GB-Karten mehr, als er bringt.
 - [ ] **T3 · Hauptnavigation bündeln:** Heute 11 Einträge in drei Gruppen (Spielen: Start, Chat, Geschichten, Begleiter;
   Bibliothek: Charaktere, Avatare, Lorebooks, Hub, Musik, Bilder; System: Einstellungen). Vorschlag: Spielen (Start, Chat,
   Geschichten), Bibliothek (Figuren, Avatare, Lorebooks als Unterreiter, Hub), Studio (Bilder, Musik), Pet, Einstellungen.
@@ -259,6 +250,9 @@ zugänglicher oder verlässlicher, und was stärkt den Kern (Pet, Gedächtnis, P
 
 ## X. Verworfen bzw. entfernt
 
+- **Separates Spielleiter-Modell** (früher T2) – verworfen 08.12.2026: Die V5-Messung zeigt, dass auch RP-Fine-Tunes
+  als Erzählmodell Routing und Faktenprüfung zuverlässig beantworten (Gemma 4 12B, Rocinante 12B, Cydonia 24B; Werte
+  in `roadmap_abgeschlossen.md`). Ein zweites Modell kostete mehr VRAM, als es brächte.
 - **Sprechende Porträts (THA3 + anime-seg)** – entfernt 06.12.2026: lief nicht so gut wie gedacht. Das lebendige
   Porträt (Atmen, Wippen beim Sprechen) bleibt. Alte Modelle und Mundformen unter `<Daten>` werden nicht mehr genutzt.
 - **Discord (Rich Presence und Bot)** – entfernt 06.12.2026: Rich Presence wurde nie mit einer Aktivität gefüttert
