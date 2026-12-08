@@ -171,6 +171,8 @@ zugänglicher oder verlässlicher, und was stärkt den Kern (Pet, Gedächtnis, P
   - **Stand 06.12.2026:** Bewegung, Sitzen, Springen, Klettern poliert. KDE Wayland hat Ignorierliste, Fenster
     anschubsen und Leerlauf (Begrüßung/Pausenerinnerung) – gebaut und in WSL getestet, **in einer echten
     Plasma-Sitzung noch ungeprüft**. Umgebungsfarben bleiben Windows-only.
+  08.12.2026: Spielmodus (Kürzel holt das Pet über Vollbild-Spiele, ruhig) und Spiel-Bemerkungen (Gruß, Pause nach 2 h,
+  „wie lief’s?“) – auf dem Windows-Desktop geprüft. Schnappschuss mit Bildmodell folgt über C7.
   - **Echter Durchlauf fehlt** (aus `Roadmap_DesktopPet.md`, bisher nur Unit-Tests/Typen/Clippy): Streicheln per
     Wackeln, Ignorierliste, Ereignis-Sprüche, Füttern, Desktop-Beleuchtung, Spähen am Rand, Tanz-Randbegrenzung,
     Timer/Pomodoro, Kleidung & Zubehör ein-/ausblenden. Einmal von Hand unter Windows durchspielen.
