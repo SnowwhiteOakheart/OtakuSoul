@@ -1758,7 +1758,8 @@ async fn stage_control() {
     let names = |list: &[&str]| list.iter().map(|s| s.to_string()).collect::<Vec<String>>();
 
     // (speaker, line, candidates, spoke this turn, acceptable answers)
-    let routing_cases: Vec<(&str, &str, Vec<String>, Vec<String>, Vec<&str>)> = vec![
+    type RoutingCase<'a> = (&'a str, &'a str, Vec<String>, Vec<String>, Vec<&'a str>);
+    let routing_cases: Vec<RoutingCase> = vec![
         (
             "Ayu Ikue",
             "Kannst du das Schloss knacken, Shiro? Du hast doch das Werkzeug.",
@@ -1805,7 +1806,8 @@ async fn stage_control() {
 
     // (facts before, events, check of the facts after)
     type Check = fn(&BTreeMap<String, String>) -> bool;
-    let audit_cases: Vec<(Vec<(&str, &str)>, Vec<&str>, Check)> = vec![
+    type AuditCase<'a> = (Vec<(&'a str, &'a str)>, Vec<&'a str>, Check);
+    let audit_cases: Vec<AuditCase> = vec![
         (
             vec![
                 ("tor", "verschlossen"),
