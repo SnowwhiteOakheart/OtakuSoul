@@ -28,7 +28,13 @@ pub fn request_tool_call(
 ) -> Result<crate::modules::companion::ToolCallRequest, String> {
     state
         .companion_engine
-        .request_tool_call(&tool_name, arguments)
+        .request_tool_call_with(&tool_name, arguments, screen_trust())
+}
+
+/// The settings' word on looking at the screen without asking (`settings::screen_trust`).
+fn screen_trust() -> crate::modules::companion::ScreenTrust {
+    let (local, always) = crate::modules::settings::screen_trust();
+    crate::modules::companion::ScreenTrust { local, always }
 }
 
 #[tauri::command]
@@ -36,8 +42,18 @@ pub fn resolve_tool_call(
     state: State<'_, AppState>,
     call_id: String,
     approved: bool,
+    for_session: Option<bool>,
 ) -> Result<crate::modules::companion::ToolExecutionResult, String> {
-    state.companion_engine.resolve_tool_call(&call_id, approved)
+    let result = state
+        .companion_engine
+        .resolve_tool_call(&call_id, approved)?;
+    // "For this session" applies to looking at the screen with a local model only.
+    if approved && for_session == Some(true) && result.tool_name == "take_screenshot" {
+        state
+            .companion_engine
+            .grant_screen_for_session(screen_trust());
+    }
+    Ok(result)
 }
 
 #[tauri::command]

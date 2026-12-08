@@ -8,10 +8,12 @@ import { effectLabel, toolEffects } from './toolEffects';
 interface SafetyCountdownProps {
   pendingCall: ToolCallRequest;
   totalSeconds: number;
-  resolveToolCall: (callId: string, approved: boolean) => Promise<ToolExecutionResult | null>;
+  resolveToolCall: (callId: string, approved: boolean, forSession?: boolean) => Promise<ToolExecutionResult | null>;
+  /** Offers "for this session" (a look at the screen with a local model). */
+  sessionOffer: boolean;
 }
 
-const SafetyCountdown = ({ pendingCall, totalSeconds, resolveToolCall }: SafetyCountdownProps) => {
+const SafetyCountdown = ({ pendingCall, totalSeconds, resolveToolCall, sessionOffer }: SafetyCountdownProps) => {
   const { t } = useTranslation();
   const [secondsRemaining, setSecondsRemaining] = useState(totalSeconds);
 
@@ -102,6 +104,16 @@ const SafetyCountdown = ({ pendingCall, totalSeconds, resolveToolCall }: SafetyC
               <X className="w-3.5 h-3.5" />
               {t('safety.deny')}
             </button>
+            {sessionOffer && (
+              <button
+                onClick={() => resolveToolCall(pendingCall.id, true, true)}
+                title={t('safety.approveSessionHint')}
+                className="px-3.5 py-1.5 rounded-xl bg-slate-800 hover:bg-emerald-950 hover:text-emerald-200 text-slate-200 text-xs font-semibold border border-emerald-600/50 transition flex items-center gap-1.5 active:scale-95"
+              >
+                <Check className="w-3.5 h-3.5" />
+                {t('safety.approveSession')}
+              </button>
+            )}
             <button
               onClick={() => resolveToolCall(pendingCall.id, true)}
               className="px-4 py-1.5 rounded-xl bg-linear-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white text-xs font-bold shadow-lg shadow-emerald-950/40 transition flex items-center gap-1.5 active:scale-95"
@@ -117,7 +129,7 @@ const SafetyCountdown = ({ pendingCall, totalSeconds, resolveToolCall }: SafetyC
 };
 
 export const SafetyCountdownBanner: React.FC = () => {
-  const { companionState, resolveToolCall } = useStoreFields('companionState', 'resolveToolCall');
+  const { companionState, resolveToolCall, selectedBackend } = useStoreFields('companionState', 'resolveToolCall', 'selectedBackend');
   const pendingCall = companionState?.pending_tool_calls?.[0];
   if (!pendingCall) return null;
 
@@ -128,6 +140,7 @@ export const SafetyCountdownBanner: React.FC = () => {
       pendingCall={pendingCall}
       totalSeconds={totalSeconds}
       resolveToolCall={resolveToolCall}
+      sessionOffer={pendingCall.tool_name === 'take_screenshot' && selectedBackend === 'local'}
     />
   );
 };

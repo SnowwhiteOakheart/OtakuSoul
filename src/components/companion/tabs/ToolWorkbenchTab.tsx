@@ -18,10 +18,12 @@ export const ToolWorkbenchTab: React.FC = () => {
   const { t, tPlural } = useTranslation();
   const {
     companionState, requestToolCall, updateCompanionSettings, environmentSnapshot,
-    fetchEnvironmentSnapshot, detectDesktopWindow,
+    fetchEnvironmentSnapshot, detectDesktopWindow, selectedBackend, screenWithoutAskingLocal,
+    setScreenWithoutAskingLocal,
   } = useStoreFields(
     'companionState', 'requestToolCall', 'updateCompanionSettings', 'environmentSnapshot',
-    'fetchEnvironmentSnapshot', 'detectDesktopWindow',
+    'fetchEnvironmentSnapshot', 'detectDesktopWindow', 'selectedBackend', 'screenWithoutAskingLocal',
+    'setScreenWithoutAskingLocal',
   );
 
   const [selectedTool, setSelectedTool] = useState<string>('web_search');
@@ -214,6 +216,23 @@ export const ToolWorkbenchTab: React.FC = () => {
               <span>{t('comp.countdown')}</span>
             </span>
           </div>
+          {/* Looking at the screen without asking: only a local model (the picture stays here). */}
+          <label
+            className={`flex items-start gap-2 text-xs ${selectedBackend === 'local' ? 'cursor-pointer text-slate-300' : 'text-slate-500'}`}
+            title={t('comp.screenLocalHint')}
+          >
+            <input
+              type="checkbox"
+              checked={screenWithoutAskingLocal}
+              disabled={selectedBackend !== 'local'}
+              onChange={(e) => setScreenWithoutAskingLocal(e.target.checked)}
+              className="mt-0.5 rounded border-slate-700 text-emerald-600 focus:ring-0"
+            />
+            <span>
+              {t('comp.screenLocal')}
+              {selectedBackend !== 'local' && <span className="block text-slate-500">{t('comp.screenLocalCloud')}</span>}
+            </span>
+          </label>
         </div>
 
         {/* Live Environment Snapshot */}

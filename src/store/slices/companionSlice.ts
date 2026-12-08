@@ -19,7 +19,7 @@ export interface CompanionSlice {
   fetchCompanionState: () => Promise<void>;
   applyHormoneInteraction: (interactionType: string) => Promise<void>;
   requestToolCall: (toolName: string, args: JsonObject) => Promise<ToolCallRequest | null>;
-  resolveToolCall: (callId: string, approved: boolean) => Promise<ToolExecutionResult | null>;
+  resolveToolCall: (callId: string, approved: boolean, forSession?: boolean) => Promise<ToolExecutionResult | null>;
   updateCompanionSettings: (settings: CompanionSettings) => Promise<void>;
   environmentSnapshot: EnvironmentSnapshot | null;
   fetchEnvironmentSnapshot: () => Promise<void>;
@@ -72,9 +72,9 @@ export const createCompanionSlice: SliceCreator<CompanionSlice> = (set, get) => 
     }
   },
 
-  resolveToolCall: async (callId, approved) => {
+  resolveToolCall: async (callId, approved, forSession) => {
     try {
-      const res = await api.resolveToolCall(callId, approved);
+      const res = await api.resolveToolCall(callId, approved, forSession);
       await get().fetchCompanionState();
       return res;
     } catch (e) {

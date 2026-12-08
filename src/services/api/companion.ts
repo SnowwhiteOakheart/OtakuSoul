@@ -39,11 +39,14 @@ export const companionApi = {
 
   resolveToolCall: async (
     callId: string,
-    approved: boolean
+    approved: boolean,
+    /** Looking at the screen with a local model: allowed until the app ends. */
+    forSession = false
   ): Promise<ToolExecutionResult> => {
     return await invoke<ToolExecutionResult>('resolve_tool_call', {
       callId,
       approved,
+      forSession,
     });
   },
 

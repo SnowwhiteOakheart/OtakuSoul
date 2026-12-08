@@ -100,4 +100,9 @@ quick_replies: Array<QuickReply>,
  * Server and sampler settings per local model, by file name; loaded when the model is
  * chosen again.
  */
-model_profiles: { [key in string]: ModelProfile }, };
+model_profiles: { [key in string]: ModelProfile }, 
+/**
+ * With a local model the companion may look at the screen without asking each time (the
+ * picture never leaves the computer); with a cloud model it always asks.
+ */
+screen_without_asking_local: boolean, };

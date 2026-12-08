@@ -387,9 +387,20 @@ pub struct CompanionState {
     pub overlay_active: bool,
 }
 
+/// What the settings say about looking at the screen (`settings::screen_trust`).
+#[derive(Debug, Clone, Copy, Default)]
+pub struct ScreenTrust {
+    /// A local model is in use (the picture stays on the computer).
+    pub local: bool,
+    /// The user lets it look without asking (with a local model).
+    pub always: bool,
+}
+
 pub struct CompanionEngine {
     state: RwLock<CompanionState>,
     mcp_manager: McpManager,
+    /// The user let the companion look at the screen for this session (local model only).
+    screen_granted: std::sync::atomic::AtomicBool,
 }
 
 impl Default for CompanionEngine {
@@ -425,6 +436,7 @@ impl CompanionEngine {
                 overlay_active: false,
             }),
             mcp_manager,
+            screen_granted: std::sync::atomic::AtomicBool::new(false),
         }
     }
 
@@ -466,9 +478,21 @@ impl CompanionEngine {
         tool_name: &str,
         arguments: serde_json::Value,
     ) -> Result<ToolCallRequest, String> {
+        self.request_tool_call_with(tool_name, arguments, ScreenTrust::default())
+    }
+
+    /// Like `request_tool_call`; with a local model a look at the screen may go without asking,
+    /// once the user allowed it for the session or in the settings (`ScreenTrust`).
+    pub fn request_tool_call_with(
+        &self,
+        tool_name: &str,
+        arguments: serde_json::Value,
+        trust: ScreenTrust,
+    ) -> Result<ToolCallRequest, String> {
         let auto_approve = {
             let st = self.state.read();
-            st.settings.auto_approve_safe_tools && tool_allows_auto_approval(tool_name)
+            (st.settings.auto_approve_safe_tools && tool_allows_auto_approval(tool_name))
+                || (tool_name == "take_screenshot" && self.screen_trusted(trust))
         };
 
         let call_id = format!("call_{}_{}", current_timestamp(), rand::random::<u16>());
@@ -497,6 +521,25 @@ impl CompanionEngine {
         }
 
         Ok(request)
+    }
+
+    /// The screen may be looked at without asking: only with a local model, allowed for this
+    /// session or in the settings.
+    fn screen_trusted(&self, trust: ScreenTrust) -> bool {
+        trust.local
+            && (trust.always
+                || self
+                    .screen_granted
+                    .load(std::sync::atomic::Ordering::SeqCst))
+    }
+
+    /// Approved with "for this session" (local model only): further looks at the screen go
+    /// without asking until the app ends.
+    pub fn grant_screen_for_session(&self, trust: ScreenTrust) {
+        if trust.local {
+            self.screen_granted
+                .store(true, std::sync::atomic::Ordering::SeqCst);
+        }
     }
 
     /// Resolve a tool call (approved by user or rejected/timed out)
@@ -828,6 +871,51 @@ mod tests {
         }
 
         assert!(tool_allows_auto_approval("set_timer"));
+    }
+
+    #[test]
+    fn a_look_at_the_screen_asks_once_per_session_only_with_a_local_model() {
+        let engine = CompanionEngine::new();
+        let cloud = ScreenTrust {
+            local: false,
+            always: true,
+        };
+        let local = ScreenTrust {
+            local: true,
+            always: false,
+        };
+        let shot = |trust| {
+            engine
+                .request_tool_call_with("take_screenshot", serde_json::json!({}), trust)
+                .unwrap()
+                .requires_confirmation
+        };
+        // A cloud model always asks, even with the setting on; a local one asks the first time.
+        assert!(shot(cloud));
+        assert!(shot(local));
+        // Allowed for the session from the cloud: nothing changes.
+        engine.grant_screen_for_session(cloud);
+        assert!(shot(local));
+        engine.grant_screen_for_session(local);
+        assert!(!shot(local));
+        assert!(shot(cloud));
+        // Other sensitive tools keep asking.
+        let clip = engine
+            .request_tool_call_with("read_clipboard", serde_json::json!({}), local)
+            .unwrap();
+        assert!(clip.requires_confirmation);
+        // The setting alone is enough with a local model.
+        let fresh = CompanionEngine::new();
+        let always = ScreenTrust {
+            local: true,
+            always: true,
+        };
+        assert!(
+            !fresh
+                .request_tool_call_with("take_screenshot", serde_json::json!({}), always)
+                .unwrap()
+                .requires_confirmation
+        );
     }
 
     #[test]

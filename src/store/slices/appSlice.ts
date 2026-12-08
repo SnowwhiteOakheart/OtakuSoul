@@ -93,6 +93,9 @@ export interface AppSlice {
   /** The chat model may use tools (date/time, calculator, web search). */
   chatTools: boolean;
   setChatTools: (on: boolean) => void;
+  /** With a local model the companion looks at the screen without asking each time. */
+  screenWithoutAskingLocal: boolean;
+  setScreenWithoutAskingLocal: (on: boolean) => void;
   /** The chat character writes on their own after a pause or when a plan is due (opt-in). */
   proactive: ProactiveSettings;
   setProactive: (patch: Partial<ProactiveSettings>) => void;
@@ -247,6 +250,7 @@ export const createAppSlice: SliceCreator<AppSlice> = (set, get) => ({
         avoidPhrases: settings.avoid_phrases ?? [],
         replyReplacements: settings.reply_replacements ?? [],
         chatTools: settings.chat_tools === true,
+        screenWithoutAskingLocal: settings.screen_without_asking_local === true,
         proactive: { ...PROACTIVE_DEFAULTS, ...settings.proactive },
         journal: { ...JOURNAL_DEFAULTS, ...settings.journal },
         quickReplies: settings.quick_replies ?? [],
@@ -382,6 +386,7 @@ export const createAppSlice: SliceCreator<AppSlice> = (set, get) => ({
         avoid_phrases: state.avoidPhrases,
         reply_replacements: state.replyReplacements,
         chat_tools: state.chatTools,
+        screen_without_asking_local: state.screenWithoutAskingLocal,
         proactive: state.proactive,
         journal: state.journal,
         quick_replies: state.quickReplies,
@@ -532,6 +537,13 @@ export const createAppSlice: SliceCreator<AppSlice> = (set, get) => ({
 
   setChatTools: (on) => {
     set({ chatTools: on });
+    get().saveCurrentSettings();
+  },
+
+  screenWithoutAskingLocal: false,
+
+  setScreenWithoutAskingLocal: (on) => {
+    set({ screenWithoutAskingLocal: on });
     get().saveCurrentSettings();
   },
 

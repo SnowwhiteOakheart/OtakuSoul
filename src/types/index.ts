@@ -987,6 +987,8 @@ export interface AppSettings {
   tray_hint_shown?: boolean;
   /** The chat model may use tools (date/time, calculator, web search). */
   chat_tools?: boolean;
+  /** With a local model the companion looks at the screen without asking each time. */
+  screen_without_asking_local?: boolean;
   prompt_template?: PromptTemplate;
   /** The chat character writes on their own (opt-in). */
   proactive?: ProactiveSettings;

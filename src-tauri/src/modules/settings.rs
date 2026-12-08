@@ -287,6 +287,10 @@ pub struct AppSettings {
     /// chosen again.
     #[serde(default)]
     pub model_profiles: std::collections::HashMap<String, ModelProfile>,
+    /// With a local model the companion may look at the screen without asking each time (the
+    /// picture never leaves the computer); with a cloud model it always asks.
+    #[serde(default)]
+    pub screen_without_asking_local: bool,
 }
 
 /// What the app remembers for one local model.
@@ -399,6 +403,7 @@ impl Default for AppSettings {
             journal: JournalSettings::default(),
             quick_replies: Vec::new(),
             model_profiles: Default::default(),
+            screen_without_asking_local: false,
         }
     }
 }
@@ -422,6 +427,22 @@ pub fn nsfw_allowed() -> bool {
             .unwrap_or(false)
     };
     flag("nsfw_enabled") && flag("adult_confirmed")
+}
+
+/// Whether a local model is in use, and whether the user lets the companion look at the screen
+/// without asking then. Reads only these fields (a full settings load scans the characters).
+pub fn screen_trust() -> (bool, bool) {
+    let value = fs::read_to_string(get_settings_file_path())
+        .ok()
+        .and_then(|content| serde_json::from_str::<serde_json::Value>(&content).ok());
+    let field = |key: &str| value.as_ref().and_then(|v| v.get(key).cloned());
+    let local = field("selected_backend")
+        .and_then(|v| v.as_str().map(|s| s == "local"))
+        .unwrap_or(false);
+    let trusted = field("screen_without_asking_local")
+        .and_then(|v| v.as_bool())
+        .unwrap_or(false);
+    (local, trusted)
 }
 
 /// Settings of a new installation: Glow starts dark, while `AppSettings::default()` keeps the
