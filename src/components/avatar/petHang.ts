@@ -1,8 +1,9 @@
 import * as THREE from 'three';
 import type { VRM, VRMHumanBoneName } from '@pixiv/three-vrm';
-import { reachWithArm } from './armReach';
 import { forFacing, type BodyPose } from './proceduralBody';
-import { Ragdoll, type JointName, type V3 } from './ragdoll';
+import type { Ragdoll, V3 } from './ragdoll';
+import { aimBone, bendInWorld, reachLimb, turnInWorld } from './boneTurns';
+import { ragdollFromPose } from './hangRagdoll';
 import {
   groundAngle,
   kittenKick,
@@ -75,8 +76,6 @@ const DOWN = new THREE.Vector3(0, -1, 0);
 const UP = new THREE.Vector3(0, 1, 0);
 const AXIS_X = new THREE.Vector3(1, 0, 0);
 
-/** The figure fills about this share of the pet window (`petFigureTop`): window heights to world units. */
-const FIGURE_SHARE = 0.78;
 /** Bones the ragdoll turns; getting up blends in from their last turns over `DOLL_BLEND_S`. */
 const DOLL_BONES: VRMHumanBoneName[] = [
   'hips',
@@ -145,9 +144,7 @@ export class HangRig {
   /** The trunk's own turn, trailing the body's (radians). */
   private trunkRoll = 0;
   private readonly viewAxis = new THREE.Vector3();
-  private readonly q3 = new THREE.Quaternion();
   private readonly q4 = new THREE.Quaternion();
-  private readonly q5 = new THREE.Quaternion();
   private readonly restPosition: THREE.Vector3;
   private readonly restTurn: THREE.Quaternion;
   private readonly armLength: number;
@@ -173,7 +170,6 @@ export class HangRig {
   private readonly q = new THREE.Quaternion();
   private readonly f = new THREE.Vector3();
   private readonly euler = new THREE.Euler();
-  private readonly saved = [new THREE.Quaternion(), new THREE.Quaternion()];
 
   constructor(
     private readonly vrm: VRM,
@@ -232,7 +228,7 @@ export class HangRig {
         springsReset: false,
       };
       this.dollEndAt = null;
-      this.doll = usesRagdoll(recover) ? this.startRagdoll(recover.ragdoll!) : null;
+      this.doll = usesRagdoll(recover) ? ragdollFromPose(this.vrm, { height: this.height, floor: this.restPosition.y, arm: this.armParts, leg: this.legParts }, recover.ragdoll!) : null;
     }
     if (this.recover && elapsed - this.recover.start > recoverTotal(this.recover)) {
       this.recover = null;
@@ -375,63 +371,6 @@ export class HangRig {
     }
   }
 
-  /** Turns a bone by a turn given in the world (whatever way the rig's own axes point). */
-  private turnInWorld(node: THREE.Object3D, turn: THREE.Quaternion) {
-    const parent = node.parent;
-    if (parent) parent.getWorldQuaternion(this.q3);
-    else this.q3.identity();
-    const inParent = this.q5.copy(this.q3).invert().multiply(turn).multiply(this.q3);
-    node.quaternion.premultiply(inParent);
-    node.updateWorldMatrix(false, true);
-  }
-
-  /** Turns `node` so the way to `child` points along `direction` (world). */
-  private aim(node: THREE.Object3D | null, child: THREE.Object3D | null, direction: V3) {
-    if (!node || !child) return;
-    const now = child.getWorldPosition(this.a).sub(node.getWorldPosition(this.b));
-    const want = this.c.set(direction.x, direction.y, direction.z);
-    if (now.lengthSq() < 1e-10 || want.lengthSq() < 1e-10) return;
-    this.turnInWorld(node, this.q6.setFromUnitVectors(now.normalize(), want.normalize()));
-  }
-
-  /** The body's points now (world), for a ragdoll to start from. */
-  private startRagdoll(speed: { down: number; side: number }): Ragdoll {
-    const scene = this.vrm.scene;
-    scene.updateMatrixWorld(true);
-    const at = (name: VRMHumanBoneName, fallback: VRMHumanBoneName = 'hips'): V3 => {
-      const p = (this.bone(name) ?? this.bone(fallback))!.getWorldPosition(new THREE.Vector3());
-      return { x: p.x, y: p.y, z: p.z };
-    };
-    const hips = at('hips');
-    const neck = at('neck', 'chest');
-    const head = at('head', 'neck');
-    const up = new THREE.Vector3(neck.x - hips.x, neck.y - hips.y, neck.z - hips.z).normalize();
-    const joints: Record<JointName, V3> = {
-      hips,
-      chest: at('chest', 'spine'),
-      neck,
-      headTop: { x: head.x + up.x * 0.13 * this.height, y: head.y + up.y * 0.13 * this.height, z: head.z + up.z * 0.13 * this.height },
-      lShoulder: at('leftUpperArm'),
-      rShoulder: at('rightUpperArm'),
-      lHip: at('leftUpperLeg'),
-      rHip: at('rightUpperLeg'),
-      lHand: at('leftHand'),
-      rHand: at('rightHand'),
-      lFoot: at('leftFoot'),
-      rFoot: at('rightFoot'),
-    };
-    // Window heights per second to world units: the figure fills about this share of the window.
-    const perHeight = this.height / FIGURE_SHARE;
-    return new Ragdoll({
-      joints,
-      velocity: { x: speed.side * perHeight, y: -speed.down * perHeight, z: 0 },
-      floor: this.restPosition.y,
-      height: this.height,
-      arm: this.armParts,
-      leg: this.legParts,
-    });
-  }
-
   /**
    * One ragdoll frame: the points fall on, the body turns on the screen as the trunk lies, the
    * hips take the trunk's tilt, head and limbs point along their points, and the hips are put
@@ -466,18 +405,18 @@ export class HangRig {
     const wantLeft = this.f.set(left.x, left.y, left.z);
     const wantFront = this.a.crossVectors(wantLeft, wantUp);
     const wantTurn = this.q4.setFromRotationMatrix(this.basis.makeBasis(wantLeft, wantUp, wantFront));
-    this.turnInWorld(hips, this.q6.copy(wantTurn).multiply(nowTurn.invert()));
+    turnInWorld(hips, this.q6.copy(wantTurn).multiply(nowTurn.invert()));
     // Head, arms and legs along their points (elbows and knees bent like hinges).
     const p = doll.pos;
     const towards = (from: V3, to: V3): V3 => ({ x: to.x - from.x, y: to.y - from.y, z: to.z - from.z });
-    this.aim(neck, this.bone('head'), towards(p.neck, p.headTop));
+    aimBone(neck, this.bone('head'), towards(p.neck, p.headTop));
     for (const [side, s] of [['left', 'l'], ['right', 'r']] as const) {
       const elbow = doll.elbow(s);
       const knee = doll.knee(s);
-      this.aim(this.bone(`${side}UpperArm`), this.bone(`${side}LowerArm`), towards(p[`${s}Shoulder`], elbow));
-      this.aim(this.bone(`${side}LowerArm`), this.bone(`${side}Hand`), towards(elbow, p[`${s}Hand`]));
-      this.aim(this.bone(`${side}UpperLeg`), this.bone(`${side}LowerLeg`), towards(p[`${s}Hip`], knee));
-      this.aim(this.bone(`${side}LowerLeg`), this.bone(`${side}Foot`), towards(knee, p[`${s}Foot`]));
+      aimBone(this.bone(`${side}UpperArm`), this.bone(`${side}LowerArm`), towards(p[`${s}Shoulder`], elbow));
+      aimBone(this.bone(`${side}LowerArm`), this.bone(`${side}Hand`), towards(elbow, p[`${s}Hand`]));
+      aimBone(this.bone(`${side}UpperLeg`), this.bone(`${side}LowerLeg`), towards(p[`${s}Hip`], knee));
+      aimBone(this.bone(`${side}LowerLeg`), this.bone(`${side}Foot`), towards(knee, p[`${s}Foot`]));
     }
     // The hips where their point is.
     const hipsAt = hips.getWorldPosition(this.a);
@@ -495,30 +434,10 @@ export class HangRig {
     }
   }
 
-  /** Turns a bone by `angle` about a world axis (whatever way the rig's own axes point). */
-  private bendInWorld(node: THREE.Object3D, axis: THREE.Vector3, angle: number) {
-    const parent = node.parent;
-    if (parent) parent.getWorldQuaternion(this.q3);
-    else this.q3.identity();
-    // In the parent's space: parent⁻¹ · turn · parent, applied before the bone's own turn.
-    this.q4.setFromAxisAngle(axis, angle);
-    const inParent = this.q5.copy(this.q3).invert().multiply(this.q4).multiply(this.q3);
-    node.quaternion.premultiply(inParent);
-  }
-
   /** Turns a limb (upper, lower, end) so its end hangs at `target`, mixed in by `weight`. */
   private reach(side: 'left' | 'right', limb: 'Arm' | 'Leg', target: THREE.Vector3, weight: number) {
-    const upper = this.bone(`${side}Upper${limb}` as VRMHumanBoneName);
-    const lower = this.bone(`${side}Lower${limb}` as VRMHumanBoneName);
-    const end = this.bone((limb === 'Arm' ? `${side}Hand` : `${side}Foot`) as VRMHumanBoneName);
-    if (!upper || !lower || !end || weight <= 0.001) return;
-    const [keepUpper, keepLower] = this.saved as [THREE.Quaternion, THREE.Quaternion];
-    keepUpper.copy(upper.quaternion);
-    keepLower.copy(lower.quaternion);
-    reachWithArm(upper, lower, end, target);
-    upper.quaternion.copy(keepUpper.slerp(upper.quaternion, weight));
-    lower.quaternion.copy(keepLower.slerp(lower.quaternion, weight));
-    upper.updateWorldMatrix(false, true);
+    const end = (limb === 'Arm' ? `${side}Hand` : `${side}Foot`) as VRMHumanBoneName;
+    reachLimb(this.bone(`${side}Upper${limb}` as VRMHumanBoneName), this.bone(`${side}Lower${limb}` as VRMHumanBoneName), this.bone(end), target, weight);
   }
 
   /**
@@ -715,7 +634,7 @@ export class HangRig {
     if (bendSide && Math.abs(trail) > 1e-4) {
       for (const [name, share] of TRUNK_JOINTS) {
         const node = this.bone(name);
-        if (node) this.bendInWorld(node, towardsCamera, bendSide * trail * share);
+        if (node) bendInWorld(node, towardsCamera, bendSide * trail * share);
       }
       scene.updateMatrixWorld(true);
     }

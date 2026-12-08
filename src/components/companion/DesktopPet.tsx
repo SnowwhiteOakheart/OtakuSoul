@@ -4,8 +4,7 @@ import { emitTo, listen } from '@tauri-apps/api/event';
 import { getCurrentWindow, LogicalSize, PhysicalPosition } from '@tauri-apps/api/window';
 import type { PetFigure } from '../avatar/avatarStage';
 import type { HangHold } from '../avatar/hangTimeline';
-import { EAT_BITES_S, type PetEat } from '../avatar/eatTimeline';
-import { JUMP_CROUCH_S, KICK_HIT_S, type PetHands } from '../avatar/handTimeline';
+import { JUMP_CROUCH_S, KICK_HIT_S } from '../avatar/handTimeline';
 import { StrokeDetector } from './petStroke';
 import { openGuestMenu } from './pet/PetMenu';
 import { PET_FOODS } from './petFood';
@@ -27,7 +26,6 @@ import { splitSmileys } from './petSmileys';
 import {
   bubbleMs,
   eyeLine,
-  hangAnchor,
   headZoneEnd,
   HOLD_HAND_MS,
   isNightHour,
@@ -38,13 +36,7 @@ import {
   type Gaze,
   type PetDrive,
   type PetHang,
-  type PetMode,
-  type PetRecover,
   type PetBubbleCue,
-  type PetBuild,
-  type PetFx,
-  type PetSeat,
-  type SeatPose,
   type TouchZone,
 } from './petBehavior';
 import type { GestureRequest, LoopRole } from '../../utils/avatarGestures';
@@ -130,14 +122,15 @@ import { usePetAlarm } from './pet/usePetAlarm';
 import { PetProps } from './pet/PetProps';
 import { closeAfterHang, grabbedAt, GROUND_DRAG_SHARE, handGrab, openForHang } from './pet/petHangWindow';
 import { PetMenuLayer } from './pet/PetMenuLayer';
+import { PetFootprints, stepFootprints, type PetFootprint } from './pet/petFootprints';
+import { PetFoodLayer } from './pet/PetFoodLayer';
+import { applyTestHang } from './pet/petTestHang';
+import { usePetFrame } from './pet/usePetFrame';
 
 /** Pointer flitting past faster than this (logical px/s) may start a chase. */
 const CHASE_SPEED = 1800;
 /** At least this long between two chases (ms). */
 const CHASE_GAP_MS = 40_000;
-/** Footprints: one per step (ms) while it walks, each fading over this long (ms). */
-const STEP_MS = 420;
-const FOOTPRINT_MS = 1600;
 
 /**
  * The desktop pet window (`index.html?pet=true`): the active avatar on a transparent window.
@@ -167,32 +160,16 @@ export const DesktopPet: React.FC = () => {
   const [bubbleSideNow, setBubbleSideNow] = useState<BubbleSide>('center');
   const [prefs, setPrefs] = useState<PetPrefs>(loadPetPrefs);
   const [behavior] = useState(() => new PetBehavior(performance.now()));
-  const [mode, setMode] = useState<PetMode>('idle');
-  const [faceOverride, setFaceOverride] = useState<string | null>(null);
+  const { mode, faceOverride, hop, loop, seat, seatPose, hang, recover, eat, hands, fx, build, seatRef, sittingRef, applyFrame } =
+    usePetFrame();
   /** Face of the sentence the voice is reading right now. */
   const [sentenceFace, setSentenceFace] = useState<string | null>(null);
   const sentenceTimer = useRef<number | null>(null);
-  const [hop, setHop] = useState(false);
-  const [loop, setLoop] = useState<LoopRole | null>(null);
-  /** Sitting on the ground (VRM pose of its own). */
-  const [seat, setSeat] = useState<PetSeat | null>(null);
-  const [seatPose, setSeatPose] = useState<SeatPose | null>(null);
-  const seatRef = useRef<PetSeat | null>(null);
-  const sittingRef = useRef(false);
-  /** Held up from where it was grabbed, and getting up after a hard landing (VRM poses). */
-  const [hang, setHang] = useState<PetHang | null>(null);
-  const [recover, setRecover] = useState<PetRecover | null>(null);
-  /** Eating what it was fed (VRM: the hand brings it to the mouth). */
-  const [eat, setEat] = useState<PetEat | null>(null);
-  /** The hands' pose, the effect around the figure and a sandcastle beside it (see `PetProps`). */
-  const [hands, setHands] = useState<PetHands | null>(null);
-  const [fx, setFx] = useState<PetFx | null>(null);
-  const [build, setBuild] = useState<PetBuild | null>(null);
   /** Where the head ends (share of the window) and the window's height, for the props. */
   const [headLine, setHeadLine] = useState(0.34);
   const [winHeight, setWinHeight] = useState(() => window.innerHeight);
   /** Footprints on the floor (global x, physical px) while it walks. */
-  const [prints, setPrints] = useState<{ id: number; gx: number; born: number; left: number; opacity: number }[]>([]);
+  const [prints, setPrints] = useState<PetFootprint[]>([]);
   /** The window's width before it widened for hanging (logical px); null when it has its own width. */
   const widenedFrom = useRef<number | null>(null);
   // Only real 3D figures (VRM, glTF, MMD): anything else shows the note instead.
@@ -300,7 +277,7 @@ export const DesktopPet: React.FC = () => {
   const headEnd = useCallback(
     () =>
       headZoneEnd(stageRef.current?.headLine() ?? null, sittingRef.current ? SIT_DROP : seatDrop(seatRef.current)),
-    [],
+    [sittingRef, seatRef],
   );
 
   const setIgnore = useCallback((ignore: boolean) => {
@@ -553,42 +530,14 @@ export const DesktopPet: React.FC = () => {
       if (awayRef.current) return;
       behavior.setDrive({ ...driveRef.current, night: isNightHour(new Date().getHours()) });
       const { frame, cues } = behavior.tick(now);
-      setMode(frame.mode);
-      setFaceOverride(frame.expression);
-      setHop(frame.hop);
-      setLoop(frame.loop);
-      setSeat(frame.seat);
-      setSeatPose(frame.seatPose);
-      setHang(frame.hang);
-      setRecover((was) => (was?.id === frame.recover?.id ? was : frame.recover));
-      setEat((was) => (was?.id === frame.eat?.id ? was : frame.eat));
-      setHands((was) => (was?.id === frame.hands?.id && was?.kind === frame.hands?.kind ? was : frame.hands));
-      setFx((was) => (was?.id === frame.fx?.id ? was : frame.fx));
-      setBuild((was) => (was?.id === frame.build?.id ? was : frame.build));
+      applyFrame(frame);
       const headNow = headEnd();
       setHeadLine((was) => (Math.abs(was - headNow) < 0.004 ? was : headNow));
       setWinHeight((was) => (was === window.innerHeight ? was : window.innerHeight));
       // Footprints behind it while it walks on the floor (they stay where they were left).
+      const walkingNow = frame.walk !== 0 && frame.mode === 'walking' && prefsRef.current.traces;
       const placedNow = windowAt();
-      setPrints((was) => {
-        if (!placedNow) return was.length ? [] : was;
-        const kept = was.filter((p) => now - p.born < FOOTPRINT_MS);
-        const last = kept[kept.length - 1];
-        const walkingNow = frame.walk !== 0 && frame.mode === 'walking' && prefsRef.current.traces;
-        if (walkingNow && (!last || now - last.born >= STEP_MS)) {
-          const middle = placedNow.x + (window.innerWidth * placedNow.scale) / 2;
-          const id = (last?.id ?? 0) + 1;
-          kept.push({ id, gx: middle + (id % 2 ? -5 : 5) * placedNow.scale, born: now, left: 0, opacity: 1 });
-        }
-        if (!kept.length) return was.length ? kept : was;
-        return kept.map((p) => ({
-          ...p,
-          left: (p.gx - placedNow.x) / placedNow.scale,
-          opacity: Math.max(0, 1 - (now - p.born) / FOOTPRINT_MS),
-        }));
-      });
-      seatRef.current = frame.seat;
-      sittingRef.current = frame.loop === 'sit';
+      setPrints((was) => stepFootprints(was, placedNow, now, walkingNow, window.innerWidth));
       setWalkDirection(frame.walk);
       gazeOverride.current = frame.gaze;
       const stage = stageRef.current;
@@ -633,7 +582,7 @@ export const DesktopPet: React.FC = () => {
       }
     }, BEHAVIOR_TICK_MS);
     return () => window.clearInterval(timer);
-  }, [behavior, say, playLocalGesture, startJump, settleDrag, setWalkDirection, askRemark, comeHere, kickSupport, headEnd, windowAt]);
+  }, [behavior, say, playLocalGesture, startJump, settleDrag, setWalkDirection, askRemark, comeHere, kickSupport, headEnd, windowAt, applyFrame]);
 
   // State, voice and pointer from the main window and the backend.
   useEffect(() => {
@@ -756,39 +705,7 @@ export const DesktopPet: React.FC = () => {
       // Only in the test window that shows the pet interface; the real pet windows never hear it.
       listen<PetTestHang>(PET_TEST_HANG_EVENT, ({ payload }) => {
         if (getCurrentWindow().label === PET_LABEL || getCurrentWindow().label === GUEST_LABEL) return;
-        const now = performance.now();
-        if (payload.onEdge !== undefined) {
-          behavior.setOnWindow(payload.onEdge);
-        } else if (payload.ledge !== undefined) {
-          behavior.setLedge(payload.ledge, now);
-        } else if (payload.kick) {
-          behavior.kick(now);
-        } else if (payload.air !== undefined) {
-          // A jump without the physics: up (leaping), then down again with a soft landing.
-          behavior.setPhysics(true);
-          if (payload.air) {
-            behavior.jumped(now);
-            behavior.setGrounded(false, now);
-          } else {
-            behavior.setGrounded(true, now, { down: 500, side: 0 });
-          }
-        } else if (payload.move) {
-          // Fed like the real drag's pointer moves (physical px), so the swing sees a moving hand.
-          // By the time passed (timers run late in a headless test), so the speed is what was asked for.
-          const perMs = (payload.move * window.innerHeight * (window.devicePixelRatio || 1)) / 1000;
-          let last = performance.now();
-          const timer = window.setInterval(() => {
-            const at = performance.now();
-            stageRef.current?.addWindowMove(perMs * (at - last), 0);
-            last = at;
-          }, 16);
-          window.setTimeout(() => window.clearInterval(timer), payload.ms ?? 1000);
-        } else if (payload.grip && payload.at) {
-          const top = petFigureTop(framingRef.current);
-          behavior.dragStart(now, { grip: payload.grip, at: payload.at, anchor: hangAnchor(payload.grip, payload.at, top) });
-        } else {
-          behavior.dragEnd(now);
-        }
+        applyTestHang(payload, behavior, () => stageRef.current, framingRef.current);
       }),
       listenOwn<PetCursor>(PET_CURSOR_EVENT, ({ payload: { x, y, inside, button, through, gx, gy, t: polledAt } }) => {
         throughRef.current = through !== false;
@@ -899,6 +816,7 @@ export const DesktopPet: React.FC = () => {
     isDragging,
     placeFoot,
     windowAt,
+    sittingRef,
   ]);
 
   // A new bubble leans away from the nearer screen edge (where the figure stands right now).
@@ -1368,77 +1286,8 @@ export const DesktopPet: React.FC = () => {
       />
       </div>
 
-      {meal && !hang && (
-        // Fixed at the mouth: the food comes up and shrinks; crumbs (drops for tea) fall at each bite.
-        <div
-          key={meal.id}
-          aria-hidden
-          style={{ position: 'fixed', left: meal.x, top: meal.y, width: 0, height: 0, pointerEvents: 'none', zIndex: 20 }}
-        >
-          <span
-            className="pet-eat-food"
-            style={
-              {
-                position: 'absolute',
-                left: 0,
-                top: 0,
-                fontSize: 26,
-                lineHeight: 1,
-                '--pet-eat-from-x': `${meal.fromX}px`,
-                '--pet-eat-from-y': `${meal.fromY}px`,
-              } as React.CSSProperties
-            }
-          >
-            {meal.emoji}
-          </span>
-          {EAT_BITES_S.flatMap((bite, i) =>
-            [-9, 3, 11].map((dx, j) => (
-              <span
-                key={`${i}-${j}`}
-                className={`pet-eat-crumb ${meal.drink ? 'bg-sky-300' : 'bg-amber-200'}`}
-                style={
-                  {
-                    left: dx * 0.4,
-                    top: 8,
-                    animationDelay: `${bite + j * 0.04}s`,
-                    '--pet-crumb-x': `${dx}px`,
-                  } as React.CSSProperties
-                }
-              />
-            )),
-          )}
-        </div>
-      )}
-
-      {prints.map((print) => (
-        <span
-          key={print.id}
-          aria-hidden
-          className="pet-footprint"
-          style={{
-            left: print.left - 3.5,
-            top: `calc(${(1 - PET_FEET_SHARE - framing.lift) * 100}% - 6px)`,
-            opacity: print.opacity,
-          }}
-        />
-      ))}
-
-      {feedView && (
-        <div
-          aria-hidden
-          style={{
-            position: 'fixed',
-            left: feedView.x,
-            top: feedView.y,
-            transform: 'translate(-50%, -50%)',
-            fontSize: 28,
-            pointerEvents: 'none',
-            zIndex: 20,
-          }}
-        >
-          {feedView.emoji}
-        </div>
-      )}
+      <PetFootprints prints={prints} feetShare={1 - PET_FEET_SHARE - framing.lift} />
+      <PetFoodLayer meal={hang ? null : meal} feedView={feedView} />
 
       {shownBubble && !statusOpen && !composeOpen && !overlay && (
         <PetBubble

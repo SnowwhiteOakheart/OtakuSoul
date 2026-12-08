@@ -13,7 +13,7 @@ import { launch } from './harness.mjs';
 const motionsSource = path.join(process.env.XDG_DATA_HOME ?? path.join(homedir(), '.local', 'share'), 'otakusoul', 'animations');
 const out = path.resolve(process.env.OTAKUSOUL_SHOTS ?? 'e2e/screenshots');
 mkdirSync(out, { recursive: true });
-const models = (process.env.OTAKUSOUL_AVATAR ?? 'Hoshika,Seed-san').split(',').map((name) => path.resolve('assets/vrm', `${name}.vrm`));
+const models = (process.env.OTAKUSOUL_AVATAR ?? 'Hinata Sakurai,Seed-san').split(',').map((name) => path.resolve('assets/vrm', `${name}.vrm`));
 
 /** The pack's files (VRMA and `roles.json`), placed in the profile before the start. */
 const packFiles = () => {
