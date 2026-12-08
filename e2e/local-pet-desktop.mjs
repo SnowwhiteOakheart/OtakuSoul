@@ -81,6 +81,7 @@ try {
     await browser.switchToWindow(pet);
     await browser.$('[data-motions]').waitForExist({ timeout: 60_000, timeoutMsg: 'Pet zeigt kein 3D-Modell' });
     await browser.switchToWindow(main);
+    return pet;
   };
   const closePet = async () => {
     await invoke('toggle_desktop_pet', { enable: false, placement: null });
@@ -164,6 +165,42 @@ try {
   const upFeet = up.bottom - height * (0.02 / 1.275);
   check('Klettert auf die Kante', Math.abs(upFeet - now.top) < height * 0.06, `Füße bei ${Math.round(upFeet)}, Kante bei ${now.top}`);
   await shot('oben');
+  await closePet();
+
+  // 6. Game mode: over a fullscreen window the pet steps back; the shortcut calls it there (it
+  // greets the game) and sends it away again; after the game it is back.
+  await browser.execute(() => {
+    const key = 'otakusoul.desktopPetPrefs';
+    const prefs = JSON.parse(localStorage.getItem(key) ?? '{}');
+    localStorage.setItem(key, JSON.stringify({ ...prefs, chatBubbles: true, hideInFullscreen: true }));
+  });
+  const pet = await openPet(now.left + 120, now.top - height);
+  await pause(1500);
+  /** Whether the pet steps back now, and the text it shows. */
+  const petState = async () => {
+    await browser.switchToWindow(pet);
+    const away = await browser.$('[data-pet-away]').isExisting();
+    const text = await browser.execute(() => document.body.innerText);
+    await browser.switchToWindow(main);
+    return { away, text };
+  };
+  await ask('full');
+  await ask('front');
+  await pause(1500);
+  check('Tritt im Vollbild zurück', (await petState()).away, 'Pet ausgeblendet');
+  await ask('hotkey');
+  await pause(2000);
+  const called = await petState();
+  const hello = called.text.split(/\r?\n/).find((line) => /Glück|Zeig|ruhig/.test(line)) ?? '';
+  check('Kürzel holt es ins Spiel', !called.away && hello !== '', `sichtbar ${!called.away}, sagt „${hello}“`);
+  const game = await petNow();
+  await ask(`shot ${Math.max(area.left, game.left - 200)} ${Math.max(area.top, game.top - 40)} ${game.right - game.left + 400} ${game.bottom - game.top + 80} ${path.join(out, 'desktop-spiel.png')}`);
+  await ask('hotkey');
+  await pause(1500);
+  check('Kürzel schickt es wieder weg', (await petState()).away, 'Pet ausgeblendet');
+  await ask('unfull');
+  await pause(2000);
+  check('Nach dem Spiel wieder da', !(await petState()).away, 'Pet sichtbar');
   await closePet();
 } finally {
   await close();

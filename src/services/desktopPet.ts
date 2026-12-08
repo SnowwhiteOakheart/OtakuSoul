@@ -70,6 +70,11 @@ export interface PetScreen {
   focus: number;
   /** The program in front is on the ignore list (the pet steps back like in fullscreen). */
   ignored: boolean;
+  /**
+   * The user pressed the pet's shortcut over that fullscreen window or ignored program: it shows
+   * itself there after all (or, shown there anyway, goes away). Forgotten once neither is in front.
+   */
+  summoned: boolean;
 }
 
 /** Backend → pet: music starts or stops playing on the computer (payload boolean; Windows only). */
@@ -112,8 +117,15 @@ export const PET_REMARK_EVENT = 'pet:remark';
 
 export interface PetRemark {
   event: PetEvent;
-  /** What the event is about (the program's file name for `program`). */
+  /** What the event is about (the program's file name for `program` and the games). */
   detail?: string;
+  /** Minutes played (`gameLong`, `gameOver`). */
+  minutes?: number;
+  /**
+   * Over a game: a local model that is not running is not started for it (it would take the
+   * game's graphics memory); a fixed line comes instead.
+   */
+  quiet?: boolean;
 }
 
 /** Colours of the desktop beside the pet window (from the backend). */

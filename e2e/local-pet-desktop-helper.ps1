@@ -4,6 +4,8 @@
 #   pet                    -> the frame of the pet window ("OtakuSoul Pet"), or null
 #   front | max | normal   -> brings the test window to the front, maximises it, restores it
 #   top Y                  -> moves the test window's top to Y (physical px)
+#   full | unfull          -> the test window as a borderless fullscreen game (and back)
+#   hotkey                 -> presses the pet's default shortcut (Ctrl+Alt+Shift+P)
 #   wiggle                 -> a mouse move by 0 px (counts as input, moves nothing)
 #   shot X Y W H FILE      -> a PNG of that part of the screen
 #   quit
@@ -75,6 +77,22 @@ while ($true) {
       Say @{ frame = (Rect ([Desk]::Frame($form.Handle))) }
     }
     'normal' { $form.WindowState = 'Normal'; Say @{ ok = $true } }
+    'full' {
+      $script:saved = $form.Bounds
+      $form.FormBorderStyle = 'None'
+      $form.Bounds = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+      Say @{ ok = $true }
+    }
+    'unfull' {
+      $form.FormBorderStyle = 'Sizable'
+      $form.Bounds = $script:saved
+      Say @{ ok = $true }
+    }
+    'hotkey' {
+      foreach ($k in 0x11, 0x12, 0x10, 0x50) { [Desk]::keybd_event($k, 0, 0, [UIntPtr]::Zero) }
+      foreach ($k in 0x50, 0x10, 0x12, 0x11) { [Desk]::keybd_event($k, 0, 2, [UIntPtr]::Zero) }
+      Say @{ ok = $true }
+    }
     'wiggle' { [Desk]::mouse_event(1, 0, 0, 0, [UIntPtr]::Zero); Say @{ ok = $true } }
     'shot' {
       $bmp = New-Object System.Drawing.Bitmap([int]$parts[3], [int]$parts[4])

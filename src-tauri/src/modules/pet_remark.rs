@@ -24,6 +24,12 @@ pub enum PetEvent {
     Sat,
     /// The user has been working in one program for a while (`detail` names it).
     Program,
+    /// The user called the pet over a fullscreen game (`detail` names it).
+    Game,
+    /// The pet sits by while the user plays, for `minutes` now: time for a break?
+    GameLong,
+    /// The user just came back from a long game (`minutes` played).
+    GameOver,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, TS)]
@@ -37,6 +43,10 @@ pub struct PetRemarkRequest {
     /// What the event is about (the program for `Program`); cleaned before it reaches the prompt.
     #[serde(default)]
     pub detail: Option<String>,
+    /// How long the user has played (`GameLong`, `GameOver`).
+    #[serde(default)]
+    #[ts(optional)]
+    pub minutes: Option<u32>,
     /// Language name as written into the prompt, e.g. "Deutsch".
     pub language: String,
     pub endpoint_url: String,
@@ -60,14 +70,36 @@ pub fn clean_program(name: &str) -> String {
         .to_string()
 }
 
-fn what_happened(event: PetEvent, user: &str, detail: Option<&str>) -> String {
+fn what_happened(
+    event: PetEvent,
+    user: &str,
+    detail: Option<&str>,
+    minutes: Option<u32>,
+) -> String {
+    let program = detail.map(clean_program).filter(|d| !d.is_empty());
+    let game = program
+        .as_deref()
+        .map_or_else(|| "a game".to_string(), |p| format!("the game \"{p}\""));
+    let played = match minutes.unwrap_or(0) {
+        m if m >= 90 => format!("about {} hours", (m + 30) / 60),
+        m => format!("about {m} minutes"),
+    };
     match event {
-        PetEvent::Program => match detail.map(clean_program).filter(|d| !d.is_empty()) {
+        PetEvent::Program => match program {
             Some(program) => format!(
                 "{user} has been busy with the program \"{program}\" for a while; you may comment on that,                  but do not claim to know what exactly they are doing in it"
             ),
             None => format!("{user} has been busy with the same program for a while"),
         },
+        PetEvent::Game => format!(
+            "{user} is playing {game} and just called you to keep them company; cheer them on,              but do not claim to know what is happening in the game"
+        ),
+        PetEvent::GameLong => format!(
+            "{user} has been playing {game} for {played} without a break; gently suggest a short pause"
+        ),
+        PetEvent::GameOver => {
+            format!("{user} just stopped playing {game} after {played}; ask how it went")
+        }
         PetEvent::Thrown => format!("{user} just grabbed you and flung you across the screen"),
         PetEvent::Landed => "you just landed on the floor after a fall".to_string(),
         PetEvent::Woke => format!("you were dozing and {user} came back and woke you up"),
@@ -81,7 +113,7 @@ fn instructions(req: &PetRemarkRequest) -> String {
         "[DESKTOP PET — REMARK]\nYou are {char}, living as a small pet on {user}'s desktop. \
          Right now {what}.\nSay exactly one short line (at most 12 words) in {lang} reacting to that, \
          in character. No quotation marks, no stage directions, no explanations, nothing else.",
-        what = what_happened(req.event, user, req.detail.as_deref()),
+        what = what_happened(req.event, user, req.detail.as_deref(), req.minutes),
         lang = req.language,
     );
     let description: String = req
@@ -146,6 +178,7 @@ mod tests {
             char_description: "Schüchtern.".into(),
             user_name: "Kai".into(),
             detail: None,
+            minutes: None,
             language: "Deutsch".into(),
             endpoint_url: String::new(),
             api_key: None,
@@ -172,6 +205,31 @@ mod tests {
         assert!(text.contains("do not claim to know"));
         assert_eq!(clean_program("a\"b<script>.exe"), "abscript");
         assert!(instructions(&request(PetEvent::Program)).contains("same program"));
+    }
+
+    #[test]
+    fn game_remarks_name_the_game_and_the_time_played() {
+        let mut req = request(PetEvent::GameLong);
+        req.detail = Some("eldenring.exe".into());
+        req.minutes = Some(185);
+        let text = instructions(&req);
+        assert!(
+            text.contains("the game \"eldenring\" for about 3 hours"),
+            "{text}"
+        );
+        assert!(text.contains("short pause"));
+        req.event = PetEvent::GameOver;
+        req.minutes = Some(50);
+        assert!(instructions(&req).contains("after about 50 minutes"));
+        req.event = PetEvent::Game;
+        req.detail = None;
+        let text = instructions(&req);
+        assert!(
+            text.contains("playing a game") && text.contains("do not claim"),
+            "{text}"
+        );
+        // One space where the line goes on, not the source's indentation.
+        assert!(!instructions(&request(PetEvent::Program)).contains("  "));
     }
 
     #[test]

@@ -176,6 +176,8 @@ export class PetBehavior {
   private affection = 0;
   /** Pomodoro focus: it sits down with a book, no other idle actions, no dozing. */
   private focus = false;
+  /** Shown over a fullscreen game: it keeps still and quiet (`setGame`). */
+  private game = false;
   /** May kick the window it stands on (the user allowed moving windows). */
   private kicks = false;
   /** Sandcastles allowed, and how bored it is (0…1): bored, it builds more often. */
@@ -281,7 +283,7 @@ export class PetBehavior {
    * (never sad, nothing is taken away). Only when it is idle; false when it could not now.
    */
   hint(now: number, need: 'hunger' | 'boredom'): boolean {
-    if (this.mode !== 'idle' || this.attending || this.focus || this.peeking || this.action?.come) return false;
+    if (this.mode !== 'idle' || this.attending || this.focused || this.peeking || this.action?.come) return false;
     this.react(now, need === 'hunger' ? 'relaxed' : 'neutral', 3200, { x: 0, y: 0.15 });
     if (need === 'hunger') this.startHands(now, 'belly');
     else this.hopUntil = now + HOP_MS;
@@ -292,7 +294,7 @@ export class PetBehavior {
 
   /** Long at the computer: it stretches demonstratively (the caller suggests a break). */
   stretch(now: number): boolean {
-    if ((this.mode !== 'idle' && this.mode !== 'dozing') || this.attending || this.focus) return false;
+    if ((this.mode !== 'idle' && this.mode !== 'dozing') || this.attending || this.focused) return false;
     this.mode = 'idle';
     this.lastPointer = now;
     this.react(now, 'relaxed', HAND_POSE_S.stretch * 1000, { x: 0, y: 0.45 });
@@ -320,9 +322,25 @@ export class PetBehavior {
     }
   }
 
-  /** In focus right now (the caller keeps quiet then). */
+  /**
+   * Shown over a fullscreen game (the user called it there): it sits down where it can, starts
+   * nothing else and keeps its bubbles to itself, so the game stays in front.
+   */
+  setGame(on: boolean, now = 0) {
+    if (on === this.game) return;
+    this.game = on;
+    if (on) {
+      if (!this.action?.come) this.action = null;
+      this.nextActionAt = now;
+    } else {
+      if (this.action?.kind === 'sitFloor' || this.action?.kind === 'sit') this.action = null;
+      this.nextActionAt = Math.max(this.nextActionAt, now + this.gap());
+    }
+  }
+
+  /** In focus or by a game right now (the caller keeps quiet then). */
   get focused() {
-    return this.focus;
+    return this.focus || this.game;
   }
 
   /** Carrying a letter (a message from the character): holds it out until the caller is done. */
@@ -597,7 +615,7 @@ export class PetBehavior {
   /** Another window came to the front: a quick glance after it (not more often than every 8 s). */
   windowSwitched(now: number) {
     // Reading in focus it does not look up (it would get up and sit down anew).
-    if (this.mode !== 'idle' || this.saving || this.focus || now - this.lastGlance < GLANCE_GAP_MS) return;
+    if (this.mode !== 'idle' || this.saving || this.focused || now - this.lastGlance < GLANCE_GAP_MS) return;
     this.lastGlance = now;
     const side = this.random() < 0.5 ? -1 : 1;
     this.react(now, null, GLANCE_MS, { x: side * 0.7, y: 0.05 });
@@ -756,7 +774,7 @@ export class PetBehavior {
   come(now: number, direction: -1 | 1, chase = false): boolean {
     if (!this.physics || !this.grounded || this.mode === 'dragged' || this.mode === 'falling' || this.onLedge) return false;
     // A game needs a free figure: not while it eats, gets up, reads or is busy otherwise.
-    if (chase && (this.mode !== 'idle' || this.focus || this.peeking || this.attending || this.action?.come)) return false;
+    if (chase && (this.mode !== 'idle' || this.focused || this.peeking || this.attending || this.action?.come)) return false;
     this.lastPointer = now;
     this.mode = 'idle';
     this.talkUntil = 0;
@@ -1005,8 +1023,8 @@ export class PetBehavior {
     }
     if (this.mode !== 'idle') {
       this.action = null;
-    } else if (this.focus) {
-      // Focus: it sits down to read (where it can) and starts nothing else.
+    } else if (this.focused) {
+      // Focus or a game: it sits down (to read in focus, where it can) and starts nothing else.
       if (!this.action && !this.attending) this.sitToRead(now);
     } else if (!this.action && this.idleActions && !this.saving && !this.attending && now >= this.nextActionAt) {
       this.startAction(now);

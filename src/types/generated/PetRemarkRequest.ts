@@ -12,6 +12,10 @@ char_description: string, user_name: string,
  */
 detail: string | null, 
 /**
+ * How long the user has played (`GameLong`, `GameOver`).
+ */
+minutes?: number, 
+/**
  * Language name as written into the prompt, e.g. "Deutsch".
  */
 language: string, endpoint_url: string, api_key: string | null, model: string | null, provider: LlmProviderType | null, };

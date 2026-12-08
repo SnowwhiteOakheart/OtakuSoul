@@ -30,6 +30,7 @@ import {
   type PetState,
 } from '../services/desktopPet';
 import { bubbleText } from '../components/companion/petBehavior';
+import { gameLine } from '../components/companion/pet/gameLines';
 import { watchNewReplies } from './replyWatcher';
 import { translate } from '../i18n';
 import { isNightHour, NIGHT_VOLUME } from '../utils/dayTime';
@@ -171,18 +172,32 @@ export function useDesktopPetBridge(enabled = true) {
           });
       }),
       // Motions loaded from the pet's menu: read them again (the pet gets them with the next state).
-      // What happened to the pet (thrown, landed, woken, sat): one short line of the character.
+      // What happened to the pet (thrown, landed, woken, sat, a game): one short line of the character.
       listen<PetRemark>(PET_REMARK_EVENT, (event) => {
         const state = useAppStore.getState();
         const char = state.activeCharacter;
         if (!open || !char || state.isGenerating) return;
-        void state
-          .ensureLocalAi()
-          .then(() => {
+        const { event: kind, minutes, quiet } = event.payload;
+        // A game line the model does not word: a fixed one (no line for other events).
+        const fixed = () => {
+          const text = gameLine(kind, minutes);
+          if (open && text) void emitTo(PET_LABEL, PET_SAY_EVENT, { text } satisfies PetSay).catch(() => {});
+        };
+        // Beside a game a local model is not started (it would take the game's graphics memory).
+        const allowed = async () => {
+          if (!quiet || state.selectedBackend !== 'local') return true;
+          await useAppStore.getState().fetchServerStatus();
+          return useAppStore.getState().serverStatus.state === 'running';
+        };
+        void allowed()
+          .then(async (ok) => {
+            if (!ok) return null;
+            await useAppStore.getState().ensureLocalAi();
             const s = useAppStore.getState();
             return api.petRemark({
-              event: event.payload.event,
+              event: kind,
               detail: event.payload.detail ?? null,
+              minutes,
               char_name: localizeCard(char.card.data, languageCode(s.replyLanguage)).name || char.card.data.name,
               char_description: char.card.data.description ?? '',
               user_name: s.activePersona.name,
@@ -191,9 +206,10 @@ export function useDesktopPetBridge(enabled = true) {
             });
           })
           .then((text) => {
-            if (open && text) void emitTo(PET_LABEL, PET_SAY_EVENT, { text } satisfies PetSay).catch(() => {});
+            if (text === null) fixed();
+            else if (open && text) void emitTo(PET_LABEL, PET_SAY_EVENT, { text } satisfies PetSay).catch(() => {});
           })
-          .catch(() => {});
+          .catch(fixed);
       }),
       listen(PET_MOTIONS_EVENT, () => {
         void useAppStore.getState().refreshAvatarMotions();

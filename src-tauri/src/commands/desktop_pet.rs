@@ -171,9 +171,17 @@ fn spawn_platform_watch(app: AppHandle, label: &'static str) {
             let own = window.hwnd().map(|h| h.0 as isize).unwrap_or_default();
             #[cfg(not(windows))]
             let own = 0;
-            let screen = crate::modules::desktop_windows::screen_state(own);
+            let screen = crate::modules::desktop_windows::with_summon(
+                crate::modules::desktop_windows::screen_state(own),
+            );
             if screen != last_screen || repeat {
                 let _ = window.emit_to(label, "pet:screen", screen);
+                // A game that is itself "always on top" covers the pet when it comes to the
+                // front: the pet goes back above it, without taking the focus.
+                #[cfg(windows)]
+                if screen.fullscreen && !screen.locked {
+                    crate::modules::desktop_windows::raise_above(own);
+                }
                 last_screen = screen;
             }
             let platforms = crate::modules::desktop_windows::scan(own);
@@ -401,6 +409,33 @@ pub const PET_SHORTCUT: &str = "CommandOrControl+Alt+Shift+P";
 /// start") stays in one place.
 pub fn request_toggle(app: &AppHandle) {
     let _ = app.emit_to("main", "pet:toggle", ());
+}
+
+/// The pet's shortcut: on and off - but over a fullscreen window (a game) or an ignored program,
+/// where the pet steps back, it calls the pet there or sends it away again (`summoned`); a
+/// closed pet opens and shows itself there.
+pub fn shortcut_pressed(app: &AppHandle) {
+    let app = app.clone();
+    // Reading what is in front may ask the session bus (Linux): not on the event loop.
+    std::thread::spawn(move || {
+        #[cfg(windows)]
+        let own = app
+            .get_webview_window(PET_LABEL)
+            .and_then(|window| window.hwnd().ok())
+            .map(|h| h.0 as isize)
+            .unwrap_or_default();
+        #[cfg(not(windows))]
+        let own = 0;
+        let screen = crate::modules::desktop_windows::screen_state(own);
+        if !screen.fullscreen && !screen.ignored {
+            request_toggle(&app);
+        } else if pet_shown(&app) {
+            crate::modules::desktop_windows::flip_summon();
+        } else {
+            crate::modules::desktop_windows::set_summon(true);
+            request_toggle(&app);
+        }
+    });
 }
 
 /// Is the pet window open and shown?

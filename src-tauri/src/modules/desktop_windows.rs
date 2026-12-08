@@ -89,6 +89,32 @@ pub struct ScreenState {
     /// The program in front is on the user's ignore list (the pet steps back like in fullscreen).
     /// Only this verdict leaves Rust; the program's name does not.
     pub ignored: bool,
+    /// The user pressed the pet's shortcut while it stepped back (fullscreen game, ignored
+    /// program): it shows itself after all - or, shown there anyway, goes away. Reset once
+    /// neither is in front (`with_summon`).
+    pub summoned: bool,
+}
+
+/// The shortcut's wish for the current fullscreen window or ignored program (see `summoned`).
+static SUMMONED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+/// The shortcut was pressed over a fullscreen window or an ignored program: turns the wish.
+pub fn flip_summon() {
+    SUMMONED.fetch_xor(true, std::sync::atomic::Ordering::SeqCst);
+}
+
+/// The pet opens by the shortcut over a fullscreen window: it shows itself there.
+pub fn set_summon(on: bool) {
+    SUMMONED.store(on, std::sync::atomic::Ordering::SeqCst);
+}
+
+/// Adds the shortcut's wish to what is in front; forgets it once nothing to step back for is.
+pub fn with_summon(mut state: ScreenState) -> ScreenState {
+    if !state.fullscreen && !state.ignored {
+        SUMMONED.store(false, std::sync::atomic::Ordering::SeqCst);
+    }
+    state.summoned = SUMMONED.load(std::sync::atomic::Ordering::SeqCst);
+    state
 }
 
 /// Lower-case program names (`game.exe`) the user wants the pet to step back for.
@@ -140,6 +166,7 @@ pub fn screen_state(exclude: isize) -> ScreenState {
         locked: win::session_locked(),
         focus: win::foreground_handle(exclude),
         ignored: note_foreground(win::foreground_app(exclude)),
+        summoned: false,
     }
 }
 
@@ -154,6 +181,7 @@ pub fn screen_state(_exclude: isize) -> ScreenState {
         focus,
         // KDE Wayland: KWin's resource class (e.g. `firefox`) instead of the file name.
         ignored: note_foreground(crate::modules::kwin_bridge::program()),
+        summoned: false,
     }
 }
 
@@ -294,6 +322,31 @@ pub fn nudge_window(id: &str, dx: i32, _exclude: isize) -> bool {
 #[cfg(not(any(windows, target_os = "linux")))]
 pub fn nudge_window(_id: &str, _dx: i32, _exclude: isize) -> bool {
     false
+}
+
+/// Puts the window `hwnd` (the pet) on top of the always-on-top windows again, without
+/// activating, moving or resizing it.
+#[cfg(windows)]
+pub fn raise_above(hwnd: isize) {
+    use windows::Win32::Foundation::HWND;
+    use windows::Win32::UI::WindowsAndMessaging::{
+        HWND_TOPMOST, SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE, SetWindowPos,
+    };
+    if hwnd == 0 {
+        return;
+    }
+    // SAFETY: only the z-order of the pet's own live window changes; no activation.
+    let _ = unsafe {
+        SetWindowPos(
+            HWND(hwnd as *mut core::ffi::c_void),
+            Some(HWND_TOPMOST),
+            0,
+            0,
+            0,
+            0,
+            SWP_NOACTIVATE | SWP_NOMOVE | SWP_NOSIZE,
+        )
+    };
 }
 
 /// The platforms of all visible windows except `exclude` (the pet's own window handle).
@@ -893,6 +946,25 @@ mod tests {
         // Typing all along: the idle time stays short, each poll counts.
         assert_eq!(next_input_stamp(Some(3), 15_000, 150), 4);
         assert_eq!(next_input_stamp(Some(u32::MAX), 2000, 50), 0);
+    }
+
+    #[test]
+    fn the_shortcut_wish_lasts_only_while_something_is_in_front() {
+        let game = ScreenState {
+            fullscreen: true,
+            ..ScreenState::default()
+        };
+        set_summon(false);
+        assert!(!with_summon(game).summoned);
+        flip_summon();
+        assert!(with_summon(game).summoned);
+        assert!(with_summon(game).summoned);
+        // Back on the desktop: forgotten, the next game starts without it.
+        assert!(!with_summon(ScreenState::default()).summoned);
+        assert!(!with_summon(game).summoned);
+        flip_summon();
+        flip_summon();
+        assert!(!with_summon(game).summoned);
     }
 
     #[test]

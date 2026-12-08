@@ -143,7 +143,7 @@ pub fn run() {
         tauri_plugin_global_shortcut::Builder::new()
             .with_handler(|app, _shortcut, event| {
                 if event.state == tauri_plugin_global_shortcut::ShortcutState::Pressed {
-                    commands::desktop_pet::request_toggle(app);
+                    commands::desktop_pet::shortcut_pressed(app);
                 }
             })
             .build(),

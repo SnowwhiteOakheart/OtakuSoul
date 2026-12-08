@@ -183,6 +183,18 @@ describe('pet behaviour life', () => {
     expect(reader.tick(10 * 60_000 + 100).frame.hands).toBeNull();
   });
 
+  it('keeps still and quiet over a game, without a book', () => {
+    const pet = standing();
+    pet.setGame(true, 0);
+    expect(pet.focused).toBe(true);
+    expect(pet.stretch(10)).toBe(false);
+    const frame = pet.tick(10 * 60_000).frame;
+    expect(frame.hands).toBeNull();
+    expect(frame.mode).not.toBe('walking');
+    pet.setGame(false, 10 * 60_000);
+    expect(pet.focused).toBe(false);
+  });
+
   it('holds a letter while carrying one', () => {
     const pet = standing();
     pet.setCarry(true);

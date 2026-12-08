@@ -106,6 +106,7 @@ import { usePetWindowPhysics } from './pet/usePetWindowPhysics';
 import { usePetLife } from './pet/usePetLife';
 import { usePetFeeding } from './pet/usePetFeeding';
 import { usePetSurroundings } from './pet/usePetSurroundings';
+import { usePetGame } from './pet/usePetGame';
 import { usePetMenuWindow } from './pet/usePetMenuWindow';
 import { usePetAlarm } from './pet/usePetAlarm';
 import { PetProps } from './pet/PetProps';
@@ -190,8 +191,10 @@ export const DesktopPet: React.FC = () => {
   const desktopLipActive = useRef(false);
   const prefsRef = useRef(prefs);
   /** Fullscreen window or lock screen in front: the pet steps back (not drawn, no clicks, no moves). */
-  const [screen, setScreen] = useState<PetScreen>({ fullscreen: false, locked: false, focus: 0, ignored: false });
-  const away = screen.locked || screen.ignored || (screen.fullscreen && prefs.hideInFullscreen);
+  const [screen, setScreen] = useState<PetScreen>({ fullscreen: false, locked: false, focus: 0, ignored: false, summoned: false });
+  // The shortcut turns stepping back around there (called into the game, or sent away from it).
+  const stepsBack = screen.ignored || (screen.fullscreen && prefs.hideInFullscreen);
+  const away = screen.locked || stepsBack !== screen.summoned;
   const awayRef = useRef(away);
   /** Last word from the backend whether clicks may go through (false: Wayland session). */
   const throughRef = useRef(true);
@@ -347,6 +350,7 @@ export const DesktopPet: React.FC = () => {
     behavior.setFocus(focus, performance.now());
   }, [behavior, focus]);
   usePetSurroundings({ behavior, prefs, screen, stageRef, awayRef, speakingRef, prefsRef });
+  usePetGame({ behavior, screen, away, prefsRef, speakingRef, say });
   // The guest asks the main window for its figure until it has one (an answer sent while it was
   // still loading is lost; asking again is cheap, the main window sends the figure each time).
   const hasFigure = pet !== null;
