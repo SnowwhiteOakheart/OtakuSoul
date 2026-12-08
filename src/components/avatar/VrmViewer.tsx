@@ -327,6 +327,8 @@ export const VrmViewer = ({
         if (head) {
           stage.frameModel(head.getWorldPosition(new THREE.Vector3()).y, modelHeight);
         }
+        // Where the head is as posed (sitting hugging the knees puts it far lower than standing).
+        stage.setHeadBone?.(head);
         if (petRef.current) hangRig = new HangRig(loaded, stage.camera, modelHeight, leftArmDirection);
         // The pet may sit this figure on the ground (the pose needs the humanoid rig).
         petRef.current?.onFloorSit?.(!!loaded.humanoid.getNormalizedBoneNode('hips'));

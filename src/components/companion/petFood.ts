@@ -23,8 +23,8 @@ export const FEED_TIMEOUT_MS = 45_000;
  * Whether a point (window pixels) is at the figure's mouth: the lower part of the head line
  * (`headEnd`, share of the window height from the top), around the middle of the window.
  */
-export function atMouth(x: number, y: number, width: number, height: number, headEnd: number): boolean {
+export function atMouth(x: number, y: number, width: number, height: number, headEnd: number, side = 0.5): boolean {
   if (width <= 0 || height <= 0) return false;
   const share = y / height;
-  return share >= headEnd * 0.55 && share <= headEnd * 1.05 && Math.abs(x - width / 2) <= width * 0.22;
+  return share >= headEnd * 0.55 && share <= headEnd * 1.05 && Math.abs(x - width * side) <= width * 0.22;
 }

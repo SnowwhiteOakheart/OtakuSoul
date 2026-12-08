@@ -14,6 +14,8 @@ interface UsePetFeedingArgs {
   tRef: React.RefObject<(key: TranslationKey) => string>;
   /** Where the head ends (share of the window height). */
   headEnd: () => number;
+  /** Where the head is sideways (share of the width; it turns aside when it sits). */
+  headSide: () => number;
   applyHormoneInteraction: (type: string) => Promise<void>;
   /** Held up: a meal being eaten is lost. */
   hang: PetHang | null;
@@ -47,7 +49,7 @@ export interface PetFeeding {
 }
 
 /** Feeding (`petFood.ts`): food on the pointer, eaten at the mouth, and what the figure says after. */
-export function usePetFeeding({ behavior, say, lifeRef, tRef, headEnd, applyHormoneInteraction, hang }: UsePetFeedingArgs): PetFeeding {
+export function usePetFeeding({ behavior, say, lifeRef, tRef, headEnd, headSide, applyHormoneInteraction, hang }: UsePetFeedingArgs): PetFeeding {
   /** The food on the pointer (null: not feeding), when it reached the mouth, and where it is drawn. */
   const feedRef = useRef<{ food: PetFood; until: number; atMouthSince: number | null } | null>(null);
   const [feedView, setFeedView] = useState<{ emoji: string; x: number; y: number } | null>(null);
@@ -77,7 +79,7 @@ export function usePetFeeding({ behavior, say, lifeRef, tRef, headEnd, applyHorm
     setMeal((was) => ({
       id: (was?.id ?? 0) + 1,
       emoji: feeding.food.emoji,
-      x: width / 2 - (hand ? 0.02 * height : 0),
+      x: width * headSide() - (hand ? 0.02 * height : 0),
       y: (headEnd() - 0.02) * height,
       fromX: hand ? -0.06 * height : 0,
       fromY: hand ? 0.28 * height : 0,
@@ -102,7 +104,7 @@ export function usePetFeeding({ behavior, say, lifeRef, tRef, headEnd, applyHorm
       say(tRef.current(key));
     }, EAT_TOTAL_S * 1000);
     void applyHormoneInteraction('feed');
-  }, [behavior, say, stopFeeding, applyHormoneInteraction, headEnd, lifeRef, tRef]);
+  }, [behavior, say, stopFeeding, applyHormoneInteraction, headEnd, headSide, lifeRef, tRef]);
   useEffect(
     () => () => {
       if (mealTimer.current !== null) window.clearTimeout(mealTimer.current);
@@ -122,7 +124,7 @@ export function usePetFeeding({ behavior, say, lifeRef, tRef, headEnd, applyHorm
         stopFeeding();
       } else if (inside) {
         setFeedView({ emoji: feeding.food.emoji, x, y });
-        if (atMouth(x, y, window.innerWidth, window.innerHeight, headEnd())) {
+        if (atMouth(x, y, window.innerWidth, window.innerHeight, headEnd(), headSide())) {
           feeding.atMouthSince ??= at;
           if (at - feeding.atMouthSince >= EAT_DWELL_MS) eatFood();
         } else {
@@ -133,7 +135,7 @@ export function usePetFeeding({ behavior, say, lifeRef, tRef, headEnd, applyHorm
         feeding.atMouthSince = null;
       }
     },
-    [stopFeeding, eatFood, headEnd],
+    [stopFeeding, eatFood, headEnd, headSide],
   );
   return { isFeeding, feedView, meal, startFeeding, stopFeeding, eatFood, hasFood, feedPointer };
 }

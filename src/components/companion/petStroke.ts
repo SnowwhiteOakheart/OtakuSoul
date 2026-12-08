@@ -31,6 +31,8 @@ export class StrokeDetector {
   private dirY: -1 | 0 | 1 = 0;
   private anchorY = 0;
   private turnsY: Turn[] = [];
+  /** Before the first swing: the span covered so far on each axis (a wiggle about the start). */
+  private span = { x: { lo: Infinity, hi: -Infinity }, y: { lo: Infinity, hi: -Infinity } };
 
   /** Forgets the running stroke (pointer left the figure). */
   reset() {
@@ -38,6 +40,7 @@ export class StrokeDetector {
     this.turnsY = [];
     this.dir = 0;
     this.dirY = 0;
+    this.span = { x: { lo: Infinity, hi: -Infinity }, y: { lo: Infinity, hi: -Infinity } };
   }
 
   /** A hover move to (`x`,`y`) at `now`; true when this move completes a stroke. */
@@ -51,6 +54,7 @@ export class StrokeDetector {
     if (now < this.coolUntil) {
       this.anchor = x;
       this.anchorY = y;
+      this.reset();
       return false;
     }
     this.turns = this.axis(x, 'x', now);
@@ -76,8 +80,13 @@ export class StrokeDetector {
     let nextDir = dir;
     let nextAnchor = anchor;
     if (dir === 0) {
-      if (Math.abs(delta) >= MIN_SWING_PX) {
-        nextDir = delta > 0 ? 1 : -1;
+      // The first swing: once the pointer has covered a full swing on this axis (also wiggling
+      // to both sides of where it started), it is going towards the end it is at now.
+      const span = this.span[which];
+      span.lo = Math.min(span.lo, v);
+      span.hi = Math.max(span.hi, v);
+      if (span.hi - span.lo >= MIN_SWING_PX && (v === span.hi || v === span.lo)) {
+        nextDir = v === span.hi ? 1 : -1;
         nextAnchor = v;
       }
     } else if ((delta > 0 ? 1 : -1) === dir) {

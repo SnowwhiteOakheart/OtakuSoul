@@ -91,7 +91,7 @@ pub struct ScreenState {
     pub ignored: bool,
     /// The user pressed the pet's shortcut while it stepped back (fullscreen game, ignored
     /// program): it shows itself after all - or, shown there anyway, goes away. Reset once
-    /// neither is in front (`with_summon`).
+    /// neither has been in front for a while (`with_summon`); meanwhile it does not count.
     pub summoned: bool,
 }
 
@@ -108,9 +108,23 @@ pub fn set_summon(on: bool) {
     SUMMONED.store(on, std::sync::atomic::Ordering::SeqCst);
 }
 
-/// Adds the shortcut's wish to what is in front; forgets it once nothing to step back for is.
-pub fn with_summon(mut state: ScreenState) -> ScreenState {
-    if !state.fullscreen && !state.ignored {
+/// How long the shortcut's wish outlasts a look away from the game (the start menu, a quick
+/// switch to the desktop); matches the game's own grace time in the pet (`GAME_GRACE_MS`).
+pub const SUMMON_GRACE: std::time::Duration = std::time::Duration::from_secs(180);
+/// When a fullscreen window or an ignored program was last in front.
+static LAST_IN_FRONT: std::sync::Mutex<Option<std::time::Instant>> = std::sync::Mutex::new(None);
+
+/// Adds the shortcut's wish to what is in front; forgets it once nothing to step back for has
+/// been in front for `SUMMON_GRACE`.
+pub fn with_summon(state: ScreenState) -> ScreenState {
+    with_summon_at(state, std::time::Instant::now())
+}
+
+fn with_summon_at(mut state: ScreenState, now: std::time::Instant) -> ScreenState {
+    let mut last = LAST_IN_FRONT.lock().unwrap_or_else(|e| e.into_inner());
+    if state.fullscreen || state.ignored {
+        *last = Some(now);
+    } else if last.is_none_or(|at| now.saturating_duration_since(at) >= SUMMON_GRACE) {
         SUMMONED.store(false, std::sync::atomic::Ordering::SeqCst);
     }
     state.summoned = SUMMONED.load(std::sync::atomic::Ordering::SeqCst);
@@ -949,22 +963,28 @@ mod tests {
     }
 
     #[test]
-    fn the_shortcut_wish_lasts_only_while_something_is_in_front() {
+    fn the_shortcut_wish_outlasts_a_short_look_away() {
         let game = ScreenState {
             fullscreen: true,
             ..ScreenState::default()
         };
+        let desk = ScreenState::default();
+        let t0 = std::time::Instant::now();
+        let at = |s: u64| t0 + std::time::Duration::from_secs(s);
         set_summon(false);
-        assert!(!with_summon(game).summoned);
+        assert!(!with_summon_at(game, at(0)).summoned);
         flip_summon();
-        assert!(with_summon(game).summoned);
-        assert!(with_summon(game).summoned);
-        // Back on the desktop: forgotten, the next game starts without it.
-        assert!(!with_summon(ScreenState::default()).summoned);
-        assert!(!with_summon(game).summoned);
+        assert!(with_summon_at(game, at(1)).summoned);
+        // The start menu or the desktop for a moment: the wish stays, back in the game it shows.
+        assert!(with_summon_at(desk, at(30)).summoned);
+        assert!(with_summon_at(game, at(40)).summoned);
+        // Away from the game for good: forgotten, the next game starts without it.
+        assert!(with_summon_at(desk, at(100)).summoned);
+        assert!(!with_summon_at(desk, at(40 + SUMMON_GRACE.as_secs())).summoned);
+        assert!(!with_summon_at(game, at(500)).summoned);
         flip_summon();
         flip_summon();
-        assert!(!with_summon(game).summoned);
+        assert!(!with_summon_at(game, at(501)).summoned);
     }
 
     #[test]

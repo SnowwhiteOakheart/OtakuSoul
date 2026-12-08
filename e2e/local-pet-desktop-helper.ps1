@@ -6,6 +6,7 @@
 #   top Y                  -> moves the test window's top to Y (physical px)
 #   full | unfull          -> the test window as a borderless fullscreen game (and back)
 #   hotkey                 -> presses the pet's default shortcut (Ctrl+Alt+Shift+P)
+#   move X Y               -> puts the mouse pointer at (X, Y) physical px
 #   wiggle                 -> a mouse move by 0 px (counts as input, moves nothing)
 #   shot X Y W H FILE      -> a PNG of that part of the screen
 #   quit
@@ -21,6 +22,7 @@ public static class Desk {
   [DllImport("user32.dll")] public static extern void mouse_event(uint flags, int dx, int dy, uint data, UIntPtr extra);
   [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr h);
   [DllImport("user32.dll")] public static extern void keybd_event(byte vk, byte scan, uint flags, UIntPtr extra);
+  [DllImport("user32.dll")] public static extern bool SetCursorPos(int x, int y);
   public static RECT Frame(IntPtr h) { RECT r; DwmGetWindowAttribute(h, 9, out r, 16); return r; }
 }
 '@
@@ -93,6 +95,7 @@ while ($true) {
       foreach ($k in 0x50, 0x10, 0x12, 0x11) { [Desk]::keybd_event($k, 0, 2, [UIntPtr]::Zero) }
       Say @{ ok = $true }
     }
+    'move' { [Desk]::SetCursorPos([int]$parts[1], [int]$parts[2]) | Out-Null; Say @{ ok = $true } }
     'wiggle' { [Desk]::mouse_event(1, 0, 0, 0, [UIntPtr]::Zero); Say @{ ok = $true } }
     'shot' {
       $bmp = New-Object System.Drawing.Bitmap([int]$parts[3], [int]$parts[4])

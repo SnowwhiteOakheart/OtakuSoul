@@ -194,7 +194,10 @@ export const DesktopPet: React.FC = () => {
   const [screen, setScreen] = useState<PetScreen>({ fullscreen: false, locked: false, focus: 0, ignored: false, summoned: false });
   // The shortcut turns stepping back around there (called into the game, or sent away from it).
   const stepsBack = screen.ignored || (screen.fullscreen && prefs.hideInFullscreen);
-  const away = screen.locked || stepsBack !== screen.summoned;
+  // The shortcut's wish only counts while a game or ignored program is in front (it outlasts a
+  // short look away, so the pet is back with it at once).
+  const inFront = screen.fullscreen || screen.ignored;
+  const away = screen.locked || (inFront && stepsBack !== screen.summoned);
   const awayRef = useRef(away);
   /** Last word from the backend whether clicks may go through (false: Wayland session). */
   const throughRef = useRef(true);
@@ -253,12 +256,17 @@ export const DesktopPet: React.FC = () => {
       .finally(() => void syncWindow().catch(() => {}));
   }, [hang, recover, mode, syncWindow]);
 
-  /** Where the head ends in the window now: from the figure, lower while it sits. */
-  const headEnd = useCallback(
-    () =>
-      headZoneEnd(stageRef.current?.headLine() ?? null, sittingRef.current ? SIT_DROP : seatDrop(seatRef.current)),
-    [sittingRef, seatRef],
-  );
+  /**
+   * Where the head ends in the window now: where a VRM figure's head is drawn as posed (a sitting
+   * motion of other figures is drawn lower still); otherwise the standing head, lowered by the seat.
+   */
+  const headEnd = useCallback(() => {
+    const posed = stageRef.current?.headNow?.();
+    if (posed) return posed.y + (sittingRef.current ? SIT_DROP : 0);
+    return headZoneEnd(stageRef.current?.headLine() ?? null, sittingRef.current ? SIT_DROP : seatDrop(seatRef.current));
+  }, [sittingRef, seatRef]);
+  /** Where the head is sideways (share of the width): turned to its side when it sits. */
+  const headSide = useCallback(() => stageRef.current?.headNow?.()?.x ?? 0.5, []);
 
   const setIgnore = useCallback((ignore: boolean) => {
     if (ignore && holdRef.current) return;
@@ -388,6 +396,7 @@ export const DesktopPet: React.FC = () => {
     lifeRef,
     tRef,
     headEnd,
+    headSide,
     applyHormoneInteraction,
     hang,
   });

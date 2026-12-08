@@ -2,7 +2,9 @@
 // and a plain test window of `local-pet-desktop-helper.ps1`. The pet falls onto the test window,
 // the test window is nudged (and refused while maximised), the program in front is noted for the
 // ignore list, an input changes the input stamp, and last the pet catches the test window's edge
-// falling and climbs up. Pictures of the desktop around the pet go to `OTAKUSOUL_SHOTS`.
+// falling and climbs up. Last the game mode: stepping back in fullscreen, the shortcut calling it
+// in (also after a short look away) and sending it off. Pictures of the desktop around the pet go
+// to `OTAKUSOUL_SHOTS`.
 // Windows only, not part of `npm run e2e` (it opens windows over the desktop); run with
 // `node e2e/local-pet-desktop.mjs` after `npm run e2e:build`.
 import { spawn } from 'node:child_process';
@@ -195,6 +197,13 @@ try {
   check('Kürzel holt es ins Spiel', !called.away && hello !== '', `sichtbar ${!called.away}, sagt „${hello}“`);
   const game = await petNow();
   await ask(`shot ${Math.max(area.left, game.left - 200)} ${Math.max(area.top, game.top - 40)} ${game.right - game.left + 400} ${game.bottom - game.top + 80} ${path.join(out, 'desktop-spiel.png')}`);
+  // A look at the desktop (start menu, another window) and back: the pet stays called.
+  await ask('unfull');
+  await pause(1500);
+  await ask('full');
+  await ask('front');
+  await pause(2000);
+  check('Bleibt nach kurzem Wegsehen', !(await petState()).away, 'Pet sichtbar');
   await ask('hotkey');
   await pause(1500);
   check('Kürzel schickt es wieder weg', (await petState()).away, 'Pet ausgeblendet');

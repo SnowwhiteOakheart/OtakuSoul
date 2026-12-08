@@ -55,18 +55,16 @@ export function usePetGame({ behavior, screen, away, prefsRef, speakingRef, say 
     [prefsRef, speakingRef, say],
   );
 
-  // Called into a game with the shortcut: it says hello there once.
+  // Called into a game with the shortcut: it says hello there once (not again after a short
+  // look at the desktop; the wish outlasts it).
   const called = inGame && screen.summoned;
   const greeted = useRef(false);
   useEffect(() => {
-    if (!called) {
-      greeted.current = false;
-      return;
-    }
-    if (greeted.current) return;
+    if (!screen.summoned) greeted.current = false;
+    if (!called || greeted.current) return;
     greeted.current = true;
     remark('game');
-  }, [called, remark]);
+  }, [called, screen.summoned, remark]);
 
   // The time played: a break after long play (only while shown), "how did it go?" afterwards.
   const stateRef = useRef({ fullscreen: false, shown: false, remark });

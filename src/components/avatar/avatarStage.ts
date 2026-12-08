@@ -84,6 +84,14 @@ export interface AvatarStage {
    * above it counts as head), from the model as framed and turned now. Null until it is framed.
    */
   headLine: () => number | null;
+  /**
+   * Desktop pet: where the head bone is drawn right now (shares of the viewer's width and height
+   * from the top left), posed as it is (sitting, leaning); null without a head bone. Touches above
+   * it are on the head, the mouth is just above it.
+   */
+  headNow?: () => { x: number; y: number } | null;
+  /** The model's head bone (posed), for `headNow`; set by the viewer once loaded. */
+  setHeadBone?: (head: THREE.Object3D | null) => void;
   /** The model's hand bones (wrists), for touching the hands; set by the viewer once loaded. */
   setHands: (hands: THREE.Object3D[]) => void;
   /** Desktop pet: is this point (px in the viewer) on one of the hands as posed right now? */
@@ -117,7 +125,7 @@ export type PetFigure = Pick<
   AvatarStage,
   'mouse' | 'probe' | 'setPaused' | 'setSaver' | 'setFrameRate' | 'addWindowMove' | 'setTurn' | 'setFraming' | 'headLine' | 'handAt'
 > &
-  Partial<Pick<AvatarStage, 'setAmbientTint' | 'listParts' | 'setHiddenParts' | 'setShadowFloor' | 'setActivity' | 'setHangHold'>>;
+  Partial<Pick<AvatarStage, 'setAmbientTint' | 'listParts' | 'setHiddenParts' | 'setShadowFloor' | 'setActivity' | 'setHangHold' | 'headNow'>>;
 
 /** Names of all meshes under `root`, each once, in scene order (empty names left out). */
 export function meshNames(root: THREE.Object3D): string[] {
@@ -387,6 +395,13 @@ export function createAvatarStage(container: HTMLElement, modelPath: string, opt
       probePixel[0] === 0 && probePixel[1] === 0 && probePixel[2] === 0 && probePixel[3]! <= 75;
     onResult(probePixel[3]! > PROBE_ALPHA && !isShadowOnly);
   };
+  let headBone: THREE.Object3D | null = null;
+  const headNow = () => {
+    if (!headBone) return null;
+    camera.updateMatrixWorld();
+    headBone.getWorldPosition(headPoint).project(camera);
+    return { x: (headPoint.x + 1) / 2, y: (1 - headPoint.y) / 2 };
+  };
   const headLineNow = () => {
     if (modelHead === null) return null;
     camera.updateMatrixWorld();
@@ -444,6 +459,10 @@ export function createAvatarStage(container: HTMLElement, modelPath: string, opt
       });
     },
     headLine: headLineNow,
+    headNow,
+    setHeadBone: (head) => {
+      headBone = head;
+    },
     setTapHandler: (handler) => {
       tapHandler = handler;
     },

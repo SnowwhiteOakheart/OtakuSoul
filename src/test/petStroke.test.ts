@@ -29,6 +29,13 @@ describe('StrokeDetector', () => {
     expect(wiggle(new StrokeDetector(), 0, 6)).toHaveLength(1);
   });
 
+  it('wiggling to both sides of where it started is a stroke', () => {
+    // 24 px to each side of the start: no swing from the start reaches 36 px, the span does.
+    const d = new StrokeDetector();
+    const hits = [150, 126, 174, 126, 174, 126, 174, 126, 174, 126, 174].filter((x, i) => d.move(x, 200, i * 70));
+    expect(hits).toHaveLength(1);
+  });
+
   it('tiny jitter is no stroke', () => {
     expect(wiggle(new StrokeDetector(), 0, 12, 10)).toHaveLength(0);
   });
