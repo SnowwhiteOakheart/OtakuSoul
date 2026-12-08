@@ -1,7 +1,8 @@
 // Starts the debug build of the app under tauri-driver with a throwaway profile
 // (OTAKUSOUL_HOME) and the mock LLM, so a test never touches the real data.
 import { execFileSync, spawn } from 'node:child_process';
-import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { existsSync, mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import net from 'node:net';
 import { homedir, tmpdir } from 'node:os';
 import path from 'node:path';
@@ -37,10 +38,29 @@ const waitForPort = async (port, timeoutMs = 20_000) => {
 /** The app may still write its profile while shutting down; retry instead of failing (ENOTEMPTY). */
 const removeHome = (home) => rmSync(home, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
 
+/**
+ * Live2D Cubism Core for the test profiles. It is not in the repository (Live2D's license): the
+ * first run loads it from Live2D into `target/e2e-cache/`, checked against the app's pinned hash.
+ */
+const LIVE2D_CORE_SHA256 = '25ae938cb4fe282ce189b357bcc97e603d1e1f7ec78bf04150d401c23cdc792f';
+const LIVE2D_CORE_CACHE = path.join(root, 'target', 'e2e-cache', 'live2dcubismcore.min.js');
+const sha256 = (bytes) => createHash('sha256').update(bytes).digest('hex');
+export async function live2dCoreBytes() {
+  if (existsSync(LIVE2D_CORE_CACHE) && sha256(readFileSync(LIVE2D_CORE_CACHE)) === LIVE2D_CORE_SHA256) {
+    return readFileSync(LIVE2D_CORE_CACHE);
+  }
+  const resp = await fetch('https://cubism.live2d.com/sdk-web/cubismcore/live2dcubismcore.min.js');
+  const bytes = Buffer.from(await resp.arrayBuffer());
+  if (!resp.ok || sha256(bytes) !== LIVE2D_CORE_SHA256) throw new Error('Live2D Cubism Core: Download fehlgeschlagen oder neue Version');
+  mkdirSync(path.dirname(LIVE2D_CORE_CACHE), { recursive: true });
+  writeFileSync(LIVE2D_CORE_CACHE, bytes);
+  return bytes;
+}
+
 /** `hubFiles`: files the mock serves as the data repository from the start (e.g. catalogs fetched at launch). */
 const uiStyle = process.env.OTAKUSOUL_E2E_UI_STYLE ?? 'glow';
 
-export async function launch(settings = {}, { hubFiles, homeFiles = {} } = {}) {
+export async function launch(settings = {}, { hubFiles, homeFiles = {}, live2dCore = true } = {}) {
   const mock = await startMockLlm();
   if (hubFiles) mock.stats.hubFiles = hubFiles;
   const home = mkdtempSync(path.join(tmpdir(), 'otakusoul-e2e-'));
@@ -71,6 +91,11 @@ export async function launch(settings = {}, { hubFiles, homeFiles = {} } = {}) {
   // profile gets folders of its own, so no test lists, shows or photographs the user's files.
   for (const kind of ['songs', 'images']) {
     writeFileSync(path.join(home, 'config', `${kind}.json`), JSON.stringify({ output_dir: path.join(home, `studio-${kind}`) }));
+  }
+  // The Live2D core as if the user had agreed already (`live2dCore: false`: the first-use prompt).
+  if (live2dCore) {
+    mkdirSync(path.join(home, 'data', 'runtimes', 'live2d'), { recursive: true });
+    writeFileSync(path.join(home, 'data', 'runtimes', 'live2d', 'live2dcubismcore.min.js'), await live2dCoreBytes());
   }
   // Files placed before the start, relative to OTAKUSOUL_HOME (e.g. data/locales/ui/pl.json).
   for (const [file, content] of Object.entries(homeFiles)) {
@@ -106,6 +131,8 @@ export async function launch(settings = {}, { hubFiles, homeFiles = {} } = {}) {
       OTAKUSOUL_E2E_BACKGROUND: process.env.OTAKUSOUL_E2E_FOREGROUND === '1' ? '0' : '1',
       OTAKUSOUL_HUB_BASE: mock.url.replace('/v1/chat/completions', '/hub'),
       OTAKUSOUL_NSFW_HUB_BASE: mock.url.replace('/v1/chat/completions', '/hub-nsfw'),
+      // Agreeing to Live2D's license loads the core from the mock (`hubFiles['live2dcubismcore.min.js']`).
+      OTAKUSOUL_LIVE2D_CORE_URL: mock.url.replace('/v1/chat/completions', '/hub/live2dcubismcore.min.js'),
       GDK_BACKEND: process.env.GDK_BACKEND ?? 'x11',
       WEBKIT_DISABLE_DMABUF_RENDERER: '1',
     },

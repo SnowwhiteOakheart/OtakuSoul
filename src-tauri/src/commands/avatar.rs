@@ -15,6 +15,27 @@ pub async fn download_live2d_model(model_id: String) -> Result<String, String> {
     crate::modules::live2d::download_live2d_model(&model_id).await
 }
 
+/// Whether the Live2D Cubism Core (loaded after the user agreed to Live2D's license) is there.
+#[tauri::command(async)]
+pub fn live2d_core_status() -> bool {
+    crate::modules::live2d_core::is_installed()
+}
+
+/// The checked Cubism Core text, to run as a script (the release CSP allows it by its hash).
+#[tauri::command(async)]
+pub fn read_live2d_core() -> Result<String, String> {
+    crate::modules::live2d_core::read_core()
+}
+
+/// Loads the Cubism Core from Live2D after the user agreed; tells every window once it is there.
+#[tauri::command]
+pub async fn install_live2d_core(app: tauri::AppHandle) -> Result<(), String> {
+    use tauri::Emitter;
+    crate::modules::live2d_core::install_core().await?;
+    let _ = app.emit(crate::modules::live2d_core::INSTALLED_EVENT, ());
+    Ok(())
+}
+
 /// Async so the first call (loading the cue words) does not hold up the main thread.
 #[tauri::command]
 pub async fn classify_text_emotion(text: String) -> crate::modules::emotions::EmotionResult {

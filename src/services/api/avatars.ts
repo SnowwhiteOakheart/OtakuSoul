@@ -164,6 +164,11 @@ export const avatarsApi = {
     return await invoke<string>('download_live2d_model', { modelId });
   },
 
+  /** Live2D Cubism Core: not shipped, loaded from Live2D after the user agreed to its license. */
+  live2dCoreStatus: async (): Promise<boolean> => await invoke<boolean>('live2d_core_status'),
+  readLive2dCore: async (): Promise<string> => await invoke<string>('read_live2d_core'),
+  installLive2dCore: async (): Promise<void> => await invoke<void>('install_live2d_core'),
+
   classifyTextEmotion: async (text: string): Promise<EmotionResult> => {
     return await invoke<EmotionResult>('classify_text_emotion', { text });
   },

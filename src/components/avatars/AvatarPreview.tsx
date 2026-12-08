@@ -2,6 +2,7 @@ import { lazy, Suspense, useEffect, useRef, useState, type MutableRefObject } fr
 import { takeSnapshot } from '../../services/avatarSnapshot';
 import { VrmViewer } from '../avatar/VrmViewer';
 import { loadCubismCore } from '../../services/live2dRuntime';
+import { Live2dCoreGate } from '../avatar/Live2dCoreGate';
 import { useStoreFields } from '../../store/useAppStore';
 import { useTranslation } from '../../i18n';
 import { AvatarSkeleton } from '../ui';
@@ -81,9 +82,11 @@ export function AvatarPreview({ kind, path, captureRef, onAutoSnapshot, onInochi
       <div className="flex h-full flex-col" data-avatar-preview={kind}>
         <div ref={containerRef} className="min-h-0 flex-1">
           {kind === 'live2d' ? (
-            <Suspense fallback={<AvatarSkeleton label={t('avatar.live2dLoading')} />}>
-              <Live2DViewer key={path} modelPath={path} emotion={emotion} />
-            </Suspense>
+            <Live2dCoreGate>
+              <Suspense fallback={<AvatarSkeleton label={t('avatar.live2dLoading')} />}>
+                <Live2DViewer key={path} modelPath={path} emotion={emotion} />
+              </Suspense>
+            </Live2dCoreGate>
           ) : (
             <Suspense fallback={<AvatarSkeleton label={t('avatar.inochi2dLoading')} />}>
               <Inochi2dViewer key={path} modelPath={path} emotion={emotion} onPuppet={onInochi2dInfo} />

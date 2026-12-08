@@ -1,6 +1,7 @@
 import React, { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { VrmViewer } from './VrmViewer';
 import { loadCubismCore } from '../../services/live2dRuntime';
+import { Live2dCoreGate } from './Live2dCoreGate';
 import { Box, Feather, Image, Sparkles, Smile, ChevronDown, Wind } from 'lucide-react';
 import { CharacterProfile } from '../../types';
 import { PORTRAIT_MOODS, assetAsBlobUrl, getPortraitExpressions, loadDisplayableImage, selectCharacterPortrait } from '../../utils/characterPortraits';
@@ -412,16 +413,18 @@ export const AvatarCanvas: React.FC<AvatarCanvasProps> = ({
         )
       ) : avatarMode === 'live2d' ? (
         live2dPath ? (
-          <Suspense
-            fallback={<AvatarSkeleton label={t('avatar.live2dLoading')} />}
-          >
-            <Live2DViewer
-              modelPath={live2dPath}
-              emotion={currentEmotion.emotion}
-              isSpeaking={isSpeaking}
-              onTouch={onTouch}
-            />
-          </Suspense>
+          <Live2dCoreGate>
+            <Suspense
+              fallback={<AvatarSkeleton label={t('avatar.live2dLoading')} />}
+            >
+              <Live2DViewer
+                modelPath={live2dPath}
+                emotion={currentEmotion.emotion}
+                isSpeaking={isSpeaking}
+                onTouch={onTouch}
+              />
+            </Suspense>
+          </Live2dCoreGate>
         ) : (
           <div className="flex flex-col items-center justify-center p-6 text-center text-slate-400">
             <Smile className="w-12 h-12 text-accent-400/50 mb-2" />

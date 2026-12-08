@@ -31,6 +31,7 @@ pub mod kokoro;
 #[cfg(target_os = "linux")]
 pub mod kwin_bridge;
 pub mod live2d;
+pub mod live2d_core;
 pub mod llama_manager;
 pub mod llm_benchmark;
 pub mod llm_presets;

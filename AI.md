@@ -34,7 +34,7 @@ Nutzer mit „Du“ ansprechen. Antworten, Commits und Doku auf Deutsch.
   Chat-Modelle (LLM) nur ohne Login an der Quelle, eingeschränkte oder fehlende Lizenzen nur gekennzeichnet (`license_kind`,
   automatische Empfehlung nur frei lizenziert); Bildmodelle und LoRAs nur gekennzeichnet (Bilder bleiben privat in der App,
   Entscheidung des Nutzers).
-  Stimmklonen nur mit Einwilligung. Die Live2D Cubism Core (`public/live2d/`) ist proprietär – Prüfung in Roadmap A9.
+  Stimmklonen nur mit Einwilligung. Die Live2D Cubism Core ist proprietär und wird nicht mitgeliefert: Laden nach Zustimmung (`live2d_core.rs`, SHA-256 + CSP-Hash, siehe `docs/ai/avatars-and-inochi2d.md`).
 
 ## Befehle
 
