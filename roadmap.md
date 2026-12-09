@@ -174,9 +174,9 @@ zugänglicher oder verlässlicher, und was stärkt den Kern (Pet, Gedächtnis, P
   08.12.2026: Spielmodus (Kürzel holt das Pet über Vollbild-Spiele, ruhig) und Spiel-Bemerkungen (Gruß, Pause nach 2 h,
   „wie lief’s?“) – auf dem Windows-Desktop geprüft.
   09.12.2026 von Hand unter Windows bestätigt: Spielmodus (auch nach Startmenü/Alt-Tab), Streicheln und Füttern im
-  Sitzen, Blick nach oben, Blick auf den Bildschirm mit Freigabe je Sitzung (Details in `roadmap_abgeschlossen.md`).
-  - **Echter Durchlauf fehlt** (aus `Roadmap_DesktopPet.md`, bisher nur Unit-Tests/Typen/Clippy): Ignorierliste,
-    Ereignis-Sprüche, Desktop-Beleuchtung, Spähen am Rand, Tanz-Randbegrenzung, Timer/Pomodoro, Kleidung & Zubehör
+  Sitzen, Blick nach oben, Blick auf den Bildschirm mit Freigabe je Sitzung, Ignorierliste, Ereignis-Sprüche,
+  Sitzen an der Fensterecke (Details in `roadmap_abgeschlossen.md`).
+  - **Echter Durchlauf fehlt** (aus `Roadmap_DesktopPet.md`, bisher nur Unit-Tests/Typen/Clippy): Desktop-Beleuchtung, Spähen am Rand, Tanz-Randbegrenzung, Timer/Pomodoro, Kleidung & Zubehör
     ein-/ausblenden. Einmal von Hand unter Windows durchspielen.
   - **Offen aus `Roadmap_DesktopPet.md`:** Zubehör als Hub-Kategorie mit eigenen Dateien (Halo, Hut …; Registry im
     Daten-Repo); Gast-Pet mit eigenem Chat bzw. automatisch aus dem Gruppenchat. (Wake-Word im Sprachanruf erledigt 07.12.2026.)
