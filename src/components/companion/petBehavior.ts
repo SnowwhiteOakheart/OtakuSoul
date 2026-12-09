@@ -58,6 +58,7 @@ import {
   SCRAPE_GAP_MS,
   SIT_MS,
   SIT_TURN,
+  CORNER_REST_MS,
   CORNER_WALK_MS,
   SOFT_FALL_MS,
   TouchZone,
@@ -128,6 +129,8 @@ export class PetBehavior {
   private onWindow = false;
   /** The nearest corner of that window (from the physics): a VRM sits there, legs over the side. */
   private corner: EdgeCorner | null = null;
+  /** When it last sat down at a corner: right after, a step too far starts no new walk. */
+  private cornerAt = Number.NEGATIVE_INFINITY;
   private sitMotion = false;
   /** The figure can sit down on the ground by itself (VRM: a pose of its own). */
   private floorSit = false;
@@ -734,6 +737,7 @@ export class PetBehavior {
   private toCorner(now: number, then: NonNullable<RunningAction['corner']>): boolean {
     const corner = this.corner;
     if (!this.floorSit || !this.onWindow || !corner || corner.toward === 0) return false;
+    if (then === 'kept' && now - this.cornerAt < CORNER_REST_MS) return false;
     this.action = { kind: 'walk', start: now, end: now + CORNER_WALK_MS, direction: corner.toward, corner: then };
     return true;
   }
@@ -743,7 +747,9 @@ export class PetBehavior {
     const action = this.action;
     if (!action?.corner) return;
     this.action = null;
-    this.sitSide = action.direction ?? this.sitSide;
+    this.cornerAt = now;
+    // Facing out over the corner's side (not the way it last walked: it may have stepped back).
+    this.sitSide = this.corner?.outward ?? action.direction ?? this.sitSide;
     if (!this.onWindow) return;
     if (action.corner === 'kept') return;
     this.pickSeatPose(now);
@@ -1065,7 +1071,8 @@ export class PetBehavior {
     }
 
     // On the way to a window's corner: there (or long enough under way), it sits down.
-    if (this.action?.corner && (now >= this.action.end || this.corner?.toward === 0)) this.atCorner(now);
+    // (Walked a step past the seat, it sits there too: the corner is then the other way.)
+    if (this.action?.corner && (now >= this.action.end || this.corner?.toward !== this.action.direction)) this.atCorner(now);
     if (this.action && now >= this.action.end) {
       this.action = null;
       this.nextActionAt = now + this.gap();

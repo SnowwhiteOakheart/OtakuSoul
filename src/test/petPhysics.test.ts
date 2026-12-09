@@ -309,10 +309,13 @@ describe('step rhythm', () => {
 describe('edgeCorner', () => {
   const on = (x: number, edge = { left: 600, right: 1200, y: 500 }): Body => ({ x, y: 60, vy: 0, support: 'w', edge });
   it('points to the nearer end of the window and knows when the feet are there', () => {
-    // Feet at 800: the left end (600) is nearer.
+    // Feet at 800: the left end (600) is nearer; the seat is a thigh (0.18 × 440 ≈ 79 px) inside it.
     expect(edgeCorner(on(650), size, area, 1)).toEqual({ toward: -1, outward: -1 });
-    expect(edgeCorner(on(950), size, area, 1)).toEqual({ toward: 1, outward: 1 });
-    expect(edgeCorner(on(1050), size, area, 1)).toEqual({ toward: 0, outward: 1 });
+    expect(edgeCorner(on(900), size, area, 1)).toEqual({ toward: 1, outward: 1 });
+    expect(edgeCorner(on(950), size, area, 1)).toEqual({ toward: 0, outward: 1 });
+    expect(edgeCorner(on(971), size, area, 1)).toEqual({ toward: 0, outward: 1 });
+    // Past the seat, right at the end: back a little.
+    expect(edgeCorner(on(1050), size, area, 1)).toEqual({ toward: -1, outward: 1 });
   });
   it('skips an end past the screen side and knows nothing off a window', () => {
     // Snapped to the left side of the screen: only the right end is a corner to sit on.

@@ -252,3 +252,5 @@ export const GLANCE_GAP_MS = 8000;
 export const COME_MS = 30_000;
 /** Walking to a window's corner to sit there gives up after this long (it sits where it got to). */
 export const CORNER_WALK_MS = 15_000;
+/** After sitting down at a corner, the menu's seat sends it there again only after this long (no pacing). */
+export const CORNER_REST_MS = 10_000;

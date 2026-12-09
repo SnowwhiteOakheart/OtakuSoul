@@ -348,12 +348,21 @@ describe('PetBehavior on the desktop floor', () => {
     pet.setPose('sit');
     // Seated by the menu in the middle of the window: it walks to the right end first.
     expect(pet.tick(100).frame).toMatchObject({ mode: 'walking', walk: 1, seat: null });
-    // The window's end stops it there: it sits, turned outward.
-    pet.bumped(1, 1500);
+    // At the seat (a thigh inside the end) it sits, turned outward.
     pet.setCorner({ toward: 0, outward: 1 });
     const frame = pet.tick(1600).frame;
     expect(frame).toMatchObject({ seat: 'edge', walk: 0 });
     expect(frame.turn).toBeGreaterThan(1);
+    // Coasted a step past the seat: it sits there all the same, still facing out (right).
+    const past = new PetBehavior(0, fixed(0.99));
+    past.setFloorSit(true);
+    past.setOnWindow(true);
+    past.setCorner({ toward: 1, outward: 1 });
+    past.setPose('sit');
+    past.tick(100);
+    past.setCorner({ toward: -1, outward: 1 });
+    expect(past.tick(200).frame.turn).toBeGreaterThan(1);
+    expect(past.tick(300).frame).toMatchObject({ seat: 'edge', walk: 0 });
     // Already at the left corner: it sits right away, turned to the left.
     const there = new PetBehavior(0, fixed(0.99));
     there.setFloorSit(true);

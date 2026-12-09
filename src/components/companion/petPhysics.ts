@@ -180,8 +180,16 @@ export interface EdgeCorner {
   outward: -1 | 1;
 }
 
-/** Within this far of a window's end (logical px) the feet count as at its corner. */
-const CORNER_NEAR = 6;
+/**
+ * Within this far of the seat at a corner (logical px) the feet count as there: stopping, the
+ * walk coasts a little on (`WALK_RAMP_S`), that must not start another walk.
+ */
+const CORNER_NEAR = 24;
+/**
+ * The seat at a corner is this far inside the window's end (share of the pet window's height,
+ * about a thigh): the bottom sits on the window, the knees reach past the end, the shins hang beside it.
+ */
+const CORNER_INSET = 0.18;
 /** Walking on a window, the feet stop this far inside its ends (logical px). */
 const END_KEEP = 2;
 
@@ -198,9 +206,10 @@ export function edgeCorner(body: Body, size: Size, area: Rect, scale: number): E
     .map((side) => ({ side, at: side === -1 ? edge.left : edge.right }))
     .filter(({ at }) => at - size.width / 2 >= minX - 1 && at - size.width / 2 <= maxX + 1)
     .sort((a, b) => Math.abs(a.at - feet) - Math.abs(b.at - feet));
+  // The seat itself is a thigh inside that end.
   const near = ends[0];
   if (!near) return null;
-  const away = near.at - feet;
+  const away = near.at - near.side * CORNER_INSET * size.height - feet;
   return { toward: Math.abs(away) <= CORNER_NEAR * scale ? 0 : away < 0 ? -1 : 1, outward: near.side };
 }
 
