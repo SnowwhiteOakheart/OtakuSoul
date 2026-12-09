@@ -4692,6 +4692,7 @@
   "pet.pomodoroBreak": "お疲れさま！少し休憩しましょう。",
   "pet.pomodoroWork": "休憩は終わり。再開しましょう！",
   "pet.eventRemarks": "起きたことをひとこと話す（モデルを使用）",
+  "pet.speakRemarks": "セリフをキャラクターの声で話す（声が設定されている場合）",
   "pet.ignoredApps": "無視するプログラム",
   "pet.ignoreLastApp": "「{{name}}」を無視（直前に前面だった）",
   "pet.ignoreNoApp": "先に別のプログラムを開いてください",

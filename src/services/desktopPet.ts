@@ -339,6 +339,8 @@ export interface PetPrefs {
   openAtStart: boolean;
   /** Now and then a short line of the model about what happened to it (thrown, landed, woken, sat); off by default (costs a request). */
   eventRemarks: boolean;
+  /** Its own lines (remarks, greetings, game lines) in the character's voice too, where it has one. */
+  speakRemarks: boolean;
   /** Now and then a model line about the program the user has been in for a while (sends only its file name to the model; off by default). */
   commentPrograms: boolean;
   /** The figure's lights take the colours of the desktop beside it (Windows; only two averages are read, nothing kept). */
@@ -391,6 +393,7 @@ const DEFAULT_PREFS: PetPrefs = {
   pose: 'auto',
   openAtStart: false,
   eventRemarks: false,
+  speakRemarks: true,
   commentPrograms: false,
   ambientLight: false,
   desktopLipSync: false,
@@ -450,6 +453,7 @@ export function loadPetPrefs(): PetPrefs {
       pose: PET_POSES.includes(stored?.pose as PetPose) ? stored!.pose! : DEFAULT_PREFS.pose,
       openAtStart: typeof stored?.openAtStart === 'boolean' ? stored.openAtStart : DEFAULT_PREFS.openAtStart,
       eventRemarks: typeof stored?.eventRemarks === 'boolean' ? stored.eventRemarks : DEFAULT_PREFS.eventRemarks,
+      speakRemarks: typeof stored?.speakRemarks === 'boolean' ? stored.speakRemarks : DEFAULT_PREFS.speakRemarks,
       commentPrograms: typeof stored?.commentPrograms === 'boolean' ? stored.commentPrograms : DEFAULT_PREFS.commentPrograms,
       ambientLight: typeof stored?.ambientLight === 'boolean' ? stored.ambientLight : DEFAULT_PREFS.ambientLight,
       desktopLipSync: typeof stored?.desktopLipSync === 'boolean' ? stored.desktopLipSync : DEFAULT_PREFS.desktopLipSync,

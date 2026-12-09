@@ -179,10 +179,21 @@ export function useDesktopPetBridge(enabled = true) {
         const char = state.activeCharacter;
         if (!open || !char || state.isGenerating) return;
         const { event: kind, minutes, quiet, screen } = event.payload;
+        // Spoken in the character's voice where it has one (beside a game it only shows the line);
+        // the bubble then follows the voice sentence by sentence (`onSentence`).
+        const say = (text: string) => {
+          if (!open || !text) return;
+          const voice = useAppStore.getState().activeVoiceConfig;
+          if (!quiet && loadPetPrefs().speakRemarks && voice && voice.engine !== 'disabled') {
+            streamingTts.begin(voice);
+            streamingTts.flush(text, voice);
+            return;
+          }
+          void emitTo(PET_LABEL, PET_SAY_EVENT, { text } satisfies PetSay).catch(() => {});
+        };
         // A game line the model does not word: a fixed one (no line for other events).
         const fixed = () => {
-          const text = gameLine(kind, minutes);
-          if (open && text) void emitTo(PET_LABEL, PET_SAY_EVENT, { text } satisfies PetSay).catch(() => {});
+          say(gameLine(kind, minutes) ?? '');
         };
         // Beside a game a local model is not started (it would take the game's graphics memory).
         const allowed = async () => {
@@ -209,7 +220,7 @@ export function useDesktopPetBridge(enabled = true) {
           })
           .then((text) => {
             if (text === null) fixed();
-            else if (open && text) void emitTo(PET_LABEL, PET_SAY_EVENT, { text } satisfies PetSay).catch(() => {});
+            else say(text);
           })
           .catch((e: unknown) => {
             // A look at the screen that failed says why (above all: the model cannot see images).

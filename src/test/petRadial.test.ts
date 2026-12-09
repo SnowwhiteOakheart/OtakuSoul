@@ -109,6 +109,7 @@ describe('pet menu model', () => {
     pose: 'auto',
     openAtStart: false,
     eventRemarks: false,
+    speakRemarks: true,
     commentPrograms: false,
     ambientLight: false,
     desktopLipSync: false,

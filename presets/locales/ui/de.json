@@ -4691,6 +4691,7 @@
   "pet.pomodoroBreak": "Geschafft! Zeit für eine kurze Pause.",
   "pet.pomodoroWork": "Pause vorbei – weiter geht’s!",
   "pet.eventRemarks": "Kommentiert, was ihm passiert (nutzt das Modell)",
+  "pet.speakRemarks": "Spricht seine Sprüche mit der Stimme der Figur (wenn eine eingestellt ist)",
   "pet.ignoredApps": "Programme ignorieren",
   "pet.ignoreLastApp": "„{{name}}“ ignorieren (zuletzt vorne)",
   "pet.ignoreNoApp": "Zuerst ein anderes Programm öffnen",

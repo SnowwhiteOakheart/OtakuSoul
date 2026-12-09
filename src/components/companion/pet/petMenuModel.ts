@@ -297,6 +297,7 @@ export function buildPetMenu(a: PetMenuArgs): PetMenuModel {
         toggle('chatBubbles', 'pet.chatBubbles'),
         toggle('reactToDesktop', 'pet.reactToDesktop'),
         toggle('eventRemarks', 'pet.eventRemarks'),
+        toggle('speakRemarks', 'pet.speakRemarks'),
         toggle('commentPrograms', 'pet.commentPrograms'),
         toggle('desktopLipSync', 'pet.desktopLipSync'),
       ],
