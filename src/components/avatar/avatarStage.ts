@@ -154,6 +154,11 @@ export interface AvatarStageOptions {
   pet?: boolean;
 }
 
+/** Desktop pet: strongest light of a desktop colour beside the window (a bright, full one). */
+const AMBIENT_TINT = 1.4;
+/** How far to the side the desktop's colour lights come from (against 0.5 in front). */
+const AMBIENT_SIDE = 1;
+
 /** Desktop pet turning (walking direction, seated to the side): spring rate (1/s), settled in ~0.6 s. */
 const TURN_STIFFNESS = 8;
 
@@ -319,6 +324,24 @@ export function createAvatarStage(container: HTMLElement, modelPath: string, opt
   const rimLight = new THREE.DirectionalLight(0xccdcff, 0.6);
   rimLight.position.set(-1.0, 1.5, -1.0).normalize();
   scene.add(rimLight);
+  // Desktop pet: the desktop's colours beside the window, as light from the screen's left and
+  // right (kept beside the camera, which circles when the figure turns); off without a tint.
+  const tintLights = ([-1, 1] as const).map((side) => {
+    const light = new THREE.DirectionalLight(0xffffff, 0);
+    scene.add(light);
+    scene.add(light.target);
+    return { side, light };
+  });
+  const tintSide = new THREE.Vector3();
+  const placeTintLights = () => {
+    if (tintLights.every(({ light }) => light.intensity === 0)) return;
+    for (const { side, light } of tintLights) {
+      // From the side of the view, a little in front and above.
+      tintSide.set(side * AMBIENT_SIDE, 0.4, 0.5).applyQuaternion(camera.quaternion);
+      light.target.position.copy(controls.target);
+      light.position.copy(controls.target).add(tintSide);
+    }
+  };
   let shadowPlane: THREE.Mesh<THREE.PlaneGeometry, THREE.ShadowMaterial> | null = null;
   if (pet) {
     const shadowMat = new THREE.ShadowMaterial({
@@ -438,6 +461,31 @@ export function createAvatarStage(container: HTMLElement, modelPath: string, opt
       },
     };
   });
+  const setAmbientTint: AvatarStage['setAmbientTint'] = (left, right) => {
+    // Each side's desktop colour as its own light from that side (brighter colours shine more);
+    // the white ambient steps back a little so the colour shows, the figure stays itself.
+    const tints = [left, right];
+    for (const [i, { light }] of tintLights.entries()) {
+      const tint = tints[i];
+      if (!tint) {
+        light.intensity = 0;
+        continue;
+      }
+      light.color.setRGB(tint[0] / 255, tint[1] / 255, tint[2] / 255, THREE.SRGBColorSpace);
+      const hsl = { h: 0, s: 0, l: 0 };
+      light.color.getHSL(hsl);
+      // Desktop averages are muted: a little more colour, never a glaring one.
+      light.color.setHSL(hsl.h, Math.min(1, hsl.s * 2), Math.min(0.6, Math.max(0.4, hsl.l)));
+      light.intensity = AMBIENT_TINT * (0.4 + 0.6 * Math.max(hsl.l, Math.max(...tint) / 255));
+    }
+    // The toon shader caps the light: the white studio light steps back for the colours to show.
+    const tinted = !!(left || right);
+    ambient.intensity = tinted ? 0.5 : 0.85;
+    keyLight.intensity = tinted ? 0.55 : 1.2;
+    placeTintLights();
+    markActive();
+  };
+
   return {
     scene,
     camera,
@@ -553,16 +601,7 @@ export function createAvatarStage(container: HTMLElement, modelPath: string, opt
       applyHiddenParts();
       markActive();
     },
-    setAmbientTint: (left, right) => {
-      // Half way between the studio colour and the desktop's, so the figure stays itself.
-      const mix = (light: THREE.DirectionalLight, base: number, tint: readonly [number, number, number] | null) => {
-        light.color.setHex(base);
-        if (tint) light.color.lerp(new THREE.Color(tint[0] / 255, tint[1] / 255, tint[2] / 255), 0.5);
-      };
-      mix(rimLight, 0xccdcff, left);
-      mix(keyLight, 0xfff5ea, right);
-      markActive();
-    },
+    setAmbientTint,
     setFrameRate: (fps) => {
       petFrameMs = frameInterval(fps);
     },
@@ -619,6 +658,7 @@ export function createAvatarStage(container: HTMLElement, modelPath: string, opt
         lastTime = now;
         controls.update();
         applyTurn(delta);
+        placeTintLights();
         onFrame(delta, (now - startTime) / 1000);
         const frameStart = timedFrame === null ? 0 : performance.now();
         if (toon && outline) outline.render(scene, camera);
