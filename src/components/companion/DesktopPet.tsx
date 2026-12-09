@@ -265,8 +265,14 @@ export const DesktopPet: React.FC = () => {
     if (posed) return posed.y + (sittingRef.current ? SIT_DROP : 0);
     return headZoneEnd(stageRef.current?.headLine() ?? null, sittingRef.current ? SIT_DROP : seatDrop(seatRef.current));
   }, [sittingRef, seatRef]);
-  /** Where the head is sideways (share of the width): turned to its side when it sits. */
-  const headSide = useCallback(() => stageRef.current?.headNow?.()?.x ?? 0.5, []);
+  /**
+   * Where the mouth is sideways (share of the width): turned to its side when it sits, the mouth
+   * is in front of the face, not over the head's middle.
+   */
+  const headSide = useCallback(() => {
+    const stage = stageRef.current;
+    return stage?.mouthNow?.()?.x ?? stage?.headNow?.()?.x ?? 0.5;
+  }, []);
 
   const setIgnore = useCallback((ignore: boolean) => {
     if (ignore && holdRef.current) return;

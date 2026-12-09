@@ -336,6 +336,8 @@ export const VrmViewer = ({
         }
         // Where the head is as posed (sitting hugging the knees puts it far lower than standing).
         stage.setHeadBone?.(head);
+        // And the mouth, in front of the face (turned aside it is far off the head's middle).
+        stage.setMouthPoint?.((into) => mouthPoint(loaded, into, 0.06));
         if (petRef.current) hangRig = new HangRig(loaded, stage.camera, modelHeight, leftArmDirection);
         // The pet may sit this figure on the ground (the pose needs the humanoid rig).
         petRef.current?.onFloorSit?.(!!loaded.humanoid.getNormalizedBoneNode('hips'));
@@ -390,6 +392,28 @@ export const VrmViewer = ({
     const eatLeft = new THREE.Vector3();
     const eatOther = new THREE.Vector3();
     const eatFront = new THREE.Vector3();
+    const mouthLeft = new THREE.Vector3();
+    const mouthOther = new THREE.Vector3();
+    const mouthFront = new THREE.Vector3();
+    /**
+     * The mouth as posed now, or `front` (share of the height) in front of the face: a little
+     * above the head joint; the body's front from the hips, whatever way the rig's axes point
+     * (the pet turns by the camera circling, so turned aside the mouth is off the head's middle).
+     */
+    const mouthPoint = (vrm: VRM, into: THREE.Vector3, front: number) => {
+      const node = (bone: 'head' | 'leftUpperLeg' | 'rightUpperLeg') => vrm.humanoid.getNormalizedBoneNode(bone);
+      const [head, leftHip, rightHip] = [node('head'), node('leftUpperLeg'), node('rightUpperLeg')];
+      if (!head || !leftHip || !rightHip) return false;
+      vrm.scene.updateMatrixWorld(true);
+      mouthLeft.subVectors(leftHip.getWorldPosition(mouthLeft), rightHip.getWorldPosition(mouthOther)).setY(0);
+      if (mouthLeft.lengthSq() < 1e-8) mouthLeft.set(1, 0, 0);
+      mouthFront.crossVectors(mouthLeft.normalize(), upAxis).normalize();
+      head
+        .getWorldPosition(into)
+        .addScaledVector(upAxis, 0.025 * modelHeight)
+        .addScaledVector(mouthFront, front * modelHeight);
+      return true;
+    };
     const eatUpper = new THREE.Quaternion();
     const eatLower = new THREE.Quaternion();
     // Other hand poses (`handTimeline.ts`): which one and since when (own clock).
@@ -643,13 +667,9 @@ export const VrmViewer = ({
           if (eatLeft.lengthSq() < 1e-8) eatLeft.set(1, 0, 0);
           eatLeft.normalize();
           eatFront.crossVectors(eatLeft, upAxis).normalize();
-          // The mouth: a little above the head joint and in front of the face; the hand holds
-          // the food just before it, slightly to its own side.
-          head
-            .getWorldPosition(eatHead)
-            .addScaledVector(upAxis, 0.025 * modelHeight)
-            .addScaledVector(eatFront, 0.1 * modelHeight)
-            .addScaledVector(eatLeft, -0.02 * modelHeight);
+          // The hand holds the food just before the mouth, slightly to its own side.
+          mouthPoint(model, eatHead, 0.1);
+          eatHead.addScaledVector(eatLeft, -0.02 * modelHeight);
           eatUpper.copy(upper.quaternion);
           eatLower.copy(lower.quaternion);
           reachWithArm(upper, lower, hand, eatHead);
