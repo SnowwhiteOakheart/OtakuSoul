@@ -231,7 +231,8 @@ export function bodyPose({ t, leftArm, rightArm, walkPhase, sway, look, mood, sp
       -chestShift * 0.15,
     ],
     neck: [
-      -look.y * 0.05 + bias.neckPitch + talkNod - breathLag * 0.006,
+      // Looking up the neck helps more (see `lookPitch` in the VRM viewer).
+      -look.y * (look.y > 0 ? 0.1 : 0.05) + bias.neckPitch + talkNod - breathLag * 0.006,
       look.x * 0.07,
       armDir * (bias.neckRoll + talkTilt - shift * 0.25),
     ],

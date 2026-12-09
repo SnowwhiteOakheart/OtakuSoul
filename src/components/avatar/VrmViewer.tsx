@@ -110,6 +110,13 @@ const landGive = (t: number) => {
 };
 /** Extra pull down on skirt springs while getting up (fully up: this much). */
 const SKIRT_HOLD = 1.5;
+/** How far the eyes turn up (degrees); down they turn 10°. */
+const EYES_UP_DEG = 16;
+/**
+ * Head turn per unit of look (radians): up more than down, since the camera looks from about the
+ * middle of the body and a small turn up still reads as looking straight ahead.
+ */
+const lookPitch = (lookY: number) => (lookY > 0 ? 0.28 : 0.12);
 const VISEME_KEYS = Object.keys(SILENT_VISEMES) as (keyof Visemes)[];
 const EXPRESSION_WEIGHTS: Record<string, number> = { happy: 0.9, angry: 0.8, sad: 0.7, surprised: 0.8, relaxed: 0.6 };
 
@@ -803,7 +810,9 @@ export const VrmViewer = ({
         .getNormalizedBoneNode('head')
         // Up and down turn the other way on VRM 0.x rigs (see `forFacing` in proceduralBody).
         ?.quaternion.multiply(
-          poseQuaternion.setFromEuler(poseEuler.set(-lookY * 0.12 * leftArmDirection, lookX * 0.2, -lookX * 0.04 * leftArmDirection)),
+          poseQuaternion.setFromEuler(
+            poseEuler.set(-lookY * lookPitch(lookY) * leftArmDirection, lookX * 0.2, -lookX * 0.04 * leftArmDirection),
+          ),
         );
       if (model.lookAt) {
         if (elapsed >= nextSaccadeAt) {
@@ -818,7 +827,9 @@ export const VrmViewer = ({
         // Eyes ahead of the head (degrees).
         const targetYaw = THREE.MathUtils.clamp(stage.mouse.x * 18 + saccadeX, -18, 18);
         // three-vrm: a positive pitch looks down (eye bones and lookUp/lookDown alike), the pointer above is +y.
-        const targetPitch = THREE.MathUtils.clamp(-stage.mouse.y * 10 + saccadeY, -10, 10);
+        // Up gets more room: the camera looks from about the middle of the body, so a small
+        // turn up still reads as looking straight ahead.
+        const targetPitch = THREE.MathUtils.clamp(-stage.mouse.y * (stage.mouse.y > 0 ? EYES_UP_DEG : 10) + saccadeY, -EYES_UP_DEG, 10);
         eyeYaw = THREE.MathUtils.lerp(eyeYaw, targetYaw, eyeLerp);
         eyePitch = THREE.MathUtils.lerp(eyePitch, targetPitch, eyeLerp);
         model.lookAt.yaw = eyeYaw;
