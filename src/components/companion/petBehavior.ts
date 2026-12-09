@@ -11,6 +11,7 @@ import {
   type SeatPose,
 } from '../avatar/proceduralBody';
 import { landingFor, RECOVER_PHASES, recoverClock, type Landing } from '../avatar/hangTimeline';
+import type { EdgeCorner } from './petPhysics';
 
 /**
  * What the desktop pet does on its own: a small state machine driven by time and by what
@@ -57,6 +58,7 @@ import {
   SCRAPE_GAP_MS,
   SIT_MS,
   SIT_TURN,
+  CORNER_WALK_MS,
   SOFT_FALL_MS,
   TouchZone,
   UPSIDE_DOWN_MS,
@@ -95,6 +97,8 @@ interface RunningAction {
   direction?: -1 | 1;
   /** A walk to the pointer ("Komm her"), ended by `arrived`. */
   come?: boolean;
+  /** A walk to the window's corner to sit there: as an action, to read, or kept by the menu. */
+  corner?: 'sit' | 'read' | 'kept';
   /** That walk is chasing the pointer (a game): caught at the end. */
   chase?: boolean;
   /** Sitting on the ground it builds a sandcastle. */
@@ -122,6 +126,8 @@ export class PetBehavior {
   private grounded = true;
   /** Standing on another window's edge (sitting is only done there, legs over the edge). */
   private onWindow = false;
+  /** The nearest corner of that window (from the physics): a VRM sits there, legs over the side. */
+  private corner: EdgeCorner | null = null;
   private sitMotion = false;
   /** The figure can sit down on the ground by itself (VRM: a pose of its own). */
   private floorSit = false;
@@ -704,9 +710,46 @@ export class PetBehavior {
   /** Whether it stands on another window's edge (from the physics). */
   setOnWindow(onWindow: boolean) {
     this.onWindow = onWindow;
-    if (!onWindow && this.action?.kind === 'sit') this.action = null;
+    if (!onWindow && (this.action?.kind === 'sit' || this.action?.corner)) this.action = null;
     // From the ground onto a window (or back): a seat of the other kind starts over.
     if (onWindow && this.action?.kind === 'sitFloor') this.action = null;
+  }
+
+  /** The nearest usable corner of the window it stands on (from the physics). */
+  setCorner(corner: EdgeCorner | null) {
+    this.corner = corner;
+  }
+
+  /** Which way to turn sitting down: outward at a window's corner, else either way. */
+  private seatSide(): -1 | 1 {
+    const corner = this.corner;
+    if (this.floorSit && this.onWindow && corner?.toward === 0) return corner.outward;
+    return this.random() < 0.5 ? -1 : 1;
+  }
+
+  /**
+   * Sitting down on a window's edge (a VRM, its legs hang): first a walk to the nearest corner,
+   * so the legs hang over the side and not in front of the window. False when it is there already.
+   */
+  private toCorner(now: number, then: NonNullable<RunningAction['corner']>): boolean {
+    const corner = this.corner;
+    if (!this.floorSit || !this.onWindow || !corner || corner.toward === 0) return false;
+    this.action = { kind: 'walk', start: now, end: now + CORNER_WALK_MS, direction: corner.toward, corner: then };
+    return true;
+  }
+
+  /** At the corner (or given up on it): it sits down there, turned outward. */
+  private atCorner(now: number) {
+    const action = this.action;
+    if (!action?.corner) return;
+    this.action = null;
+    this.sitSide = action.direction ?? this.sitSide;
+    if (!this.onWindow) return;
+    if (action.corner === 'kept') return;
+    this.pickSeatPose(now);
+    const end = action.corner === 'read' ? Number.POSITIVE_INFINITY : now + SIT_MS[0] + this.random() * (SIT_MS[1] - SIT_MS[0]);
+    this.action = { kind: 'sit', start: now, end };
+    if (action.corner === 'sit') this.cues.push({ kind: 'event', event: 'sat' });
   }
 
   /** Whether a window's edge is within jumping reach (from the physics). */
@@ -732,7 +775,7 @@ export class PetBehavior {
   /** Posture from the menu; a chosen one ends what the figure was doing by itself. */
   setPose(pose: PetPose) {
     if (pose === 'sit' && this.pose !== 'sit') {
-      this.sitSide = this.random() < 0.5 ? -1 : 1;
+      this.sitSide = this.seatSide();
       this.pickSeatPose();
     }
     this.pose = pose;
@@ -762,6 +805,8 @@ export class PetBehavior {
   bumped(wall: -1 | 1, now = 0) {
     const action = this.action;
     if (action?.kind !== 'walk' || action.direction !== wall) return;
+    // The window's end: the corner it walked to for sitting.
+    if (action.corner) return this.atCorner(now);
     // Called over but blocked: it stops at the wall and greets from there.
     if (action.come) this.arrived(now);
     else action.direction = wall === 1 ? -1 : 1;
@@ -842,9 +887,10 @@ export class PetBehavior {
       action.direction = this.random() < 0.5 ? -1 : 1;
       action.end = now + WALK_MS[0] + this.random() * (WALK_MS[1] - WALK_MS[0]);
     }
+    if (kind === 'sit' && this.toCorner(now, 'sit')) return;
     if (kind === 'sit' || kind === 'sitFloor') {
       action.end = now + SIT_MS[0] + this.random() * (SIT_MS[1] - SIT_MS[0]);
-      this.sitSide = this.random() < 0.5 ? -1 : 1;
+      this.sitSide = this.seatSide();
       this.pickSeatPose(now);
     }
     // Sitting on the ground it sometimes builds a sandcastle (more often when it is bored).
@@ -974,7 +1020,8 @@ export class PetBehavior {
     const canEdge = this.physics && this.onWindow && (this.sitMotion || this.floorSit);
     const canFloor = this.grounded && this.floorSit && !this.onWindow;
     if (!canEdge && !canFloor) return;
-    this.sitSide = this.random() < 0.5 ? -1 : 1;
+    if (canEdge && this.toCorner(now, 'read')) return;
+    this.sitSide = this.seatSide();
     this.pickSeatPose(now);
     this.action = { kind: canEdge ? 'sit' : 'sitFloor', start: now, end: Number.POSITIVE_INFINITY };
   }
@@ -1017,6 +1064,8 @@ export class PetBehavior {
       this.cues.push({ kind: 'bubble', text: 'doze' });
     }
 
+    // On the way to a window's corner: there (or long enough under way), it sits down.
+    if (this.action?.corner && (now >= this.action.end || this.corner?.toward === 0)) this.atCorner(now);
     if (this.action && now >= this.action.end) {
       this.action = null;
       this.nextActionAt = now + this.gap();
@@ -1026,6 +1075,8 @@ export class PetBehavior {
     } else if (this.focused) {
       // Focus or a game: it sits down (to read in focus, where it can) and starts nothing else.
       if (!this.action && !this.attending) this.sitToRead(now);
+    } else if (!this.action && this.pose === 'sit' && !this.attending && this.grounded && this.toCorner(now, 'kept')) {
+      // Seated by the menu on a window: to its corner first, the legs over the side.
     } else if (!this.action && this.idleActions && !this.saving && !this.attending && now >= this.nextActionAt) {
       this.startAction(now);
     }

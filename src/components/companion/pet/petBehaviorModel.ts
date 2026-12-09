@@ -250,3 +250,5 @@ export const GLANCE_MS = 900;
 export const GLANCE_GAP_MS = 8000;
 /** "Komm her" gives up after this long (target out of reach, e.g. on another floor). */
 export const COME_MS = 30_000;
+/** Walking to a window's corner to sit there gives up after this long (it sits where it got to). */
+export const CORNER_WALK_MS = 15_000;

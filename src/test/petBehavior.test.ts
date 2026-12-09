@@ -340,6 +340,31 @@ describe('PetBehavior on the desktop floor', () => {
     expect(pet.tick(21_100).frame.seat).not.toBe('edge');
   });
 
+  it('walks to the corner of the window first and sits there facing outward', () => {
+    const pet = new PetBehavior(0, fixed(0.99));
+    pet.setFloorSit(true);
+    pet.setOnWindow(true);
+    pet.setCorner({ toward: 1, outward: 1 });
+    pet.setPose('sit');
+    // Seated by the menu in the middle of the window: it walks to the right end first.
+    expect(pet.tick(100).frame).toMatchObject({ mode: 'walking', walk: 1, seat: null });
+    // The window's end stops it there: it sits, turned outward.
+    pet.bumped(1, 1500);
+    pet.setCorner({ toward: 0, outward: 1 });
+    const frame = pet.tick(1600).frame;
+    expect(frame).toMatchObject({ seat: 'edge', walk: 0 });
+    expect(frame.turn).toBeGreaterThan(1);
+    // Already at the left corner: it sits right away, turned to the left.
+    const there = new PetBehavior(0, fixed(0.99));
+    there.setFloorSit(true);
+    there.setOnWindow(true);
+    there.setCorner({ toward: 0, outward: -1 });
+    there.setPose('sit');
+    const seated = there.tick(100).frame;
+    expect(seated.seat).toBe('edge');
+    expect(seated.turn).toBeLessThan(-1);
+  });
+
   it('picks random sitting postures for floor and edge and shifts pose on long sits', () => {
     const seenFloor = new Set<string>();
     const seenEdge = new Set<string>();

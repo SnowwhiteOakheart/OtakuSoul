@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { GaitMeter } from '../components/avatar/gait';
 import {
   bounds,
+  edgeCorner,
   MAX_THROW,
   planJump,
   rampWalk,
@@ -153,9 +154,9 @@ describe('petPhysics on other windows', () => {
   });
 
   it('turns at the ends of the window instead of walking off', () => {
-    // Feet (window centre) at the right end of the edge.
-    const step = stepBody(at(1400 - 150 - 1, 260, 'editor'), size, area, 1, 1, 1, [editor]);
-    expect(step).toMatchObject({ grounded: true, wall: 1, body: { x: 1400 - 150, y: 260, support: 'editor' } });
+    // Feet (window centre) at the right end of the edge: they stop 2 px inside it.
+    const step = stepBody(at(1400 - 150 - 3, 260, 'editor'), size, area, 1, 1, 1, [editor]);
+    expect(step).toMatchObject({ grounded: true, wall: 1, body: { x: 1400 - 150 - 2, y: 260, support: 'editor' } });
   });
 
   it('falls when the window moves or closes', () => {
@@ -302,5 +303,20 @@ describe('step rhythm', () => {
     expect(meter.gait).toBeLessThan(1.15);
     for (let i = 0; i < 60; i++) meter.update(0, 1 / 60);
     expect(meter.gait).toBeLessThan(0.01);
+  });
+});
+
+describe('edgeCorner', () => {
+  const on = (x: number, edge = { left: 600, right: 1200, y: 500 }): Body => ({ x, y: 60, vy: 0, support: 'w', edge });
+  it('points to the nearer end of the window and knows when the feet are there', () => {
+    // Feet at 800: the left end (600) is nearer.
+    expect(edgeCorner(on(650), size, area, 1)).toEqual({ toward: -1, outward: -1 });
+    expect(edgeCorner(on(950), size, area, 1)).toEqual({ toward: 1, outward: 1 });
+    expect(edgeCorner(on(1050), size, area, 1)).toEqual({ toward: 0, outward: 1 });
+  });
+  it('skips an end past the screen side and knows nothing off a window', () => {
+    // Snapped to the left side of the screen: only the right end is a corner to sit on.
+    expect(edgeCorner(on(-100, { left: 0, right: 900, y: 500 }), size, area, 1)).toEqual({ toward: 1, outward: 1 });
+    expect(edgeCorner({ ...on(650), support: null, edge: null }, size, area, 1)).toBeNull();
   });
 });

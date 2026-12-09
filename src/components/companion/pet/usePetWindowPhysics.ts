@@ -23,7 +23,7 @@ import {
   type PetPrefs,
 } from '../../../services/desktopPet';
 import { bubbleSide, type BubbleSide, type PetBehavior, type PetSeat } from '../petBehavior';
-import { planJump, rampWalk, stepBody, throwVelocity, walkArea, type Body, type Platform, type Rect } from '../petPhysics';
+import { edgeCorner, planJump, rampWalk, stepBody, throwVelocity, walkArea, type Body, type Platform, type Rect } from '../petPhysics';
 import {
   AREA_REFRESH_MS,
   COME_NEAR_PX,
@@ -257,6 +257,15 @@ export function usePetWindowPhysics({
           : null,
       );
       behavior.setOnWindow(result.body.support !== null);
+      // Sitting down on a window it goes to the corner first, the legs then hang over the side.
+      behavior.setCorner(
+        edgeCorner(
+          result.body,
+          windowSize.current,
+          walkArea(monitors.current, result.body.x + windowSize.current.width / 2, area.current),
+          monitorScale.current,
+        ),
+      );
       // About once a second: is a window's edge within jumping reach?
       if (++jumpCheck % JUMP_CHECK_TICKS === 0 && result.grounded) {
         behavior.setCanJump(

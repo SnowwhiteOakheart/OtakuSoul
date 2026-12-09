@@ -174,6 +174,36 @@ export function bounds(size: Size, area: Rect, inside = false, peek: -1 | 0 | 1 
   };
 }
 
+/** The nearest corner of the window it stands on: which way to walk there (0 = there) and which side it is. */
+export interface EdgeCorner {
+  toward: -1 | 0 | 1;
+  outward: -1 | 1;
+}
+
+/** Within this far of a window's end (logical px) the feet count as at its corner. */
+const CORNER_NEAR = 6;
+/** Walking on a window, the feet stop this far inside its ends (logical px). */
+const END_KEEP = 2;
+
+/**
+ * Where the nearest corner of the window it stands on is, for sitting with the legs over the
+ * side; null off a window or when both ends are past the screen's side (a window snapped there).
+ */
+export function edgeCorner(body: Body, size: Size, area: Rect, scale: number): EdgeCorner | null {
+  const { edge } = body;
+  if (body.support === null || !edge) return null;
+  const { minX, maxX } = bounds(size, area, true);
+  const feet = body.x + size.width / 2;
+  const ends = ([-1, 1] as const)
+    .map((side) => ({ side, at: side === -1 ? edge.left : edge.right }))
+    .filter(({ at }) => at - size.width / 2 >= minX - 1 && at - size.width / 2 <= maxX + 1)
+    .sort((a, b) => Math.abs(a.at - feet) - Math.abs(b.at - feet));
+  const near = ends[0];
+  if (!near) return null;
+  const away = near.at - feet;
+  return { toward: Math.abs(away) <= CORNER_NEAR * scale ? 0 : away < 0 ? -1 : 1, outward: near.side };
+}
+
 /**
  * Platforms the pet fits on: inside the work area, with room for the whole figure above
  * (a maximised window's edge at the top of the screen is no place to stand).
@@ -421,9 +451,11 @@ export function stepBody(
   if (grounded && walk !== 0) x += walk * WALK_PACE * size.height * dt;
   let wall: -1 | 0 | 1 = 0;
   let wallSpeed = 0;
-  // On a window its ends are walls too: the figure walks back instead of off it.
-  const left = standing ? Math.max(minX, standing.left - size.width / 2) : minX;
-  const right = standing ? Math.min(maxX, standing.right - size.width / 2) : maxX;
+  // On a window its ends are walls too: the figure walks back instead of off it (a little
+  // inside, so rounding the window's position never puts the feet past the end).
+  const keep = END_KEEP * scale;
+  const left = standing ? Math.max(minX, standing.left + keep - size.width / 2) : minX;
+  const right = standing ? Math.min(maxX, standing.right - keep - size.width / 2) : maxX;
   const pan = DANCE_PAN * size.height * dt;
   // A walking step that runs a little past the wall is a wall hit, not something to glide back from.
   const walked = grounded && walk !== 0 ? Math.abs(walk) * WALK_PACE * size.height * dt : 0;
