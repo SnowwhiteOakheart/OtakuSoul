@@ -11,7 +11,10 @@ rust-version = "1.99"
 
 [lib]
 name = "otakusoul_lib"
-crate-type = ["staticlib", "cdylib", "rlib"]
+# Desktop only needs the rlib for the binary. The template's `staticlib` (iOS) and `cdylib` (Android)
+# cost every debug build ~2.7 GB of static library plus a DLL with its own PDB; add them back for a
+# Tauri mobile target.
+crate-type = ["rlib"]
 
 [build-dependencies]
 tauri-build = { version = "2.8", features = [] }
