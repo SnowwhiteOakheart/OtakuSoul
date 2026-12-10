@@ -1233,6 +1233,7 @@ impl LocalImageEngine {
             // The speech server restarts by itself on the next line it has to speak.
             emit("unloading_tts", Some(plan));
             crate::modules::tts_local::engine().stop().await;
+            crate::modules::voice::stt_server::stop().await;
         }
 
         match (plan, &llm_config) {

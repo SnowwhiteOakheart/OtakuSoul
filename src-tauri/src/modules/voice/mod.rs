@@ -5,6 +5,8 @@ mod edge;
 mod filter;
 mod models;
 mod stt;
+#[cfg(not(any(target_os = "android", target_os = "ios")))]
+pub mod stt_server;
 #[cfg(test)]
 mod tests;
 mod tts;

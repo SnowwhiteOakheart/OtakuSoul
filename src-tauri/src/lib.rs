@@ -588,6 +588,7 @@ pub fn run() {
             commands::voice::download_tts_model,
             commands::voice::cancel_tts_model_download,
             commands::voice::list_whisper_models,
+            commands::voice::warm_speech_recognition,
             commands::voice::download_whisper_model,
             commands::voice::cancel_whisper_download,
             commands::voice::delete_tts_model,
@@ -742,10 +743,11 @@ fn stop_model_servers(app: &tauri::AppHandle) {
     let (llama, image) = (state.llama_manager.clone(), state.local_image.clone());
     tauri::async_runtime::block_on(async move {
         let stop_all = async {
-            let (llm, _, _) = tokio::join!(
+            let (llm, _, _, _) = tokio::join!(
                 llama.stop(),
                 image.stop(),
-                modules::tts_local::engine().stop()
+                modules::tts_local::engine().stop(),
+                modules::voice::stt_server::stop()
             );
             if let Err(e) = llm {
                 tracing::warn!("llama-server beim Beenden nicht gestoppt: {e}");

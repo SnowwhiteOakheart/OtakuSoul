@@ -650,6 +650,7 @@ impl LlamaServerManager {
             if fit.stop_speech {
                 info!("Entlade crispasr, damit das Chat-Modell in den VRAM passt");
                 speech.stop().await;
+                crate::modules::voice::stt_server::stop().await;
             }
         }
 

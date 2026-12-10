@@ -954,6 +954,7 @@ impl MusicEngine {
         tracing::info!("VRAM-Plan für Musik ({}): {:?}", tier.id, decision);
         if decision.unload_tts {
             crate::modules::tts_local::engine().stop().await;
+            crate::modules::voice::stt_server::stop().await;
         }
         let swapped = decision.plan != VramPlan::Parallel && llm_config.is_some();
         if swapped {

@@ -117,6 +117,11 @@ export const voiceApi = {
     return await listen<TtsModelProgress>('tts-model-progress', (event) => callback(event.payload));
   },
 
+  /** Loads the speech recognition model ahead of the first utterance (GPU when possible). */
+  warmSpeechRecognition: async (config: SttConfig): Promise<void> => {
+    await invoke('warm_speech_recognition', { config });
+  },
+
   transcribeSpeech: async (audioBase64: string, config: SttConfig): Promise<string> => {
     return await invoke<string>('transcribe_speech', { audioBase64, config });
   },

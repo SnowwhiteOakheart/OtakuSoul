@@ -131,6 +131,18 @@ pub fn delete_cloned_voice(voice_id: String) -> Result<(), String> {
     crate::modules::tts_local::delete_cloned_voice(&voice_id)
 }
 
+/// Loads the speech recognition model ahead of the first utterance (a spoken conversation
+/// starts), on the GPU when CrispASR can; nothing to do otherwise.
+#[tauri::command]
+pub async fn warm_speech_recognition(config: crate::modules::voice::SttConfig) {
+    #[cfg(not(any(target_os = "android", target_os = "ios")))]
+    if config.engine == crate::modules::voice::SttEngine::NativeWhisper {
+        crate::modules::voice::stt_server::warm(&config).await;
+    }
+    #[cfg(any(target_os = "android", target_os = "ios"))]
+    let _ = config;
+}
+
 #[tauri::command]
 pub async fn transcribe_speech(
     audio_base64: String,
