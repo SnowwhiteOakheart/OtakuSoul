@@ -1,0 +1,77 @@
+{
+  "version": 1,
+  "items": [
+    {
+      "id": "halo",
+      "name": {
+        "de": "Heiligenschein",
+        "en": "Halo",
+        "ru": "Нимб",
+        "ja": "天使の輪"
+      },
+      "author": "OtakuSoul",
+      "license": "CC0 1.0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "source_url": "https://github.com/SnowwhiteOakheart/otakusoul-data/blob/main/tools/make_accessories.py",
+      "anchor": "head",
+      "file": "halo.glb",
+      "url": "https://raw.githubusercontent.com/SnowwhiteOakheart/otakusoul-data/main/avatars/accessories/halo.glb",
+      "sha256": "b2160d2974931987d01969432c575d267ee4415d8560666ea0900a2f323d5ae0",
+      "size_bytes": 83928
+    },
+    {
+      "id": "cat-ears",
+      "name": {
+        "de": "Katzenohren",
+        "en": "Cat ears",
+        "ru": "Кошачьи ушки",
+        "ja": "猫耳"
+      },
+      "author": "OtakuSoul",
+      "license": "CC0 1.0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "source_url": "https://github.com/SnowwhiteOakheart/otakusoul-data/blob/main/tools/make_accessories.py",
+      "anchor": "head",
+      "file": "cat_ears.glb",
+      "url": "https://raw.githubusercontent.com/SnowwhiteOakheart/otakusoul-data/main/avatars/accessories/cat_ears.glb",
+      "sha256": "6b00972fd6ee534c3de145905ac3a759b54f95567e6672351d7af67772c2abb9",
+      "size_bytes": 5176
+    },
+    {
+      "id": "witch-hat",
+      "name": {
+        "de": "Hexenhut",
+        "en": "Witch hat",
+        "ru": "Шляпа ведьмы",
+        "ja": "魔女の帽子"
+      },
+      "author": "OtakuSoul",
+      "license": "CC0 1.0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "source_url": "https://github.com/SnowwhiteOakheart/otakusoul-data/blob/main/tools/make_accessories.py",
+      "anchor": "head",
+      "file": "witch_hat.glb",
+      "url": "https://raw.githubusercontent.com/SnowwhiteOakheart/otakusoul-data/main/avatars/accessories/witch_hat.glb",
+      "sha256": "fd5f9d939e407dcd1d0521bdbcf36fb4a90c0e08f3ae86b8d6bd3cba55952b0d",
+      "size_bytes": 36304
+    },
+    {
+      "id": "round-glasses",
+      "name": {
+        "de": "Runde Brille",
+        "en": "Round glasses",
+        "ru": "Круглые очки",
+        "ja": "丸メガネ"
+      },
+      "author": "OtakuSoul",
+      "license": "CC0 1.0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "source_url": "https://github.com/SnowwhiteOakheart/otakusoul-data/blob/main/tools/make_accessories.py",
+      "anchor": "head",
+      "file": "round_glasses.glb",
+      "url": "https://raw.githubusercontent.com/SnowwhiteOakheart/otakusoul-data/main/avatars/accessories/round_glasses.glb",
+      "sha256": "520242140a1f58364c98803cd13ec04c2cfddbaea6cfa16b1a2ef74657fe6c22",
+      "size_bytes": 98112
+    }
+  ]
+}

@@ -593,11 +593,17 @@ export async function announceOnPet(content: string, chat: NonNullable<PetSay['c
 }
 
 const PARTS_KEY = 'otakusoul.desktopPetHiddenParts';
+const ACCESSORIES_KEY = 'otakusoul.desktopPetAccessories';
 
 /** The mesh names the user hid for each model (clothes, accessories). */
 function loadAllHiddenParts(): Record<string, string[]> {
+  return loadPerModel(PARTS_KEY);
+}
+
+/** A list of names per model path, as stored under `key`. */
+function loadPerModel(key: string): Record<string, string[]> {
   try {
-    const raw = JSON.parse(localStorage.getItem(PARTS_KEY) ?? '{}') as unknown;
+    const raw = JSON.parse(localStorage.getItem(key) ?? '{}') as unknown;
     if (!raw || typeof raw !== 'object') return {};
     return Object.fromEntries(
       Object.entries(raw as Record<string, unknown>).map(([model, names]) => [
@@ -615,14 +621,27 @@ export function loadHiddenParts(model: string): string[] {
 }
 
 export function saveHiddenParts(model: string, names: string[]) {
+  savePerModel(PARTS_KEY, model, names);
+}
+
+function savePerModel(key: string, model: string, names: string[]) {
   try {
-    const all = loadAllHiddenParts();
+    const all = loadPerModel(key);
     if (names.length > 0) all[model] = names;
     else delete all[model];
-    localStorage.setItem(PARTS_KEY, JSON.stringify(all));
+    localStorage.setItem(key, JSON.stringify(all));
   } catch {
-    // Only a convenience: the parts show again next time.
+    // Only a convenience: the parts show again (the accessories come off) next time.
   }
+}
+
+/** The accessories (hub ids) the model wears as the desktop pet. */
+export function loadWornAccessories(model: string): string[] {
+  return loadPerModel(ACCESSORIES_KEY)[model] ?? [];
+}
+
+export function saveWornAccessories(model: string, ids: string[]) {
+  savePerModel(ACCESSORIES_KEY, model, ids);
 }
 
 /** `names` with `name` added or removed. */

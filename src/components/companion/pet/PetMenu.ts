@@ -64,15 +64,26 @@ export async function openPetContextMenu(
           ...apps.ignored.map((name) => ({ text: t('pet.ignoreRemove', { name }), action: () => apps.allow(name) })),
         ],
       },
-      ...(parts.names.length > 1
+      ...(parts.names.length > 1 || parts.accessories.length > 0
         ? [
             {
               text: t('pet.parts'),
-              items: parts.names.map((name) => ({
-                text: name,
-                checked: !parts.hidden.includes(name),
-                action: () => parts.toggle(name),
-              })),
+              items: [
+                // Accessories from the hub first, then the model's own parts.
+                ...parts.accessories.map(({ id, name }) => ({
+                  text: name,
+                  checked: parts.worn.includes(id),
+                  action: () => parts.toggleAccessory(id),
+                })),
+                ...(parts.accessories.length > 0 && parts.names.length > 1 ? [{ item: 'Separator' as const }] : []),
+                ...(parts.names.length > 1
+                  ? parts.names.map((name) => ({
+                      text: name,
+                      checked: !parts.hidden.includes(name),
+                      action: () => parts.toggle(name),
+                    }))
+                  : []),
+              ],
             },
           ]
         : []),

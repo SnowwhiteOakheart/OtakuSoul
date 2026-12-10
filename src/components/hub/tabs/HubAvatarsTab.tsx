@@ -11,6 +11,7 @@ import { NsfwBadge } from '../hubParts';
 import type { HubAvatar } from '../../../types/generated/HubAvatar';
 import { MotionPackOffer } from '../../avatars/MotionPackOffer';
 import { MotionPacks } from '../../settings/MotionPacks';
+import { AccessoryShelf } from '../AccessoryShelf';
 
 type Kind = 'vrm' | 'live2d' | 'inochi2d';
 const KINDS: Kind[] = ['vrm', 'live2d', 'inochi2d'];
@@ -267,6 +268,7 @@ export const HubAvatarsTab = () => {
         </div>
       )}
       <MotionPacks onLoaded={() => useAppStore.getState().refreshAvatarMotions()} />
+      <AccessoryShelf />
     </div>
   );
 };

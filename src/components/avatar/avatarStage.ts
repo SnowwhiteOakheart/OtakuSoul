@@ -1,6 +1,7 @@
 import { answerSnapshots } from '../../services/avatarSnapshot';
 import { watchTaps, zoneInViewer, type FigureTouch } from './avatarTouch';
 import type { HangHold } from './hangTimeline';
+import { AccessoryRig, traverseFigure, type WornAccessory } from './accessoryRig';
 import * as THREE from 'three';
 import { OutlineEffect } from 'three/examples/jsm/effects/OutlineEffect.js';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
@@ -68,6 +69,11 @@ export interface AvatarStage {
   listParts: () => string[];
   /** Hides every mesh with one of these names (and shows all others); also applies to a model loaded later. */
   setHiddenParts: (names: readonly string[]) => void;
+  /**
+   * Desktop pet: wears exactly these accessories on the head (a hat, a halo …; [] takes them off),
+   * also on a figure that is still loading. The pet frames the figure with them.
+   */
+  setAccessories?: (items: readonly WornAccessory[]) => void;
   /** Desktop pet: frames per second it draws (20, 30 or 60); the battery saver goes below. */
   setFrameRate: (fps: number) => void;
   /**
@@ -132,12 +138,12 @@ export type PetFigure = Pick<
   AvatarStage,
   'mouse' | 'probe' | 'setPaused' | 'setSaver' | 'setFrameRate' | 'addWindowMove' | 'setTurn' | 'setFraming' | 'headLine' | 'handAt'
 > &
-  Partial<Pick<AvatarStage, 'setAmbientTint' | 'listParts' | 'setHiddenParts' | 'setShadowFloor' | 'setActivity' | 'setHangHold' | 'headNow' | 'mouthNow'>>;
+  Partial<Pick<AvatarStage, 'setAmbientTint' | 'listParts' | 'setHiddenParts' | 'setAccessories' | 'setShadowFloor' | 'setActivity' | 'setHangHold' | 'headNow' | 'mouthNow'>>;
 
-/** Names of all meshes under `root`, each once, in scene order (empty names left out). */
+/** Names of all meshes under `root`, each once, in scene order (empty names left out); worn accessories are no parts. */
 export function meshNames(root: THREE.Object3D): string[] {
   const names: string[] = [];
-  root.traverse((node) => {
+  traverseFigure(root, (node) => {
     if ((node as THREE.Mesh).isMesh && node.name && !names.includes(node.name)) names.push(node.name);
   });
   return names;
@@ -362,7 +368,7 @@ export function createAvatarStage(container: HTMLElement, modelPath: string, opt
   /** Meshes this hid, so showing them again never touches a mesh the model itself keeps invisible. */
   const hiddenByUser = new Set<THREE.Object3D>();
   const applyHiddenParts = () => {
-    scene.traverse((node) => {
+    traverseFigure(scene, (node) => {
       if (!(node as THREE.Mesh).isMesh || !node.name) return;
       if (hiddenParts.has(node.name)) {
         node.visible = false;
@@ -486,6 +492,25 @@ export function createAvatarStage(container: HTMLElement, modelPath: string, opt
     markActive();
   };
 
+  /** Desktop pet: frames the figure again (own framing, a hat or halo above the head), keeping its turn. */
+  const reframePet = () => {
+    if (!pet || modelTop === null) return;
+    const keptTurn = turn;
+    defaultView = frameFullBody(modelTop + accessories.headroom(), camera.fov, camera.aspect, petFraming);
+    applyView(defaultView);
+    // Turned while walking: stays turned in the new framing.
+    turn = keptTurn;
+    turnedOffset.copy(baseOffset).applyAxisAngle(upAxis, -turn);
+    camera.position.copy(controls.target).add(turnedOffset);
+    camera.lookAt(controls.target);
+    markActive();
+  };
+  const accessories = new AccessoryRig(() => {
+    // What it wears, for tests and the inspector (no part of the figure's own meshes).
+    container.dataset.accessories = accessories.wornIds().join(' ');
+    reframePet();
+  });
+
   return {
     scene,
     camera,
@@ -495,7 +520,7 @@ export function createAvatarStage(container: HTMLElement, modelPath: string, opt
       modelTop = topY;
       modelHead = headY;
       defaultView = pet
-        ? frameFullBody(topY, camera.fov, camera.aspect, petFraming)
+        ? frameFullBody(topY + accessories.headroom(), camera.fov, camera.aspect, petFraming)
         : frameUpperBody(headY, topY, camera.fov, camera.aspect);
       if (!savedView) applyView(defaultView);
     },
@@ -524,6 +549,8 @@ export function createAvatarStage(container: HTMLElement, modelPath: string, opt
     headNow,
     setHeadBone: (head) => {
       headBone = head;
+      // The viewer sets it once the model is framed, in its rest pose: the accessories' measure.
+      accessories.setFigure(head, modelHead ?? 0, modelTop ?? 0);
     },
     mouthNow,
     setMouthPoint: (mouth) => {
@@ -544,16 +571,7 @@ export function createAvatarStage(container: HTMLElement, modelPath: string, opt
     },
     setFraming: (framing) => {
       petFraming = framing;
-      if (!pet || modelTop === null) return;
-      const keptTurn = turn;
-      defaultView = frameFullBody(modelTop, camera.fov, camera.aspect, framing);
-      applyView(defaultView);
-      // Turned while walking: stays turned in the new framing.
-      turn = keptTurn;
-      turnedOffset.copy(baseOffset).applyAxisAngle(upAxis, -turn);
-      camera.position.copy(controls.target).add(turnedOffset);
-      camera.lookAt(controls.target);
-      markActive();
+      reframePet();
     },
     resetView: () => {
       if (saveTimer !== null) window.clearTimeout(saveTimer);
@@ -596,6 +614,9 @@ export function createAvatarStage(container: HTMLElement, modelPath: string, opt
       if (active) markActive();
     },
     listParts: () => meshNames(scene),
+    setAccessories: (items) => {
+      void accessories.wear(items);
+    },
     setHiddenParts: (names) => {
       hiddenParts = new Set(names);
       applyHiddenParts();
@@ -678,6 +699,8 @@ export function createAvatarStage(container: HTMLElement, modelPath: string, opt
       animate();
     },
     dispose: () => {
+      // Off the head before the model goes back to the avatar cache.
+      accessories.dispose();
       if (saveTimer !== null) window.clearTimeout(saveTimer);
       saveViewState();
       cancelAnimationFrame(animationFrameId);

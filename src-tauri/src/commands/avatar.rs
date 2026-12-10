@@ -89,6 +89,27 @@ pub fn get_motion_packs(lang: String) -> Vec<crate::modules::motion_packs::Motio
     crate::modules::motion_packs::catalog(&lang)
 }
 
+/// Accessories for 3D figures (registry from the data repository), with the path of those downloaded.
+#[tauri::command]
+pub fn get_accessories(lang: String) -> Vec<crate::modules::accessories::AccessoryItem> {
+    crate::modules::accessories::catalog(&lang)
+}
+
+/// Downloads an accessory (SHA-256 checked).
+#[tauri::command]
+pub async fn download_accessory(
+    accessory_id: String,
+    lang: String,
+) -> Result<crate::modules::accessories::AccessoryItem, String> {
+    crate::modules::accessories::download_accessory(&accessory_id, &lang).await
+}
+
+/// Removes a downloaded accessory.
+#[tauri::command(async)]
+pub fn delete_accessory(accessory_id: String) -> Result<(), String> {
+    crate::modules::accessories::delete_accessory(&accessory_id)
+}
+
 /// Downloads a motion set into the animations folder (SHA-256 checked) and gives it its uses.
 #[tauri::command]
 pub async fn download_motion_pack(

@@ -3,6 +3,7 @@ import type { HubAvatar } from '../../types/generated/HubAvatar';
 import type { HubAvatarInstalled } from '../../types/generated/HubAvatarInstalled';
 import type { Live2dZipCandidate } from '../../types/generated/Live2dZipCandidate';
 import type { MotionPackItem } from '../../types/generated/MotionPackItem';
+import type { AccessoryItem } from '../../types/generated/AccessoryItem';
 import type { VroidAccount } from '../../types/generated/VroidAccount';
 import type { VroidModel } from '../../types/generated/VroidModel';
 import type { VroidStatus } from '../../types/generated/VroidStatus';
@@ -41,6 +42,20 @@ export const avatarsApi = {
   /** Downloads a motion set (SHA-256 checked) and gives its motions their uses. */
   downloadMotionPack: async (packId: string): Promise<AvatarMotion[]> => {
     return await invoke<AvatarMotion[]>('download_motion_pack', { packId });
+  },
+
+  /** Accessories for 3D figures (halo, hat …) from the data repository, with the downloaded path. */
+  getAccessories: async (lang: string): Promise<AccessoryItem[]> => {
+    return await invoke<AccessoryItem[]>('get_accessories', { lang });
+  },
+
+  /** Downloads an accessory (SHA-256 checked). */
+  downloadAccessory: async (accessoryId: string, lang: string): Promise<AccessoryItem> => {
+    return await invoke<AccessoryItem>('download_accessory', { accessoryId, lang });
+  },
+
+  deleteAccessory: async (accessoryId: string): Promise<void> => {
+    await invoke('delete_accessory', { accessoryId });
   },
 
   // 3D Avatars (VRM, glTF, MMD) & Library

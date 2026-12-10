@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useState, type RefObject } from 'react';
 import type { PetFigure } from '../../avatar/avatarStage';
 import { api } from '../../../services/api';
-import { loadHiddenParts, saveHiddenParts, toggledPart } from '../../../services/desktopPet';
+import { loadHiddenParts, loadWornAccessories, saveHiddenParts, saveWornAccessories, toggledPart } from '../../../services/desktopPet';
+import { installedAccessories, wearAccessories } from './petAccessories';
 import type { MotionPackItem } from '../../../types/generated/MotionPackItem';
 import type { AvatarMotion } from '../../../types';
 import { lacksPetMotions, recommendedMotionPack } from '../../../utils/motionPacks';
@@ -16,6 +17,8 @@ export interface PetMenuContext {
   parts: string[];
   /** The pet's height when the menu opened (marks the chosen size). */
   height: number;
+  /** The downloaded accessories (hub) it can wear. */
+  accessories: { id: string; name: string }[];
 }
 
 interface MenuContextOptions {
@@ -32,7 +35,7 @@ interface MenuContextOptions {
  * model hides: `togglePart` shows or hides one and remembers it for the model.
  */
 export function usePetMenuContext({ modelPath, motions, language, stageRef, currentHeight }: MenuContextOptions) {
-  const [menuContext, setMenuContext] = useState<PetMenuContext>({ motionPack: null, lastApp: '', parts: [], height: 0 });
+  const [menuContext, setMenuContext] = useState<PetMenuContext>({ motionPack: null, lastApp: '', parts: [], height: 0, accessories: [] });
   /** Bumped when a part is shown or hidden, so the settings card shows it. */
   const [, setPartsVersion] = useState(0);
 
@@ -42,14 +45,20 @@ export function usePetMenuContext({ modelPath, motions, language, stageRef, curr
         ? recommendedMotionPack((await api.getMotionPacks(language).catch(() => [])) ?? [])
         : null;
     const lastApp = await api.getPetLastApp().catch(() => '');
-    const next = { motionPack, lastApp, parts: stageRef.current?.listParts?.() ?? [], height: currentHeight() };
+    // Only 3D figures wear accessories (a stage that can put them on the head).
+    const accessories = modelPath && stageRef.current?.setAccessories
+      ? (await installedAccessories(language)).map(({ id, name }) => ({ id, name }))
+      : [];
+    const next = { motionPack, lastApp, parts: stageRef.current?.listParts?.() ?? [], height: currentHeight(), accessories };
     setMenuContext(next);
     return next;
   };
 
-  // The parts hidden for this model stay hidden.
+  // The parts hidden for this model stay hidden, its accessories stay on.
   useEffect(() => {
-    if (modelPath) stageRef.current?.setHiddenParts?.(loadHiddenParts(modelPath));
+    if (!modelPath) return;
+    stageRef.current?.setHiddenParts?.(loadHiddenParts(modelPath));
+    void wearAccessories(stageRef.current, modelPath);
   }, [modelPath, stageRef]);
 
   const togglePart = useCallback(
@@ -63,8 +72,21 @@ export function usePetMenuContext({ modelPath, motions, language, stageRef, curr
     [modelPath, stageRef],
   );
 
+  const toggleAccessory = useCallback(
+    (id: string) => {
+      if (!modelPath) return;
+      const next = toggledPart(loadWornAccessories(modelPath), id);
+      saveWornAccessories(modelPath, next);
+      void wearAccessories(stageRef.current, modelPath, next);
+      setPartsVersion((version) => version + 1);
+    },
+    [modelPath, stageRef],
+  );
+
   /** The parts hidden for the shown model now (read after each toggle). */
   const hiddenParts = modelPath ? loadHiddenParts(modelPath) : [];
+  /** The accessories the shown model wears now. */
+  const wornAccessories = modelPath ? loadWornAccessories(modelPath) : [];
 
-  return { menuContext, loadMenuContext, togglePart, hiddenParts };
+  return { menuContext, loadMenuContext, togglePart, hiddenParts, toggleAccessory, wornAccessories };
 }

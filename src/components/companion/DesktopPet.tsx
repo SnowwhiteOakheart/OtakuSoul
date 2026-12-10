@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { wearAccessories } from './pet/petAccessories';
 import type React from 'react';
 import { emitTo, listen } from '@tauri-apps/api/event';
 import { getCurrentWindow } from '@tauri-apps/api/window';
@@ -887,7 +888,7 @@ export const DesktopPet: React.FC = () => {
     }
   };
 
-  const { menuContext, loadMenuContext, togglePart, hiddenParts } = usePetMenuContext({
+  const { menuContext, loadMenuContext, togglePart, hiddenParts, toggleAccessory, wornAccessories } = usePetMenuContext({
     modelPath,
     motions: pet ? (pet.motions ?? []) : null,
     language: currentLanguage,
@@ -921,6 +922,7 @@ export const DesktopPet: React.FC = () => {
       ...menuArgs,
       currentHeight: context.height,
       parts: context.parts,
+      accessories: context.accessories,
       motionPack: context.motionPack,
       lastApp: context.lastApp,
     });
@@ -980,7 +982,10 @@ export const DesktopPet: React.FC = () => {
     stage?.setPaused(awayRef.current);
     stage?.setFraming(framingRef.current);
     stage?.setFrameRate(prefsRef.current.frameRate);
-    if (modelRef.current) stage?.setHiddenParts?.(loadHiddenParts(modelRef.current));
+    if (modelRef.current) {
+      stage?.setHiddenParts?.(loadHiddenParts(modelRef.current));
+      void wearAccessories(stage, modelRef.current);
+    }
   }, []);
 
   useEffect(() => {
@@ -1043,6 +1048,9 @@ export const DesktopPet: React.FC = () => {
     parts: menuContext.parts,
     hiddenParts,
     togglePart: (name) => togglePart(name),
+    accessories: menuContext.accessories,
+    wornAccessories,
+    toggleAccessory: (id) => toggleAccessory(id),
     peeking,
     startPeek: () => afterMenu(startPeek),
     endPeek: () => afterMenu(endPeek),

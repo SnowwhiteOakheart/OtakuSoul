@@ -87,6 +87,10 @@ export interface PetParts {
   names: string[];
   hidden: string[];
   toggle: (name: string) => void;
+  /** Downloaded accessories (hub) it can put on, those worn, and putting one on or off. */
+  accessories: { id: string; name: string }[];
+  worn: string[];
+  toggleAccessory: (id: string) => void;
 }
 
 export interface PetMenuModel {
@@ -117,6 +121,9 @@ export interface PetMenuArgs {
   parts: string[];
   hiddenParts: string[];
   togglePart: (name: string) => void;
+  accessories: { id: string; name: string }[];
+  wornAccessories: string[];
+  toggleAccessory: (id: string) => void;
   peeking: boolean;
   startPeek: () => void;
   endPeek: () => void;
@@ -353,7 +360,14 @@ export function buildPetMenu(a: PetMenuArgs): PetMenuModel {
         a.setPrefs((p) => (p.ignoredApps.includes(name) ? p : { ...p, ignoredApps: [...p.ignoredApps, name] })),
       allow: (name) => a.setPrefs((p) => ({ ...p, ignoredApps: p.ignoredApps.filter((app) => app !== name) })),
     },
-    parts: { names: a.parts.slice(0, MAX_MENU_PARTS), hidden: a.hiddenParts, toggle: a.togglePart },
+    parts: {
+      names: a.parts.slice(0, MAX_MENU_PARTS),
+      hidden: a.hiddenParts,
+      toggle: a.togglePart,
+      accessories: a.accessories,
+      worn: a.wornAccessories,
+      toggleAccessory: a.toggleAccessory,
+    },
     openApp: a.openApp,
     hide: a.hide,
   };

@@ -1,3 +1,4 @@
+pub mod accessories;
 pub mod attachments;
 pub mod avatar_hub;
 pub mod avatar_library;

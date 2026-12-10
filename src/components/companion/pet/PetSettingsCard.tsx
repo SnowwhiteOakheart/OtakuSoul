@@ -198,13 +198,28 @@ export const PetSettingsCard: React.FC<PetSettingsCardProps> = ({ model, left, w
           )}
         </section>
 
-        {parts.names.length > 1 && (
+        {(parts.names.length > 1 || parts.accessories.length > 0) && (
           <section aria-labelledby="pet-settings-parts" className="space-y-1 px-1.5">
             <h3 id="pet-settings-parts" className="text-[10px] font-semibold uppercase tracking-wide text-slate-500">
               {t('pet.parts')}
             </h3>
             <div className="flex flex-wrap gap-1">
-              {parts.names.map((name) => {
+              {parts.accessories.map(({ id, name }) => {
+                const worn = parts.worn.includes(id);
+                return (
+                  <button
+                    key={`accessory:${id}`}
+                    type="button"
+                    aria-pressed={worn}
+                    onClick={() => parts.toggleAccessory(id)}
+                    className={chip(worn)}
+                    data-pet-accessory={id}
+                  >
+                    {name}
+                  </button>
+                );
+              })}
+              {parts.names.length > 1 && parts.names.map((name) => {
                 const shown = !parts.hidden.includes(name);
                 return (
                   <button

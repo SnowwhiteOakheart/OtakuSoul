@@ -178,8 +178,9 @@ zugänglicher oder verlässlicher, und was stärkt den Kern (Pet, Gedächtnis, P
   Sitzen an der Fensterecke (Details in `roadmap_abgeschlossen.md`).
   10.12.2026 von Hand unter Windows bestätigt: Desktop-Beleuchtung, Spähen am Rand, Tanz-Randbegrenzung,
   Timer/Pomodoro, Kleidung & Zubehör; neu Gespräch mit dem Pet (kurze gesprochene Antworten, per Mikrofon, schnell).
-  - **Offen aus `Roadmap_DesktopPet.md`:** Zubehör als Hub-Kategorie mit eigenen Dateien (Halo, Hut …; Registry im
-    Daten-Repo); Gast-Pet mit eigenem Chat bzw. automatisch aus dem Gruppenchat. (Wake-Word im Sprachanruf erledigt 07.12.2026.)
+  - **Offen aus `Roadmap_DesktopPet.md`:** Gast-Pet mit eigenem Chat bzw. automatisch aus dem Gruppenchat. Zubehör
+    als Hub-Kategorie steht (10.12.2026, Halo, Katzenohren, Hexenhut, Brille); offen dort: auch im Chat-Avatar und
+    für glTF/MMD-Figuren, weitere Teile. (Wake-Word im Sprachanruf erledigt 07.12.2026.)
     Bildschirmausschnitt mit Bereichswahl („Schau mal hier“) gehört zu C7.
   - macOS und weitere Linux-Sitzungen über D1/D3.
 - [ ] **C1 · Zugriff von unterwegs:** Web-Client außerhalb des WLANs über eine verschlüsselte Relay-Verbindung ohne
