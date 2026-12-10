@@ -47,8 +47,19 @@ export default defineConfig(({ mode }) => ({
         }
       : undefined,
     watch: {
-      // 3. tell Vite to ignore watching `src-tauri`
-      ignored: ["**/src-tauri/**"],
+      // 3. watch only what the page is built from. The Cargo workspace's `target/` alone holds
+      // ~300,000 files: watching it cost minutes of CPU and >300,000 handles on Windows and
+      // stalled every request (white window), worse while Cargo writes there during `tauri dev`.
+      ignored: ["**/src-tauri/**", "**/target/**", "**/output/**", "**/dist/**", "**/docs/**", "**/e2e/**", "**/crates/**"],
     },
+    // Transform the entry before the webview asks for it.
+    warmup: { clientFiles: ["./src/main.tsx", "./src/App.tsx"] },
+  },
+  optimizeDeps: {
+    // By default Vite scans every *.html below the root for imports, including Tauri's codegen
+    // copies under `target/` and old reports in `output/`: the scan never finished. The real
+    // entry plus all sources (lazy views too) finds every dependency up front, so opening a view
+    // later does not re-bundle dependencies and reload the page.
+    entries: ["index.html", "src/**/*.{ts,tsx}", "!src/**/*.test.{ts,tsx}", "!src/test/**"],
   },
 }));
