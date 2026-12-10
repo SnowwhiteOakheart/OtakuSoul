@@ -18,5 +18,9 @@ describe('talk mode (desktop pet conversation)', () => {
     expect(spokenWords('Klar, gern. Ich dachte gerade an den Park und wie wir')).toBe('Klar, gern.');
     expect(spokenWords('Na und wie')).toBe('Na und wie');
     expect(spokenWords('*nickt*')).toBe('');
+    // Ended by itself (also in Japanese or with an emoji): nothing is cut.
+    expect(spokenWords('元気だよ。君は？')).toBe('元気だよ。君は？');
+    expect(spokenWords('Klar. Bis gleich 😊')).toBe('Klar. Bis gleich 😊');
+    expect(spokenWords('うん。それでね、昨日')).toBe('うん。');
   });
 });

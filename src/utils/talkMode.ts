@@ -21,9 +21,14 @@ export function talkSampling(sampling: SamplingParams): SamplingParams {
   return { ...sampling, max_tokens: Math.min(sampling.max_tokens ?? TALK_MAX_TOKENS, TALK_MAX_TOKENS) };
 }
 
+/** A reply that ends like this ended by itself (not cut by the length limit). */
+const ENDED = /[.!?…。！？」』"“”»)~♪]$|\p{Extended_Pictographic}\uFE0F?$/u;
+/** Where a sentence ends (Latin and Japanese marks). */
+const SENTENCE_END = /[.!?…。！？]/g;
+
 /**
- * The spoken words of a reply: actions between asterisks left out, and a reply cut by the
- * length limit ends at its last full sentence.
+ * The spoken words of a reply: actions between asterisks left out, and a reply cut off by the
+ * length limit (ending mid-sentence) ends at its last full sentence.
  */
 export function spokenWords(text: string): string {
   const words = text
@@ -32,8 +37,8 @@ export function spokenWords(text: string): string {
     .replace(/[ \t]+/g, ' ')
     .replace(/ *\n */g, '\n')
     .trim();
-  if (/[.!?…"“”»)]$/.test(words)) return words;
-  const end = Math.max(...['.', '!', '?', '…'].map((mark) => words.lastIndexOf(mark)));
+  if (ENDED.test(words)) return words;
+  const end = Math.max(-1, ...[...words.matchAll(SENTENCE_END)].map((match) => match.index));
   // Without any full sentence the fragment stays (better than nothing).
   return end > 0 ? words.slice(0, end + 1).trim() : words;
 }

@@ -31,6 +31,9 @@ export class PetConversation {
   private active = false;
   /** Counts turns: an interruption or stopping makes older steps give up. */
   private turn = 0;
+  /** Abort and cutting of an interrupted reply; the next send waits for it. */
+  private interruption: Promise<void> | null = null;
+  private state: PetTalkState = 'off';
 
   constructor(private readonly hooks: PetConversationHooks) {}
 
@@ -38,11 +41,21 @@ export class PetConversation {
     return this.active;
   }
 
+  /** The state last told (for a pet window that opens again meanwhile). */
+  get current(): PetTalkState {
+    return this.state;
+  }
+
+  private tell(state: PetTalkState, error?: string) {
+    this.state = state;
+    this.hooks.onState(state, error);
+  }
+
   async start() {
     if (this.active) return;
     const config = this.hooks.config();
     if (!config || config.stt.engine === 'disabled') {
-      this.hooks.onState('error', translate('voice.needStt'));
+      this.tell('error', translate('voice.needStt'));
       return;
     }
     this.active = true;
@@ -55,20 +68,20 @@ export class PetConversation {
     if (this.capture.isActive()) await this.capture.cancel();
     streamingTts.cancel();
     if (this.hooks.isGenerating()) await this.hooks.abort().catch(() => undefined);
-    this.hooks.onState('off');
+    this.tell('off');
   }
 
   private fail(reason: unknown) {
     this.active = false;
     void this.capture.cancel().catch(() => undefined);
-    this.hooks.onState('error', reason instanceof Error ? reason.message : String(reason));
+    this.tell('error', reason instanceof Error ? reason.message : String(reason));
   }
 
   /** Listens for the next turn; `along` = while she answers, only to notice being talked over. */
   private async listen(along: boolean) {
     const config = this.hooks.config();
     if (!config || !this.active) return;
-    if (!along) this.hooks.onState('listening');
+    if (!along) this.tell('listening');
     try {
       await this.capture.start({
         inputDeviceId: config.stt.input_device_id,
@@ -93,11 +106,15 @@ export class PetConversation {
     this.turn += 1;
     const heard = streamingTts.heard();
     streamingTts.cancel();
-    this.hooks.onState('listening');
-    void (async () => {
+    this.tell('listening');
+    const work = (async () => {
       if (this.hooks.isGenerating()) await this.hooks.abort().catch(() => undefined);
       if (heard) await this.hooks.interrupted(heard).catch(() => undefined);
     })();
+    this.interruption = work;
+    void work.finally(() => {
+      if (this.interruption === work) this.interruption = null;
+    });
   }
 
   private async heard(recording: VoiceCaptureResult) {
@@ -105,22 +122,25 @@ export class PetConversation {
     if (!config || !this.active) return;
     const turn = ++this.turn;
     const stale = () => turn !== this.turn || !this.active;
-    this.hooks.onState('thinking');
+    this.tell('thinking');
     try {
       const text = (await api.transcribeSpeech(recording.audioBase64, config.stt)).trim();
       if (stale()) return;
       // Nothing understood (a cough, the room): listen on.
       if (!text) return void (await this.listen(false));
+      // An interrupted reply is aborted and cut first, so the next turn follows the cut one.
+      await this.interruption;
+      if (stale()) return;
       if (config.stt.barge_in !== false) await this.listen(true);
       await this.hooks.send(text, stale);
       if (stale()) return;
-      this.hooks.onState('speaking');
+      this.tell('speaking');
       await streamingTts.waitForIdle();
       if (stale()) return;
       if (this.capture.isArmed()) {
         // She finished without being interrupted: the same recording now waits for the user's turn.
         this.capture.disarm();
-        this.hooks.onState('listening');
+        this.tell('listening');
       } else if (!this.capture.isActive()) {
         await this.listen(false);
       }

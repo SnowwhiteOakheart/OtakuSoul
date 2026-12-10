@@ -48,6 +48,7 @@ import { languageCode, localizeCard } from '../utils/cardI18n';
  * the pet's voice switch decides and the finished reply is read here.
  */
 export async function talkToPet(text: string, options: { speak?: boolean; stale?: () => boolean } = {}): Promise<void> {
+  const before = useAppStore.getState().storedMessages.at(-1)?.id;
   await useAppStore.getState().sendMessage(text, [], undefined, undefined, undefined, { talk: true });
   // Talked over meanwhile (microphone): the cut reply is not read.
   if (options.stale?.()) return;
@@ -55,8 +56,9 @@ export async function talkToPet(text: string, options: { speak?: boolean; stale?
   const voice = s.activeVoiceConfig;
   const chatReads = s.activeTab === 'chat' && s.autoTtsEnabled;
   if (chatReads || !(options.speak || loadPetPrefs().speakRemarks) || !voice || voice.engine === 'disabled') return;
+  // Only a reply to this message (a send that did not go out leaves an older one last).
   const reply = s.storedMessages.at(-1);
-  if (reply?.role !== 'assistant' || !reply.content.trim()) return;
+  if (reply?.role !== 'assistant' || reply.id === before || !reply.content.trim()) return;
   streamingTts.begin(voice);
   streamingTts.flush(reply.content, voice);
 }
@@ -200,6 +202,8 @@ export function useDesktopPetBridge(enabled = true) {
       listen(PET_READY_EVENT, () => {
         open = true;
         send(true);
+        // A pet window that opened again shows the conversation still going.
+        if (conversation.running) void emitTo(PET_LABEL, PET_TALK_STATE_EVENT, { state: conversation.current } satisfies PetTalkUpdate).catch(() => {});
       }),
       listen<string>(PET_PICK_EMOTION_EVENT, (event) => {
         useAppStore.getState().setCurrentEmotion(manualEmotion(event.payload));

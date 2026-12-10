@@ -57,6 +57,7 @@ try {
   assert.match(last, /Spoken conversation/, 'Gesprächsanweisung zuletzt');
   assert.match(last, /no actions, no asterisks/);
   assert.ok((request.max_tokens ?? Infinity) <= 160, `kurze Antwort (max_tokens ${request.max_tokens})`);
+  assert.equal(request.chat_template_kwargs?.enable_thinking, false, 'ohne Denkschritt');
   // The message itself lands in the chat like a typed one.
   await browser.$('//*[contains(text(), "Na, wie geht es dir?")]').waitForExist({ timeout: 15_000 });
 
@@ -89,8 +90,20 @@ try {
   assert.match(String(mock.stats.lastChatRequest.messages.at(-1).content), /Spoken conversation/, 'Per Mikrofon: Gesprächsmodus');
   await browser.waitUntil(() => (mock.stats.tts ?? 0) > saidBefore, { timeout: 20_000, timeoutMsg: 'Antwort nicht vorgelesen' });
   await browser.$('//*[contains(text(), "Was machst du gerade?")]').waitForExist({ timeout: 15_000 });
+
+  // 3. Talking over her: her voice stops, the reply is cut after what was heard, the next turn follows it.
+  mock.stats.ttsToneSeconds = 1.5;
+  mock.stats.sttText = 'Erzähl mir lieber von Kyoto.';
+  await browser.pause(4_000);
+  await speak(1.2);
+  await browser.waitUntil(() => (mock.stats.tts ?? 0) > 0 && mock.stats.chatRequests.length > toldBefore + 1, { timeout: 25_000, timeoutMsg: 'Zweite Runde nicht gesendet' });
+  const ask = mock.stats.lastChatRequest;
+  assert.match(JSON.stringify(ask.messages), /Kyoto/, 'Zweite Runde enthält das Gesagte');
+  // Before speaking again she waits until it is her turn: the reply before is complete in the prompt.
+  const earlier = ask.messages.filter((m) => m.role === 'assistant').at(-1);
+  assert.ok(earlier && String(earlier.content).trim().length > 0, 'Vorige Antwort steht im Verlauf');
   await emit('pet:talk', false);
-  console.log('Pet-Gespräch: Sprechanweisung zuletzt, kurze Antwort, Nachricht im Chat; per Mikrofon erkannt, gesendet, vorgelesen.');
+  console.log('Pet-Gespräch: Sprechanweisung zuletzt, kurze Antwort ohne Denkschritt, Nachricht im Chat; per Mikrofon erkannt, gesendet, vorgelesen, weitere Runde nach dem Zuhören.');
 } finally {
   await close();
 }
