@@ -46,6 +46,26 @@ pub async fn download_tts_model(app: tauri::AppHandle, model_id: String) -> Resu
     crate::modules::tts_local::download_model(&app, &model_id).await
 }
 
+/// The whisper.cpp models the app can download (with the path of those already there).
+#[tauri::command]
+pub fn list_whisper_models() -> Vec<crate::modules::voice::WhisperModelInfo> {
+    crate::modules::voice::list_whisper_models()
+}
+
+/// Downloads a whisper.cpp model; progress goes to `whisper-model-progress`. Returns its path.
+#[tauri::command]
+pub async fn download_whisper_model(
+    app: tauri::AppHandle,
+    model_id: String,
+) -> Result<String, String> {
+    crate::modules::voice::download_whisper_model(&app, &model_id).await
+}
+
+#[tauri::command]
+pub fn cancel_whisper_download() {
+    crate::modules::voice::cancel_whisper_download();
+}
+
 #[tauri::command]
 pub fn cancel_tts_model_download() {
     crate::modules::tts_local::cancel_download();

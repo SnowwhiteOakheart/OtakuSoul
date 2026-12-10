@@ -20,6 +20,8 @@ import type { RuntimeInfo } from './generated/RuntimeInfo';
 import type { RuntimeKind } from './generated/RuntimeKind';
 import type { TtsModelInfo } from './generated/TtsModelInfo';
 import type { TtsModelProgress } from './generated/TtsModelProgress';
+import type { WhisperModelInfo } from './generated/WhisperModelInfo';
+import type { WhisperModelProgress } from './generated/WhisperModelProgress';
 import type { TtsVoiceInfo } from './generated/TtsVoiceInfo';
 import type { TtsLocalSettings } from './generated/TtsLocalSettings';
 import type { ClonedVoice } from './generated/ClonedVoice';
@@ -194,6 +196,8 @@ export type {
   CharacterReference,
   TtsModelInfo,
   TtsModelProgress,
+  WhisperModelInfo,
+  WhisperModelProgress,
   TtsVoiceInfo,
   TtsLocalSettings,
   ClonedVoice,

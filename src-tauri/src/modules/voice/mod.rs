@@ -8,6 +8,7 @@ mod stt;
 #[cfg(test)]
 mod tests;
 mod tts;
+mod whisper_models;
 
 pub use config::{
     NARRATOR_VOICE_ID, load_character_voice_config, narrator_default_config,
@@ -36,3 +37,7 @@ use models::uuid_v4;
 use stt::{decode_pcm_f32, pcm_to_wav};
 #[cfg(test)]
 use tts::local_speaking_style;
+pub use whisper_models::{
+    WhisperModelInfo, WhisperModelProgress, cancel_whisper_download, download_whisper_model,
+    list_whisper_models,
+};

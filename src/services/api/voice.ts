@@ -10,6 +10,8 @@ import type {
   TtsModelInfo,
   TtsModelProgress,
   VoiceConfig,
+  WhisperModelInfo,
+  WhisperModelProgress,
 } from '../../types';
 
 export const voiceApi = {
@@ -60,6 +62,24 @@ export const voiceApi = {
 
   cancelTtsModelDownload: async (): Promise<void> => {
     await invoke('cancel_tts_model_download');
+  },
+
+  /** whisper.cpp models the app can download, with the path of those already there. */
+  listWhisperModels: async (): Promise<WhisperModelInfo[]> => {
+    return await invoke<WhisperModelInfo[]>('list_whisper_models');
+  },
+
+  /** Downloads a whisper.cpp model (progress: `onWhisperModelProgress`); returns its path. */
+  downloadWhisperModel: async (modelId: string): Promise<string> => {
+    return await invoke<string>('download_whisper_model', { modelId });
+  },
+
+  cancelWhisperDownload: async (): Promise<void> => {
+    await invoke('cancel_whisper_download');
+  },
+
+  onWhisperModelProgress: async (callback: (data: WhisperModelProgress) => void): Promise<UnlistenFn> => {
+    return await listen<WhisperModelProgress>('whisper-model-progress', (event) => callback(event.payload));
   },
 
   deleteTtsModel: async (modelId: string): Promise<void> => {

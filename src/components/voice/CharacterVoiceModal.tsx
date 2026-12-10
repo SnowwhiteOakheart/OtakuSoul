@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { WhisperModelDownload } from './WhisperModelDownload';
 import { OptionHint } from '../settings/OptionHint';
 import { open } from '@tauri-apps/plugin-dialog';
 import { Download, FolderOpen, Headphones, Mic, Play, RefreshCw, Save, SlidersHorizontal, Wand2, X } from 'lucide-react';
@@ -638,6 +639,7 @@ export function CharacterVoiceModal({ onClose, target, embedded = false, autoSav
                     <input value={draft.stt.whisper_model_path} onChange={(event) => updateStt('whisper_model_path', event.target.value)} className={fieldClass} placeholder="ggml-small.bin" />
                     <button onClick={() => void selectWhisperModel()} className="px-3 rounded-lg border border-accent-500/40 text-accent-200 hover:bg-accent-950/40">{t('voiceCfg.choose')}</button>
                   </div>
+                  <WhisperModelDownload current={draft.stt.whisper_model_path} onPick={(path) => updateStt('whisper_model_path', path)} />
                 </label>
               )}
 
