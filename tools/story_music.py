@@ -49,8 +49,8 @@ CODES_PER_SECOND = 5
 MAX_SECONDS = 600
 MUSIC_EXT = "otakusoul_music"
 AUDIO_SUFFIXES = {".ogg", ".opus", ".mp3", ".wav", ".flac"}
-# Eigener Port, damit der `ace-server` der App (48598) weiterlaufen kann.
-DEFAULT_PORT = 48600
+# Eigener Port, damit der `ace-server` der App (48600) weiterlaufen kann.
+DEFAULT_PORT = 48601
 
 # Muss zu `TIERS` in `src-tauri/src/modules/music_gen.rs` passen.
 TIERS = {

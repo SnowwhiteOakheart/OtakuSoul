@@ -13,7 +13,7 @@ use tokio::sync::Mutex;
 
 use super::models::SttConfig;
 
-/// Port of the recognition server (next to llama 48596, sd 48597, speech/music 48598).
+/// Port of the recognition server (llama 48596, sd 48597, speech 48598, music 48600).
 const STT_PORT: u16 = 48599;
 const READY_TIMEOUT: Duration = Duration::from_secs(60);
 /// Unused this long, the server ends and gives its video memory back.

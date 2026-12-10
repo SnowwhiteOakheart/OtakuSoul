@@ -29,8 +29,9 @@ use crate::modules::stage::SceneDefinition;
 use crate::modules::story_music::{self, PlannedMood};
 use crate::modules::studio_files::{self, StudioKind};
 
-/// Port of the app's own `ace-server` (next to llama-server's 48596 and sd-server's 48597).
-const ACE_PORT: u16 = 48598;
+/// Port of the app's own `ace-server`: llama-server 48596, sd-server 48597, speech output
+/// (CrispASR) 48598 and speech recognition 48599 run beside it, each on its own port.
+const ACE_PORT: u16 = 48600;
 const HF_REPO: &str = "Serveurperso/ACE-Step-1.5-GGUF";
 /// Revision the sizes and checksums below belong to.
 const HF_REVISION: &str = "666ac70204440867d8c01ba4b119cc79c95b370a";

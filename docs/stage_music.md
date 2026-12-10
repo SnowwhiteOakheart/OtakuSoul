@@ -111,7 +111,7 @@ python tools/story_music.py ship     presets/stories/scenes/story_neu.json
 | Befehl | Was er tut |
 |---|---|
 | `plan` | Zeigt je Set die Klangwelt, die fertige Caption je Stimmung (mit Lorebook-Stil und Leitmotiven der Gruppe, wie im Musik-Fenster) und wie viele Titel fehlen |
-| `generate` | Startet den `ace-server` der Laufzeit (Port 48600, die App darf weiterlaufen), erzeugt die fehlenden Titel nach `<Daten>/music/sets/<set>/<stimmung>/` und schreibt die Herkunft daneben; `--dry-run` zeigt nur den Umfang |
+| `generate` | Startet den `ace-server` der Laufzeit (Port 48601, die App darf weiterlaufen), erzeugt die fehlenden Titel nach `<Daten>/music/sets/<set>/<stimmung>/` und schreibt die Herkunft daneben; `--dry-run` zeigt nur den Umfang |
 | `ship` | Kopiert die Titel eines Sets unverändert als MP3 (`--format ogg` wandelt mit ffmpeg um), legt sie nach `otakusoul-data/music/<set>/<stimmung>/`, trägt `tracks` mit SHA-256 und Herkunft in alle genannten Szenen ein und erhöht bei Hub-Szenen (`stages_gateway/`) `revision` und `updated` in `stages_registry.json` |
 
 Mehrere Szenen derselben Geschichte dürfen zusammen übergeben werden (ein Set wird einmal bearbeitet,
