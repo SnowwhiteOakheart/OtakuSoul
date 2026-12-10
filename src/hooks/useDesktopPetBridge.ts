@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import { spokenSoFar, spokenWords } from '../utils/talkMode';
 import { emitTo, listen } from '@tauri-apps/api/event';
 import { useAppStore } from '../store/useAppStore';
 import { audioPlayer } from '../services/audioPlayer';
@@ -48,19 +49,53 @@ import { languageCode, localizeCard } from '../utils/cardI18n';
  * the pet's voice switch decides and the finished reply is read here.
  */
 export async function talkToPet(text: string, options: { speak?: boolean; stale?: () => boolean } = {}): Promise<void> {
-  const before = useAppStore.getState().storedMessages.at(-1)?.id;
-  await useAppStore.getState().sendMessage(text, [], undefined, undefined, undefined, { talk: true });
+  const start = useAppStore.getState();
+  const before = start.storedMessages.at(-1)?.id;
+  const voice = start.activeVoiceConfig;
+  const chatReads = () => {
+    const s = useAppStore.getState();
+    return s.activeTab === 'chat' && s.autoTtsEnabled;
+  };
+  const speaks = !chatReads() && (options.speak || loadPetPrefs().speakRemarks) && !!voice && voice.engine !== 'disabled';
+  // Sentence by sentence while she still writes: the first one plays before the reply is done.
+  let streamed = '';
+  let raw = '';
+  let started = false;
+  const say = (words: string) => {
+    if (!voice || !words) return;
+    if (!started) streamingTts.begin(voice);
+    started = true;
+    streamingTts.push(`${words} `, voice);
+  };
+  const stopTokens = speaks
+    ? await api.onLlmToken((token) => {
+        const s = useAppStore.getState();
+        if (options.stale?.() || chatReads() || !s.isGenerating || s.generationId !== token.generation_id) return;
+        raw += token.text;
+        const ready = spokenSoFar(raw);
+        if (!ready.startsWith(streamed) || ready.length <= streamed.length) return;
+        say(ready.slice(streamed.length).trim());
+        streamed = ready;
+      })
+    : null;
+  try {
+    await useAppStore.getState().sendMessage(text, [], undefined, undefined, undefined, { talk: true });
+  } finally {
+    stopTokens?.();
+  }
   // Talked over meanwhile (microphone): the cut reply is not read.
-  if (options.stale?.()) return;
-  const s = useAppStore.getState();
-  const voice = s.activeVoiceConfig;
-  const chatReads = s.activeTab === 'chat' && s.autoTtsEnabled;
-  if (chatReads || !(options.speak || loadPetPrefs().speakRemarks) || !voice || voice.engine === 'disabled') return;
+  if (options.stale?.() || !speaks || chatReads()) return;
   // Only a reply to this message (a send that did not go out leaves an older one last).
-  const reply = s.storedMessages.at(-1);
-  if (reply?.role !== 'assistant' || reply.id === before || !reply.content.trim()) return;
-  streamingTts.begin(voice);
-  streamingTts.flush(reply.content, voice);
+  const reply = useAppStore.getState().storedMessages.at(-1);
+  if (reply?.role !== 'assistant' || reply.id === before || !reply.content.trim()) {
+    if (started) streamingTts.flush();
+    return;
+  }
+  // The rest of the stored reply (actions out, a cut-off end trimmed).
+  const final = spokenWords(reply.content);
+  if (final.startsWith(streamed)) say(final.slice(streamed.length).trim());
+  else if (!started) say(final);
+  if (started) streamingTts.flush();
 }
 
 /** Voice frames to the pet at most this often (mouth shapes are smoothed there). */

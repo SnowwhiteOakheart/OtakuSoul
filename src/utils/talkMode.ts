@@ -42,3 +42,24 @@ export function spokenWords(text: string): string {
   // Without any full sentence the fragment stays (better than nothing).
   return end > 0 ? words.slice(0, end + 1).trim() : words;
 }
+
+/** A sentence mark with what may close it, followed by a space: that sentence is complete. */
+const DONE_SENTENCE = /[.!?…。！？]+["”')\]」』]*(?:\s|$)|[。！？]/g;
+
+/**
+ * The part of a reply still being written that can already be spoken: its finished sentences,
+ * actions left out (an action not yet closed and everything after it waits). Grows with the
+ * text, so the next call only adds to it.
+ */
+export function spokenSoFar(partial: string): string {
+  const open = partial.replace(/\*[^*\n]*\*/g, ' ');
+  const star = open.indexOf('*');
+  const words = (star >= 0 ? open.slice(0, star) : open).replace(/[ \t]+/g, ' ').replace(/ *\n */g, '\n');
+  let end = 0;
+  DONE_SENTENCE.lastIndex = 0;
+  for (let match = DONE_SENTENCE.exec(words); match; match = DONE_SENTENCE.exec(words)) {
+    // Only marks followed by more text are sure: the stream may go on right after one.
+    if (match.index + match[0].length < words.length || /\s$|[。！？]$/.test(match[0])) end = match.index + match[0].length;
+  }
+  return words.slice(0, end).trim();
+}

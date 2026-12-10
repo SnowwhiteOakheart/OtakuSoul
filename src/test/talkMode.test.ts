@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { spokenWords, TALK_MAX_TOKENS, talkInstruction, talkSampling } from '../utils/talkMode';
+import { spokenSoFar, spokenWords, TALK_MAX_TOKENS, talkInstruction, talkSampling } from '../utils/talkMode';
 
 describe('talk mode (desktop pet conversation)', () => {
   it('asks for short spoken words only', () => {
@@ -22,5 +22,24 @@ describe('talk mode (desktop pet conversation)', () => {
     expect(spokenWords('元気だよ。君は？')).toBe('元気だよ。君は？');
     expect(spokenWords('Klar. Bis gleich 😊')).toBe('Klar. Bis gleich 😊');
     expect(spokenWords('うん。それでね、昨日')).toBe('うん。');
+  });
+
+  it('speaks finished sentences of a reply still being written, without actions', () => {
+    expect(spokenSoFar('Hey du')).toBe('');
+    // The stream may go on right after a mark (3.5, "Hm..."): only a following space settles it.
+    expect(spokenSoFar('Hey du!')).toBe('');
+    expect(spokenSoFar('Hey du! Wie')).toBe('Hey du!');
+    expect(spokenSoFar('*lächelt* Hey du! *wink')).toBe('Hey du!');
+    expect(spokenSoFar('*lächelt* Hey du! *winkt* Na? Ich')).toBe('Hey du! Na?');
+    expect(spokenSoFar('Das kostet 3.5 Euro. Echt')).toBe('Das kostet 3.5 Euro.');
+    expect(spokenSoFar('うん。それでね')).toBe('うん。');
+    // Each step only adds to the one before.
+    const reply = '*nickt* Klar, gern! Ich mag den Park. Und du?';
+    let before = '';
+    for (let i = 1; i <= reply.length; i += 1) {
+      const now = spokenSoFar(reply.slice(0, i));
+      expect(now.startsWith(before)).toBe(true);
+      before = now;
+    }
   });
 });

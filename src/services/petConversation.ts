@@ -5,6 +5,9 @@ import { BARGE_IN_DEFAULTS, VoiceCapture, type VoiceCaptureResult } from './voic
 import { translate } from '../i18n';
 
 /** Where a spoken conversation with the desktop pet is. */
+
+/** Silence that ends a turn in a spoken conversation (ms), at most. */
+const TALK_SILENCE_MS = 600;
 export type PetTalkState = 'off' | 'listening' | 'thinking' | 'speaking' | 'error';
 
 export interface PetConversationHooks {
@@ -59,6 +62,8 @@ export class PetConversation {
       return;
     }
     this.active = true;
+    // The recognition model loads while the user starts to speak, not after the first sentence.
+    void api.warmSpeechRecognition(config.stt).catch(() => undefined);
     await this.listen(false);
   }
 
@@ -86,7 +91,8 @@ export class PetConversation {
       await this.capture.start({
         inputDeviceId: config.stt.input_device_id,
         vadThreshold: config.stt.vad_threshold,
-        silenceMs: config.stt.vad_silence_ms,
+        // Face to face a short pause ends a turn (the saved value stays for the voice call).
+        silenceMs: Math.min(config.stt.vad_silence_ms, TALK_SILENCE_MS),
         speechModel: config.stt.speech_model !== false,
         autoStopOnSilence: true,
         maxDurationMs: 60_000,
@@ -124,7 +130,9 @@ export class PetConversation {
     const stale = () => turn !== this.turn || !this.active;
     this.tell('thinking');
     try {
+      const heardAt = performance.now();
       const text = (await api.transcribeSpeech(recording.audioBase64, config.stt)).trim();
+      console.info(`Pet-Gespräch: erkannt in ${Math.round(performance.now() - heardAt)} ms`);
       if (stale()) return;
       // Nothing understood (a cough, the room): listen on.
       if (!text) return void (await this.listen(false));

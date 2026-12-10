@@ -81,6 +81,9 @@ try {
   await browser.waitUntil(async () => (await browser.$$('button[aria-label="Vorlesen"]').length) > 0, { timeout: 15_000 });
   await fakeMicrophone();
   mock.stats.sttText = 'Was machst du gerade?';
+  // A reply with actions and a cut-off end: spoken sentence by sentence, only the words.
+  mock.stats.chatReply = '*lächelt* Ich summe ein Lied. *wippt mit dem Fuß* Willst du mitsingen? Ich dachte gerade an';
+  mock.stats.ttsInputs = [];
   const [heardBefore, toldBefore, saidBefore] = [mock.stats.stt ?? 0, mock.stats.chatRequests.length, mock.stats.tts ?? 0];
   await emit('pet:talk', true);
   await browser.pause(800);
@@ -90,6 +93,13 @@ try {
   assert.match(String(mock.stats.lastChatRequest.messages.at(-1).content), /Spoken conversation/, 'Per Mikrofon: Gesprächsmodus');
   await browser.waitUntil(() => (mock.stats.tts ?? 0) > saidBefore, { timeout: 20_000, timeoutMsg: 'Antwort nicht vorgelesen' });
   await browser.$('//*[contains(text(), "Was machst du gerade?")]').waitForExist({ timeout: 15_000 });
+  await browser.waitUntil(() => mock.stats.ttsInputs.join(' ').includes('mitsingen'), { timeout: 15_000, timeoutMsg: 'Zweiter Satz nicht vorgelesen' });
+  await browser.pause(800);
+  const spoken = mock.stats.ttsInputs.join(' | ');
+  assert.ok(!spoken.includes('*') && !/lächelt|wippt/.test(spoken), `Keine Handlungen vorgelesen: ${spoken}`);
+  assert.ok(!spoken.includes('dachte gerade'), `Abgeschnittenes Ende nicht vorgelesen: ${spoken}`);
+  assert.ok(spoken.includes('Ich summe ein Lied.'), `Erster Satz vorgelesen: ${spoken}`);
+  delete mock.stats.chatReply;
 
   // 3. Talking over her: her voice stops, the reply is cut after what was heard, the next turn follows it.
   mock.stats.ttsToneSeconds = 1.5;
