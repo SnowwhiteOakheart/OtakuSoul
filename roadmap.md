@@ -176,8 +176,8 @@ zugänglicher oder verlässlicher, und was stärkt den Kern (Pet, Gedächtnis, P
   09.12.2026 von Hand unter Windows bestätigt: Spielmodus (auch nach Startmenü/Alt-Tab), Streicheln und Füttern im
   Sitzen, Blick nach oben, Blick auf den Bildschirm mit Freigabe je Sitzung, Ignorierliste, Ereignis-Sprüche,
   Sitzen an der Fensterecke (Details in `roadmap_abgeschlossen.md`).
-  - **Echter Durchlauf fehlt** (aus `Roadmap_DesktopPet.md`, bisher nur Unit-Tests/Typen/Clippy): Desktop-Beleuchtung, Spähen am Rand, Tanz-Randbegrenzung, Timer/Pomodoro, Kleidung & Zubehör
-    ein-/ausblenden. Einmal von Hand unter Windows durchspielen.
+  10.12.2026 von Hand unter Windows bestätigt: Desktop-Beleuchtung, Spähen am Rand, Tanz-Randbegrenzung,
+  Timer/Pomodoro, Kleidung & Zubehör; neu Gespräch mit dem Pet (kurze gesprochene Antworten, per Mikrofon, schnell).
   - **Offen aus `Roadmap_DesktopPet.md`:** Zubehör als Hub-Kategorie mit eigenen Dateien (Halo, Hut …; Registry im
     Daten-Repo); Gast-Pet mit eigenem Chat bzw. automatisch aus dem Gruppenchat. (Wake-Word im Sprachanruf erledigt 07.12.2026.)
     Bildschirmausschnitt mit Bereichswahl („Schau mal hier“) gehört zu C7.
