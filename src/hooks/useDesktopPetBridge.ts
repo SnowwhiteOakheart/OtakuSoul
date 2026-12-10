@@ -3,6 +3,7 @@ import { emitTo, listen } from '@tauri-apps/api/event';
 import { useAppStore } from '../store/useAppStore';
 import { audioPlayer } from '../services/audioPlayer';
 import { streamingTts } from '../services/streamingTts';
+import { PetConversation } from '../services/petConversation';
 import { api } from '../services/api';
 import { manualEmotion, resolveVrmPath } from '../components/avatars/avatarMatch';
 import { APP_DEFAULT_COMPANION_NAME } from '../constants/branding';
@@ -16,6 +17,8 @@ import {
   PET_REMARK_EVENT,
   PET_SAY_EVENT,
   PET_SEND_EVENT,
+  PET_TALK_EVENT,
+  PET_TALK_STATE_EVENT,
   PET_SENTENCE_EVENT,
   PET_STATE_EVENT,
   PET_TOGGLE_EVENT,
@@ -27,6 +30,7 @@ import {
   type PetRemark,
   type PetSay,
   type PetSentence,
+  type PetTalkUpdate,
   type PetState,
 } from '../services/desktopPet';
 import { bubbleText } from '../components/companion/petBehavior';
@@ -43,12 +47,14 @@ import { languageCode, localizeCard } from '../utils/cardI18n';
  * reply. The chat view reads replies aloud itself while it is open with auto voice; otherwise
  * the pet's voice switch decides and the finished reply is read here.
  */
-export async function talkToPet(text: string): Promise<void> {
+export async function talkToPet(text: string, options: { speak?: boolean; stale?: () => boolean } = {}): Promise<void> {
   await useAppStore.getState().sendMessage(text, [], undefined, undefined, undefined, { talk: true });
+  // Talked over meanwhile (microphone): the cut reply is not read.
+  if (options.stale?.()) return;
   const s = useAppStore.getState();
   const voice = s.activeVoiceConfig;
   const chatReads = s.activeTab === 'chat' && s.autoTtsEnabled;
-  if (chatReads || !loadPetPrefs().speakRemarks || !voice || voice.engine === 'disabled') return;
+  if (chatReads || !(options.speak || loadPetPrefs().speakRemarks) || !voice || voice.engine === 'disabled') return;
   const reply = s.storedMessages.at(-1);
   if (reply?.role !== 'assistant' || !reply.content.trim()) return;
   streamingTts.begin(voice);
@@ -166,10 +172,30 @@ export function useDesktopPetBridge(enabled = true) {
     // The pet's voice is quieter at night while it is open (its switch in the menu and the tab).
     audioPlayer.setGainAdjust(() => (open && loadPetPrefs().quietAtNight && isNightHour(new Date().getHours()) ? NIGHT_VOLUME : 1));
 
+    // Talking with the figure by microphone (switched on in the pet's menu); its state goes to the pet.
+    const conversation = new PetConversation({
+      config: () => useAppStore.getState().activeVoiceConfig,
+      send: (text, stale) => talkToPet(text, { speak: true, stale }),
+      abort: () => useAppStore.getState().abortGeneration(),
+      isGenerating: () => useAppStore.getState().isGenerating,
+      interrupted: async (heard) => {
+        const s = useAppStore.getState();
+        if (s.activeChatId) await s.markReplyInterrupted(s.activeChatId, heard);
+      },
+      onState: (state, error) => {
+        void emitTo(PET_LABEL, PET_TALK_STATE_EVENT, { state, error } satisfies PetTalkUpdate).catch(() => {});
+      },
+    });
+
     const unlisteners: Promise<() => void>[] = [
       listen<boolean>(PET_VISIBILITY_EVENT, (event) => {
         open = event.payload;
         if (open) send(true);
+        // Hidden or closed: the microphone goes off.
+        else if (conversation.running) void conversation.stop();
+      }),
+      listen<boolean>(PET_TALK_EVENT, (event) => {
+        void (event.payload ? conversation.start() : conversation.stop());
       }),
       listen(PET_READY_EVENT, () => {
         open = true;
@@ -280,6 +306,7 @@ export function useDesktopPetBridge(enabled = true) {
       stopSentences();
       stopFrames();
       audioPlayer.setGainAdjust(() => 1);
+      if (conversation.running) void conversation.stop();
       for (const unlisten of unlisteners) void unlisten.then((stop) => stop());
     };
   }, [enabled]);

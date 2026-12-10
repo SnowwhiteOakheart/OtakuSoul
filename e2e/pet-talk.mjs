@@ -1,9 +1,39 @@
 // Talking with the desktop pet: what is said to it goes into the chat as a spoken exchange –
-// the talk instruction comes last, the reply is short and needs no thinking step.
+// the talk instruction comes last, the reply is short and needs no thinking step; by microphone
+// (simulated) it is recognised, sent the same way and the reply is read aloud.
 import assert from 'node:assert/strict';
 import { clickSend, launch } from './harness.mjs';
 
 const { browser, mock, close } = await launch();
+// oxlint-disable-next-line no-underscore-dangle -- Tauri IPC in a disposable profile
+const invoke = (command, args = {}) => browser.execute((cmd, payload) => window.__TAURI_INTERNALS__.invoke(cmd, payload), command, args);
+/** Every microphone the app opens is a tone whose loudness `speak(seconds)` raises for a moment. */
+const fakeMicrophone = () => browser.execute(() => {
+  const gains = [];
+  // oxlint-disable-next-line no-underscore-dangle -- test hook
+  window.__speak = (seconds) => {
+    for (const gain of gains) {
+      const now = gain.context.currentTime;
+      gain.gain.setValueAtTime(0.3, now);
+      gain.gain.setValueAtTime(0, now + seconds);
+    }
+  };
+  MediaDevices.prototype.getUserMedia = async () => {
+    const context = new AudioContext();
+    await context.resume();
+    const tone = context.createOscillator();
+    tone.frequency.value = 180;
+    const gain = context.createGain();
+    gain.gain.value = 0;
+    const output = context.createMediaStreamDestination();
+    tone.connect(gain).connect(output);
+    tone.start();
+    gains.push(gain);
+    return output.stream;
+  };
+});
+// oxlint-disable-next-line no-underscore-dangle -- test hook
+const speak = (seconds) => browser.execute((s) => window.__speak(s), seconds);
 // oxlint-disable-next-line no-underscore-dangle -- Tauri IPC in a disposable profile
 const emit = (event, payload) => browser.execute((name, data) => window.__TAURI_INTERNALS__.invoke('plugin:event|emit', { event: name, payload: data }), event, payload);
 
@@ -29,7 +59,38 @@ try {
   assert.ok((request.max_tokens ?? Infinity) <= 160, `kurze Antwort (max_tokens ${request.max_tokens})`);
   // The message itself lands in the chat like a typed one.
   await browser.$('//*[contains(text(), "Na, wie geht es dir?")]').waitForExist({ timeout: 15_000 });
-  console.log('Pet-Gespräch: Sprechanweisung zuletzt, kurze Antwort, Nachricht im Chat.');
+
+  // 2. Hands free by microphone: listen, recognise, answer as a spoken exchange, read it aloud.
+  const { active_character_id: charId } = await invoke('load_settings');
+  const config = await invoke('get_character_voice_config', { charId });
+  const base = mock.url.replace('/chat/completions', '');
+  await invoke('save_character_voice_config', {
+    charId,
+    config: {
+      ...config,
+      engine: 'openai',
+      openai_endpoint: `${base}/audio/speech`,
+      openai_model: 'figur',
+      stt: { ...config.stt, engine: 'openai', endpoint: `${base}/audio/transcriptions`, vad_threshold: 0.02, vad_silence_ms: 600, barge_in: true, speech_model: false },
+    },
+  });
+  await browser.refresh();
+  await browser.$('textarea[aria-label="Nachricht"]').waitForDisplayed({ timeout: 30_000 });
+  // The voice is loaded once a message offers to read it aloud (there are several by now).
+  await browser.waitUntil(async () => (await browser.$$('button[aria-label="Vorlesen"]').length) > 0, { timeout: 15_000 });
+  await fakeMicrophone();
+  mock.stats.sttText = 'Was machst du gerade?';
+  const [heardBefore, toldBefore, saidBefore] = [mock.stats.stt ?? 0, mock.stats.chatRequests.length, mock.stats.tts ?? 0];
+  await emit('pet:talk', true);
+  await browser.pause(800);
+  await speak(1.2);
+  await browser.waitUntil(() => (mock.stats.stt ?? 0) > heardBefore, { timeout: 15_000, timeoutMsg: 'Nichts erkannt' });
+  await browser.waitUntil(() => mock.stats.chatRequests.length > toldBefore, { timeout: 20_000, timeoutMsg: 'Nichts gesendet' });
+  assert.match(String(mock.stats.lastChatRequest.messages.at(-1).content), /Spoken conversation/, 'Per Mikrofon: Gesprächsmodus');
+  await browser.waitUntil(() => (mock.stats.tts ?? 0) > saidBefore, { timeout: 20_000, timeoutMsg: 'Antwort nicht vorgelesen' });
+  await browser.$('//*[contains(text(), "Was machst du gerade?")]').waitForExist({ timeout: 15_000 });
+  await emit('pet:talk', false);
+  console.log('Pet-Gespräch: Sprechanweisung zuletzt, kurze Antwort, Nachricht im Chat; per Mikrofon erkannt, gesendet, vorgelesen.');
 } finally {
   await close();
 }

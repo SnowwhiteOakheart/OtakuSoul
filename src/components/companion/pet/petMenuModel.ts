@@ -9,6 +9,7 @@ import {
   Eye,
   Hand,
   MessageCircle,
+  Mic,
   PanelLeftOpen,
   PersonStanding,
   Repeat,
@@ -109,6 +110,9 @@ export interface PetMenuArgs {
   t: (key: TranslationKey, vars?: Record<string, string | number>) => string;
   tEmotion: (emotion: string) => string;
   openCompose: () => void;
+  /** Talking with it by microphone right now (the main window listens). */
+  talking: boolean;
+  toggleTalk: () => void;
   pat: () => void;
   parts: string[];
   hiddenParts: string[];
@@ -175,6 +179,7 @@ export function buildPetMenu(a: PetMenuArgs): PetMenuModel {
 
   const actions: PetMenuItem[] = [
     { id: 'compose', label: t('pet.compose'), icon: MessageCircle, action: a.openCompose },
+    { id: 'talk', label: t(a.talking ? 'pet.talkStop' : 'pet.talk'), icon: Mic, checked: a.talking, action: a.toggleTalk },
     { id: 'pat', label: t('pet.pat'), icon: Hand, action: a.pat },
     {
       id: 'feed',

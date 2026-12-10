@@ -1,3 +1,4 @@
+import type { PetTalkState } from './petConversation';
 import { emitTo, listen } from '@tauri-apps/api/event';
 import { getCurrentWindow } from '@tauri-apps/api/window';
 import type { AvatarMotion } from '../types';
@@ -99,6 +100,17 @@ export interface PetSentence {
 
 /** Pet → main: the user wrote something in the pet's quick chat (sent to the active chat). */
 export const PET_SEND_EVENT = 'pet:send';
+
+/** Pet → main: start (`true`) or end (`false`) talking with the figure by microphone. */
+export const PET_TALK_EVENT = 'pet:talk';
+
+/** Main → pet: where the spoken conversation is (`error` with the reason). */
+export const PET_TALK_STATE_EVENT = 'pet:talk-state';
+
+export interface PetTalkUpdate {
+  state: PetTalkState;
+  error?: string;
+}
 
 /** Main → pet: a new chat reply of the figure, for the speech bubble. */
 export const PET_SAY_EVENT = 'pet:say';

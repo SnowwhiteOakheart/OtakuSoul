@@ -8,7 +8,9 @@ import { openGuestMenu } from './pet/PetMenu';
 import { PET_FOODS } from './petFood';
 import type { PetEvent } from '../../types/generated/PetEvent';
 import { useAppStore, useStoreFields } from '../../store/useAppStore';
-import { useTranslation } from '../../i18n';
+import { useTranslation, type TranslationKey } from '../../i18n';
+import { Mic } from 'lucide-react';
+import type { PetTalkState } from '../../services/petConversation';
 import { api } from '../../services/api';
 import { errorMessage } from '../../utils/errors';
 import { NOTIFICATION_OPEN_CHAT_EVENT } from '../../services/notifications';
@@ -63,6 +65,8 @@ import {
   PET_REMARK_EVENT,
   PET_SCREEN_EVENT,
   PET_SEND_EVENT,
+  PET_TALK_EVENT,
+  PET_TALK_STATE_EVENT,
   PET_SENTENCE_EVENT,
   PET_STATE_EVENT,
   isPet3dModel,
@@ -72,6 +76,7 @@ import {
   savePetPrefs,
   watchOnBattery,
   type PetAudioFrame,
+  type PetTalkUpdate,
   type PetCursor,
   type PetFramingChange,
   type PetPrefs,
@@ -130,6 +135,15 @@ const CHASE_GAP_MS = 40_000;
  * Clicks go through everywhere except on the figure and the pet's own panels; pressing and
  * moving drags the window, a click pats, right click opens the menu.
  */
+/** Badge colour of the microphone conversation: listening, thinking, speaking. */
+const TALK_TONE: Record<PetTalkState, string> = {
+  off: '',
+  error: '',
+  listening: 'ring-1 ring-emerald-300',
+  thinking: 'ring-1 ring-amber-300',
+  speaking: 'ring-1 ring-sky-300',
+};
+
 export const DesktopPet: React.FC = () => {
   const { t, tEmotion, tOptional, currentLanguage } = useTranslation();
   const { companionState, fetchCompanionState, applyHormoneInteraction: storeHormone, requestToolCall, toggleDesktopPet } =
@@ -147,6 +161,9 @@ export const DesktopPet: React.FC = () => {
   const [statusOpen, setStatusOpen] = useState(false);
   /** Quick chat: a small input on the pet that writes into the active chat. */
   const [composeOpen, setComposeOpen] = useState(false);
+  /** Talking by microphone (state from the main window, which listens). */
+  const [talk, setTalk] = useState<PetTalkState>('off');
+  const talking = talk !== 'off' && talk !== 'error' && !IS_GUEST_PET;
   const [draft, setDraft] = useState('');
   const [bubble, setBubble] = useState<{ text: string; ms: number; chat: PetSay['chat'] | null } | null>(null);
   /** Where the bubble leans (towards the screen's middle near an edge). */
@@ -575,6 +592,14 @@ export const DesktopPet: React.FC = () => {
         setSentenceFace(payload.expression);
         if (sentenceTimer.current !== null) window.clearTimeout(sentenceTimer.current);
         sentenceTimer.current = window.setTimeout(() => setSentenceFace(null), ms);
+      }),
+      // Talking by microphone: where it is (the badge), and why it cannot.
+      listenOwn<PetTalkUpdate>(PET_TALK_STATE_EVENT, ({ payload }) => {
+        setTalk(payload.state);
+        if (payload.state === 'error') {
+          const text = t('pet.talkFailed', { error: payload.error ?? '' });
+          say(text, bubbleMs(text));
+        }
       }),
       listenOwn<PetSay>(PET_SAY_EVENT, ({ payload }) => {
         if (!prefsRef.current.chatBubbles || !payload.text) return;
@@ -1012,6 +1037,8 @@ export const DesktopPet: React.FC = () => {
     t,
     tEmotion,
     openCompose: () => afterMenu(openCompose),
+    talking,
+    toggleTalk: () => afterMenu(() => void emitTo('main', PET_TALK_EVENT, !talking).catch(() => {})),
     pat: () => afterMenu(() => void pat()),
     parts: menuContext.parts,
     hiddenParts,
@@ -1121,6 +1148,17 @@ export const DesktopPet: React.FC = () => {
           title={t('pet.compose')}
           onClick={bubble?.chat ? openBubbleChat : openCompose}
         />
+      )}
+
+      {talking && !overlay && (
+        <div
+          className={`pointer-events-none absolute left-2 top-2 flex items-center gap-1 rounded-full bg-black/60 px-2 py-1 text-xs text-white ${TALK_TONE[talk]}`}
+          data-talk-state={talk}
+          role="status"
+        >
+          <Mic className="h-3.5 w-3.5" aria-hidden />
+          <span>{t(`pet.talkState.${talk}` as TranslationKey)}</span>
+        </div>
       )}
 
       {composeOpen && !overlay && (

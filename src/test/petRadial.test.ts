@@ -134,6 +134,8 @@ describe('pet menu model', () => {
     t: (key) => key,
     tEmotion: (emotion) => emotion,
     openCompose: vi.fn(),
+    talking: false,
+    toggleTalk: vi.fn(),
     pat: vi.fn(),
     parts: [],
     hiddenParts: [],
@@ -161,7 +163,7 @@ describe('pet menu model', () => {
 
   it('puts the actions in the ring and every switch in a group', () => {
     const model = buildPetMenu(args());
-    expect(model.actions.map((item) => item.id)).toEqual(['compose', 'pat', 'feed', 'timer', 'mood', 'look', 'figure', 'more']);
+    expect(model.actions.map((item) => item.id)).toEqual(['compose', 'talk', 'pat', 'feed', 'timer', 'mood', 'look', 'figure', 'more']);
     const switches = model.settings.flatMap((group) => group.items.map((item) => item.id));
     for (const key of Object.keys(prefs).filter((k) => typeof prefs[k as keyof PetPrefs] === 'boolean')) {
       // Opening at start lives in the Desktop-Pet tab only.
