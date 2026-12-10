@@ -3,6 +3,7 @@ import { api } from '../../../services/api';
 import { streamingTts } from '../../../services/streamingTts';
 import { extractStateUpdates, applyStateUpdates } from '../../../utils/stateParser';
 import { withoutEmotionTag } from '../../../utils/replyTags';
+import { spokenWords, talkInstruction, talkSampling } from '../../../utils/talkMode';
 import { chatSampling, llmTarget, hitKey, resolvePromptWithLore, type PromptSpeaker } from '../../helpers';
 import { waitWithAbort } from '../../../utils/cancellation';
 import { languageCode, localizeCard } from '../../../utils/cardI18n';
@@ -199,6 +200,8 @@ export function createChatRuntime(set: ChatSet, get: ChatGet) {
     instruction?: (name: string) => string;
     /** A private whisper: the reply too is only for this character (by ID) and the user. */
     whisperTo?: string;
+    /** Spoken face to face (desktop pet): a short reply of words only, quickly, no thinking. */
+    talk?: boolean;
   }) => {
     const { chatId, charId, history, speakerId, generationId, preparation } = run;
     // The local AI starts with the first message (the task list shows the loading).
@@ -215,6 +218,8 @@ export function createChatRuntime(set: ChatSet, get: ChatGet) {
     payloadMessages.push(...postHistory(prompt));
     if (run.instruction) payloadMessages.push({ role: 'system', content: run.instruction(setup.name) });
     else if (run.nudge) payloadMessages.push({ role: 'system', content: `[It is ${setup.name}'s turn to speak.]` });
+    // Last, so it outweighs the roleplay formatting of the main prompt.
+    if (run.talk) payloadMessages.push({ role: 'system', content: talkInstruction(setup.name, get().activePersona.name) });
 
     // A guest reads aloud with their own voice: load it before the first token arrives.
     if (speakerId) await get().loadSpeakerVoice(speakerId);
@@ -230,13 +235,17 @@ export function createChatRuntime(set: ChatSet, get: ChatGet) {
       api_key: state.selectedBackend === 'cloud' ? state.cloudApiKey : undefined,
       model: state.selectedBackend === 'cloud' ? state.cloudModel : undefined,
       messages: promptMessages,
-      reasoning_mode: state.serverConfig.reasoning_mode,
-      sampling: chatSampling(state),
+      // Talking: no thinking step and a short reply, so she answers quickly.
+      reasoning_mode: run.talk ? false : state.serverConfig.reasoning_mode,
+      sampling: run.talk ? talkSampling(chatSampling(state)) : chatSampling(state),
     }, generationId, state.selectedBackend === 'cloud' ? state.cloudContextTokens : undefined, state.chatTools);
     if (!inContext(chatId, charId) && !keepsPartial(done, chatId, charId)) return null;
 
     // <state> tags update the HUD; the user's replacement rules apply first.
-    const { cleanedText, stateUpdates } = extractStateUpdates(withoutEmotionTag(await applyRepliesAsync(done.full_text, get().replyReplacements)));
+    const extracted = extractStateUpdates(withoutEmotionTag(await applyRepliesAsync(done.full_text, get().replyReplacements)));
+    const { stateUpdates } = extracted;
+    // Spoken: actions the model wrote anyway are left out (kept when there is nothing else).
+    const cleanedText = run.talk ? spokenWords(extracted.cleanedText) || extracted.cleanedText : extracted.cleanedText;
     const thought = done.full_thought.trim() ? done.full_thought : null;
     const stored = run.whisperTo
       ? await api.addChatMessage(chatId, 'assistant', cleanedText, thought, undefined, speakerId, run.whisperTo)

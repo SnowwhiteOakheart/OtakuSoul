@@ -290,7 +290,7 @@ export function createChatTurnsSlice(rt: ChatRuntime, set: ChatSet, get: ChatGet
       }
     },
 
-    sendMessage: async (content, files = [], storedMessageId, replySpeaker, whisperTo) => {
+    sendMessage: async (content, files = [], storedMessageId, replySpeaker, whisperTo, options) => {
       let { activeChatId } = get();
       /** The saved reply nearly repeats an earlier one: it is written anew once the send is done. */
       let repeatedReplyId: string | null = null;
@@ -385,6 +385,7 @@ export function createChatTurnsSlice(rt: ChatRuntime, set: ChatSet, get: ChatGet
           generationId,
           preparation,
           whisperTo: whispered,
+          talk: options?.talk,
           instruction: whispered
             ? (name) => `[${userName} whispered this to ${name} alone. ${name} answers quietly, only for ${userName}; the others do not hear what is said.]`
             : undefined,

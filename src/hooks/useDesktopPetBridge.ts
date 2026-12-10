@@ -38,6 +38,23 @@ import { errorMessage } from '../utils/errors';
 import { llmTarget } from '../store/helpers';
 import { languageCode, localizeCard } from '../utils/cardI18n';
 
+/**
+ * Says `text` to the character as face to face (`talk`): into the active chat, a short spoken
+ * reply. The chat view reads replies aloud itself while it is open with auto voice; otherwise
+ * the pet's voice switch decides and the finished reply is read here.
+ */
+export async function talkToPet(text: string): Promise<void> {
+  await useAppStore.getState().sendMessage(text, [], undefined, undefined, undefined, { talk: true });
+  const s = useAppStore.getState();
+  const voice = s.activeVoiceConfig;
+  const chatReads = s.activeTab === 'chat' && s.autoTtsEnabled;
+  if (chatReads || !loadPetPrefs().speakRemarks || !voice || voice.engine === 'disabled') return;
+  const reply = s.storedMessages.at(-1);
+  if (reply?.role !== 'assistant' || !reply.content.trim()) return;
+  streamingTts.begin(voice);
+  streamingTts.flush(reply.content, voice);
+}
+
 /** Voice frames to the pet at most this often (mouth shapes are smoothed there). */
 const AUDIO_FRAME_MS = 33;
 
@@ -161,11 +178,10 @@ export function useDesktopPetBridge(enabled = true) {
       listen<string>(PET_PICK_EMOTION_EVENT, (event) => {
         useAppStore.getState().setCurrentEmotion(manualEmotion(event.payload));
       }),
-      // The pet's quick chat: into the active chat, as if typed there; the reply comes back as bubble.
+      // The pet's quick chat: into the active chat, as if said to her face to face (short spoken
+      // reply, no actions); the reply comes back as bubble and, with a voice, out loud.
       listen<PetSay>(PET_SEND_EVENT, (event) => {
-        useAppStore
-          .getState()
-          .sendMessage(event.payload.text)
+        talkToPet(event.payload.text)
           .catch((e: unknown) => {
             const text = translate('pet.sendFailed', { error: errorMessage(e) });
             void emitTo(PET_LABEL, PET_SAY_EVENT, { text } satisfies PetSay).catch(() => {});

@@ -10,6 +10,13 @@ import type {
   VoiceConfig,
 } from '../../../types';
 
+
+/** How a message is sent: `talk` = spoken face to face (desktop pet, its microphone). */
+export interface SendOptions {
+  /** A quick spoken exchange: a short reply of words only (no actions), no thinking step. */
+  talk?: boolean;
+}
+
 export type ChatSet = Parameters<SliceCreator<ChatSlice>>[0];
 export type ChatGet = Parameters<SliceCreator<ChatSlice>>[1];
 
@@ -65,7 +72,14 @@ export interface ChatSlice {
    * `replySpeaker` picks who answers ('' = the chat's own character).
    */
   /** `whisperTo`: speaker ID ('' = the chat's own character) of a private whisper in a group chat. */
-  sendMessage: (content: string, files?: File[], storedMessageId?: string, replySpeaker?: string, whisperTo?: string | null) => Promise<void>;
+  sendMessage: (
+    content: string,
+    files?: File[],
+    storedMessageId?: string,
+    replySpeaker?: string,
+    whisperTo?: string | null,
+    options?: SendOptions,
+  ) => Promise<void>;
   /** A reply by one character of a group chat ('' = the chat's own) without a new user message. */
   replyAs: (speakerId: string) => Promise<void>;
   /** Group chat "Auto": the characters keep talking among themselves while the user is quiet. */
