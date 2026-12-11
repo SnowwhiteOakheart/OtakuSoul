@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { convertFileSrc } from '@tauri-apps/api/core';
-import { Box, Camera, Check, Download, Feather, Loader2, Search, Sparkles, Star, Upload, Wand2 } from 'lucide-react';
+import { Box, Camera, Check, Compass, Download, Feather, Loader2, Search, Sparkles, Star, Upload, Wand2 } from 'lucide-react';
 import { api } from '../../services/api';
 import { translate, useTranslation, type TranslationKey } from '../../i18n';
-import { useStoreFields } from '../../store/useAppStore';
+import { useAppStore, useStoreFields } from '../../store/useAppStore';
 import { loadDisplayableImage } from '../../utils/characterPortraits';
 import { localizeCard } from '../../utils/cardI18n';
 import { errorMessage } from '../../utils/errors';
@@ -286,6 +286,22 @@ export function AvatarManagerView() {
         <div className="min-w-0">
           <h1 className="text-lg font-semibold text-slate-100">{t('avatars.title')}</h1>
           <p className="max-w-2xl text-sm text-slate-400">{t('avatars.intro')}</p>
+          {/* Accessories and motion packs live in the hub; people look for them here first. */}
+          <p className="mt-1 flex flex-wrap items-center gap-2 text-xs text-slate-400" data-avatar-hub-hint>
+            {t('avatars.hubHint')}
+            <button
+              type="button"
+              onClick={() => {
+                const store = useAppStore.getState();
+                store.setHubSubTab('avatars');
+                store.setActiveTab('hub');
+              }}
+              className="inline-flex items-center gap-1 rounded-md border border-slate-700 px-2 py-0.5 text-accent-300 hover:bg-slate-800"
+            >
+              <Compass className="h-3.5 w-3.5" aria-hidden />
+              {t('avatars.hubHintOpen')}
+            </button>
+          </p>
         </div>
         <div className="flex flex-wrap gap-2">
           <button

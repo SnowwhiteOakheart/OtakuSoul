@@ -4286,6 +4286,8 @@
   "localTts.soundTagsHint": "Aktionen wie *lacht*, *seufzt*, *flüstert* oder *hustet* werden mit diesem Modell hörbar statt übersprungen (nur Englisch).",
   "avatars.title": "Avatare",
   "avatars.intro": "Alle 3D- und Live2D-Modelle an einem Ort: ansehen, umbenennen, entfernen, als Standard festlegen und Charakteren zuweisen.",
+  "avatars.hubHint": "Zubehör (Halo, Hut, Brille …), Bewegungen und weitere Avatare findest Du im Hub.",
+  "avatars.hubHintOpen": "Im Hub öffnen",
   "avatars.import3d": "3D-Modell importieren",
   "avatars.import3dHint": "VRM, glTF (.glb/.gltf), MMD (.pmx/.pmd) oder ein ZIP davon",
   "avatars.importLive2d": "Live2D-Modell importieren",
