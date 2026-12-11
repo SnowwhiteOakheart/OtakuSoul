@@ -65,6 +65,7 @@ import {
   PET_SAY_EVENT,
   PET_REMARK_EVENT,
   PET_SCREEN_EVENT,
+  PET_GUEST_SEND_EVENT,
   PET_SEND_EVENT,
   PET_TALK_EVENT,
   PET_TALK_STATE_EVENT,
@@ -828,7 +829,8 @@ export const DesktopPet: React.FC = () => {
     setDraft('');
     setComposeOpen(false);
     behavior.say(performance.now(), BUBBLE_MS);
-    void emitTo('main', PET_SEND_EVENT, { text } satisfies PetSay).catch(() => {});
+    // The guest has a conversation of its own; the companion's goes into the active chat.
+    void emitTo('main', IS_GUEST_PET ? PET_GUEST_SEND_EVENT : PET_SEND_EVENT, { text } satisfies PetSay).catch(() => {});
   };
 
   useEffect(() => {
@@ -912,6 +914,7 @@ export const DesktopPet: React.FC = () => {
         parts: stageRef.current?.listParts?.() ?? [],
         hiddenParts,
         togglePart,
+        compose: openCompose,
         dismiss: () => void api.togglePetGuest(false),
       });
       return;

@@ -105,10 +105,12 @@ interface GuestMenuArgs {
   parts: string[];
   hiddenParts: string[];
   togglePart: (name: string) => void;
+  /** Opens the line to say something to the guest. */
+  compose: () => void;
   dismiss: () => void;
 }
 
-/** The guest pet's right-click menu: only what changes the guest itself (size, food, parts, goodbye). */
+/** The guest pet's right-click menu: only what concerns the guest itself (talk, size, food, parts, goodbye). */
 export async function openGuestMenu({
   t,
   currentHeight,
@@ -119,6 +121,7 @@ export async function openGuestMenu({
   parts,
   hiddenParts,
   togglePart,
+  compose,
   dismiss,
 }: GuestMenuArgs): Promise<void> {
   const sizes: { key: PetSize; label: string }[] = [
@@ -128,6 +131,7 @@ export async function openGuestMenu({
   ];
   const menu = await Menu.new({
     items: [
+      { text: t('pet.compose'), action: compose },
       {
         text: t('pet.size'),
         items: sizes.map(({ key, label }) => ({

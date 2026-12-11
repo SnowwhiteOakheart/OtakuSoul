@@ -74,6 +74,7 @@ pub use memory_pipeline as soul_memory_pipeline;
 pub mod contribution;
 pub mod mobile;
 pub mod overlay;
+pub mod pet_guest_chat;
 pub mod pet_remark;
 pub mod pet_weather;
 pub mod replay_export;

@@ -4677,6 +4677,7 @@
   "pet.gameOver2": "Done playing? Tell me!",
   "pet.gameOver3": "Welcome back! Did you win?",
   "pet.guestDismiss": "Send the guest away",
+  "pet.guestGone": "The guest's character is gone.",
   "pet.guest": "Guest pet",
   "pet.guestHint": "Shows a second figure next to your pet. It is decoration only: no chat, no effect on mood or memory. The pet must be open.",
   "pet.guestFigure": "Guest figure",

@@ -142,6 +142,9 @@ export function startMockLlm() {
       if (isTranslation) stats.translate += 1;
       // Desktop pet remarks (the look at the screen sends a picture along).
       if (system.includes('[DESKTOP PET — REMARK]')) (stats.petRemarks ??= []).push(request.messages ?? []);
+      // The guest pet's own talk: `stats.guestReply` answers it.
+      const isGuestTalk = system.includes('[DESKTOP PET — GUEST TALK]');
+      if (isGuestTalk) (stats.guestTalks ??= []).push(request.messages ?? []);
       if (isChat) {
         stats.chat += 1;
         stats.lastChatSystemPrompt = system;
@@ -276,6 +279,8 @@ export function startMockLlm() {
                 ? JSON.stringify(stats.sceneDraft ?? SCENE_DRAFT)
               : isImagePrompt
                 ? '1girl, shrine gate, night, lanterns'
+              : isGuestTalk
+                ? stats.guestReply ?? '*winkt* Schön, dich zu sehen!'
               : (isChat && stats.chatReply) || (toolReply(request.messages ?? []) ?? REPLY);
       for (const [matches, flag, cancelled] of [
         [isRouting, 'stallRouting', 'cancelledRouting'],

@@ -1,4 +1,5 @@
 import { invoke } from '@tauri-apps/api/core';
+import type { PetGuestChatRequest } from '../../types/generated/PetGuestChatRequest';
 import type { PetRemarkRequest } from '../../types/generated/PetRemarkRequest';
 import type { PetAmbient, PetWeather } from '../desktopPet';
 import type {
@@ -127,6 +128,11 @@ export const companionApi = {
   /** One short line of the character about what just happened to the pet; nothing goes into the chat. */
   petRemark: async (request: PetRemarkRequest): Promise<string> => {
     return await invoke<string>('pet_remark', { request });
+  },
+
+  /** The guest pet's answer to what the user said to it (one bubble; no chat is touched). */
+  petGuestChat: async (request: PetGuestChatRequest): Promise<string> => {
+    return await invoke<string>('pet_guest_chat', { request });
   },
 
   /** Tells the backend the programs the pet steps back for (file names); only a verdict comes back. */

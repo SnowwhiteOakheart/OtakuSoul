@@ -100,6 +100,8 @@ export interface PetSentence {
 
 /** Pet → main: the user wrote something in the pet's quick chat (sent to the active chat). */
 export const PET_SEND_EVENT = 'pet:send';
+/** Guest pet → main: the user said this to the guest (`PetSay`); the answer comes back as `pet:say` to the guest only. */
+export const PET_GUEST_SEND_EVENT = 'pet:guest-send';
 
 /** Pet → main: start (`true`) or end (`false`) talking with the figure by microphone. */
 export const PET_TALK_EVENT = 'pet:talk';

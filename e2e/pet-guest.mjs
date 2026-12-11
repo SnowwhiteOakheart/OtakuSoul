@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import path from 'node:path';
 import { launch, screenshotDir } from './harness.mjs';
 
-const { browser, close } = await launch({ avatar_mode: '3d' });
+const { browser, mock, close } = await launch({ avatar_mode: '3d' });
 // oxlint-disable-next-line no-underscore-dangle -- Tauri IPC in a disposable profile
 const invoke = (command, args = {}) => browser.execute((cmd, payload) => window.__TAURI_INTERNALS__.invoke(cmd, payload), command, args);
 const handles = () => browser.getWindowHandles();
@@ -64,6 +64,36 @@ try {
   await browser.$('[data-motions]').waitForExist({ timeout: 60_000, timeoutMsg: 'Gast zeigt kein 3D-Modell' });
   await browser.pause(3000);
   await browser.saveScreenshot(path.join(screenshotDir, '120-gast-pet.png'));
+
+  // Said to the guest: its own answer comes back to the guest alone, the chat stays as it was.
+  await browser.switchToWindow(main);
+  const chatBefore = await browser.execute(() => document.body.innerText);
+  const chatRequestsBefore = mock.stats.chatRequests?.length ?? 0;
+  mock.stats.guestReply = '*winkt* Schön, dich zu sehen! Ich bin nur zu Besuch.';
+  mock.stats.ttsInputs = [];
+  await browser.switchToWindow(guest);
+  await invoke('plugin:event|emit', { event: 'pet:guest-send', payload: { text: 'Hallo Gast, wie geht es dir?' } });
+  await browser.waitUntil(() => (mock.stats.guestTalks?.length ?? 0) > 0, { timeout: 30_000, timeoutMsg: 'Gast fragt das Modell nicht' });
+  const asked = JSON.stringify(mock.stats.guestTalks.at(-1));
+  assert.match(asked, /Hallo Gast, wie geht es dir\?/, 'Gesagtes fehlt in der Anfrage');
+  await browser.waitUntil(
+    () => browser.execute(() => document.querySelector('[data-pet-bubble]')?.textContent ?? ''),
+    { timeout: 20_000, timeoutMsg: 'Gast zeigt keine Antwort' },
+  );
+  const bubble = await browser.execute(() => document.querySelector('[data-pet-bubble]')?.textContent ?? '');
+  assert.ok(bubble.includes('Schön, dich zu sehen!') && !bubble.includes('winkt'), `Gast-Antwort falsch: ${bubble}`);
+  await browser.saveScreenshot(path.join(screenshotDir, '120-gast-pet-antwort.png'));
+  // A second line takes the first exchange along.
+  await invoke('plugin:event|emit', { event: 'pet:guest-send', payload: { text: 'Bleibst du lange?' } });
+  await browser.waitUntil(() => mock.stats.guestTalks.length > 1, { timeout: 30_000, timeoutMsg: 'Zweite Frage nicht gestellt' });
+  assert.match(JSON.stringify(mock.stats.guestTalks.at(-1)), /Ich bin nur zu Besuch/, 'Verlauf fehlt beim zweiten Mal');
+  // The companion's pet got nothing, the chat nothing, and nothing was read aloud.
+  await browser.switchToWindow(pet);
+  assert.ok(!(await browser.execute(() => document.querySelector('[data-pet-bubble]')?.textContent ?? '')).includes('zu Besuch'), 'Haupt-Pet bekam die Gast-Antwort');
+  await browser.switchToWindow(main);
+  assert.equal(mock.stats.chatRequests?.length ?? 0, chatRequestsBefore, 'Gast-Gespräch ging in den Chat');
+  assert.ok(!(await browser.execute(() => document.body.innerText)).includes('zu Besuch') && !chatBefore.includes('zu Besuch'), 'Gast-Antwort steht im Chat');
+  assert.deepEqual(mock.stats.ttsInputs, [], 'Gast-Antwort wurde vorgelesen');
 
   // Touching the guest changes nothing about the companion's hormones.
   await browser.switchToWindow(main);

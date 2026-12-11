@@ -659,6 +659,15 @@ pub async fn pet_remark(
     crate::modules::pet_remark::remark_seeing(&state.inference_client, request, Some(screen)).await
 }
 
+/// The guest pet answers what the user said to it (one bubble; nothing stored, no chat touched).
+#[tauri::command]
+pub async fn pet_guest_chat(
+    state: tauri::State<'_, crate::state::AppState>,
+    request: crate::modules::pet_guest_chat::PetGuestChatRequest,
+) -> Result<String, String> {
+    crate::modules::pet_guest_chat::reply(&state.inference_client, request).await
+}
+
 /// The program that was in front last (not the pet), for "ignore this program"; empty if unknown.
 #[tauri::command]
 pub fn get_pet_last_app() -> String {
