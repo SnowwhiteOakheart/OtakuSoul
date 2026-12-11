@@ -26,7 +26,7 @@ zugänglicher oder verlässlicher, und was stärkt den Kern (Pet, Gedächtnis, P
 |---|---|---|---|---|
 | **A** | **Absichern – Ausgeliefertes unter echten Bedingungen prüfen (0.8)** | | | |
 | A1 | VRoid Hub mit echtem Konto testen, dann bei pixiv melden | ★★★ | S | Release-Build, VRoid-Konto |
-| A2 | Musik: Rückkehr des Chat-Modells bei `Sequential` | ★ | S | GPU mit wenig freiem VRAM |
+| A2 | Musik: frische Installation, Rückkehr des Chat-Modells bei `Sequential` | ★ | S | GPU, leeres Profil |
 | A3 | Sync zwischen Geräten und Sprechblasen im Alltag prüfen | ★★ | S | zwei Geräte, Nextcloud o. Ä. |
 | A8 | Kleiner Prüf-Workflow bei jedem Push (`check:fast` + Vitest, Linux) | ★★ | S | Entscheidung „doch CI“ |
 | **V** | **Verfeinern – Einsteigersicht und Verlässlichkeit** | | | |
@@ -96,7 +96,8 @@ zugänglicher oder verlässlicher, und was stärkt den Kern (Pet, Gedächtnis, P
   Stand 11.12.2026: Anmeldung mit echtem Konto im Release-Build klappt; Liste, Laden im Chat/Pet, Token-Erneuerung und
   Abmelden einmal bewusst durchgehen, dann melden.
 - [ ] **A2 · Musik – letzter Rest.** Klang und Überblenden vom Nutzer geprüft (11.12.2026, „Musik passt“). Offen nur
-  noch: Rückkehr des Chat-Modells bei Plan `Sequential` (tritt nur mit wenig freiem VRAM auf).
+  noch: Nachladen der Titel in einer frischen Installation (leeres Profil per `OTAKUSOUL_HOME`, Hub-Download mit
+  SHA-256) und Rückkehr des Chat-Modells bei Plan `Sequential` (tritt nur mit wenig freiem VRAM auf).
 - [ ] **A3 · Sync zwischen Geräten und Sprechblasen im Alltag prüfen.** Sync: zwei Geräte gegen Nextcloud und einen
   geteilten Ordner, Hinweis beim Start, Wiederherstellen mit Sicherheitskopie – dabei prüfen, ob vor dem Wiederherstellen
   eine kurze Vorschau fehlt (was ersetzt wird: Chats, Nachrichten, Erinnerungen seit dem Stand; die Sicherheitskopie gibt
