@@ -118,6 +118,8 @@ zugänglicher oder verlässlicher, und was stärkt den Kern (Pet, Gedächtnis, P
   `voice/CharacterVoiceModal.tsx` (~42 KB), `stage/SceneLobbyModal.tsx` (~40 KB); im Backend `local_image.rs`,
   `runtimes.rs`, `models_hub.rs`, `llama_manager.rs` (je ~50 KB). Nur bei Gelegenheit: jeweils dann, wenn ohnehin an der
   Datei gearbeitet wird, und nur entlang klarer Nähte (Reiter, Abschnitte, Download vs. Prozess).
+  Stand 11.12.2026: `CharacterVoiceModal.tsx` (42 → ~34 KB) – Reiter Spracherkennung (`voice/SttTab.tsx`) und RVC
+  (`voice/RvcTab.tsx`) ausgelagert, gemeinsame Feldklassen in `voice/voiceForm.ts`; der Reiter Sprachausgabe bleibt.
 
 ## T. Wartet auf Tester – erst nach deren Rückmeldung
 

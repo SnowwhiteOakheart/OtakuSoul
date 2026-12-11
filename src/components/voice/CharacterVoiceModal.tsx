@@ -1,17 +1,18 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { WhisperModelDownload } from './WhisperModelDownload';
+import { fieldClass, labelClass } from './voiceForm';
+import { RvcTab } from './RvcTab';
+import { SttTab } from './SttTab';
 import { OptionHint } from '../settings/OptionHint';
 import { open } from '@tauri-apps/plugin-dialog';
-import { Download, FolderOpen, Headphones, Mic, Play, RefreshCw, Save, SlidersHorizontal, Wand2, X } from 'lucide-react';
+import { Download, FolderOpen, Headphones, Mic, Play, Save, SlidersHorizontal, Wand2, X } from 'lucide-react';
 import { VoiceEffectsPanel } from './VoiceEffectsPanel';
 import { useAppStore, useStoreFields } from '../../store/useAppStore';
 import { api } from '../../services/api';
-import { KokoroDownloadProgress, ScannedVoice, SttEngine, TtsEngine, TtsFilterMode, VoiceConfig } from '../../types';
+import { KokoroDownloadProgress, ScannedVoice, TtsEngine, TtsFilterMode, VoiceConfig } from '../../types';
 import { audioPlayer, gainFromVoiceVolume } from '../../services/audioPlayer';
 import { ModalOverlay } from '../ui/ModalOverlay';
 import { LocalTtsSettings } from './LocalTtsSettings';
 import { VoiceGallery } from './VoiceGallery';
-import { MicCheck } from './MicCheck';
 import { loadCharacterVoiceConfig } from '../../services/characterVoice';
 import { languageCode } from '../../utils/cardI18n';
 import { translate, useTranslation } from '../../i18n';
@@ -85,8 +86,6 @@ const DEFAULT_CONFIG: VoiceConfig = {
 
 type VoiceTab = 'tts' | 'effects' | 'stt' | 'rvc';
 
-const fieldClass = 'w-full bg-app border border-slate-800 rounded-lg p-2.5 text-sm text-slate-200 outline-hidden focus:border-accent-500/60';
-const labelClass = 'block text-xs font-medium text-slate-300 mb-1';
 
 function signedValue(value: number, suffix: '%' | 'Hz') {
   return `${value >= 0 ? '+' : ''}${value}${suffix}`;
@@ -246,15 +245,6 @@ export function CharacterVoiceModal({ onClose, target, embedded = false, autoSav
     } catch (reason) {
       setError(translate('voiceCfg.devicesFailed', { error: String(reason) }));
     }
-  };
-
-  const selectWhisperModel = async () => {
-    const selected = await open({
-      multiple: false,
-      directory: false,
-      filters: [{ name: 'whisper.cpp Modell', extensions: ['bin', 'ggml', 'gguf'] }],
-    });
-    if (typeof selected === 'string') updateStt('whisper_model_path', selected);
   };
 
   const selectKokoroModel = async () => {
@@ -608,123 +598,17 @@ export function CharacterVoiceModal({ onClose, target, embedded = false, autoSav
           )}
 
           {tab === 'stt' && (
-            <>
-              <div className="grid sm:grid-cols-2 gap-4">
-                <label>
-                  <span className={labelClass}>{t('voiceCfg.sttEngine')}</span>
-                  <select value={draft.stt.engine} onChange={(event) => updateStt('engine', event.target.value as SttEngine)} className={fieldClass}>
-                    <option value="disabled">{t('voiceCfg.disabled')}</option>
-                    <option value="native_whisper">{t('voiceCfg.nativeWhisper')}</option>
-                    <option value="openai">{t('voiceCfg.openaiStt')}</option>
-                  </select>
-                </label>
-                <label>
-                  <span className={labelClass}>{t('voiceCfg.microphone')}</span>
-                  <div className="flex gap-2">
-                    <select value={draft.stt.input_device_id} onChange={(event) => updateStt('input_device_id', event.target.value)} className={fieldClass}>
-                      <option value="">{t('voiceCfg.systemDefault')}</option>
-                      {inputDevices.map((device, index) => (
-                        <option key={device.deviceId} value={device.deviceId}>{device.label || t('voiceCfg.micN', { n: index + 1 })}</option>
-                      ))}
-                    </select>
-                    <button onClick={() => void refreshDevices()} className="px-3 rounded-lg border border-slate-700 text-slate-300 hover:bg-slate-800" title={t('voiceCfg.refreshDevices')}><RefreshCw className="w-4 h-4" /></button>
-                  </div>
-                </label>
-              </div>
-
-              {draft.stt.engine === 'native_whisper' && (
-                <label>
-                  <span className={labelClass}>{t('voiceCfg.whisperModel')}</span>
-                  <div className="flex gap-2">
-                    <input value={draft.stt.whisper_model_path} onChange={(event) => updateStt('whisper_model_path', event.target.value)} className={fieldClass} placeholder="ggml-small.bin" />
-                    <button onClick={() => void selectWhisperModel()} className="px-3 rounded-lg border border-accent-500/40 text-accent-200 hover:bg-accent-950/40">{t('voiceCfg.choose')}</button>
-                  </div>
-                  <WhisperModelDownload current={draft.stt.whisper_model_path} onPick={(path) => updateStt('whisper_model_path', path)} />
-                </label>
-              )}
-
-              {draft.stt.engine === 'openai' && (
-                <div className="space-y-4 rounded-lg border border-slate-800 bg-app/40 p-4">
-                  <p className="text-xs text-slate-400">{t('voiceCfg.sttText')}</p>
-                  <label><span className={labelClass}>{t('voiceCfg.sttEndpoint')}</span><input value={draft.stt.endpoint} onChange={(event) => updateStt('endpoint', event.target.value)} className={fieldClass} /></label>
-                  <div className="grid sm:grid-cols-2 gap-4">
-                    <label><span className={labelClass}>{t('voiceCfg.model')}</span><input value={draft.stt.model} onChange={(event) => updateStt('model', event.target.value)} className={fieldClass} /></label>
-                    <label><span className={labelClass}>{t('voiceCfg.apiKeyOptional')}</span><input type="password" value={draft.stt.api_key} onChange={(event) => updateStt('api_key', event.target.value)} className={fieldClass} /></label>
-                  </div>
-                </div>
-              )}
-
-              {draft.stt.engine !== 'disabled' && (
-                <>
-                  <div className="grid sm:grid-cols-2 gap-4">
-                    <label><span className={labelClass}>{t('voiceCfg.sttLanguage')}</span><input value={draft.stt.language} onChange={(event) => updateStt('language', event.target.value)} className={fieldClass} placeholder="de" /></label>
-                    <label><span className={labelClass}>{t('voiceCfg.sttPrompt')}</span><input value={draft.stt.prompt} onChange={(event) => updateStt('prompt', event.target.value)} className={fieldClass} placeholder={t('voiceCfg.sttPromptPlaceholder')} /></label>
-                  </div>
-                  <div className="grid sm:grid-cols-2 gap-4">
-                    <label><span className={`${labelClass} flex justify-between`}><span>{t('voiceCfg.vad')}</span><span>{draft.stt.vad_threshold.toFixed(3)}</span></span><input type="range" min="0.005" max="0.12" step="0.005" value={draft.stt.vad_threshold} onChange={(event) => updateStt('vad_threshold', Number(event.target.value))} className="w-full accent-cyan-500" /></label>
-                    <label><span className={`${labelClass} flex justify-between`}><span>{t('voiceCfg.vadSilence')}</span><span>{draft.stt.vad_silence_ms} ms</span></span><input type="range" min="300" max="2500" step="100" value={draft.stt.vad_silence_ms} onChange={(event) => updateStt('vad_silence_ms', Number(event.target.value))} className="w-full accent-cyan-500" /></label>
-                  </div>
-                  <p className="text-xs text-slate-400">{t('voiceCfg.vadText')}</p>
-                  <label className="flex items-center justify-between gap-3 rounded-lg border border-slate-800 bg-app/50 p-3">
-                    <span>
-                      <span className="block text-sm text-slate-200">{t('voiceCfg.bargeIn')}</span>
-                      <span className="block text-xs text-slate-400">{t('voiceCfg.bargeInText')}</span>
-                    </span>
-                    <input
-                      id="setting-barge-in"
-                      type="checkbox"
-                      checked={draft.stt.barge_in !== false}
-                      onChange={(event) => updateStt('barge_in', event.target.checked)}
-                      className="w-4 h-4 accent-cyan-500"
-                    />
-                  </label>
-                  <label className="flex items-center justify-between gap-3 rounded-lg border border-slate-800 bg-app/50 p-3">
-                    <span>
-                      <span className="block text-sm text-slate-200">{t('voiceCfg.speechModel')}</span>
-                      <span className="block text-xs text-slate-400">{t('voiceCfg.speechModelText')}</span>
-                    </span>
-                    <input
-                      id="setting-speech-model"
-                      type="checkbox"
-                      checked={draft.stt.speech_model !== false}
-                      onChange={(event) => updateStt('speech_model', event.target.checked)}
-                      className="w-4 h-4 accent-cyan-500"
-                    />
-                  </label>
-                </>
-              )}
-
-              <MicCheck
-                config={draft}
-                speakerName={target?.name ?? activeCharacter?.card.data.name ?? t('voiceCfg.characterFallback')}
-                onThreshold={(value) => updateStt('vad_threshold', value)}
-              />
-            </>
+            <SttTab
+              config={draft}
+              stt={draft.stt}
+              onStt={updateStt}
+              inputDevices={inputDevices}
+              onRefreshDevices={() => void refreshDevices()}
+              speakerName={target?.name ?? activeCharacter?.card.data.name ?? t('voiceCfg.characterFallback')}
+            />
           )}
 
-          {tab === 'rvc' && (
-            <>
-              <label className="flex items-center justify-between rounded-lg border border-slate-800 bg-app/50 p-3">
-                <span><span className="block text-sm text-slate-200">{t('voiceCfg.rvcTitle')}</span><span className="block text-xs text-slate-400">{t('voiceCfg.rvcText')}</span></span>
-                <input type="checkbox" checked={draft.rvc.enabled} onChange={(event) => updateRvc('enabled', event.target.checked)} className="w-4 h-4 accent-accent-500" />
-              </label>
-              {draft.rvc.enabled && (
-                <>
-                  <p className="text-xs text-slate-400">{t('voiceCfg.rvcContract')}</p>
-                  <label><span className={labelClass}>{t('voiceCfg.rvcEndpoint')}</span><input value={draft.rvc.endpoint} onChange={(event) => updateRvc('endpoint', event.target.value)} className={fieldClass} placeholder="http://localhost:7865/v1/voice-conversion" /></label>
-                  <div className="grid sm:grid-cols-2 gap-4">
-                    <label><span className={labelClass}>{t('voiceCfg.rvcModel')}</span><input value={draft.rvc.model} onChange={(event) => updateRvc('model', event.target.value)} className={fieldClass} /></label>
-                    <label><span className={labelClass}>{t('voiceCfg.apiKeyOptional')}</span><input type="password" value={draft.rvc.api_key} onChange={(event) => updateRvc('api_key', event.target.value)} className={fieldClass} /></label>
-                  </div>
-                  <div className="grid sm:grid-cols-3 gap-4">
-                    <label><span className={`${labelClass} flex justify-between`}><span>{t('voiceCfg.rvcPitch')}</span><span>{draft.rvc.pitch}</span></span><input type="range" min="-24" max="24" value={draft.rvc.pitch} onChange={(event) => updateRvc('pitch', Number(event.target.value))} className="w-full accent-accent-500" /></label>
-                    <label><span className={`${labelClass} flex justify-between`}><span>{t('voiceCfg.rvcIndexRate')}</span><span>{draft.rvc.index_rate.toFixed(2)}</span></span><input type="range" min="0" max="1" step="0.05" value={draft.rvc.index_rate} onChange={(event) => updateRvc('index_rate', Number(event.target.value))} className="w-full accent-accent-500" /></label>
-                    <label><span className={`${labelClass} flex justify-between`}><span>{t('voiceCfg.rvcProtect')}</span><span>{draft.rvc.protect.toFixed(2)}</span></span><input type="range" min="0" max="0.5" step="0.01" value={draft.rvc.protect} onChange={(event) => updateRvc('protect', Number(event.target.value))} className="w-full accent-accent-500" /></label>
-                  </div>
-                </>
-              )}
-            </>
-          )}
+          {tab === 'rvc' && <RvcTab rvc={draft.rvc} onRvc={updateRvc} />}
 
           {error && <div className="rounded-lg border border-rose-500/40 bg-rose-950/40 p-3 text-xs text-rose-200 break-words">{error}</div>}
         </div>
