@@ -2,10 +2,45 @@
 
 ## [Unveröffentlicht]
 
+## [0.7.10]
+
+### Neu
+
+- Desktop-Pet: per Mikrofon mit der Figur reden (Gesprächsmodus mit kurzen gesprochenen Antworten, Hineinreden), Sprüche in der Stimme der Figur, Blick auf den Bildschirm mit Kommentar (nach Freigabe, mit lokalem Modell einmal je Sitzung), Spielmodus über Vollbild-Spielen.
+- Desktop-Pet: Gehen mit Anlauf, Hinsetzen und Aufstehen, Klettern an Fensterkanten, Sitzen an Fensterecken, Flugpose und federnde Landung; Licht nach den Desktop-Farben; KDE Wayland verhält sich wie Windows.
+- Desktop-Pet: Bindung in der Datenbank (mit Sicherung und Sync).
+- Gast-Pet: eigenes kurzes Gespräch über „Etwas sagen …“, Antwort in der Stimme der Gast-Figur.
+- Zubehör als neue Hub-Kategorie (Heiligenschein, Katzenohren, Hexenhut, runde Brille): auswählbar im Avatar-Manager und im Pet-Menü, getragen im Chat, in der Vorschau und als Pet, für VRM, glTF und MMD.
+- Spracherkennung: whisper.cpp-Modell direkt in der App laden; Erkennung auf der GPU über CrispASR; optionales Weckwort und Anruf-Ansicht mit Wellenform und Mitschrift.
+- Oberflächenstile Glow und Pop mit eigenem App-Rahmen, neue Leerbilder und Maskottchen, neues App-Symbol; Ersteinrichtung in drei Stufen mit Stilwahl; Ladebildschirm beim Start.
+- Befehlspalette mit übergreifender Suche; „Problem melden“ mit vorbefülltem GitHub-Issue; Einstellungen neu geordnet.
+- Chat: Kontext-Einblick (woraus der Kontext der letzten Antwort bestand), privates Flüstern und Beziehungsnotizen im Gruppen-Chat, Ambient-Klang im Lautstärke-Feld, JavaScript-Regeln in einer Sandbox.
+- Stage: Spielstände und „Erlebtes jetzt merken“, Fraktionen und Ruf, ruhige Geschichten ohne Kampfwerte, KI-Entwürfe im Szenen-Editor, Standardaktionen, Deckung und Flankieren im 5e-Kampf, improvisierte Kampfkarten aus einem Bild.
+- Lorebooks: KI-Entwurfs-Assistent und Beitrag zum Hub.
+- OBS-Overlay zeigt die 3D-Figur; fehlende KI-Laufzeit wird beim Start automatisch eingerichtet.
+
+### Geändert
+
+- Live2D Cubism Core wird nicht mehr mitgeliefert, sondern nach Zustimmung zur Lizenz geladen.
+- Bildgenerator ins Bild-Studio verschoben, Avatar-Einstellungen in den Avatar-Reiter.
+- Steueraufrufe (Routing, Faktenprüfung) mit JSON-Schema für verlässlichere Ergebnisse.
+- Pet-Gespräche antworten schneller (satzweise Sprachausgabe, kürzere Pause).
+
 ### Entfernt
 
 - Sprechende Porträts (Talking Head Anime 3 + anime-seg): liefen nicht zuverlässig genug. Das lebendige Porträt (Atmen, Bewegung beim Sprechen) bleibt.
 - Discord: Rich Presence und der Discord-Bot unter Einstellungen → Verbindungen. Ein gespeichertes Bot-Token bleibt im Schlüsselbund, bis du es dort löschst.
+- Oberflächenstil „Klassisch“ (Glow und Pop bleiben).
+- Companion: Code-Ausführung, Datei-Sortierer, Hormon-Monitor sowie Gedanken und Ziele.
+
+### Behoben
+
+- Musikerzeugung blockiert nicht mehr den Port der lokalen Sprachausgabe.
+- Mikrofon-Gespräch: Hineinreden, alte Antworten und japanische Erkennung; leere Erkennung nach dem Weckwort wird nicht gesendet.
+- Desktop-Pet: Sitzen an Fensterecken, Füttern im Sitzen, Blick zum Zeiger nach oben, Kanten beim Öffnen, Spielmodus bei kurzem Wegsehen.
+- VRAM-Vorprüfung mit `cpu_moe`; Schutz vor Massenlöschung bei strukturierten Antworten.
+- Stage: kurze Ambient-Klänge schleifen sofort; der Planer sieht nur Annahmen anwesender NPCs.
+- Oberfläche: Kontraste, Überlappungen im Avatar-Reiter, kleine Fenster, feste Texte übersetzt.
 
 ## [0.7.9]
 
