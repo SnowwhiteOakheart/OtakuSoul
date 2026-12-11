@@ -22,6 +22,7 @@ import type { VroidModel } from '../../types/generated/VroidModel';
 import type { AvatarKind, AvatarMode, CharacterProfile, Inochi2dCatalogItem } from '../../types';
 import { Illustration } from '../ui/Illustration';
 import { AvatarDefaults } from './AvatarDefaults';
+import { AccessoryPicker } from './AccessoryPicker';
 import { revealSetting } from '../../utils/revealSetting';
 
 type Filter = 'all' | AvatarKind;
@@ -513,6 +514,8 @@ export function AvatarManagerView() {
                   </p>
                 )}
               </div>
+
+              {selected.kind === 'vrm' && <AccessoryPicker key={selected.path} modelPath={selected.path} />}
 
               <fieldset className="space-y-2">
                 <legend className="text-sm font-semibold text-slate-200">{t('avatars.characters')}</legend>

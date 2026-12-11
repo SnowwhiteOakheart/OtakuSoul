@@ -640,8 +640,29 @@ export function loadWornAccessories(model: string): string[] {
   return loadPerModel(ACCESSORIES_KEY)[model] ?? [];
 }
 
+const ACCESSORIES_EVENT = 'otakusoul-accessories';
+
 export function saveWornAccessories(model: string, ids: string[]) {
   savePerModel(ACCESSORIES_KEY, model, ids);
+  // `storage` only reaches the other windows; this one hears it from here.
+  window.dispatchEvent(new CustomEvent<string>(ACCESSORIES_EVENT, { detail: model }));
+}
+
+/**
+ * Calls `listener` when what a model wears changes, here or in another window (the model, or
+ * `undefined` when it is not known which). Returns the function that stops listening.
+ */
+export function onWornAccessoriesChange(listener: (model: string | undefined) => void): () => void {
+  const here = (event: Event) => listener((event as CustomEvent<string>).detail);
+  const elsewhere = (event: StorageEvent) => {
+    if (event.key === ACCESSORIES_KEY || event.key === null) listener(undefined);
+  };
+  window.addEventListener(ACCESSORIES_EVENT, here);
+  window.addEventListener('storage', elsewhere);
+  return () => {
+    window.removeEventListener(ACCESSORIES_EVENT, here);
+    window.removeEventListener('storage', elsewhere);
+  };
 }
 
 /** `names` with `name` added or removed. */

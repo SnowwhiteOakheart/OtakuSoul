@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState, type RefObject } from 'react';
 import type { PetFigure } from '../../avatar/avatarStage';
 import { api } from '../../../services/api';
 import { loadHiddenParts, loadWornAccessories, saveHiddenParts, saveWornAccessories, toggledPart } from '../../../services/desktopPet';
-import { installedAccessories, wearAccessories } from './petAccessories';
+import { installedAccessories, wearAccessories } from '../../avatar/wornAccessories';
 import type { MotionPackItem } from '../../../types/generated/MotionPackItem';
 import type { AvatarMotion } from '../../../types';
 import { lacksPetMotions, recommendedMotionPack } from '../../../utils/motionPacks';

@@ -265,6 +265,8 @@ export const GltfViewer = ({
         chooseFace();
         const box = restPoseBounds(scene);
         stage.frameModel(head ? head.getWorldPosition(new THREE.Vector3()).y : box.max.y - 0.15, box.max.y);
+        // In its rest pose: the measure for accessories and the head point.
+        stage.setHeadBone?.(head ?? null);
         stage.setHands([bones.leftHand, bones.rightHand].filter((hand): hand is THREE.Object3D => !!hand));
         const rest = captureRest(scene);
         // Clips of another skeleton (common in game rips) would stretch the figure: left out.

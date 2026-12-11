@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { wearAccessories } from './pet/petAccessories';
+import { wearAccessories } from '../avatar/wornAccessories';
 import type React from 'react';
 import { emitTo, listen } from '@tauri-apps/api/event';
 import { getCurrentWindow } from '@tauri-apps/api/window';

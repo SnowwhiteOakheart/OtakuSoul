@@ -2,6 +2,7 @@ import { answerSnapshots } from '../../services/avatarSnapshot';
 import { watchTaps, zoneInViewer, type FigureTouch } from './avatarTouch';
 import type { HangHold } from './hangTimeline';
 import { AccessoryRig, traverseFigure, type WornAccessory } from './accessoryRig';
+import { followWornAccessories } from './wornAccessories';
 import * as THREE from 'three';
 import { OutlineEffect } from 'three/examples/jsm/effects/OutlineEffect.js';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
@@ -494,7 +495,14 @@ export function createAvatarStage(container: HTMLElement, modelPath: string, opt
 
   /** Desktop pet: frames the figure again (own framing, a hat or halo above the head), keeping its turn. */
   const reframePet = () => {
-    if (!pet || modelTop === null) return;
+    if (modelTop === null) return;
+    if (!pet) {
+      // Chat and preview: a halo or hat stays in the picture, unless the user framed it themselves.
+      if (modelHead === null) return;
+      defaultView = frameUpperBody(modelHead, modelTop + accessories.headroom(), camera.fov, camera.aspect);
+      if (!userMoved) applyView(defaultView);
+      return;
+    }
     const keptTurn = turn;
     defaultView = frameFullBody(modelTop + accessories.headroom(), camera.fov, camera.aspect, petFraming);
     applyView(defaultView);
@@ -510,8 +518,9 @@ export function createAvatarStage(container: HTMLElement, modelPath: string, opt
     container.dataset.accessories = accessories.wornIds().join(' ');
     reframePet();
   });
+  let stopWearing: (() => void) | null = null;
 
-  return {
+  const stage: AvatarStage = {
     scene,
     camera,
     mouse,
@@ -521,7 +530,7 @@ export function createAvatarStage(container: HTMLElement, modelPath: string, opt
       modelHead = headY;
       defaultView = pet
         ? frameFullBody(topY + accessories.headroom(), camera.fov, camera.aspect, petFraming)
-        : frameUpperBody(headY, topY, camera.fov, camera.aspect);
+        : frameUpperBody(headY, topY + accessories.headroom(), camera.fov, camera.aspect);
       if (!savedView) applyView(defaultView);
     },
     setHands: (nodes) => {
@@ -551,6 +560,8 @@ export function createAvatarStage(container: HTMLElement, modelPath: string, opt
       headBone = head;
       // The viewer sets it once the model is framed, in its rest pose: the accessories' measure.
       accessories.setFigure(head, modelHead ?? 0, modelTop ?? 0);
+      // What the model wears (chosen in the avatar manager or the pet menu), kept up to date.
+      if (head && !stopWearing) stopWearing = followWornAccessories(stage, modelPath);
     },
     mouthNow,
     setMouthPoint: (mouth) => {
@@ -700,6 +711,8 @@ export function createAvatarStage(container: HTMLElement, modelPath: string, opt
     },
     dispose: () => {
       // Off the head before the model goes back to the avatar cache.
+      stopWearing?.();
+      stopWearing = null;
       accessories.dispose();
       if (saveTimer !== null) window.clearTimeout(saveTimer);
       saveViewState();
@@ -723,6 +736,7 @@ export function createAvatarStage(container: HTMLElement, modelPath: string, opt
       renderer.domElement.remove();
     },
   };
+  return stage;
 }
 
 /** Natural blinking every 2.5–6 s; returns the eyelid weight for this frame. */

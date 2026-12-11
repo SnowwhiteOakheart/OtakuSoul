@@ -56,6 +56,28 @@ try {
 
   const imported = [];
   for (const model of models) imported.push(await invoke('import_vrm_model', { sourcePath: model }));
+
+  // The avatar manager chooses what a model wears; its preview puts it on at once.
+  const clickWhenThere = async (selector) => {
+    const element = await browser.$(selector);
+    await element.waitForExist({ timeout: 20_000, timeoutMsg: `${selector} fehlt` });
+    await jsClick(element);
+  };
+  await clickWhenThere('button=Einstellungen');
+  await clickWhenThere('#settings-tab-general');
+  await clickWhenThere('[data-open-avatar-manager]');
+  const card = await browser.$(`[data-avatar-name="${imported[0].name}"]`);
+  await card.waitForExist({ timeout: 10_000, timeoutMsg: 'Modell fehlt im Manager' });
+  await jsClick(card);
+  const chip = await browser.$('[data-avatar-accessories] [data-avatar-accessory="halo"]');
+  await chip.waitForExist({ timeout: 20_000, timeoutMsg: 'Zubehör-Auswahl fehlt im Manager' });
+  await jsClick(chip);
+  await browser.waitUntil(
+    () => browser.execute(() => (document.querySelector('[data-avatar-detail] [data-accessories]')?.getAttribute('data-accessories') ?? '').split(' ').includes('halo')),
+    { timeout: 60_000, interval: 500, timeoutMsg: 'Vorschau im Manager trägt den Heiligenschein nicht' },
+  );
+  await browser.pause(1000);
+  await browser.saveScreenshot(path.join(screenshotDir, '118-manager-accessories.png'));
   const looks = [['halo', 'round-glasses'], ['cat-ears'], ['witch-hat']];
   // Each figure wears its look (stored per model, as the pet menu does).
   await browser.execute((key, value) => localStorage.setItem(key, value), 'otakusoul.desktopPetAccessories',
@@ -85,14 +107,13 @@ try {
         const all = JSON.parse(localStorage.getItem(key) ?? '{}');
         all[modelPath] = ids;
         localStorage.setItem(key, JSON.stringify(all));
+        // As another window (the avatar manager) would announce it: the figure follows at once.
+        window.dispatchEvent(new StorageEvent('storage', { key }));
       }, 'otakusoul.desktopPetAccessories', model.path, look);
-      // A new model state puts the stored look on again: switch away and back.
-      await browser.execute(() => window.location.reload());
-      await browser.$('[data-desktop-pet]').waitForExist({ timeout: 30_000 });
       await browser.waitUntil(async () => {
-        await emit('pet:state', state(model.path));
         const worn = await browser.execute(() => document.querySelector('[data-accessories]')?.getAttribute('data-accessories') ?? null);
-        return worn !== null && look.every((id) => worn.split(' ').includes(id));
+        // Exactly the new look: what it wore before comes off.
+        return worn !== null && worn.split(' ').filter(Boolean).sort().join() === [...look].sort().join();
       }, { timeout: 60_000, interval: 1000, timeoutMsg: `${look.join(', ')} nicht angezogen` });
       await browser.pause(1500);
       await browser.saveScreenshot(path.join(screenshotDir, `118-pet-accessories-${index}-${j}.png`));

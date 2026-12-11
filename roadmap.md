@@ -9,7 +9,7 @@
 ## Lage in einem Satz
 
 Die App ist breiter als geprüft: Vieles ist gebaut und durch Unit- und E2E-Tests gedeckt, aber noch nie unter echten
-Bedingungen gelaufen (A2 Rest, A3, C8 unter KDE, mehrere Pet-Funktionen), und die Nutzertests (T1) fehlen. Darum gilt bis
+Bedingungen gelaufen (A1 Rest, A3, C8 unter KDE, mehrere Pet-Funktionen), und die Nutzertests (T1) fehlen. Darum gilt bis
 **0.8 („Absicherungs-Release“)**: zuerst A und V, keine neuen Funktionen außerhalb von C8.
 
 ## So ist priorisiert
@@ -26,7 +26,6 @@ zugänglicher oder verlässlicher, und was stärkt den Kern (Pet, Gedächtnis, P
 |---|---|---|---|---|
 | **A** | **Absichern – Ausgeliefertes unter echten Bedingungen prüfen (0.8)** | | | |
 | A1 | VRoid Hub mit echtem Konto testen, dann bei pixiv melden | ★★★ | S | Release-Build, VRoid-Konto |
-| A2 | Musik: Rest des Prüfstands (Klang, Überblenden, frische Installation) | ★★ | S | GPU, Zeit zum Anhören |
 | A3 | Sync zwischen Geräten und Sprechblasen im Alltag prüfen | ★★ | S | zwei Geräte, Nextcloud o. Ä. |
 | A8 | Kleiner Prüf-Workflow bei jedem Push (`check:fast` + Vitest, Linux) | ★★ | S | Entscheidung „doch CI“ |
 | **V** | **Verfeinern – Einsteigersicht und Verlässlichkeit** | | | |
@@ -93,12 +92,8 @@ zugänglicher oder verlässlicher, und was stärkt den Kern (Pet, Gedächtnis, P
   Desktop-Pet, Token-Erneuerung, Abmelden. Danach bei pixiv melden (Prüfung zur „Certified App“,
   <https://developer.vroid.com/en/api/recognize.html>); bis dahin liefert VRoid Hub nur eigene und zum Download
   freigegebene Modelle, mit Ratenlimit je App. Rahmen und Pflichten: siehe [Referenz: VRoid Hub](#referenz-vroid-hub).
-- [ ] **A2 · Musik – Rest des Prüfstands.** Erzeugung, Laden, Abbrechen und Ausliefern sind geprüft (03.11.2026:
-  33 Titel als MP3 in `otakusoul-data/music/<set>/`, `tracks` in den acht Szenen, `tools/story_music.py` für weitere
-  Geschichten; Details in `roadmap_abgeschlossen.md`). **Noch offen:** Klang anhören (Standard-Titel zum Vergleich:
-  `<Daten>/music/standard_backup/frozen_bells_standard`; Elfengesang bei `mystery`), Überblenden in der Stage, Rückkehr
-  des Chat-Modells bei Plan `Sequential` (nur mit weniger freiem VRAM), Nachladen der Titel in einer frischen Installation
-  (Hub-Download, SHA-256) einmal sehen.
+  Stand 11.12.2026: Anmeldung mit echtem Konto im Release-Build klappt; Liste, Laden im Chat/Pet, Token-Erneuerung und
+  Abmelden einmal bewusst durchgehen, dann melden.
 - [ ] **A3 · Sync zwischen Geräten und Sprechblasen im Alltag prüfen.** Sync: zwei Geräte gegen Nextcloud und einen
   geteilten Ordner, Hinweis beim Start, Wiederherstellen mit Sicherheitskopie – dabei prüfen, ob vor dem Wiederherstellen
   eine kurze Vorschau fehlt (was ersetzt wird: Chats, Nachrichten, Erinnerungen seit dem Stand; die Sicherheitskopie gibt
@@ -179,8 +174,8 @@ zugänglicher oder verlässlicher, und was stärkt den Kern (Pet, Gedächtnis, P
   10.12.2026 von Hand unter Windows bestätigt: Desktop-Beleuchtung, Spähen am Rand, Tanz-Randbegrenzung,
   Timer/Pomodoro, Kleidung & Zubehör; neu Gespräch mit dem Pet (kurze gesprochene Antworten, per Mikrofon, schnell).
   - **Offen aus `Roadmap_DesktopPet.md`:** Gast-Pet mit eigenem Chat bzw. automatisch aus dem Gruppenchat. Zubehör
-    als Hub-Kategorie steht (10.12.2026, Halo, Katzenohren, Hexenhut, Brille); offen dort: auch im Chat-Avatar und
-    für glTF/MMD-Figuren, weitere Teile. (Wake-Word im Sprachanruf erledigt 07.12.2026.)
+    als Hub-Kategorie steht (10.12.2026, Halo, Katzenohren, Hexenhut, Brille), seit 11.12. auch im Chat-Avatar und an
+    glTF/MMD-Figuren (Auswahl im Avatar-Manager); offen: weitere Teile, Feinsitz je Figur (Hut auf hohem MMD-Haar). (Wake-Word im Sprachanruf erledigt 07.12.2026.)
     Bildschirmausschnitt mit Bereichswahl („Schau mal hier“) gehört zu C7.
   - macOS und weitere Linux-Sitzungen über D1/D3.
 - [ ] **C1 · Zugriff von unterwegs:** Web-Client außerhalb des WLANs über eine verschlüsselte Relay-Verbindung ohne
