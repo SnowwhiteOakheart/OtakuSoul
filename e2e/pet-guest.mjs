@@ -65,12 +65,19 @@ try {
   await browser.pause(3000);
   await browser.saveScreenshot(path.join(screenshotDir, '120-gast-pet.png'));
 
-  // Said to the guest: its own answer comes back to the guest alone, the chat stays as it was.
+  // Said to the guest: its own answer comes back to the guest alone, in the guest character's own
+  // voice (the mock's), and the chat stays as it was.
   await browser.switchToWindow(main);
+  const guestVoice = await invoke('get_character_voice_config', { charId: saved.id });
+  await invoke('save_character_voice_config', {
+    charId: saved.id,
+    config: { ...guestVoice, engine: 'openai', openai_endpoint: mock.url.replace('/chat/completions', '/audio/speech'), openai_model: 'gast' },
+  });
   const chatBefore = await browser.execute(() => document.body.innerText);
   const chatRequestsBefore = mock.stats.chatRequests?.length ?? 0;
   mock.stats.guestReply = '*winkt* Schön, dich zu sehen! Ich bin nur zu Besuch.';
   mock.stats.ttsInputs = [];
+  mock.stats.ttsModels = [];
   await browser.switchToWindow(guest);
   await invoke('plugin:event|emit', { event: 'pet:guest-send', payload: { text: 'Hallo Gast, wie geht es dir?' } });
   await browser.waitUntil(() => (mock.stats.guestTalks?.length ?? 0) > 0, { timeout: 30_000, timeoutMsg: 'Gast fragt das Modell nicht' });
@@ -93,7 +100,10 @@ try {
   await browser.switchToWindow(main);
   assert.equal(mock.stats.chatRequests?.length ?? 0, chatRequestsBefore, 'Gast-Gespräch ging in den Chat');
   assert.ok(!(await browser.execute(() => document.body.innerText)).includes('zu Besuch') && !chatBefore.includes('zu Besuch'), 'Gast-Antwort steht im Chat');
-  assert.deepEqual(mock.stats.ttsInputs, [], 'Gast-Antwort wurde vorgelesen');
+  // Read aloud as spoken words: the action left out.
+  await browser.waitUntil(() => mock.stats.ttsInputs.join(' ').includes('Schön, dich zu sehen!'), { timeout: 20_000, timeoutMsg: 'Gast-Antwort nicht vorgelesen' });
+  assert.ok(!mock.stats.ttsInputs.join(' ').includes('winkt'), `Aktion vorgelesen: ${mock.stats.ttsInputs.join(' | ')}`);
+  assert.ok(mock.stats.ttsModels?.includes('gast'), `Nicht mit der Stimme des Gastes: ${JSON.stringify(mock.stats.ttsModels)}`);
 
   // Touching the guest changes nothing about the companion's hormones.
   await browser.switchToWindow(main);

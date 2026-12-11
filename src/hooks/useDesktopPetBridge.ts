@@ -1,3 +1,4 @@
+import { voiceIsGuests } from '../services/petVoiceRoute';
 import { useEffect } from 'react';
 import { spokenSoFar, spokenWords } from '../utils/talkMode';
 import { emitTo, listen } from '@tauri-apps/api/event';
@@ -99,7 +100,7 @@ export async function talkToPet(text: string, options: { speak?: boolean; stale?
 }
 
 /** Voice frames to the pet at most this often (mouth shapes are smoothed there). */
-const AUDIO_FRAME_MS = 33;
+export const AUDIO_FRAME_MS = 33;
 
 type StoreState = ReturnType<typeof useAppStore.getState>;
 
@@ -181,7 +182,8 @@ export function useDesktopPetBridge(enabled = true) {
     let lastFrameAt = 0;
     let voiced = false;
     const stopFrames = audioPlayer.onAudioFrame((amplitude, visemes) => {
-      if (!open) return;
+      // The guest reads its own answer: its window gets the mouth (useDesktopPetGuestBridge).
+      if (!open || voiceIsGuests()) return;
       const playing = audioPlayer.isPlaying();
       const now = performance.now();
       // The last silent frame always goes, or the pet's mouth would stay open.
@@ -195,7 +197,7 @@ export function useDesktopPetBridge(enabled = true) {
 
     // Sentence by sentence while the voice reads a reply: the bubble and the face follow it.
     const stopSentences = streamingTts.onSentence((sentence, ms) => {
-      if (!open) return;
+      if (!open || voiceIsGuests()) return;
       const text = bubbleText(sentence);
       if (!text) return;
       void api

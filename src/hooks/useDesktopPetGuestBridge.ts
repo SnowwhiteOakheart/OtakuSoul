@@ -7,12 +7,22 @@ import { translate } from '../i18n';
 import { errorMessage } from '../utils/errors';
 import { languageCode, localizeCard } from '../utils/cardI18n';
 import type { GuestLine } from '../types/generated/GuestLine';
-import { petModels } from './useDesktopPetBridge';
+import { AUDIO_FRAME_MS, petModels } from './useDesktopPetBridge';
+import { audioPlayer } from '../services/audioPlayer';
+import { streamingTts } from '../services/streamingTts';
+import { loadCharacterVoiceConfig } from '../services/characterVoice';
+import { setVoiceToGuest, voiceIsGuests } from '../services/petVoiceRoute';
+import { bubbleText } from '../components/companion/petBehavior';
 import {
   GUEST_LABEL,
+  PET_AUDIO_EVENT,
   PET_GUEST_SEND_EVENT,
   PET_SAY_EVENT,
+  PET_SENTENCE_EVENT,
+  loadPetPrefs,
+  type PetAudioFrame,
   type PetSay,
+  type PetSentence,
   loadGuestCharacter,
   onGuestCharacterChange,
   PET_GUEST_READY_EVENT,
@@ -90,6 +100,28 @@ export function guestState(s: StoreState, characterId: string): PetState | null 
 }
 
 /**
+ * Reads the guest's answer in the guest character's own voice, when the pet reads answers aloud
+ * and the character has a voice. Meanwhile sentences and mouth frames go to the guest's window
+ * (`setVoiceToGuest`); what the companion still says is waited for first. False when it was not
+ * spoken (then the caller shows the answer as a bubble).
+ */
+async function speakAsGuest(characterId: string, text: string): Promise<boolean> {
+  if (!loadPetPrefs().speakRemarks) return false;
+  const voice = await loadCharacterVoiceConfig(characterId, useAppStore.getState().availableCharacters).catch(() => null);
+  if (!voice || voice.engine === 'disabled') return false;
+  await streamingTts.waitForIdle();
+  setVoiceToGuest(true);
+  try {
+    streamingTts.begin(voice);
+    streamingTts.flush(text, voice);
+    await streamingTts.waitForIdle();
+  } finally {
+    setVoiceToGuest(false);
+  }
+  return true;
+}
+
+/**
  * Main window side of the guest pet: while its window is open it gets the chosen character's
  * figure (again when the lists of models or the choice change). What the user says to the guest
  * gets the guest character's own short answer (`guestReply`); the companion's state and the
@@ -128,6 +160,27 @@ export function useDesktopPetGuestBridge(enabled = true) {
       }
     });
     const stopChoice = onGuestCharacterChange(() => send(true));
+
+    // While the guest reads its answer: its mouth and its bubble, sentence by sentence.
+    let lastFrameAt = 0;
+    let voiced = false;
+    const stopFrames = audioPlayer.onAudioFrame((amplitude, visemes) => {
+      if (!open || (!voiceIsGuests() && !voiced)) return;
+      const playing = audioPlayer.isPlaying() && voiceIsGuests();
+      const now = performance.now();
+      // The last silent frame always goes, or the guest's mouth would stay open.
+      if (playing && now - lastFrameAt < AUDIO_FRAME_MS) return;
+      if (!playing && !voiced) return;
+      lastFrameAt = now;
+      voiced = playing;
+      const frame: PetAudioFrame = { amplitude: playing ? amplitude : 0, visemes: playing ? visemes : null };
+      void emitTo(GUEST_LABEL, PET_AUDIO_EVENT, frame).catch(() => {});
+    });
+    const stopSentences = streamingTts.onSentence((sentence, ms) => {
+      if (!open || !voiceIsGuests()) return;
+      const text = bubbleText(sentence);
+      if (text) void emitTo(GUEST_LABEL, PET_SENTENCE_EVENT, { text, ms, expression: null } satisfies PetSentence).catch(() => {});
+    });
     const unlisteners = [
       listen<boolean>(PET_GUEST_VISIBILITY_EVENT, ({ payload }) => {
         open = payload;
@@ -145,19 +198,32 @@ export function useDesktopPetGuestBridge(enabled = true) {
         const answer = (reply: string) => {
           if (open) void emitTo(GUEST_LABEL, PET_SAY_EVENT, { text: reply } satisfies PetSay).catch(() => {});
         };
+        const done = () => {
+          thinking = false;
+          send(true);
+        };
         thinking = true;
         send(true);
         guestReply(characterId, text)
-          .then(answer, (e: unknown) => answer(translate('pet.sendFailed', { error: errorMessage(e) })))
-          .finally(() => {
-            thinking = false;
-            send(true);
-          });
+          .then(
+            async (reply) => {
+              done();
+              // Spoken, the bubble follows the voice sentence by sentence; otherwise it shows at once.
+              const spoken = open && (await speakAsGuest(characterId, reply).catch(() => false));
+              if (!spoken) answer(reply);
+            },
+            (e: unknown) => {
+              done();
+              answer(translate('pet.sendFailed', { error: errorMessage(e) }));
+            },
+          );
       }),
     ];
     return () => {
       unsubscribeStore();
       stopChoice();
+      stopFrames();
+      stopSentences();
       for (const unlisten of unlisteners) void unlisten.then((stop) => stop());
     };
   }, [enabled]);
