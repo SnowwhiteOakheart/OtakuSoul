@@ -5,6 +5,7 @@ import { useStoreFields } from '../../../store/useAppStore';
 import { useTranslation } from '../../../i18n';
 import { Eye, EyeOff, Footprints, Hand, Keyboard, MousePointerClick, Move, Menu, Settings2, Tv } from 'lucide-react';
 import { Toggle } from '../../ui/Toggle';
+import { LIVELINESS } from '../pet/petTemperament';
 import { PetFramePreview } from '../PetFramePreview';
 import { api } from '../../../services/api';
 import { petModels } from '../../../hooks/useDesktopPetBridge';
@@ -261,6 +262,25 @@ export const DesktopPetTab: React.FC = () => {
               ))}
             </div>
             <p className="text-xs text-slate-500">{t('pet.frameRateHint')}</p>
+          </div>
+
+          <div className="space-y-1.5">
+            <p className="text-xs font-semibold text-slate-300">{t('pet.liveliness')}</p>
+            <div className="flex flex-wrap gap-1.5" role="group" aria-label={t('pet.liveliness')}>
+              {LIVELINESS.map((liveliness) => (
+                <button
+                  key={liveliness}
+                  type="button"
+                  disabled={!prefs.idleActions}
+                  aria-pressed={prefs.liveliness === liveliness}
+                  onClick={() => update({ liveliness })}
+                  className={`${chip(prefs.liveliness === liveliness)} disabled:cursor-not-allowed disabled:opacity-50`}
+                >
+                  {t(`pet.liveliness.${liveliness}`)}
+                </button>
+              ))}
+            </div>
+            <p className="text-xs text-slate-500">{t('pet.livelinessHint')}</p>
           </div>
 
           <div className="rounded-xl border border-slate-800 bg-app p-1">

@@ -3,11 +3,14 @@ import { Camera, Clipboard, Flame, Heart, MessageCircle, Moon, Smile, X, Zap } f
 import type { TranslationKey } from '../../../i18n';
 import type { CompanionState } from '../../../types/generated/CompanionState';
 import { bondProgress } from '../petBond';
+import type { Temperament } from './petTemperament';
 
 interface PetStatusCardProps {
   characterName?: string;
   emotion: string;
   bubble: string | null;
+  /** What it is like by nature (its own plans and pace). */
+  temperament: Temperament;
   hormones?: CompanionState['hormones'];
   /** The bond with the user and its needs right now (null for the guest). */
   bond?: { points: number; days: number; hunger: number; boredom: number } | null;
@@ -24,6 +27,7 @@ export const PetStatusCard: React.FC<PetStatusCardProps> = ({
   characterName,
   emotion,
   bubble,
+  temperament,
   hormones,
   bond = null,
   onClose,
@@ -53,6 +57,9 @@ export const PetStatusCard: React.FC<PetStatusCardProps> = ({
     <p className="text-slate-300">
       {t('pet.feeling')} <strong>{tEmotion(emotion)}</strong>
       {hormones?.mood_label ? ` • ${tOptional(`mood.${hormones.mood_label}`, hormones.mood_label)}` : ''}
+    </p>
+    <p className="text-slate-300">
+      {t('pet.temperament')} <strong>{t(`pet.temperament.${temperament}`)}</strong>
     </p>
     {bubble && <p className="italic text-slate-200">{bubble}</p>}
     {bond && <BondView bond={bond} t={t} />}

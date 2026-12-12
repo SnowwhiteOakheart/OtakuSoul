@@ -22,11 +22,14 @@ import {
   savePetPlacement,
   type PetPrefs,
 } from '../../../services/desktopPet';
+import { planLeap, scoutPlan, type World } from './petRoutes';
+import type { PetPlanKind } from './petPlans';
 import { bubbleSide, type BubbleSide, type PetBehavior, type PetSeat } from '../petBehavior';
 import { edgeCorner, planJump, rampWalk, stepBody, throwVelocity, walkArea, type Body, type Platform, type Rect } from '../petPhysics';
 import {
   AREA_REFRESH_MS,
   COME_NEAR_PX,
+  GOAL_NEAR_PX,
   DRAG_GIVE_UP_MS,
   DRAG_SETTLE_MS,
   JUMP_CHECK_TICKS,
@@ -107,6 +110,9 @@ export function usePetWindowPhysics({
   const resizing = useRef<{ busy: boolean; next: number | null }>({ busy: false, next: null });
   /** Where "Komm her" walks to (physical x of the pointer) and which way, null when not called. */
   const comeTarget = useRef<{ x: number; direction: -1 | 1 } | null>(null);
+  /** Where its plan walks to (physical x of the feet) and which way; the window it explored last. */
+  const goal = useRef<{ x: number; direction: -1 | 1 } | null>(null);
+  const explored = useRef<string | null>(null);
   const drag = useRef<DragState | null>(null);
   /**
    * The window is held where it is (the menu widened it around the figure): no physics steps, no
@@ -159,6 +165,60 @@ export function usePetWindowPhysics({
       behavior.jumped(now);
     },
     [behavior, prefsRef],
+  );
+
+  /** The desktop as its plans see it; null while the physics rests (dragged, held, hidden). */
+  const world = useCallback((): World | null => {
+    const current = body.current;
+    if (!prefsRef.current.physics || awayRef.current || drag.current || held.current || !current || !area.current) return null;
+    const size = windowSize.current;
+    return {
+      body: current,
+      size,
+      area: walkArea(monitors.current, current.x + size.width / 2, area.current),
+      scale: monitorScale.current,
+      platforms: platforms.current,
+    };
+  }, [awayRef, prefsRef]);
+
+  /** The behaviour has something in mind (`petPlans.ts`): looks whether it is possible from here. */
+  const scout = useCallback(
+    (kind: PetPlanKind, now: number) => {
+      const here = world();
+      const found = here && scoutPlan(kind, here, Math.random, explored.current);
+      if (!found) return behavior.noPlan(now, kind);
+      if (found.target) explored.current = found.target;
+      behavior.follow(now, kind, found);
+    },
+    [behavior, world],
+  );
+
+  /** Walks it to a place of its plan (physical x of the feet). */
+  const walkTo = useCallback(
+    (x: number, now: number) => {
+      const here = world();
+      if (!here) return behavior.planFailed(now);
+      const dx = x - (here.body.x + here.size.width / 2);
+      if (Math.abs(dx) <= GOAL_NEAR_PX * here.scale) return behavior.goalReached(now);
+      const direction = dx < 0 ? -1 : 1;
+      goal.current = { x, direction };
+      behavior.goTo(now, direction);
+    },
+    [behavior, world],
+  );
+
+  /** Its plan jumps onto a window (or climbs its edge), or down from the one it stands on. */
+  const leapTo = useCallback(
+    (target: string | null, now: number) => {
+      // Something came in between while it crouched.
+      if (behavior.planning === null) return;
+      const here = world();
+      const leap = here && planLeap(here, target);
+      if (!here || !leap) return behavior.planFailed(now);
+      body.current = { ...here.body, ...leap, support: null, edge: null };
+      behavior.jumped(now);
+    },
+    [behavior, world],
   );
 
   /**
@@ -256,7 +316,7 @@ export function usePetWindowPhysics({
           ? { down: result.impact.down / scale, side: result.impact.side / scale, height: windowSize.current.height / scale }
           : null,
       );
-      behavior.setOnWindow(result.body.support !== null);
+      behavior.setOnWindow(result.body.support !== null, now);
       // Sitting down on a window it goes to the corner first, the legs then hang over the side.
       behavior.setCorner(
         edgeCorner(
@@ -297,6 +357,16 @@ export function usePetWindowPhysics({
         else if (Math.abs(dx) < COME_NEAR_PX * monitorScale.current || Math.sign(dx) !== target.direction) {
           comeTarget.current = null;
           behavior.arrived(now);
+        }
+      }
+      // The plan's place: reached, or walked past it.
+      const place = goal.current;
+      if (place !== null) {
+        const dx = place.x - (result.body.x + windowSize.current.width / 2);
+        if (!behavior.heading) goal.current = null;
+        else if (Math.abs(dx) <= GOAL_NEAR_PX * scale || Math.sign(dx) !== place.direction) {
+          goal.current = null;
+          behavior.goalReached(now);
         }
       }
       if (x === placed.current.x && y === placed.current.y) return;
@@ -576,6 +646,9 @@ export function usePetWindowPhysics({
     isDragging,
     nearestWall,
     startJump,
+    scout,
+    walkTo,
+    leapTo,
     comeHere,
     kickSupport,
     windowAt,

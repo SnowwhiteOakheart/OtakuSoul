@@ -30,6 +30,7 @@ import {
 } from '../../../services/desktopPet';
 import type { MotionPackItem } from '../../../types/generated/MotionPackItem';
 import type { TranslationKey } from '../../../i18n';
+import { LIVELINESS } from './petTemperament';
 import { PET_FOODS, type PetFood } from '../petFood';
 import { minutesLeft, TIMER_PRESETS_MIN, type PetTimerState } from '../petTimer';
 
@@ -287,6 +288,14 @@ export function buildPetMenu(a: PetMenuArgs): PetMenuModel {
         // Free, physical falls need the VRM figure's own poses.
         toggle('ragdoll', 'pet.ragdoll', a.canSit),
         toggle('idleActions', 'pet.idleActions'),
+        {
+          kind: 'choice',
+          id: 'liveliness',
+          label: t('pet.liveliness'),
+          value: prefs.liveliness,
+          options: LIVELINESS.map((value) => ({ value, label: t(`pet.liveliness.${value}`), enabled: prefs.idleActions })),
+          set: (liveliness) => a.setPrefs((p) => ({ ...p, liveliness: liveliness as PetPrefs['liveliness'] })),
+        },
         {
           kind: 'choice',
           id: 'pose',

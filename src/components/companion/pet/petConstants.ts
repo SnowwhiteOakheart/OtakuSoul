@@ -68,6 +68,8 @@ export const PLACEMENT_SAVE_MS = 500;
 export const WHEEL_STEP = 1.06;
 /** "Komm her" counts as arrived this close to the pointer (logical px from the figure's middle). */
 export const COME_NEAR_PX = 40;
+/** A place of its plan counts as reached this close (logical px; stopping, it coasts a little on). */
+export const GOAL_NEAR_PX = 12;
 
 export const clamp = (value: number) => Math.max(-1, Math.min(1, value));
 

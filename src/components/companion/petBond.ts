@@ -1,4 +1,5 @@
 import { PET_FOODS, type PetFood } from './petFood';
+import { TEMPERAMENTS, type Temperament } from './pet/petTemperament';
 
 /**
  * What the desktop pet remembers of the user, per character: a quiet bond that grows with time
@@ -44,8 +45,6 @@ export const DAILY_CARE_CAP = 60;
 /** Points at which the next level starts (level 0 … 5). */
 export const BOND_LEVELS = [0, 40, 120, 280, 550, 1000] as const;
 export const MAX_BOND_LEVEL = BOND_LEVELS.length - 1;
-/** From this level on it comes over to the user now and then by itself. */
-export const VISIT_LEVEL = 3;
 /** From this level on a pat on the head sends little hearts up. */
 export const HEARTS_LEVEL = 4;
 
@@ -165,6 +164,10 @@ export function tastes(characterKey: string): { favorite: PetFood['id']; dislike
   const disliked = others[Math.floor(seed / PET_FOODS.length) % others.length]!.id;
   return { favorite, disliked };
 }
+
+/** The character's temperament (fixed per character, independent of its tastes). */
+export const temperamentOf = (characterKey: string): Temperament =>
+  TEMPERAMENTS[seedOf(`temperament:${characterKey || 'pet'}`) % TEMPERAMENTS.length]!;
 
 /** How this meal goes down: the same food over and over is "again?", else its taste. */
 export function tasteOf(state: PetBondState, characterKey: string, food: PetFood['id']): Taste {

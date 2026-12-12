@@ -274,7 +274,8 @@ const JUMP_MAX_CANDIDATES = 3;
 /**
  * A jump from where the figure stands to the edge of a nearby window – up (climbing), across or
  * down – found by flying trial jumps through `stepBody` itself, so what lands here lands there.
- * Null when it does not stand on something or no edge is in reach.
+ * Null when it does not stand on something or no edge is in reach. `only`: just that
+ * window, jumping as high as `maxRise` (physical px) for it.
  */
 export function planJump(
   body: Body,
@@ -282,6 +283,8 @@ export function planJump(
   area: Rect,
   scale: number,
   platforms: Platform[],
+  only: string | null = null,
+  maxRise = JUMP_MAX_RISE * scale,
 ): JumpPlan | null {
   const { floor } = bounds(size, area);
   if (body.support === null && body.y < floor - 0.5) return null;
@@ -289,12 +292,12 @@ export function planJump(
   const feetY = body.y + size.height;
   const gravity = GRAVITY * scale;
   const candidates = usablePlatforms(platforms, size, area)
-    .filter((p) => p.id !== body.support)
+    .filter((p) => p.id !== body.support && (only === null || p.id === only))
     .map((p) => {
       const gap = feetX < p.left ? p.left - feetX : feetX > p.right ? feetX - p.right : 0;
       return { p, gap, rise: feetY - p.y };
     })
-    .filter(({ gap, rise }) => gap <= JUMP_MAX_GAP * scale && rise <= JUMP_MAX_RISE * scale && rise >= -JUMP_MAX_DROP * scale)
+    .filter(({ gap, rise }) => gap <= JUMP_MAX_GAP * scale && rise <= maxRise && rise >= -JUMP_MAX_DROP * scale)
     .sort((a, b) => a.gap + Math.abs(a.rise) * 0.5 - (b.gap + Math.abs(b.rise) * 0.5))
     .slice(0, JUMP_MAX_CANDIDATES);
 

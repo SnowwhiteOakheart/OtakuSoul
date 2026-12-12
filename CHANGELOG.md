@@ -2,6 +2,10 @@
 
 ## [Unveröffentlicht]
 
+### Neu
+
+- Desktop-Pet mit Eigenleben: Es fasst von sich aus Vorhaben (auf ein Fenster klettern und sich hinsetzen, wieder herunterkommen, umherstreifen, sich ein Plätzchen suchen), jede Figur nach ihrem eigenen Wesen. Wie lebhaft, stellst Du unter „Eigenleben“ ein. Ganz ohne KI-Anfragen.
+
 ## [0.7.10]
 
 ### Neu

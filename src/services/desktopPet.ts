@@ -1,4 +1,5 @@
 import type { PetTalkState } from './petConversation';
+import { LIVELINESS, type Liveliness } from '../components/companion/pet/petTemperament';
 import { emitTo, listen } from '@tauri-apps/api/event';
 import { getCurrentWindow } from '@tauri-apps/api/window';
 import type { AvatarMotion } from '../types';
@@ -331,6 +332,8 @@ export function forgetLegacyPetOpen() {
 export interface PetPrefs {
   /** Random idle actions (look around, yawn, hop …). */
   idleActions: boolean;
+  /** How much it does by itself: pauses between two things, and how often it makes plans. */
+  liveliness: Liveliness;
   /** New chat replies as speech bubble. */
   chatBubbles: boolean;
   /** Gravity, screen edges and walking along the floor. */
@@ -396,6 +399,7 @@ export const isPet3dModel = (path: string) => /\.(vrm|glb|gltf|pmx|pmd)$/i.test(
 const PREFS_KEY = 'otakusoul.desktopPetPrefs';
 const DEFAULT_PREFS: PetPrefs = {
   idleActions: true,
+  liveliness: 'normal',
   chatBubbles: true,
   physics: true,
   rideWindows: false,
@@ -455,6 +459,7 @@ export function loadPetPrefs(): PetPrefs {
     const stored = JSON.parse(localStorage.getItem(PREFS_KEY) ?? 'null') as Partial<PetPrefs> | null;
     return {
       idleActions: typeof stored?.idleActions === 'boolean' ? stored.idleActions : DEFAULT_PREFS.idleActions,
+      liveliness: LIVELINESS.includes(stored?.liveliness as Liveliness) ? stored!.liveliness! : DEFAULT_PREFS.liveliness,
       chatBubbles: typeof stored?.chatBubbles === 'boolean' ? stored.chatBubbles : DEFAULT_PREFS.chatBubbles,
       physics: typeof stored?.physics === 'boolean' ? stored.physics : DEFAULT_PREFS.physics,
       rideWindows: typeof stored?.rideWindows === 'boolean' ? stored.rideWindows : DEFAULT_PREFS.rideWindows,

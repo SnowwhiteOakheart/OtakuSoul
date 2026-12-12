@@ -12,6 +12,20 @@ import {
 } from '../avatar/proceduralBody';
 import { landingFor, RECOVER_PHASES, recoverClock, type Landing } from '../avatar/hangTimeline';
 import type { EdgeCorner } from './petPhysics';
+import {
+  PLAN_GLANCE_MS,
+  PLAN_LEAP_MS,
+  PLAN_MS,
+  PLAN_RETRY_MS,
+  PLAN_WALK_MS,
+  planSteps,
+  planWeights,
+  STEP_GAP_MS,
+  type PetPlan,
+  type PetPlanKind,
+  type PetScout,
+} from './pet/petPlans';
+import { LIVELINESS_PACE, NEUTRAL_TRAITS, TRAITS, type Liveliness, type Temperament, type Traits } from './pet/petTemperament';
 
 /**
  * What the desktop pet does on its own: a small state machine driven by time and by what
@@ -63,7 +77,6 @@ import {
   SOFT_FALL_MS,
   TouchZone,
   UPSIDE_DOWN_MS,
-  VISIT_AFFECTION,
   WALK_MS,
   WALK_TURN,
   WALL_SPLAT,
@@ -88,6 +101,9 @@ const DURATION: Record<PetAction, number> = {
   kick: 900,
 };
 
+/** The action it did last counts only this much in the next choice. */
+const REPEAT_SHARE = 0.25;
+
 interface RunningAction {
   kind: PetAction;
   start: number;
@@ -104,6 +120,10 @@ interface RunningAction {
   chase?: boolean;
   /** Sitting on the ground it builds a sandcastle. */
   build?: PetBuild;
+  /** A step of the plan: the next one follows when it is over. */
+  planned?: boolean;
+  /** The plan's walk to a place, ended by `goalReached`. */
+  goal?: boolean;
 }
 
 export class PetBehavior {
@@ -198,6 +218,16 @@ export class PetBehavior {
   private ragdollOn = false;
   /** Hanging from a window's edge it caught (then pulling itself up). */
   private onLedge = false;
+  /** Its temperament and pace (`setNature`); without them it makes no plans. */
+  private traits: Traits = NEUTRAL_TRAITS;
+  private pace = { plan: 0, pause: 1 };
+  /** What it is up to, step by step, and the kinds that were not possible just now. */
+  private plan: PetPlan | null = null;
+  private readonly planBlocked = new Map<PetPlanKind, number>();
+  /** Since when it stands on a window (it wants down again after a while). */
+  private onWindowSince: number | null = null;
+  /** The last action it chose by itself: not the same again right away. */
+  private lastKind: PetAction | null = null;
 
   constructor(
     now: number,
@@ -209,7 +239,18 @@ export class PetBehavior {
 
   private gap() {
     const [min, max] = ACTION_GAP_MS;
-    return min + this.random() * (max - min);
+    return (min + this.random() * (max - min)) * this.traits.pause * this.pace.pause;
+  }
+
+  /** How long it stays seated by itself. */
+  private sitMs() {
+    return (SIT_MS[0] + this.random() * (SIT_MS[1] - SIT_MS[0])) * this.traits.rest;
+  }
+
+  /** The character's temperament and how lively the user wants it; from then on it makes plans. */
+  setNature(temperament: Temperament, liveliness: Liveliness) {
+    this.traits = TRAITS[temperament];
+    this.pace = LIVELINESS_PACE[liveliness];
   }
 
   /** Wählt zufällig eine Boden- und eine Kanten-Sitzhaltung und plant den nächsten Haltungswechsel. */
@@ -608,7 +649,7 @@ export class PetBehavior {
   /** Pointer-free time after which it dozes off. */
   private dozeAfter() {
     const { fatigue, night } = this.drive;
-    return DOZE_AFTER_MS * (1 - 0.6 * above(fatigue)) * (night ? 0.5 : 1);
+    return DOZE_AFTER_MS * (1 - 0.6 * above(fatigue)) * (night ? 0.5 : 1) * this.traits.awake;
   }
 
   /** Music plays on the computer: the figure looks relaxed and nods on the beats. */
@@ -711,8 +752,9 @@ export class PetBehavior {
   }
 
   /** Whether it stands on another window's edge (from the physics). */
-  setOnWindow(onWindow: boolean) {
+  setOnWindow(onWindow: boolean, now = 0) {
     this.onWindow = onWindow;
+    this.onWindowSince = onWindow ? (this.onWindowSince ?? now) : null;
     if (!onWindow && (this.action?.kind === 'sit' || this.action?.corner)) this.action = null;
     // From the ground onto a window (or back): a seat of the other kind starts over.
     if (onWindow && this.action?.kind === 'sitFloor') this.action = null;
@@ -753,8 +795,8 @@ export class PetBehavior {
     if (!this.onWindow) return;
     if (action.corner === 'kept') return;
     this.pickSeatPose(now);
-    const end = action.corner === 'read' ? Number.POSITIVE_INFINITY : now + SIT_MS[0] + this.random() * (SIT_MS[1] - SIT_MS[0]);
-    this.action = { kind: 'sit', start: now, end };
+    const end = action.corner === 'read' ? Number.POSITIVE_INFINITY : now + this.sitMs();
+    this.action = { kind: 'sit', start: now, end, planned: action.planned };
     if (action.corner === 'sit') this.cues.push({ kind: 'event', event: 'sat' });
   }
 
@@ -770,6 +812,7 @@ export class PetBehavior {
     // A VRM crouched and springs off by itself; the others hop.
     if (!this.floorSit) this.hopUntil = now + HOP_MS;
     this.nextActionAt = now + this.gap();
+    if (this.plan?.steps[0]?.do === 'leap') this.stepDone(now);
   }
 
   /** Whether the avatar has a sitting motion; without one it never sits. */
@@ -813,6 +856,8 @@ export class PetBehavior {
     if (action?.kind !== 'walk' || action.direction !== wall) return;
     // The window's end: the corner it walked to for sitting.
     if (action.corner) return this.atCorner(now);
+    // As near to the plan's place as it gets.
+    if (action.goal) return this.goalReached(now);
     // Called over but blocked: it stops at the wall and greets from there.
     if (action.come) this.arrived(now);
     else action.direction = wall === 1 ? -1 : 1;
@@ -829,6 +874,7 @@ export class PetBehavior {
     this.lastPointer = now;
     this.mode = 'idle';
     this.talkUntil = 0;
+    this.plan = null;
     this.action = { kind: 'walk', start: now, end: now + (chase ? CHASE_MS : COME_MS), direction, come: true, chase };
     return true;
   }
@@ -858,7 +904,134 @@ export class PetBehavior {
     this.cues.push({ kind: 'gesture', role: 'greeting' });
   }
 
+  /** Free to do as it likes: nothing the user chose or is doing with it speaks against a plan. */
+  private get free() {
+    return (
+      this.pace.plan > 0 &&
+      this.idleActions &&
+      !this.saving &&
+      !this.focused &&
+      !this.peeking &&
+      this.pose === 'auto' &&
+      this.physics &&
+      // Dancing to music it stays where it is.
+      !this.music
+    );
+  }
+
+  /** Sometimes it sets its mind on something instead of a single action; false when it does not now. */
+  private considerPlan(now: number): boolean {
+    if (!this.free || !this.grounded || this.onLedge || this.random() >= Math.min(0.85, this.pace.plan * this.traits.eager)) return false;
+    const weights = planWeights(
+      {
+        onWindow: this.onWindow,
+        windowMs: this.onWindowSince === null ? 0 : now - this.onWindowSince,
+        floorSit: this.floorSit,
+        fatigue: above(this.drive.fatigue),
+        night: this.drive.night,
+      },
+      this.traits,
+    ).filter(([kind, weight]) => weight > 0 && now >= (this.planBlocked.get(kind) ?? 0));
+    const kind = this.pick(weights);
+    if (!kind) return false;
+    this.cues.push({ kind: 'plan', plan: kind });
+    // The caller answers right after this tick; without an answer it goes on as usual.
+    this.nextActionAt = now + 1000;
+    return true;
+  }
+
+  /** The caller found what the plan needs: off it goes. */
+  follow(now: number, kind: PetPlanKind, scout: PetScout) {
+    if (this.mode !== 'idle' || this.action || !this.free) return;
+    this.plan = { kind, steps: planSteps(kind, scout, this.random), readyAt: now, until: now + PLAN_MS };
+  }
+
+  /** That plan is not possible here: something else, and not again for a while. */
+  noPlan(now: number, kind: PetPlanKind) {
+    this.planBlocked.set(kind, now + PLAN_RETRY_MS);
+    this.nextActionAt = now;
+  }
+
+  /** A step did not work (the window went, the place is out of reach): it gives up, wondering. */
+  planFailed(now: number) {
+    const plan = this.plan;
+    if (!plan) return;
+    this.plan = null;
+    this.planBlocked.set(plan.kind, now + PLAN_RETRY_MS);
+    this.action = null;
+    if (this.mode === 'idle') this.perform(now, 'think');
+  }
+
+  /** What it is up to right now (null = nothing in particular). */
+  get planning(): PetPlanKind | null {
+    return this.plan?.kind ?? null;
+  }
+
+  /** On its way to the plan's place. */
+  get heading(): boolean {
+    return !!this.action?.goal;
+  }
+
+  /** The caller walks it to the plan's place: this way, until `goalReached`. */
+  goTo(now: number, direction: -1 | 1) {
+    if (this.plan?.steps[0]?.do !== 'walk' || this.mode !== 'idle') return;
+    this.action = { kind: 'walk', start: now, end: now + PLAN_WALK_MS, direction, goal: true, planned: true };
+  }
+
+  goalReached(now: number) {
+    if (this.plan?.steps[0]?.do === 'walk') this.stepDone(now);
+  }
+
+  /** The plan's step is over: a breath, then the next one; after the last it is free again. */
+  private stepDone(now: number) {
+    const plan = this.plan;
+    if (!plan) return;
+    this.action = null;
+    plan.steps.shift();
+    const [min, max] = STEP_GAP_MS;
+    plan.readyAt = now + min + this.random() * (max - min);
+    if (plan.steps.length === 0) {
+      this.plan = null;
+      this.nextActionAt = now + this.gap();
+    }
+  }
+
+  /** Starts the plan's current step (again, when something came in between). */
+  private nextStep(now: number) {
+    const step = this.plan?.steps[0];
+    if (!step || now < this.plan!.readyAt || !this.grounded || this.onLedge) return;
+    switch (step.do) {
+      case 'glance':
+        this.action = { kind: 'lookAround', start: now, end: now + PLAN_GLANCE_MS, gazes: [step.gaze, step.gaze, step.gaze] };
+        break;
+      case 'walk':
+        // Stands until the caller answers with `goTo` or `goalReached`.
+        this.action = { kind: 'walk', start: now, end: now + 1000, direction: undefined };
+        this.cues.push({ kind: 'walkTo', x: step.x });
+        break;
+      case 'leap':
+        if (this.floorSit) this.startHands(now, 'jump');
+        this.action = { kind: 'jump', start: now, end: now + PLAN_LEAP_MS };
+        this.cues.push({ kind: 'leap', target: step.target });
+        break;
+      case 'act':
+        this.perform(now, step.action);
+        break;
+      case 'rest':
+        if (this.onWindow && (this.sitMotion || this.floorSit)) this.perform(now, 'sit');
+        else this.perform(now, !this.onWindow && this.floorSit ? 'sitFloor' : 'lookAround');
+        break;
+    }
+    if (this.action) this.action.planned = true;
+  }
+
+  private pick<T>(weights: [T, number][]): T | undefined {
+    let at = this.random() * weights.reduce((sum, [, w]) => sum + w, 0);
+    return weights.find(([, w]) => (at -= w) < 0)?.[0];
+  }
+
   private startAction(now: number) {
+    if (this.considerPlan(now)) return;
     const pointerIdle = now - this.lastPointer > LOOK_AROUND_AFTER_MS;
     // Looking around only when the pointer rests; otherwise the figure looks after it.
     // Tiredness yawns more, dopamine hops and walks more, cortisol looks around restlessly; at
@@ -882,12 +1055,22 @@ export class PetBehavior {
       ['sitFloor', free && this.grounded && this.floorSit && !this.onWindow ? 14 * (1 + above(fatigue)) : 0],
       ['jump', free && this.physics && this.grounded && this.canJump ? 18 : 0],
       // Fond of the user, it now and then comes over by itself.
-      ['visit', free && this.physics && this.grounded && this.affection >= VISIT_AFFECTION ? 4 + (this.affection - VISIT_AFFECTION) * 3 : 0],
+      ['visit', free && this.physics && this.grounded && this.affection >= this.traits.visitFrom ? 4 + (this.affection - this.traits.visitFrom) * 3 : 0],
       ['kick', free && this.physics && this.onWindow && this.kicks ? 6 : 0],
     ];
-    const total = weights.reduce((sum, [, w]) => sum + w, 0);
-    let pick = this.random() * total;
-    const kind = weights.find(([, w]) => (pick -= w) < 0)?.[0] ?? 'hop';
+    const kind =
+      this.pick(
+        weights.map(([action, w]): [PetAction, number] => [
+          action,
+          w * (this.traits.actions[action] ?? 1) * (action === this.lastKind ? REPEAT_SHARE : 1),
+        ]),
+      ) ?? 'hop';
+    this.lastKind = kind;
+    this.perform(now, kind);
+  }
+
+  /** Starts that action: how long it takes, where it looks, its gesture. */
+  private perform(now: number, kind: PetAction) {
     const action: RunningAction = { kind, start: now, end: now + DURATION[kind] };
     if (kind === 'walk') {
       action.direction = this.random() < 0.5 ? -1 : 1;
@@ -895,7 +1078,7 @@ export class PetBehavior {
     }
     if (kind === 'sit' && this.toCorner(now, 'sit')) return;
     if (kind === 'sit' || kind === 'sitFloor') {
-      action.end = now + SIT_MS[0] + this.random() * (SIT_MS[1] - SIT_MS[0]);
+      action.end = now + this.sitMs();
       this.sitSide = this.seatSide();
       this.pickSeatPose(now);
     }
@@ -946,9 +1129,9 @@ export class PetBehavior {
   private actionFrame(now: number): Pick<PetFrame, 'expression' | 'gaze' | 'mouth'> {
     const action = this.action;
     if (!action) return { expression: null, gaze: null, mouth: 0 };
-    if (action.kind === 'walk') {
+    if (action.kind === 'walk' && action.direction) {
       // Chasing the pointer it is having fun.
-      return { expression: action.chase ? 'happy' : null, gaze: { x: action.direction! * 0.5, y: -0.1 }, mouth: 0 };
+      return { expression: action.chase ? 'happy' : null, gaze: { x: action.direction * 0.5, y: -0.1 }, mouth: 0 };
     }
     const t = Math.min(1, (now - action.start) / (action.end - action.start));
     switch (action.kind) {
@@ -1073,9 +1256,23 @@ export class PetBehavior {
     // On the way to a window's corner: there (or long enough under way), it sits down.
     // (Walked a step past the seat, it sits there too: the corner is then the other way.)
     if (this.action?.corner && (now >= this.action.end || this.corner?.toward !== this.action.direction)) this.atCorner(now);
+    // Carried off, fallen, asleep or the user wants something else: the plan is forgotten.
+    const lost = this.mode === 'dragged' || this.mode === 'dozing' || (this.mode === 'falling' && !this.leaping);
+    if (this.plan && (lost || !this.free || now >= this.plan.until)) {
+      this.plan = null;
+      if (this.action?.planned) this.action = null;
+      this.nextActionAt = Math.max(this.nextActionAt, now + this.gap());
+    }
     if (this.action && now >= this.action.end) {
-      this.action = null;
-      this.nextActionAt = now + this.gap();
+      const { planned, kind } = this.action;
+      if (planned && this.plan) {
+        // Never got there, or never took off.
+        if (kind === 'walk' || kind === 'jump') this.planFailed(now);
+        else this.stepDone(now);
+      } else {
+        this.action = null;
+        this.nextActionAt = now + this.gap();
+      }
     }
     if (this.mode !== 'idle') {
       this.action = null;
@@ -1084,6 +1281,8 @@ export class PetBehavior {
       if (!this.action && !this.attending) this.sitToRead(now);
     } else if (!this.action && this.pose === 'sit' && !this.attending && this.grounded && this.toCorner(now, 'kept')) {
       // Seated by the menu on a window: to its corner first, the legs over the side.
+    } else if (this.plan) {
+      if (!this.action && !this.attending) this.nextStep(now);
     } else if (!this.action && this.idleActions && !this.saving && !this.attending && now >= this.nextActionAt) {
       this.startAction(now);
     }
@@ -1174,7 +1373,7 @@ export class PetBehavior {
         frame = { ...still, mode: 'talking', expression: null, gaze: null, loop: 'talk', seat: kept, turn: this.seatTurn(kept) };
         break;
       default: {
-        const direction = this.action?.kind === 'walk' ? this.action.direction! : 0;
+        const direction = this.action?.kind === 'walk' ? (this.action.direction ?? 0) : 0;
         // On an edge a VRM figure sits with its own pose; others play their sitting motion.
         const edge = this.action?.kind === 'sit';
         const sitting = edge && !this.floorSit;

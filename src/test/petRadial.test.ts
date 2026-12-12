@@ -98,6 +98,7 @@ describe('PetBehavior with the menu open', () => {
 describe('pet menu model', () => {
   const prefs = {
     idleActions: true,
+    liveliness: 'normal',
     chatBubbles: true,
     physics: false,
     rideWindows: false,

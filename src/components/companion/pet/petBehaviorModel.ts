@@ -1,4 +1,5 @@
 import type { LoopRole, MotionRole } from '../../../utils/avatarGestures';
+import type { PetPlanKind } from './petPlans';
 import type { PetEvent } from '../../../types/generated/PetEvent';
 import type { PetEat } from '../../avatar/eatTimeline';
 import type { PetHands } from '../../avatar/handTimeline';
@@ -187,6 +188,12 @@ export type PetCue =
   | { kind: 'visit' }
   /** Standing on a window it gives it a little kick (the caller moves that window, if allowed). */
   | { kind: 'kick'; direction: -1 | 1 }
+  /** It wants to do this: the caller looks whether it can (`follow` or `noPlan`). */
+  | { kind: 'plan'; plan: PetPlanKind }
+  /** A step of its plan: the caller walks it there (`goTo`, then `goalReached`). */
+  | { kind: 'walkTo'; x: number }
+  /** A step of its plan: onto that window, or down (null); reported back with `jumped` or `planFailed`. */
+  | { kind: 'leap'; target: string | null }
   /** It played with the user (caught the pointer): counts for the bond. */
   | { kind: 'play' };
 
@@ -229,8 +236,6 @@ export { isNightHour } from '../../../utils/dayTime';
 export const above = (value: number) => Math.min(1, Math.max(0, (value - 50) / 50));
 /** 0.2 at the bottom of the scale, 1 at neutral, 1.8 at the top. */
 export const lift = (value: number) => Math.min(1.8, Math.max(0.2, 1 + ((value - 50) / 50) * 0.8));
-/** From this bond level on it comes over by itself now and then (see `petBond.ts`). */
-export const VISIT_AFFECTION = 3;
 /** Without pointer movement this long, the figure looks around on its own. */
 export const LOOK_AROUND_AFTER_MS = 4000;
 /** Pause between two actions. */

@@ -22,6 +22,7 @@ import {
   SILENT_VISEMES,
   visemesFromDesktopLevel,
 } from '../../services/lipSync';
+import { temperamentOf } from './petBond';
 import { PetBubble } from './PetBubble';
 import { splitSmileys } from './petSmileys';
 import {
@@ -250,6 +251,9 @@ export const DesktopPet: React.FC = () => {
     isDragging,
     nearestWall,
     startJump,
+    scout,
+    walkTo,
+    leapTo,
     comeHere,
     kickSupport,
     windowAt,
@@ -362,11 +366,17 @@ export const DesktopPet: React.FC = () => {
   useEffect(() => {
     tRef.current = t;
   });
+  // Who it is (fixed per character) and how lively the user wants it: its own plans and pace.
+  const characterKey = pet ? pet.characterId || pet.characterName : '';
+  const temperament = temperamentOf(characterKey);
+  useEffect(() => {
+    behavior.setNature(temperament, prefs.liveliness);
+  }, [behavior, temperament, prefs.liveliness]);
   /** Bond, needs, greetings, the break reminder, the night and the weather (see `usePetLife`). */
   const life = usePetLife({
     behavior,
     prefs,
-    characterKey: pet ? pet.characterId || pet.characterName : '',
+    characterKey,
     away,
     say,
     tRef,
@@ -533,6 +543,14 @@ export const DesktopPet: React.FC = () => {
           else startJump(now);
         }
         else if (cue.kind === 'event') askRemark(cue.event, now);
+        // Its plans: what is possible on the desktop, walking there, jumping on or off a window.
+        else if (cue.kind === 'plan') scout(cue.plan, now);
+        else if (cue.kind === 'walkTo') walkTo(cue.x, now);
+        else if (cue.kind === 'leap') {
+          const { target } = cue;
+          if (behavior.canHang) window.setTimeout(() => leapTo(target, performance.now()), JUMP_CROUCH_S * 1000);
+          else leapTo(target, now);
+        }
         else if (cue.kind === 'visit') void comeHere('walk');
         // The window moves when the stamping foot comes down.
         else if (cue.kind === 'kick') {
@@ -549,7 +567,7 @@ export const DesktopPet: React.FC = () => {
       }
     }, BEHAVIOR_TICK_MS);
     return () => window.clearInterval(timer);
-  }, [behavior, say, playLocalGesture, startJump, settleDrag, setWalkDirection, askRemark, comeHere, kickSupport, headEnd, windowAt, applyFrame]);
+  }, [behavior, say, playLocalGesture, startJump, scout, walkTo, leapTo, settleDrag, setWalkDirection, askRemark, comeHere, kickSupport, headEnd, windowAt, applyFrame]);
 
   // State, voice and pointer from the main window and the backend.
   useEffect(() => {
@@ -1189,6 +1207,7 @@ export const DesktopPet: React.FC = () => {
           characterName={pet?.characterName}
           emotion={pet?.emotion ?? 'neutral'}
           bubble={bubble?.text ?? null}
+          temperament={temperament}
           hormones={companionState?.hormones}
           bond={IS_GUEST_PET ? null : { points: life.bond.points, days: life.bond.days, hunger: life.hunger, boredom: life.boredom }}
           onClose={() => setStatusOpen(false)}

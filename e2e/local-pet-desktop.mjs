@@ -6,7 +6,8 @@
 // in (also after a short look away) and sending it off. Pictures of the desktop around the pet go
 // to `OTAKUSOUL_SHOTS`.
 // Windows only, not part of `npm run e2e` (it opens windows over the desktop); run with
-// `node e2e/local-pet-desktop.mjs` after `npm run e2e:build`.
+// `node e2e/local-pet-desktop.mjs` after `npm run e2e:build`. With `OTAKUSOUL_PLANS=1` only the
+// pet's own plans: left alone on the floor it must get onto a window by itself and down again.
 import { spawn } from 'node:child_process';
 import { mkdirSync } from 'node:fs';
 import path from 'node:path';
@@ -49,7 +50,7 @@ const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const { browser, close } = await launch({ avatar_mode: '3d' });
 // oxlint-disable-next-line no-underscore-dangle -- Tauri IPC in a disposable profile
 const invoke = (command, args = {}) => browser.execute((cmd, payload) => window.__TAURI_INTERNALS__.invoke(cmd, payload), command, args);
-try {
+parts: try {
   await browser.$('textarea[aria-label="Nachricht"]').waitForDisplayed({ timeout: 30_000 });
   const main = (await browser.getWindowHandles())[0];
   const model = await invoke('import_vrm_model', { sourcePath: path.resolve('assets/vrm/Seed-san.vrm') });
@@ -108,6 +109,56 @@ try {
     const height = Math.min(area.bottom - top, form.top - top + 160);
     await ask(`shot ${left} ${top} ${width} ${height} ${path.join(out, `desktop-${tag}.png`)}`);
   };
+
+  if (process.env.OTAKUSOUL_PLANS) {
+    await browser.execute(() => {
+      const prefs = { physics: true, idleActions: true, liveliness: 'lively', rideWindows: true, frameRate: 30, chatBubbles: false, chasePointer: false };
+      localStorage.setItem('otakusoul.desktopPetPrefs', JSON.stringify(prefs));
+    });
+    const started = Date.now();
+    let shots = 0;
+    const ground = area.bottom;
+    /**
+     * Opens the pet at (x, y) and watches it until it rests where `there` says. Without the pointer
+     * moving it dozes off after a while (at night sooner): opened anew, it is awake again.
+     */
+    const watch = async (x, y, there) => {
+      for (let round = 0; round < 5; round++) {
+        const handle = await openPet(x, y);
+        // Always the afternoon: at night it prefers a cosy spot and dozes off sooner.
+        await browser.switchToWindow(handle);
+        await browser.execute(() => {
+          // oxlint-disable-next-line no-extend-native -- only in this disposable test window
+          Date.prototype.getHours = () => 15;
+        });
+        await browser.switchToWindow(main);
+        await pause(3000);
+        let last = null;
+        for (const until = Date.now() + 170_000; Date.now() < until; ) {
+          await pause(300);
+          const pet = await petNow();
+          if (!pet) continue;
+          const up = ground - pet.bottom;
+          if (last !== null && Math.abs(up - last) > 3) {
+            console.log(`${Math.round((Date.now() - started) / 1000)}s x=${pet.left} Höhe=${up}`);
+            await shot(`plan-${String(++shots).padStart(3, '0')}`);
+          } else if (last !== null && there(up)) {
+            await closePet();
+            return true;
+          }
+          last = up;
+        }
+        console.log('– neu geöffnet –');
+        await closePet();
+      }
+      return false;
+    };
+    const up = await watch(form.left - 260, ground - 600, (height) => height > 80);
+    const down = await watch(form.left + 120, form.top - 600, (height) => Math.abs(height) <= 3);
+    check('Steigt von selbst auf ein Fenster', up, up ? 'ja' : 'nein');
+    check('Kommt von selbst wieder herunter', down, down ? 'ja' : 'nein');
+    break parts;
+  }
 
   // 1. Falling onto the test window: the feet end on its top edge.
   const startX = form.left + 120;
