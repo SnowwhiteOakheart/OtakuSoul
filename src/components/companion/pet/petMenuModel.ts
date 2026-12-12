@@ -328,6 +328,7 @@ export function buildPetMenu(a: PetMenuArgs): PetMenuModel {
       title: t('pet.groupLife'),
       items: [
         toggle('needs', 'pet.needsPref'),
+        toggle('knocks', 'pet.knocks', prefs.idleActions),
         toggle('breakReminder', 'pet.breakReminder'),
         toggle('focusMode', 'pet.focusMode'),
         toggle('chasePointer', 'pet.chasePointer', prefs.physics),

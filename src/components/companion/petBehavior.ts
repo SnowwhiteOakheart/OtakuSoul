@@ -342,6 +342,22 @@ export class PetBehavior {
     return true;
   }
 
+  /**
+   * Nobody has paid it any attention for a while: it turns to the user and knocks on the screen
+   * from inside, as on a pane of glass. Only standing and with nothing else in mind; false when
+   * it could not now. Figures without poses of their own wave instead.
+   */
+  knock(now: number): boolean {
+    const busy = this.attending || this.focused || this.peeking || this.saving || !this.idleActions || this.plan || this.action?.come;
+    if (this.mode !== 'idle' || busy || !this.grounded || this.keptSeat) return false;
+    this.react(now, 'happy', HAND_POSE_S.knock * 1000, { x: 0, y: 0.1 });
+    if (this.floorSit) this.startHands(now, 'knock');
+    else this.cues.push({ kind: 'gesture', role: 'greeting' });
+    this.showFx(now, 'knock', HAND_POSE_S.knock * 1000);
+    this.cues.push({ kind: 'bubble', text: 'knock' });
+    return true;
+  }
+
   /** Long at the computer: it stretches demonstratively (the caller suggests a break). */
   stretch(now: number): boolean {
     if ((this.mode !== 'idle' && this.mode !== 'dozing') || this.attending || this.focused) return false;

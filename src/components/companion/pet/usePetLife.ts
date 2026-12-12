@@ -24,6 +24,7 @@ import {
   type Taste,
 } from '../petBond';
 import type { PetFood } from '../petFood';
+import { knockGap, type Temperament } from './petTemperament';
 import { greetingFor, loadSeen, Presence, saveSeen, type Greeting } from '../petPresence';
 
 type Translate = (key: TranslationKey, vars?: Record<string, string | number>) => string;
@@ -49,6 +50,8 @@ interface UsePetLifeArgs {
   prefs: PetPrefs;
   /** The character the pet shows ('' until known): the bond is kept per character. */
   characterKey: string;
+  /** How soon it feels forgotten depends on its nature. */
+  temperament: Temperament;
   away: boolean;
   say: (text: string, ms?: number) => void;
   tRef: React.RefObject<Translate>;
@@ -77,7 +80,7 @@ export interface PetLife {
  * uninterrupted work (`petPresence.ts`), the night and, when switched on, the weather. The guest
  * pet only decorates: it keeps no bond and asks for no weather.
  */
-export function usePetLife({ behavior, prefs, characterKey, away, say, tRef, speakingRef }: UsePetLifeArgs): PetLife {
+export function usePetLife({ behavior, prefs, characterKey, temperament, away, say, tRef, speakingRef }: UsePetLifeArgs): PetLife {
   const [bond, setBond] = useState<PetBondState>(emptyBond);
   const bondRef = useRef(bond);
   const keyRef = useRef('');
@@ -87,10 +90,16 @@ export function usePetLife({ behavior, prefs, characterKey, away, say, tRef, spe
   /** When this visit began (boredom counts from it) and when the next hint may come. */
   const sinceRef = useRef(0);
   const nextHintAt = useRef(0);
+  /** When it was last noticed beyond the bond's times (a talk, its own knock), and its patience from then on (ms). */
+  const noticedAt = useRef(0);
+  const patience = useRef<number | null>(null);
   const prefsRef = useRef(prefs);
   useEffect(() => {
     prefsRef.current = prefs;
   }, [prefs]);
+  useEffect(() => {
+    patience.current = null;
+  }, [temperament, prefs.liveliness]);
   const lastPointerActive = useRef(0);
 
   const store = useCallback(
@@ -255,6 +264,17 @@ export function usePetLife({ behavior, prefs, characterKey, away, say, tRef, spe
           tracker.postpone(now);
         }
       }
+      // Unnoticed for long while the user is there: it knocks on the screen (a talk counts as attention).
+      if (speakingRef.current) noticedAt.current = now;
+      patience.current ??= knockGap(temperament, live.liveliness);
+      const noticed = Math.max(sinceRef.current || now, noticedAt.current, bondRef.current.lastPlayAt, bondRef.current.lastMealAt);
+      if (live.knocks && keyRef.current && now - noticed >= patience.current && tracker && tracker.workedFor(now) > 0) {
+        if (behavior.knock(performance.now())) {
+          noticedAt.current = now;
+          patience.current = null;
+          return;
+        }
+      }
       // Hungry or bored now and then: a hint, never more.
       if (!live.needs || !keyRef.current || now < nextHintAt.current || speakingRef.current) return;
       const need = current.hunger >= NEED_HINT ? 'hunger' : current.boredom >= NEED_HINT && tracker && tracker.workedFor(now) > 0 ? 'boredom' : null;
@@ -266,7 +286,7 @@ export function usePetLife({ behavior, prefs, characterKey, away, say, tRef, spe
     };
     const timer = window.setInterval(look, LIFE_TICK_MS);
     return () => window.clearInterval(timer);
-  }, [away, behavior, say, speakingRef, tRef]);
+  }, [away, behavior, say, speakingRef, tRef, temperament]);
 
   // The weather, only when switched on with a place (only that place goes to the weather service).
   const city = prefs.weather ? prefs.weatherCity.trim() : '';

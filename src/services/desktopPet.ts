@@ -60,6 +60,8 @@ export interface PetTestHang {
   air?: boolean;
   /** Instead: it caught a window's edge and hangs, then pulls itself up (`true`), or is up (`false`). */
   ledge?: boolean;
+  /** Instead: it knocks on the screen. */
+  knock?: boolean;
 }
 
 /** Backend → pet: a fullscreen window or the lock screen is in front (Windows only). */
@@ -368,6 +370,8 @@ export interface PetPrefs {
   ignoredApps: string[];
   /** Hunger and boredom: now and then it hints at a meal or a game (never sad, nothing lost). */
   needs: boolean;
+  /** Unnoticed for long while the user is there, it knocks on the screen from inside. */
+  knocks: boolean;
   /** After long uninterrupted work it stretches and suggests a break (only how long, not what is typed). */
   breakReminder: boolean;
   /** During a pomodoro's work phase it sits down with a book and keeps quiet. */
@@ -417,6 +421,7 @@ const DEFAULT_PREFS: PetPrefs = {
   desktopLipSync: false,
   ignoredApps: [],
   needs: true,
+  knocks: true,
   breakReminder: true,
   focusMode: true,
   chasePointer: true,
@@ -480,6 +485,7 @@ export function loadPetPrefs(): PetPrefs {
         ? stored.ignoredApps.filter((a): a is string => typeof a === 'string' && a.length > 0 && a.length <= 128).slice(0, 64)
         : [],
       needs: typeof stored?.needs === 'boolean' ? stored.needs : DEFAULT_PREFS.needs,
+      knocks: typeof stored?.knocks === 'boolean' ? stored.knocks : DEFAULT_PREFS.knocks,
       breakReminder: typeof stored?.breakReminder === 'boolean' ? stored.breakReminder : DEFAULT_PREFS.breakReminder,
       focusMode: typeof stored?.focusMode === 'boolean' ? stored.focusMode : DEFAULT_PREFS.focusMode,
       chasePointer: typeof stored?.chasePointer === 'boolean' ? stored.chasePointer : DEFAULT_PREFS.chasePointer,

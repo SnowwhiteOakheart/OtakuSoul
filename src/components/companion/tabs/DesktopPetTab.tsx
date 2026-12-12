@@ -323,6 +323,14 @@ export const DesktopPetTab: React.FC = () => {
             <p className="px-2 pt-1.5 text-xs font-semibold text-slate-300">{t('pet.groupLife')}</p>
             <Toggle id="pet-needs" label={t('pet.needsPref')} checked={prefs.needs} onCheckedChange={(needs) => update({ needs })} />
             <Toggle
+              id="pet-knocks"
+              label={t('pet.knocks')}
+              description={t('pet.knocksHint')}
+              checked={prefs.knocks}
+              disabled={!prefs.idleActions}
+              onCheckedChange={(knocks) => update({ knocks })}
+            />
+            <Toggle
               id="pet-break-reminder"
               label={t('pet.breakReminder')}
               checked={prefs.breakReminder}

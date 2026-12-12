@@ -10,10 +10,11 @@
  * - `kick`: not the hands but a leg – the knee lifts and the foot stamps on the window it stands on
  *   (the window moves at `KICK_HIT_S`).
  * - `jump`: crouching to take off (the physics launches at `JUMP_CROUCH_S`), arms swung back.
+ * - `knock`: leaning forward it knocks on the screen from inside, as on a pane of glass.
  *
  * Times in seconds since the pose started; `carry` and `read` last until the behaviour ends them.
  */
-export type HandPoseKind = 'stretch' | 'belly' | 'carry' | 'read' | 'ledge' | 'kick' | 'jump';
+export type HandPoseKind = 'stretch' | 'belly' | 'carry' | 'read' | 'ledge' | 'kick' | 'jump' | 'knock';
 
 /** A new `id` starts the pose again (the viewer keeps its own clock from then on). */
 export interface PetHands {
@@ -33,6 +34,12 @@ export const KICK_HIT_S = 0.42;
 export const JUMP_CROUCH_S = 0.22;
 const JUMP_SPRING_S = 0.12;
 
+/** Knocking on the screen: three knocks, a moment waiting, two more (the rings on the glass come with them). */
+export const KNOCK_HITS_S = [0.75, 1.0, 1.25, 2.1, 2.35];
+export const KNOCK_S = 3.3;
+/** A knock swings this long to either side of its hit. */
+const KNOCK_SWING_S = 0.11;
+
 /** How long a pose with an end takes (seconds); the others are held. */
 export const HAND_POSE_S: Record<HandPoseKind, number> = {
   stretch: 2.8,
@@ -42,6 +49,7 @@ export const HAND_POSE_S: Record<HandPoseKind, number> = {
   ledge: CLIMB_TOTAL_S,
   kick: KICK_S,
   jump: JUMP_CROUCH_S + JUMP_SPRING_S,
+  knock: KNOCK_S,
 };
 
 const smooth = (x: number) => {
@@ -64,6 +72,10 @@ export function handWeight(kind: HandPoseKind, t: number): number {
 
 /** Pulling up from the edge: 0 while it hangs, 1 once the body is up. */
 export const climbLift = (t: number) => smooth((t - CLIMB_HANG_S) / CLIMB_PULL_S);
+
+/** The knocking hand: 0 drawn back, 1 on the glass. */
+export const knockPress = (t: number) =>
+  Math.max(...KNOCK_HITS_S.map((hit) => smooth(1 - Math.abs(t - hit) / KNOCK_SWING_S)));
 
 /** Stretching, the body leans back a little at the top (0…1). */
 export const stretchArch = (t: number) => handWeight('stretch', t) * smooth((t - 0.5) / 0.8);

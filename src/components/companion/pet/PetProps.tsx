@@ -1,5 +1,5 @@
 import type React from 'react';
-import type { PetHands } from '../../avatar/handTimeline';
+import { KNOCK_HITS_S, type PetHands } from '../../avatar/handTimeline';
 import type { PetWeather } from '../../../services/desktopPet';
 import { BUILD_MS, type PetBuild, type PetFx } from '../petBehavior';
 
@@ -32,6 +32,9 @@ interface PetPropsProps {
   /** A new value pops them in again (a new sentence). */
   smileysKey?: string;
 }
+
+/** Where the knocking hand meets the glass: window heights from the middle, and below the top of the head. */
+const KNOCK_SPOT = { x: -0.088, below: 0.1 };
 
 const pct = (share: number) => `${share * 100}%`;
 
@@ -116,6 +119,20 @@ function Effect({ fx, headTop, height, foodGlyph }: { fx: PetFx; headTop: number
                 ['--pet-fx-dx' as string]: `${((i * 37) % 60) - 30}px`,
                 ['--pet-fx-spin' as string]: `${i % 2 ? 260 : -200}deg`,
               }}
+            />
+          ))}
+        </>
+      );
+    case 'knock':
+      // Rings on the glass where it knocks, one per knock.
+      return (
+        <>
+          {KNOCK_HITS_S.map((hit) => (
+            <span
+              key={`${fx.id}-${hit}`}
+              className="pet-fx pet-fx-knock"
+              data-pet-knock
+              style={{ ...at(KNOCK_SPOT.x, headTop + KNOCK_SPOT.below, height), width: size * 2.2, height: size * 2.2, animationDelay: `${hit}s` }}
             />
           ))}
         </>

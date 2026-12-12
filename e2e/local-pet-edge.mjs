@@ -2,7 +2,8 @@
 // VRM model of `assets/vrm`. The test window may not move or resize itself (only the real pet
 // windows may), so the pet is told it stands on an edge (`pet:test-hang` with `onEdge`) and the
 // window's sink is drawn instead: a line where the edge would be in the sunk window, along the same
-// timeline (`sitTimeline.ts`, `PET_EDGE_SINK`). Then, standing there, it stamps on the edge (`kick`) and
+// timeline (`sitTimeline.ts`, `PET_EDGE_SINK`). Then, standing there, it stamps on the edge (`kick`),
+// knocks on the screen (`knock`) and
 // leaves the ground as in a jump and lands (`air`); last it catches an edge and climbs up (`ledge`).
 // Not part of `npm run e2e`; run with `node e2e/local-pet-edge.mjs` after `npm run e2e:build`
 // (`OTAKUSOUL_AVATAR=part-of-name` for other models, `OTAKUSOUL_SHOTS=<folder>` for the output).
@@ -39,7 +40,7 @@ const state = (model) => ({
   emotion: 'neutral', expression: 'neutral', motions: [], gesture: null, appLanguage: 'de', theme: 'obsidian',
   colorMode: 'dark', thinking: false,
 });
-const prefs = (pose) => ({ physics: false, idleActions: false, pose, frameRate: 30, chatBubbles: false });
+const prefs = (pose) => ({ batterySaver: false, physics: false, idleActions: false, pose, frameRate: 30, chatBubbles: false });
 
 const { browser, close } = await launch({ avatar_mode: '3d' });
 // oxlint-disable-next-line no-underscore-dangle -- Tauri IPC in a disposable profile
@@ -95,6 +96,15 @@ try {
       await shot(`tritt-${i}`, 0);
     }
     await browser.pause(1500);
+    // Knocking on the screen from inside (the rings come with the knocks).
+    // Not while the bubble of the stamp is still up (it is talking then).
+    await browser.pause(7000);
+    await emit('pet:test-hang', { knock: true });
+    for (let i = 0; i < 12; i++) {
+      await browser.pause(120);
+      await shot(`klopft-${String(i).padStart(2, '0')}`, 0);
+    }
+    await browser.pause(2500);
     // A jump without the physics: in the air (knees up, arms out), then the landing.
     await emit('pet:test-hang', { air: true });
     for (let i = 0; i < 4; i++) {

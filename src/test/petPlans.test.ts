@@ -4,7 +4,7 @@ import { temperamentOf } from '../components/companion/petBond';
 import { rampWalk, stepBody, type Body, type Platform } from '../components/companion/petPhysics';
 import { planLeap, scoutPlan, type World } from '../components/companion/pet/petRoutes';
 import { planSteps, planWeights, type PetPlanKind } from '../components/companion/pet/petPlans';
-import { NEUTRAL_TRAITS, TEMPERAMENTS, TRAITS, type Liveliness, type Temperament } from '../components/companion/pet/petTemperament';
+import { knockGap, NEUTRAL_TRAITS, TEMPERAMENTS, TRAITS, type Liveliness, type Temperament } from '../components/companion/pet/petTemperament';
 
 const area = { x: 0, y: 0, width: 1920, height: 1040 };
 const size = { width: 300, height: 440 };
@@ -276,5 +276,43 @@ describe('the pet follows its plans', () => {
   it('has the steps of a plan in order', () => {
     const steps = planSteps('explore', { points: [10], target: 'w', gaze: { x: 0, y: 1 } }, () => 0.9);
     expect(steps.map((step) => step.do)).toEqual(['glance', 'walk', 'leap', 'act', 'rest']);
+  });
+});
+
+describe('knocking on the screen', () => {
+  it('leans to the glass, says so and goes on afterwards', () => {
+    const pet = new PetBehavior(0, () => 0.5);
+    pet.setFloorSit(true);
+    pet.tick(100);
+    expect(pet.knock(200)).toBe(true);
+    const { frame, cues } = pet.tick(300);
+    expect(frame).toMatchObject({ mode: 'reacting', hands: { kind: 'knock' }, fx: { kind: 'knock' } });
+    expect(cues).toContainEqual({ kind: 'bubble', text: 'knock' });
+    expect(pet.knock(400)).toBe(false);
+    expect(pet.tick(4000).frame).toMatchObject({ mode: 'idle', hands: null, fx: null });
+  });
+
+  it('leaves the user alone in focus, with the menu open, asleep or with its own moves off', () => {
+    const blocks: ((pet: PetBehavior) => void)[] = [
+      (pet) => pet.setFocus(true, 0),
+      (pet) => pet.setGame(true, 0),
+      (pet) => pet.attend(0),
+      (pet) => pet.setIdleActions(false),
+      (pet) => pet.setSaving(true),
+      (pet) => pet.say(0, 60_000),
+      (pet) => pet.dragStart(0),
+    ];
+    for (const block of blocks) {
+      const pet = new PetBehavior(0, () => 0.5);
+      block(pet);
+      pet.tick(100);
+      expect(pet.knock(200)).toBe(false);
+    }
+  });
+
+  it('waits long, the affectionate less than the shy', () => {
+    expect(knockGap('cuddly', 'normal', () => 0)).toBeGreaterThanOrEqual(15 * 60_000);
+    expect(knockGap('cuddly', 'normal', () => 0.5)).toBeLessThan(knockGap('shy', 'normal', () => 0.5));
+    expect(knockGap('curious', 'lively', () => 0.5)).toBeLessThan(knockGap('curious', 'calm', () => 0.5));
   });
 });

@@ -5,7 +5,7 @@ import { hangAnchor, type PetBehavior } from '../petBehavior';
 
 /**
  * Pose checks (`e2e/local-pet-pose.mjs`, `pet:test-hang`): lift by a grip or let go, stand on a
- * window edge, kick, jump or catch a ledge – without a real drag. Only the test window that shows
+ * window edge, kick, knock, jump or catch a ledge – without a real drag. Only the test window that shows
  * the pet interface listens; the real pet windows never do.
  */
 export function applyTestHang(
@@ -19,6 +19,10 @@ export function applyTestHang(
     behavior.setOnWindow(payload.onEdge);
   } else if (payload.ledge !== undefined) {
     behavior.setLedge(payload.ledge, now);
+  } else if (payload.knock) {
+    behavior.setIdleActions(true);
+    behavior.knock(now);
+    behavior.setIdleActions(false);
   } else if (payload.kick) {
     behavior.kick(now);
   } else if (payload.air !== undefined) {

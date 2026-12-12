@@ -85,7 +85,7 @@ export interface PetFrame {
 }
 
 /** Effects drawn around the figure by the pet window (every model format). */
-export type PetFxKind = 'hearts' | 'dizzy' | 'sparkle' | 'confetti' | 'thinkFood' | 'thinkPlay';
+export type PetFxKind = 'hearts' | 'dizzy' | 'sparkle' | 'confetti' | 'thinkFood' | 'thinkPlay' | 'knock';
 export interface PetFx {
   kind: PetFxKind;
   id: number;
@@ -170,6 +170,7 @@ export type PetBubbleCue =
   | 'dangle'
   | 'caught'
   | 'climbed'
+  | 'knock'
   | 'kick';
 
 /** Dragged over the floor it complains again after this long (ms, random within). */

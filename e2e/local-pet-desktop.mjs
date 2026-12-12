@@ -112,7 +112,7 @@ parts: try {
 
   if (process.env.OTAKUSOUL_PLANS) {
     await browser.execute(() => {
-      const prefs = { physics: true, idleActions: true, liveliness: 'lively', rideWindows: true, frameRate: 30, chatBubbles: false, chasePointer: false };
+      const prefs = { batterySaver: false, physics: true, idleActions: true, liveliness: 'lively', rideWindows: true, frameRate: 30, chatBubbles: false, chasePointer: false };
       localStorage.setItem('otakusoul.desktopPetPrefs', JSON.stringify(prefs));
     });
     const started = Date.now();

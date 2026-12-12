@@ -29,7 +29,7 @@ import {
 } from './sitTimeline';
 import { reachWithArm } from './armReach';
 import { eatReach, type PetEat } from './eatTimeline';
-import { climbLift, handWeight, jumpCrouch, kickLift, stretchArch, type PetHands } from './handTimeline';
+import { climbLift, handWeight, jumpCrouch, kickLift, knockPress, stretchArch, type PetHands } from './handTimeline';
 import { HangRig, isSkirtJoint } from './petHang';
 import { GaitMeter } from './gait';
 import type { Hang, Recover } from './hangTimeline';
@@ -770,12 +770,23 @@ export const VrmViewer = ({
           if (handPose.kind === 'stretch' && spine) {
             spine.quaternion.multiply(poseQuaternion.setFromEuler(poseEuler.set(-0.18 * stretchArch(handT) * leftArmDirection, 0, 0)));
           }
+          // Knocking, it leans towards the glass and makes a fist.
+          if (handPose.kind === 'knock') {
+            spine?.quaternion.multiply(poseQuaternion.setFromEuler(poseEuler.set(0.14 * handShare * leftArmDirection, 0, 0)));
+            for (const finger of ['Index', 'Middle', 'Ring', 'Little']) {
+              for (const segment of ['Proximal', 'Intermediate', 'Distal']) {
+                node(`right${finger}${segment}`)?.quaternion.multiply(
+                  poseQuaternion.setFromEuler(poseEuler.set(0, 0, 1.1 * handShare * leftArmDirection)),
+                );
+              }
+            }
+          }
           model.scene.updateMatrixWorld(true);
           eatLeft.subVectors(leftHip.getWorldPosition(eatLeft), rightHip.getWorldPosition(eatOther)).setY(0);
           if (eatLeft.lengthSq() < 1e-8) eatLeft.set(1, 0, 0);
           eatLeft.normalize();
           eatFront.crossVectors(eatLeft, upAxis).normalize();
-          const sides: ('left' | 'right')[] = handPose.kind === 'belly' || handPose.kind === 'carry' ? ['right'] : ['left', 'right'];
+          const sides: ('left' | 'right')[] = handPose.kind === 'belly' || handPose.kind === 'carry' || handPose.kind === 'knock' ? ['right'] : ['left', 'right'];
           for (const side of sides) {
             const [upper, lower, hand] = [node(`${side}UpperArm`), node(`${side}LowerArm`), node(`${side}Hand`)];
             if (!upper || !lower || !hand) continue;
@@ -794,6 +805,13 @@ export const VrmViewer = ({
                 .setY(edgeY)
                 .addScaledVector(eatLeft, out * 0.11 * modelHeight)
                 .addScaledVector(eatFront, (0.06 + 0.08 * lift) * modelHeight);
+            } else if (handPose.kind === 'knock') {
+              // Beside the face, so it stays visible; on the glass the arm is nearly straight.
+              head
+                .getWorldPosition(handTarget)
+                .addScaledVector(upAxis, -0.03 * modelHeight)
+                .addScaledVector(eatLeft, -0.12 * modelHeight)
+                .addScaledVector(eatFront, (0.15 + 0.08 * knockPress(handT)) * modelHeight);
             } else if (handPose.kind === 'belly') {
               const circle = elapsed * 6;
               hipsNode

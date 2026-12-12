@@ -377,6 +377,7 @@ export const DesktopPet: React.FC = () => {
     behavior,
     prefs,
     characterKey,
+    temperament,
     away,
     say,
     tRef,
@@ -449,6 +450,7 @@ export const DesktopPet: React.FC = () => {
     dangle: [],
     caught: [],
     climbed: [],
+    knock: [],
     kick: [],
   });
   useEffect(() => {
@@ -466,6 +468,7 @@ export const DesktopPet: React.FC = () => {
       dangle: [t('pet.dangle1'), t('pet.dangle2'), t('pet.dangle3')],
       caught: [t('pet.caught1'), t('pet.caught2')],
       climbed: [t('pet.climbed1'), t('pet.climbed2')],
+      knock: [t('pet.knock1'), t('pet.knock2'), t('pet.knock3'), t('pet.knock4')],
       kick: [t('pet.kick1'), t('pet.kick2')],
     };
   });
@@ -679,7 +682,11 @@ export const DesktopPet: React.FC = () => {
         audioPlayer.feedRemoteFrame(payload, visemesFromDesktopLevel(payload));
       }),
       listenOwn<PetPrefs>(PET_PREFS_EVENT, ({ payload }) => {
-        setPrefs((current) => (JSON.stringify(current) === JSON.stringify(payload) ? current : payload));
+        // Whatever the sender leaves out stays as it is.
+        setPrefs((current) => {
+          const next = { ...current, ...payload };
+          return JSON.stringify(current) === JSON.stringify(next) ? current : next;
+        });
       }),
       // Adjusted in the avatar manager: the shown model takes it at once.
       listenOwn<PetFramingChange>(PET_FRAMING_EVENT, ({ payload }) => {

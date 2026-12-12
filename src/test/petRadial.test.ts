@@ -116,6 +116,7 @@ describe('pet menu model', () => {
     desktopLipSync: false,
     ignoredApps: ['game.exe'],
     needs: true,
+    knocks: true,
     breakReminder: true,
     focusMode: true,
     chasePointer: true,
