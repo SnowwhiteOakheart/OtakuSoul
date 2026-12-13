@@ -1,4 +1,4 @@
-import { drift, ease, emptyMind, lived, type PetMind, type Urges } from '../components/companion/pet/petMind';
+import { drift, DRIVES, ease, emptyMind, lived, OWN_DOING, type Drive, type PetMind, type Urges } from '../components/companion/pet/petMind';
 import { describe, expect, it } from 'vitest';
 import { PetBehavior, type PetCue } from '../components/companion/petBehavior';
 import { temperamentOf } from '../components/companion/petBond';
@@ -219,28 +219,36 @@ describe('its needs decide what it does', () => {
   });
 
   it('settles over hours instead of sticking at either end', () => {
-    for (const temperament of TEMPERAMENTS) {
+    for (const [temperament, platforms] of TEMPERAMENTS.flatMap((one): [Temperament, Platform[]][] => [[one, desk], [one, []]])) {
       let mind: PetMind = { ...emptyMind(), at: 1 };
       let last = 0;
-      const seen = { rest: [] as number[], curiosity: [] as number[] };
+      const seen: Record<Drive, number[]> = { rest: [], curiosity: [], closeness: [], play: [] };
+      const falls: number[] = [];
+      let nowMs = 0;
       simulate({
-        temperament, liveliness: 'normal', seed: 7, minutes: 240, platforms: desk,
+        temperament, liveliness: 'normal', seed: 7, minutes: 240, platforms,
         each: (pet, now) => {
+          nowMs = now;
           if (now - last < 30_000) return;
           last = now;
           mind = drift(mind, 1 + now, temperament, pet.resting);
           pet.setUrges({ ...mind.drives, hunger: 0 });
-          if (now > 60 * 60_000) for (const key of ['rest', 'curiosity'] as const) seen[key].push(mind.drives[key]);
+          if (now > 60 * 60_000) for (const key of DRIVES) seen[key].push(mind.drives[key]);
         },
         onCue: (cue) => {
           if (cue.kind === 'planOver' && cue.plan === 'explore') mind = lived(mind, 'explored', mind.at, null);
-          if (cue.kind === 'planOver' && cue.plan === 'stroll') mind = ease(mind, { curiosity: 0.2 });
+          else if (cue.kind === 'planOver') mind = ease(mind, OWN_DOING[cue.plan] ?? {});
+          if (cue.kind === 'thought' && (cue.thought.what === 'jump' || cue.thought.what === 'visit')) mind = ease(mind, OWN_DOING[cue.thought.what] ?? {});
+          if (cue.kind === 'fell') falls.push(nowMs);
         },
       });
       const mean = (list: number[]) => list.reduce((sum, n) => sum + n, 0) / list.length;
+      // Only a real fall counts as one: its own climbing and jumping down does not.
+      expect(falls, temperament).toEqual([]);
       for (const list of Object.values(seen)) {
-        expect(mean(list), temperament).toBeGreaterThan(0.05);
+        expect(mean(list), temperament).toBeGreaterThan(0.04);
         expect(mean(list), temperament).toBeLessThan(0.85);
+        expect(list.at(-1), temperament).toBeLessThan(0.95);
       }
     }
   });

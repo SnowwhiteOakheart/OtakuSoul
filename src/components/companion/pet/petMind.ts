@@ -59,12 +59,20 @@ const NATURE: Record<Temperament, Partial<Record<Drive, number>>> = {
   shy: { closeness: 0.7, curiosity: 0.8 },
 };
 
+/**
+ * Left alone, what only the user can really satisfy grows up to here and no further: otherwise it
+ * would drown out everything else after an hour of work. Only a cuddly or playful one really pines.
+ */
+const ALONE: Partial<Record<Drive, number>> = { closeness: 0.5, play: 0.65 };
+const ALONE_MORE: Partial<Record<Temperament, Partial<Record<Drive, number>>>> = { cuddly: { closeness: 0.7 }, playful: { play: 0.8 } };
+const most = (drive: Drive, temperament: Temperament) => ALONE_MORE[temperament]?.[drive] ?? ALONE[drive] ?? 1;
+
 /** What a moment does to its needs. */
 const EASES: Record<MomentKind, Partial<Record<Drive, number>>> = {
   petted: { closeness: 0.35, play: 0.15 },
   fed: { closeness: 0.15 },
   played: { play: 0.5, closeness: 0.15, rest: -0.08 },
-  explored: { curiosity: 0.35, play: 0.1, rest: -0.05 },
+  explored: { curiosity: 0.25, play: 0.04, rest: -0.05 },
   friend: { closeness: 0.2, play: 0.2 },
   thrown: {},
   fell: { curiosity: 0.2 },
@@ -101,7 +109,7 @@ export function drift(mind: PetMind, now: number, temperament: Temperament, rest
     if (drive === 'rest') drives.rest = unit(drives.rest + (apart || resting ? -RECOVERY * hours : grown));
     else if (apart) drives[drive] = Math.max(drives[drive], Math.min(APART_MOST, drives[drive] + grown * APART_GROWTH));
     // Dozing it misses nothing much.
-    else drives[drive] = unit(drives[drive] + grown * (resting ? 0.6 : 1));
+    else drives[drive] = Math.max(drives[drive], Math.min(most(drive, temperament), drives[drive] + grown * (resting ? 0.6 : 1)));
   }
   return { ...mind, drives, at: now };
 }
@@ -112,6 +120,13 @@ export function ease(mind: PetMind, by: Partial<Record<Drive, number>>): PetMind
   for (const drive of DRIVES) drives[drive] = unit(drives[drive] - (by[drive] ?? 0));
   return { ...mind, drives };
 }
+
+/** What it gets out of its own doing, without anyone's help (`explore` is a moment of its own). */
+export const OWN_DOING: Partial<Record<PetThought['what'], Partial<Record<Drive, number>>>> = {
+  stroll: { curiosity: 0.2 },
+  visit: { closeness: 0.15 },
+  jump: { play: 0.06 },
+};
 
 const spotOf = (share: number) => Math.min(SPOTS - 1, Math.max(0, Math.floor(share * SPOTS)));
 

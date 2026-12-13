@@ -4907,7 +4907,7 @@
   "pet.needCloseness": "Nähe",
   "pet.needPlay": "Spieltrieb",
   "pet.innerLife": "Eigenes Innenleben",
-  "pet.innerLifeHint": "Müdigkeit, Neugier, Nähe und Spieltrieb bestimmen, was die Figur als Nächstes tut. Sie merkt sich Schönes und Stürze mit dem Platz am Boden. Läuft ohne KI auf Deinem Rechner; nur wenn Du mit ihr am Desktop redest, erfährt das Sprachmodell davon. Ausschalten löscht das Gemerkte.",
+  "pet.innerLifeHint": "Müdigkeit, Neugier, Nähe und Spieltrieb bestimmen, was die Figur als Nächstes tut. Sie merkt sich Schönes und Stürze mit dem Platz am Boden. Läuft ohne KI auf Deinem Rechner; nur wenn Du mit ihr am Desktop redest, erfährt das Sprachmodell davon. Ausschalten löscht das Gemerkte, spätestens wenn die Figur das nächste Mal da ist.",
   "pet.thoughts": "Zeigt seine Gedanken",
   "pet.thoughtsHint": "Ab und zu sagt eine Gedankenblase, warum sie gerade etwas tut.",
   "pet.thought.curiosity1": "Was da drüben wohl ist? Ich seh mal nach.",

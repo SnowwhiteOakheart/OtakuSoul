@@ -4907,7 +4907,7 @@
   "pet.needCloseness": "Closeness",
   "pet.needPlay": "Playfulness",
   "pet.innerLife": "Inner life of its own",
-  "pet.innerLifeHint": "Tiredness, curiosity, closeness and playfulness decide what the figure does next. It remembers nice moments and falls with their place on the ground. Runs on your computer without AI; only when you talk with it on the desktop is the language model told. Switching off deletes what it remembers.",
+  "pet.innerLifeHint": "Tiredness, curiosity, closeness and playfulness decide what the figure does next. It remembers nice moments and falls with their place on the ground. Runs on your computer without AI; only when you talk with it on the desktop is the language model told. Switching off deletes what it remembers, at the latest when the figure next appears.",
   "pet.thoughts": "Shows its thoughts",
   "pet.thoughtsHint": "Now and then a thought bubble says why it is doing something.",
   "pet.thought.curiosity1": "I wonder what's over there. Let me have a look.",

@@ -26,7 +26,7 @@ import {
   type Taste,
 } from '../petBond';
 import type { PetFood } from '../petFood';
-import { drift, ease, emptyMind, feelingAt, lived, thoughtWords, type MomentKind, type PetMind, type Urges } from './petMind';
+import { drift, ease, emptyMind, feelingAt, lived, OWN_DOING, thoughtWords, type MomentKind, type PetMind, type Urges } from './petMind';
 import { knockGap, type Temperament } from './petTemperament';
 import { emptyHabits, expecting, favoriteSpot, favoriteThing, punctuality, spotUsed } from '../petHabits';
 import { greetingFor, loadSeen, Presence, saveSeen, type Greeting } from '../petPresence';
@@ -230,12 +230,12 @@ export function usePetLife({ behavior, prefs, characterKey, temperament, place, 
       else if (cue.kind === 'give' && cue.home) keep('played');
       else if (cue.kind === 'socialOver' && !behavior.brokeOff) keep('friend');
       else if (cue.kind === 'planOver' && cue.plan === 'explore') keep('explored');
-      else if (cue.kind === 'planOver' && cue.plan === 'stroll') eased({ curiosity: 0.2 });
+      else if (cue.kind === 'planOver') eased(OWN_DOING[cue.plan] ?? {});
       else if (cue.kind === 'thought') {
         const { key, felt } = thoughtWords(cue.thought);
         setThought(key);
-        if (cue.thought.what === 'jump') eased({ play: 0.1 });
-        if (cue.thought.what === 'visit') eased({ closeness: 0.1 });
+        // Plans count once they are done.
+        if (cue.thought.what === 'jump' || cue.thought.what === 'visit') eased(OWN_DOING[cue.thought.what] ?? {});
         const { thoughts, chatBubbles } = prefsRef.current;
         if (!felt || !thoughts || !chatBubbles || speakingRef.current || behavior.quiet || now < nextThoughtAt.current) return;
         const [min, max] = THOUGHT_GAP_MS;

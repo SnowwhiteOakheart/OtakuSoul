@@ -27,6 +27,12 @@ describe('the needs', () => {
     expect(back.drives).toEqual({ rest: 0, curiosity: 0.75, closeness: 0.75, play: 0.75 });
   });
 
+  it('left alone it misses company only so much, a cuddly one more', () => {
+    const alone = spend(begun(), 5, false).drives;
+    expect(alone.closeness).toBe(0.5);
+    expect(drift({ ...begun(), drives: alone }, noon + 60_000, 'cuddly', false).drives.closeness).toBeGreaterThan(0.5);
+  });
+
   it('a clock set back or a first look changes nothing', () => {
     expect(drift(begun(), noon - HOUR, 'shy', false).drives).toEqual(emptyMind().drives);
     expect(drift(emptyMind(), noon, 'shy', false).drives).toEqual(emptyMind().drives);
