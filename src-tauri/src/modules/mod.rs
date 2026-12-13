@@ -58,6 +58,7 @@ pub mod prompt_builder;
 pub mod prompt_log;
 pub mod providers;
 pub mod runtimes;
+pub mod screen_capture;
 pub mod secrets;
 pub mod segmented_download;
 pub mod settings;

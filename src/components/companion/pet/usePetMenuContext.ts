@@ -7,12 +7,16 @@ import type { MotionPackItem } from '../../../types/generated/MotionPackItem';
 import type { AvatarMotion } from '../../../types';
 import { lacksPetMotions, recommendedMotionPack } from '../../../utils/motionPacks';
 
+export type PetLookTargets = Awaited<ReturnType<typeof api.getPetLookTargets>>;
+
 /** What the menu needs beyond the pet's state. */
 export interface PetMenuContext {
   /** The motion pack it offers (a 3D figure without walking or sitting motions). */
   motionPack: MotionPackItem | null;
   /** The program in front before the menu opened (the pet itself never counts). */
   lastApp: string;
+  /** What the pet can be shown besides the whole screen. */
+  lookTargets: PetLookTargets;
   /** The model's parts (clothes, accessories) that can be hidden. */
   parts: string[];
   /** The pet's height when the menu opened (marks the chosen size). */
@@ -35,7 +39,7 @@ interface MenuContextOptions {
  * model hides: `togglePart` shows or hides one and remembers it for the model.
  */
 export function usePetMenuContext({ modelPath, motions, language, stageRef, currentHeight }: MenuContextOptions) {
-  const [menuContext, setMenuContext] = useState<PetMenuContext>({ motionPack: null, lastApp: '', parts: [], height: 0, accessories: [] });
+  const [menuContext, setMenuContext] = useState<PetMenuContext>({ motionPack: null, lastApp: '', lookTargets: { window: null, area: false }, parts: [], height: 0, accessories: [] });
   /** Bumped when a part is shown or hidden, so the settings card shows it. */
   const [, setPartsVersion] = useState(0);
 
@@ -45,11 +49,12 @@ export function usePetMenuContext({ modelPath, motions, language, stageRef, curr
         ? recommendedMotionPack((await api.getMotionPacks(language).catch(() => [])) ?? [])
         : null;
     const lastApp = await api.getPetLastApp().catch(() => '');
+    const lookTargets = await api.getPetLookTargets().catch(() => ({ window: null, area: false }));
     // Only 3D figures wear accessories (a stage that can put them on the head).
     const accessories = modelPath && stageRef.current?.setAccessories
       ? (await installedAccessories(language)).map(({ id, name }) => ({ id, name }))
       : [];
-    const next = { motionPack, lastApp, parts: stageRef.current?.listParts?.() ?? [], height: currentHeight(), accessories };
+    const next = { motionPack, lastApp, lookTargets, parts: stageRef.current?.listParts?.() ?? [], height: currentHeight(), accessories };
     setMenuContext(next);
     return next;
   };

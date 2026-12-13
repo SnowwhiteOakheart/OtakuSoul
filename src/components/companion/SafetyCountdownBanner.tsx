@@ -35,6 +35,7 @@ const SafetyCountdown = ({ pendingCall, totalSeconds, resolveToolCall, sessionOf
 
   const percent = Math.round((secondsRemaining / totalSeconds) * 100);
   const effects = toolEffects(pendingCall.tool_name);
+  const seen = pendingCall.tool_name === 'take_screenshot' ? pendingCall.arguments : null;
 
   return (
     <div className="fixed top-20 right-6 z-50 max-w-lg w-full p-4 rounded-2xl bg-slate-900 border-2 border-amber-500/80 shadow-2xl shadow-amber-950/50 backdrop-blur-xl animate-in slide-in-from-top duration-300">
@@ -65,6 +66,13 @@ const SafetyCountdown = ({ pendingCall, totalSeconds, resolveToolCall, sessionOf
                 {t('safety.tool')} <strong>{pendingCall.tool_name}</strong>
               </span>
             </div>
+            {seen && (
+              <p className="font-sans text-sm text-slate-100" data-look-target>
+                {seen.window_title
+                  ? t('safety.seesWindow', { title: String(seen.window_title) })
+                  : t(seen.region ? 'safety.seesArea' : 'safety.seesScreen')}
+              </p>
+            )}
             <pre className="text-xs text-slate-400 overflow-x-auto whitespace-pre-wrap">
               {JSON.stringify(pendingCall.arguments, null, 2)}
             </pre>

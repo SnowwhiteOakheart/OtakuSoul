@@ -14,7 +14,7 @@ import { useDesktopPetBridge } from './hooks/useDesktopPetBridge';
 import { useDesktopPetGuestBridge } from './hooks/useDesktopPetGuestBridge';
 import { useOverlayBridge } from './hooks/useOverlayBridge';
 import { useMobileBridge } from './hooks/useMobileBridge';
-import { IS_PET_BALL, isPetWindow } from './services/desktopPet';
+import { IS_PET_BALL, IS_PET_PICKER, isPetWindow } from './services/desktopPet';
 import { useTranslation } from './i18n';
 import { ErrorBoundary } from './components/ui/ErrorBoundary';
 import { FeedbackHost } from './components/ui/feedback';
@@ -35,6 +35,7 @@ const HubView = lazy(() => import('./components/hub/HubView').then((module) => (
 const SongStudioView = lazy(() => import('./components/studio/SongStudioView').then((module) => ({ default: module.SongStudioView })));
 const ImageStudioView = lazy(() => import('./components/studio/ImageStudioView').then((module) => ({ default: module.ImageStudioView })));
 const PetBall = lazy(() => import('./components/companion/PetBall').then((module) => ({ default: module.PetBall })));
+const PetAreaPicker = lazy(() => import('./components/companion/PetAreaPicker').then((module) => ({ default: module.PetAreaPicker })));
 const DesktopPet = lazy(() => import('./components/companion/DesktopPet').then((module) => ({ default: module.DesktopPet })));
 const CharacterAiAssistantModal = lazy(() => import('./components/characters/CharacterAiAssistantModal').then((module) => ({ default: module.CharacterAiAssistantModal })));
 const LogViewerModal = lazy(() => import('./components/logging/LogViewerModal').then((module) => ({ default: module.LogViewerModal })));
@@ -65,7 +66,7 @@ export function App() {
   if (isPet) {
     return (
       <Suspense fallback={null}>
-        {IS_PET_BALL ? <PetBall /> : <DesktopPet />}
+        {IS_PET_PICKER ? <PetAreaPicker /> : IS_PET_BALL ? <PetBall /> : <DesktopPet />}
       </Suspense>
     );
   }

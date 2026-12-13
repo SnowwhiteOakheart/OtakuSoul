@@ -14,6 +14,8 @@ pub const PET_LABEL: &str = "desktop_pet";
 pub const GUEST_LABEL: &str = "desktop_pet_guest";
 /// The toy ball the user throws for the pet.
 const BALL_LABEL: &str = "pet_ball";
+/// Covers one monitor while the user marks what the pet shall look at.
+const PICKER_LABEL: &str = "pet_picker";
 /// Both pet windows, the main one first.
 #[cfg(windows)]
 const PET_LABELS: [&str; 2] = [PET_LABEL, GUEST_LABEL];
@@ -186,6 +188,20 @@ fn spawn_platform_watch(app: AppHandle, label: &'static str) {
                 }
                 last_screen = screen;
             }
+            #[cfg(windows)]
+            let main = app
+                .get_webview_window("main")
+                .and_then(|w| w.hwnd().ok())
+                .map(|h| h.0 as isize)
+                .unwrap_or_default();
+            #[cfg(not(windows))]
+            let main = 0;
+            let front = screen.focus;
+            crate::modules::desktop_windows::note_window(
+                front,
+                main,
+                crate::modules::desktop_windows::is_own_window(front),
+            );
             let platforms = crate::modules::desktop_windows::scan(own);
             if last.as_ref() != Some(&platforms) || repeat {
                 let _ = window.emit_to(label, "pet:platforms", &platforms);
@@ -268,6 +284,7 @@ pub async fn toggle_desktop_pet(
             if let Some(ball) = app.get_webview_window(BALL_LABEL) {
                 let _ = ball.destroy();
             }
+            end_pick(&app, None);
         }
     } else if enable {
         let (width, height) = placement
@@ -666,6 +683,210 @@ pub fn show_main_window(app: AppHandle) {
         let _ = window.unminimize();
         let _ = window.show();
         let _ = window.set_focus();
+    }
+}
+
+/// What the pet can be shown besides the whole screen.
+#[derive(Debug, Serialize)]
+pub struct PetLookTargets {
+    /// The other program's window that was in front last.
+    window: Option<PetLookWindow>,
+    /// A part of the screen can be marked (not in a Wayland session, where no window can be
+    /// placed over a monitor; not yet on macOS).
+    area: bool,
+}
+
+#[derive(Debug, Serialize)]
+struct PetLookWindow {
+    id: u32,
+    title: String,
+}
+
+#[tauri::command]
+pub async fn get_pet_look_targets() -> Result<PetLookTargets, String> {
+    #[cfg(target_os = "linux")]
+    let placeable = !crate::modules::desktop_windows::wayland_session();
+    #[cfg(not(target_os = "linux"))]
+    let placeable = cfg!(windows);
+    let window = tokio::task::spawn_blocking(move || {
+        let id = crate::modules::desktop_windows::last_window().filter(|_| placeable)?;
+        let title = crate::modules::screen_capture::window_title(id)?;
+        Some(PetLookWindow { id, title })
+    })
+    .await
+    .unwrap_or_default();
+    Ok(PetLookTargets {
+        window,
+        area: placeable,
+    })
+}
+
+/// The running pick's number; an older one's time limit does not end a newer pick.
+static PICK: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
+/// A picker nobody uses goes away by itself: it lies over everything.
+const PICK_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(60);
+
+/// Lays a see-through window over the pet's monitor on which the user marks what the pet shall
+/// look at. It answers with `pet:picked` (shares of the monitor, `null` = cancelled). Returns the
+/// monitor's middle (physical), by which the screenshot finds it again. Nothing is photographed
+/// here: that still needs the approval.
+#[tauri::command]
+pub async fn open_pet_picker(app: AppHandle) -> Result<(i32, i32), String> {
+    use std::sync::atomic::Ordering::SeqCst;
+    let pet = app
+        .get_webview_window(PET_LABEL)
+        .ok_or_else(|| crate::err!("backend.pet.noMonitor"))?;
+    end_pick(&app, None);
+    let monitor = pet
+        .current_monitor()
+        .ok()
+        .flatten()
+        .ok_or_else(|| crate::err!("backend.pet.noMonitor"))?;
+    let (at, size) = (*monitor.position(), *monitor.size());
+    let mut builder = tauri::WebviewWindowBuilder::new(
+        &app,
+        PICKER_LABEL,
+        tauri::WebviewUrl::App("index.html?pet=true&picker=true".into()),
+    )
+    .title("OtakuSoul")
+    .resizable(false)
+    .decorations(false)
+    .transparent(true)
+    .always_on_top(true)
+    .skip_taskbar(true)
+    .shadow(false)
+    .visible(false);
+    builder = crate::modules::test_window::prepare(builder);
+    if let Some(home) = crate::modules::paths::isolated_home() {
+        builder = builder.data_directory(home.join("webview"));
+    }
+    crate::modules::desktop_windows::set_picking(true);
+    let window = builder.build().map_err(|e| {
+        crate::modules::desktop_windows::set_picking(false);
+        crate::err!("backend.companion.overlayWindow", error = e)
+    })?;
+    // Twice: crossing to a monitor with another scale may resize the window.
+    for _ in 0..2 {
+        let _ = window.set_position(at);
+        let _ = window.set_size(size);
+    }
+    let handle = app.clone();
+    window.on_window_event(move |event| match event {
+        tauri::WindowEvent::Destroyed => crate::modules::desktop_windows::set_picking(false),
+        // The user turned to something else.
+        tauri::WindowEvent::Focused(false) if !crate::modules::test_window::background() => {
+            end_pick(&handle, None);
+        }
+        _ => {}
+    });
+    crate::modules::test_window::show(&window);
+    if !crate::modules::test_window::background() {
+        let _ = window.set_focus();
+    }
+    let pick = PICK.fetch_add(1, SeqCst) + 1;
+    tauri::async_runtime::spawn(async move {
+        tokio::time::sleep(PICK_TIMEOUT).await;
+        if PICK.load(SeqCst) == pick {
+            end_pick(&app, None);
+        }
+    });
+    Ok((at.x + size.width as i32 / 2, at.y + size.height as i32 / 2))
+}
+
+/// The marked part of the monitor, as shares of its size.
+#[derive(Debug, Clone, Copy, Serialize, Deserialize)]
+pub struct PetPick {
+    x: f64,
+    y: f64,
+    width: f64,
+    height: f64,
+}
+
+/// The picker reports: the marked part, or nothing (cancelled). Closes it.
+#[tauri::command]
+pub fn finish_pet_picker(app: AppHandle, area: Option<PetPick>) {
+    end_pick(&app, area);
+}
+
+/// Closes an open picker and tells the pet; without one nothing happens.
+fn end_pick(app: &AppHandle, area: Option<PetPick>) {
+    static ENDING: std::sync::Mutex<()> = std::sync::Mutex::new(());
+    let Some(picker) = ({
+        let _one = ENDING.lock();
+        app.get_webview_window(PICKER_LABEL)
+            .filter(|_| crate::modules::desktop_windows::take_picking())
+    }) else {
+        return;
+    };
+    let _ = picker.destroy();
+    let _ = app.emit_to(PET_LABEL, "pet:picked", area);
+}
+
+/// How the main window stood before the pet brought it up for an approval.
+#[derive(Debug, Clone, Copy, PartialEq)]
+enum Before {
+    Front,
+    Behind,
+    Minimized,
+    Hidden,
+}
+
+static BEFORE_CONSENT: std::sync::Mutex<Option<Before>> = std::sync::Mutex::new(None);
+/// Until a hidden window is really off the screen (the system's closing animation).
+const STEP_ASIDE: std::time::Duration = std::time::Duration::from_millis(400);
+
+/// Brings the main window up so the user can approve a look at the screen; `step_aside` puts it
+/// back, since it would cover what the user wanted to show.
+#[tauri::command]
+pub fn show_main_for_consent(app: AppHandle) {
+    if let Some(window) = app.get_webview_window("main") {
+        let before = if !window.is_visible().unwrap_or(true) {
+            Before::Hidden
+        } else if window.is_minimized().unwrap_or(false) {
+            Before::Minimized
+        } else if window.is_focused().unwrap_or(false)
+            || crate::modules::desktop_windows::main_in_front()
+        {
+            Before::Front
+        } else {
+            Before::Behind
+        };
+        if let Ok(mut noted) = BEFORE_CONSENT.lock() {
+            *noted = Some(before);
+        }
+    }
+    show_main_window(app);
+}
+
+/// Takes the main window off the screen before an approved look, if the pet had brought it up.
+/// The returned value goes to `step_back` after the picture is taken.
+pub async fn step_aside(app: &AppHandle) -> bool {
+    let before = BEFORE_CONSENT.lock().ok().and_then(|mut b| b.take());
+    let Some(window) = app.get_webview_window("main") else {
+        return false;
+    };
+    let done = match before {
+        None | Some(Before::Front) => return false,
+        Some(Before::Minimized) => window.minimize(),
+        Some(Before::Hidden | Before::Behind) => window.hide(),
+    };
+    if done.is_ok() {
+        tokio::time::sleep(STEP_ASIDE).await;
+    }
+    before == Some(Before::Behind)
+}
+
+/// Shows the main window again if it had been on the screen before the approval.
+pub fn step_back(app: &AppHandle, again: bool) {
+    if again && let Some(window) = app.get_webview_window("main") {
+        let _ = window.show();
+    }
+}
+
+/// The approval was refused or ran out: the main window stays where it is.
+pub fn forget_consent() {
+    if let Ok(mut before) = BEFORE_CONSENT.lock() {
+        *before = None;
     }
 }
 

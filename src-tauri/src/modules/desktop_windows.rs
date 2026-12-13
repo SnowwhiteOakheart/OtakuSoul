@@ -136,6 +136,58 @@ static IGNORED_APPS: std::sync::Mutex<Vec<String>> = std::sync::Mutex::new(Vec::
 /// The program that was in front last (not the pet itself), lower-case; for "ignore this one".
 static LAST_APP: std::sync::Mutex<String> = std::sync::Mutex::new(String::new());
 
+/// The window of another program that was in front last (0 = none yet), for "look at this window".
+static LAST_WINDOW: std::sync::atomic::AtomicIsize = std::sync::atomic::AtomicIsize::new(0);
+/// The app's main window was the last one in front (and not one of another program).
+static MAIN_IN_FRONT: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+/// The area picker covers a monitor (it must not count as a fullscreen program).
+static PICKING: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+/// Notes the window in front: 0 (pet, shell) changes nothing, `main` is the app's own window,
+/// `own` any other window of the app.
+pub fn note_window(focus: isize, main: isize, own: bool) {
+    use std::sync::atomic::Ordering::SeqCst;
+    if focus == 0 {
+    } else if focus == main {
+        MAIN_IN_FRONT.store(true, SeqCst);
+    } else if !own {
+        LAST_WINDOW.store(focus, SeqCst);
+        MAIN_IN_FRONT.store(false, SeqCst);
+    }
+}
+
+/// The other program's window that was in front last, in the form `screen_capture` knows it.
+pub fn last_window() -> Option<u32> {
+    let id = LAST_WINDOW.load(std::sync::atomic::Ordering::SeqCst);
+    (id != 0).then_some(id as u32)
+}
+
+pub fn main_in_front() -> bool {
+    MAIN_IN_FRONT.load(std::sync::atomic::Ordering::SeqCst)
+}
+
+pub fn set_picking(on: bool) {
+    PICKING.store(on, std::sync::atomic::Ordering::SeqCst);
+}
+
+/// Ends the pick; whether one was running (only the first caller gets `true`).
+pub fn take_picking() -> bool {
+    PICKING.swap(false, std::sync::atomic::Ordering::SeqCst)
+}
+
+/// Whether the window belongs to this process (Linux leaves own windows out by itself).
+pub fn is_own_window(handle: isize) -> bool {
+    #[cfg(windows)]
+    {
+        win::is_own(handle)
+    }
+    #[cfg(not(windows))]
+    {
+        let _ = handle;
+        false
+    }
+}
+
 /// Replaces the ignore list (names compared case-insensitively, without path).
 pub fn set_ignored_apps(apps: &[String]) {
     let mut list: Vec<String> = apps
@@ -176,7 +228,8 @@ fn note_foreground(name: Option<String>) -> bool {
 #[cfg(windows)]
 pub fn screen_state(exclude: isize) -> ScreenState {
     ScreenState {
-        fullscreen: win::foreground_fullscreen(exclude),
+        fullscreen: win::foreground_fullscreen(exclude)
+            && !PICKING.load(std::sync::atomic::Ordering::SeqCst),
         locked: win::session_locked(),
         focus: win::foreground_handle(exclude),
         ignored: note_foreground(win::foreground_app(exclude)),
@@ -785,6 +838,14 @@ mod win {
         }
     }
 
+    pub fn is_own(handle: isize) -> bool {
+        use windows::Win32::UI::WindowsAndMessaging::GetWindowThreadProcessId;
+        let mut pid = 0u32;
+        // SAFETY: a stale handle only leaves `pid` at 0; `pid` is a valid out pointer.
+        unsafe { GetWindowThreadProcessId(HWND(handle as *mut _), Some(&mut pid)) };
+        pid == std::process::id()
+    }
+
     /// The foreground window covers its whole monitor (taskbar included); a maximised window
     /// leaves the taskbar free and does not count. The desktop itself never counts.
     pub fn foreground_handle(exclude: isize) -> isize {
@@ -949,6 +1010,18 @@ mod tests {
         assert_eq!(last_app(), "game.exe");
         set_ignored_apps(&[]);
         assert!(!note_foreground(Some("game.exe".into())));
+    }
+
+    #[test]
+    fn the_last_window_is_never_one_of_the_app() {
+        note_window(7, 99, false);
+        note_window(0, 99, false);
+        note_window(50, 99, true);
+        assert_eq!((last_window(), main_in_front()), (Some(7), false));
+        note_window(99, 99, true);
+        assert_eq!((last_window(), main_in_front()), (Some(7), true));
+        note_window(8, 99, false);
+        assert_eq!((last_window(), main_in_front()), (Some(8), false));
     }
 
     #[test]

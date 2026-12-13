@@ -113,6 +113,8 @@ import { PetFigureCanvas } from './pet/PetFigureCanvas';
 import { usePetWindowPhysics } from './pet/usePetWindowPhysics';
 import { usePetPeer } from './pet/usePetPeer';
 import { usePetBall } from './pet/usePetBall';
+import { usePetLook } from './pet/usePetLook';
+import { PetLookBadge } from './pet/PetLookBadge';
 import { usePetSounds } from './pet/usePetSounds';
 import { usePetLife } from './pet/usePetLife';
 import { usePetFeeding } from './pet/usePetFeeding';
@@ -915,34 +917,12 @@ export const DesktopPet: React.FC = () => {
     await applyHormoneInteraction(zone === 'head' ? 'headpat' : 'poke');
   };
 
-  /** The approved screenshot goes to the model with the character; the answer comes as a bubble. */
-  const lookAtScreen = (callId: string) => {
-    say(t('pet.screenLooking'));
-    void emitTo('main', PET_REMARK_EVENT, { event: 'screen', screen: callId } satisfies PetRemark).catch(() => {});
-  };
-
-  // Screenshots and the clipboard need the user's yes in the main window (a look at the screen
-  // with a local model may be allowed for the session or in the settings: then it goes at once).
-  const askTool = async (tool: 'take_screenshot' | 'read_clipboard') => {
-    const request = await requestToolCall(tool, {});
-    if (!request) return;
-    if (tool === 'take_screenshot' && !request.requires_confirmation) {
-      lookAtScreen(request.id);
-      return;
-    }
-    say(t('pet.confirmInApp'));
-    await api.showMainWindow();
-    if (tool !== 'take_screenshot') return;
-    // Waits for the answer in the main window (it rejects by itself after the countdown).
-    const until = performance.now() + ((companionState?.settings.countdown_seconds ?? 25) + 10) * 1000;
-    while (performance.now() < until) {
-      await new Promise((resolve) => window.setTimeout(resolve, 1000));
-      const state = await api.getCompanionState().catch(() => null);
-      if (!state || state.pending_tool_calls.some((call) => call.id === request.id)) continue;
-      if (state.tool_history.find((done) => done.call_id === request.id)?.success) lookAtScreen(request.id);
-      return;
-    }
-  };
+  const { looking, look, readClipboard } = usePetLook({
+    say,
+    t,
+    requestToolCall,
+    countdownSeconds: companionState?.settings.countdown_seconds ?? 25,
+  });
 
   /** Loads the motion pack offered in the menu; the main window reads the motions again. */
   const loadMotionPack = async (pack: MotionPackItem) => {
@@ -994,6 +974,7 @@ export const DesktopPet: React.FC = () => {
       accessories: context.accessories,
       motionPack: context.motionPack,
       lastApp: context.lastApp,
+      lookTargets: context.lookTargets,
     });
     await openPetContextMenu(model, t);
   };
@@ -1138,7 +1119,9 @@ export const DesktopPet: React.FC = () => {
     setStatusOpen: (open) => afterMenu(() => setStatusOpen(open)),
     setPrefs,
     resizeTo: (height) => void resizePet(height),
-    askTool: (tool) => afterMenu(() => void askTool(tool)),
+    lookTargets: menuContext.lookTargets,
+    look: (target) => afterMenu(() => void look(target)),
+    readClipboard: () => afterMenu(() => void readClipboard()),
     openSettings: () => void openSettings(),
     openApp: () => afterMenu(() => void api.showMainWindow().catch(() => {})),
     hide: () =>
@@ -1241,6 +1224,8 @@ export const DesktopPet: React.FC = () => {
         </div>
       )}
 
+      {looking && <PetLookBadge target={looking} below={talking && !overlay} t={t} />}
+
       {composeOpen && !overlay && (
         <PetComposeForm
           characterName={pet?.characterName ?? ''}
@@ -1264,7 +1249,8 @@ export const DesktopPet: React.FC = () => {
           onClose={() => setStatusOpen(false)}
           onCompose={openCompose}
           onPat={() => void pat()}
-          onAskTool={(tool) => void askTool(tool)}
+          onLook={() => void look()}
+          onReadClipboard={() => void readClipboard()}
           t={t}
           tEmotion={tEmotion}
           tOptional={tOptional}

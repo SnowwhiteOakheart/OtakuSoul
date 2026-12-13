@@ -5,7 +5,8 @@
   "windows": [
     "desktop_pet",
     "desktop_pet_guest",
-    "pet_ball"
+    "pet_ball",
+    "pet_picker"
   ],
   "permissions": [
     "core:default",

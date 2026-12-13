@@ -697,9 +697,8 @@ impl CompanionEngine {
                 }
             }
             "take_screenshot" => {
-                let res = Self::run_async(CompanionTools::take_screenshot_with_options(Some(
-                    arguments,
-                )));
+                let res =
+                    Self::run_async(crate::modules::screen_capture::screenshot(Some(arguments)));
                 // Kept for the pet's look at the screen (`take_screen`), never stored on disk.
                 if let Ok(url) = &res {
                     *self.last_screen.lock() = Some((call_id.to_string(), url.clone()));

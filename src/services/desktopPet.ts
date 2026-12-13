@@ -28,6 +28,14 @@ export const PET_SOCIAL_EVENT = 'pet:social';
 export const BALL_LABEL = 'pet_ball';
 export const PET_BALL_EVENT = 'pet:ball';
 export const PET_BALL_ORDER_EVENT = 'pet:ball-order';
+/** The window over the monitor on which the user marks what the pet shall look at. */
+export const PICKER_LABEL = 'pet_picker';
+/** Backend → pet: the marked part (`PetArea`), `null` when cancelled. */
+export const PET_PICKED_EVENT = 'pet:picked';
+/** Main → pet: the look at the screen is over (answered, failed or dropped). */
+export const PET_LOOKED_EVENT = 'pet:looked';
+/** This webview is the area picker (`index.html?pet=true&picker=true`). */
+export const IS_PET_PICKER = typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('picker') === 'true';
 /** This webview is the toy ball (`index.html?pet=true&ball=true`). */
 export const IS_PET_BALL = typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('ball') === 'true';
 /** This webview is the guest pet (`?guest=true`): it keeps its own place and size and touches no shared state. */
@@ -145,7 +153,7 @@ export const PET_REMARK_EVENT = 'pet:remark';
 
 export interface PetRemark {
   event: PetEvent;
-  /** What the event is about (the program's file name for `program` and the games). */
+  /** What the event is about (the program's file name for `program` and the games; `window` or `area` for `screen`). */
   detail?: string;
   /** Minutes played (`gameLong`, `gameOver`). */
   minutes?: number;
@@ -759,6 +767,6 @@ export const listenOwn = <T>(event: string, handler: (event: { payload: T }) => 
   }
   // Only the real pet windows are scoped: a test window showing the pet interface (label `main`) is
   // fed by plain `emit`, which labelled listeners do not hear.
-  const scoped = label === PET_LABEL || label === GUEST_LABEL || label === BALL_LABEL;
+  const scoped = label === PET_LABEL || label === GUEST_LABEL || label === BALL_LABEL || label === PICKER_LABEL;
   return listen<T>(event, handler, scoped ? { target: label } : undefined);
 };

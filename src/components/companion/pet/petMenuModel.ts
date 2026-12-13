@@ -2,9 +2,11 @@ import type React from 'react';
 import { emitTo } from '@tauri-apps/api/event';
 import {
   Activity,
+  AppWindow,
   Camera,
   Clipboard,
   Cookie,
+  Crop,
   Download,
   Eye,
   Hand,
@@ -32,10 +34,15 @@ import type { MotionPackItem } from '../../../types/generated/MotionPackItem';
 import type { TranslationKey } from '../../../i18n';
 import { LIVELINESS } from './petTemperament';
 import { PET_FOODS, type PetFood } from '../petFood';
+import type { PetLookTarget } from './usePetLook';
+import type { PetLookTargets } from './usePetMenuContext';
 import { minutesLeft, TIMER_PRESETS_MIN, type PetTimerState } from '../petTimer';
 
 /** A menu longer than this is unusable; models with more parts show the first ones. */
 export const MAX_MENU_PARTS = 30;
+
+const TITLE_CHARS = 28;
+const shortTitle = (title: string) => (title.length > TITLE_CHARS ? `${title.slice(0, TITLE_CHARS - 1).trimEnd()}…` : title);
 
 /** One entry of the pet's menu: a sector of the ring (with a sub arc) or a native menu item. */
 export interface PetMenuItem {
@@ -147,7 +154,10 @@ export interface PetMenuArgs {
   setStatusOpen: React.Dispatch<React.SetStateAction<boolean>>;
   setPrefs: React.Dispatch<React.SetStateAction<PetPrefs>>;
   resizeTo: (wanted: number) => void;
-  askTool: (tool: 'take_screenshot' | 'read_clipboard') => void;
+  /** What can be shown besides the whole screen (`null` window: none was in front yet). */
+  lookTargets: PetLookTargets;
+  look: (target: PetLookTarget) => void;
+  readClipboard: () => void;
   /** Opens the settings card (ring only; the native menu shows the switches itself). */
   openSettings: () => void;
   openApp: () => void;
@@ -254,8 +264,12 @@ export function buildPetMenu(a: PetMenuArgs): PetMenuModel {
       label: t('pet.lookGroup'),
       icon: Eye,
       children: [
-        { id: 'screen', label: t('pet.lookAtScreen'), icon: Camera, action: () => a.askTool('take_screenshot') },
-        { id: 'clipboard', label: t('pet.readClipboard'), icon: Clipboard, action: () => a.askTool('read_clipboard') },
+        { id: 'screen', label: t('pet.lookAtScreen'), icon: Camera, action: () => a.look('screen') },
+        ...(a.lookTargets.window
+          ? [{ id: 'window', label: t('pet.lookAtWindow', { title: shortTitle(a.lookTargets.window.title) }), icon: AppWindow, action: () => a.look('window') }]
+          : []),
+        ...(a.lookTargets.area ? [{ id: 'area', label: t('pet.lookAtArea'), icon: Crop, action: () => a.look('area') }] : []),
+        { id: 'clipboard', label: t('pet.readClipboard'), icon: Clipboard, action: a.readClipboard },
         {
           id: 'status',
           label: t(a.statusOpen ? 'pet.hideStatus' : 'pet.showStatus'),

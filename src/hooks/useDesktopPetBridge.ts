@@ -16,6 +16,7 @@ import {
   PET_MOTIONS_EVENT,
   PET_PICK_EMOTION_EVENT,
   PET_READY_EVENT,
+  PET_LOOKED_EVENT,
   PET_REMARK_EVENT,
   PET_SAY_EVENT,
   PET_SEND_EVENT,
@@ -274,7 +275,14 @@ export function useDesktopPetBridge(enabled = true) {
         const state = useAppStore.getState();
         const char = state.activeCharacter;
         const { event: kind, minutes, quiet, screen } = event.payload;
-        if (!open || !char || (state.isGenerating && kind !== 'memory')) return;
+        // The pet shows that it sees the screen until this says it is over.
+        const looked = () => {
+          if (kind === 'screen') void emitTo(PET_LABEL, PET_LOOKED_EVENT).catch(() => {});
+        };
+        if (!open || !char || (state.isGenerating && kind !== 'memory')) {
+          looked();
+          return;
+        }
         // Spoken in the character's voice where it has one (beside a game it only shows the line);
         // the bubble then follows the voice sentence by sentence (`onSentence`).
         const say = (text: string) => {
@@ -339,7 +347,8 @@ export function useDesktopPetBridge(enabled = true) {
             if (kind !== 'screen') return fixed();
             const text = translate('pet.screenFailed', { error: errorMessage(e) });
             if (open) void emitTo(PET_LABEL, PET_SAY_EVENT, { text } satisfies PetSay).catch(() => {});
-          });
+          })
+          .finally(looked);
       }),
       listen(PET_MOTIONS_EVENT, () => {
         void useAppStore.getState().refreshAvatarMotions();

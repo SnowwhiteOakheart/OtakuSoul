@@ -18,7 +18,8 @@ interface PetStatusCardProps {
   onClose: () => void;
   onCompose: () => void;
   onPat: () => void;
-  onAskTool: (tool: 'take_screenshot' | 'read_clipboard') => void;
+  onLook: () => void;
+  onReadClipboard: () => void;
   t: (key: TranslationKey, vars?: Record<string, string | number>) => string;
   tEmotion: (emotion: string) => string;
   tOptional: (key: string, fallback: string) => string;
@@ -34,7 +35,8 @@ export const PetStatusCard: React.FC<PetStatusCardProps> = ({
   onClose,
   onCompose,
   onPat,
-  onAskTool,
+  onLook,
+  onReadClipboard,
   t,
   tEmotion,
   tOptional,
@@ -101,7 +103,7 @@ export const PetStatusCard: React.FC<PetStatusCardProps> = ({
         {t('pet.pat')}
       </button>
       <button
-        onClick={() => onAskTool('take_screenshot')}
+        onClick={onLook}
         title={t('pet.lookAtScreen')}
         aria-label={t('pet.lookAtScreen')}
         className="flex items-center justify-center rounded-xl border border-cyan-500/30 bg-cyan-950/40 py-1.5 text-cyan-300 hover:bg-cyan-900/50"
@@ -109,7 +111,7 @@ export const PetStatusCard: React.FC<PetStatusCardProps> = ({
         <Camera className="w-3 h-3" aria-hidden />
       </button>
       <button
-        onClick={() => onAskTool('read_clipboard')}
+        onClick={onReadClipboard}
         title={t('pet.readClipboard')}
         aria-label={t('pet.readClipboard')}
         className="flex items-center justify-center rounded-xl border border-indigo-500/30 bg-indigo-950/40 py-1.5 text-indigo-300 hover:bg-indigo-900/50"

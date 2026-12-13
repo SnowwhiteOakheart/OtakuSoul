@@ -33,7 +33,8 @@ pub enum PetEvent {
     GameLong,
     /// The user just came back from a long game (`minutes` played).
     GameOver,
-    /// The user let the pet look at the screen (`screen_call`: the approved screenshot).
+    /// The user let the pet look at the screen (`screen_call`: the approved screenshot; `detail`:
+    /// `window` or `area` when only that was shown).
     Screen,
     /// It knocks on the screen and asks about something the user told it (`detail`; `when`).
     Memory,
@@ -144,9 +145,14 @@ fn what_happened(
             )
         }
         PetEvent::Screen => format!(
-            "{user} lets you look at their screen (the attached picture), like a friend looking \
+            "{user} lets you look at their screen (the attached picture{part}), like a friend looking \
              over their shoulder; react to what is on it, and never read out private things \
-             such as messages, names, addresses or numbers"
+             such as messages, names, addresses or numbers",
+            part = match detail {
+                Some("window") => ", one window they picked for you",
+                Some("area") => ", a part they marked for you because they mean exactly this",
+                _ => "",
+            }
         ),
     }
 }
@@ -334,5 +340,8 @@ mod tests {
         assert!(screen.contains("look at their screen"));
         assert!(screen.contains("never read out private things"));
         assert!(!screen.contains("  "));
+        let mut req = request(PetEvent::Screen);
+        req.detail = Some("area".into());
+        assert!(instructions(&req).contains("(the attached picture, a part they marked"));
     }
 }

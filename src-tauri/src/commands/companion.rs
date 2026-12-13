@@ -1,7 +1,7 @@
 //! Desktop companion: hormones, tool calls, MCP servers and plugins (the desktop pet window: `desktop_pet.rs`).
 
 use crate::state::AppState;
-use tauri::State;
+use tauri::{AppHandle, State};
 
 #[tauri::command]
 pub fn get_companion_state(
@@ -21,7 +21,7 @@ pub fn apply_hormone_interaction(
 }
 
 #[tauri::command]
-pub fn request_tool_call(
+pub async fn request_tool_call(
     state: State<'_, AppState>,
     tool_name: String,
     arguments: serde_json::Value,
@@ -38,15 +38,32 @@ fn screen_trust() -> crate::modules::companion::ScreenTrust {
 }
 
 #[tauri::command]
-pub fn resolve_tool_call(
+pub async fn resolve_tool_call(
+    app: AppHandle,
     state: State<'_, AppState>,
     call_id: String,
     approved: bool,
     for_session: Option<bool>,
 ) -> Result<crate::modules::companion::ToolExecutionResult, String> {
-    let result = state
+    // A look at the screen the pet asked for: the main window, up for this approval, would cover
+    // what the user wanted to show (async: hiding needs the main thread free).
+    let screen = state
         .companion_engine
-        .resolve_tool_call(&call_id, approved)?;
+        .get_state()
+        .pending_tool_calls
+        .iter()
+        .any(|c| c.id == call_id && c.tool_name == "take_screenshot");
+    let again = if screen && approved {
+        super::desktop_pet::step_aside(&app).await
+    } else {
+        if screen {
+            super::desktop_pet::forget_consent();
+        }
+        false
+    };
+    let result = state.companion_engine.resolve_tool_call(&call_id, approved);
+    super::desktop_pet::step_back(&app, again);
+    let result = result?;
     // "For this session" applies to looking at the screen with a local model only.
     if approved && for_session == Some(true) && result.tool_name == "take_screenshot" {
         state

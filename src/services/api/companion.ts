@@ -178,6 +178,25 @@ export const companionApi = {
     return await invoke('set_pet_shortcut', { shortcut });
   },
 
+  /** What the pet can be shown besides the whole screen: the window used last, a marked part. */
+  getPetLookTargets: async (): Promise<{ window: { id: number; title: string } | null; area: boolean }> => {
+    return await invoke('get_pet_look_targets');
+  },
+
+  /** Lets the user mark a part of the pet's monitor (`pet:picked`); returns the monitor's middle. */
+  openPetPicker: async (): Promise<[number, number]> => {
+    return await invoke<[number, number]>('open_pet_picker');
+  },
+
+  finishPetPicker: async (area: { x: number; y: number; width: number; height: number } | null): Promise<void> => {
+    await invoke('finish_pet_picker', { area });
+  },
+
+  /** Brings the main window up for the approval of a look; it steps aside again for the picture. */
+  showMainForConsent: async (): Promise<void> => {
+    await invoke('show_main_for_consent');
+  },
+
   showMainWindow: async (): Promise<void> => {
     await invoke('show_main_window');
   },

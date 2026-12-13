@@ -167,7 +167,9 @@ describe('pet menu model', () => {
     setStatusOpen: vi.fn(),
     setPrefs,
     resizeTo: vi.fn(),
-    askTool: vi.fn(),
+    lookTargets: { window: { id: 7, title: 'Editor' }, area: true },
+    look: vi.fn(),
+    readClipboard: vi.fn(),
     openSettings: vi.fn(),
     openApp: vi.fn(),
     hide: vi.fn(),
@@ -186,6 +188,12 @@ describe('pet menu model', () => {
     expect(ride).toMatchObject({ kind: 'toggle', enabled: false });
     const peek = model.actions.find((item) => item.id === 'look')!.children!.find((item) => item.id === 'peek');
     expect(peek?.enabled).toBe(false);
+  });
+
+  it('offers the last window and a marked part only where they exist', () => {
+    const ids = (look: PetMenuArgs) => buildPetMenu(look).actions.find((item) => item.id === 'look')!.children!.map((item) => item.id);
+    expect(ids(args())).toEqual(['screen', 'window', 'area', 'clipboard', 'status', 'peek']);
+    expect(ids({ ...args(), lookTargets: { window: null, area: false } })).toEqual(['screen', 'clipboard', 'status', 'peek']);
   });
 
   it('switches through the shared setter', () => {
