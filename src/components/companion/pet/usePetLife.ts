@@ -313,9 +313,9 @@ export function usePetLife({ behavior, prefs, characterKey, temperament, place, 
         const pane = Math.random() < 0.4 ? (['breath', 'nose', 'palm'] as const)[Math.floor(Math.random() * 3)]! : null;
         // With something to ask, the main window words it (or sends the fixed line).
         const asks = live.knockMemories && live.chatBubbles;
-        const shown = !!pane && !asks && behavior.pane(performance.now(), pane);
+        const shown = !!pane && behavior.pane(performance.now(), pane);
         if (shown || behavior.knock(performance.now(), asks)) {
-          if (asks) void emitTo('main', PET_REMARK_EVENT, { event: 'memory' } satisfies PetRemark).catch(() => {});
+          if (asks && !shown) void emitTo('main', PET_REMARK_EVENT, { event: 'memory' } satisfies PetRemark).catch(() => {});
           noticedAt.current = now;
           patience.current = null;
           return;

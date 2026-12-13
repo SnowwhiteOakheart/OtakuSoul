@@ -555,6 +555,12 @@
       animation-duration: 1ms;
       animation-iteration-count: 1;
     }
+    /* Still, but there (its last frame is gone). */
+    .pet-fx-fog {
+      animation: none;
+      opacity: 1;
+      transform: translate(-50%, -50%);
+    }
     .pet-footprint {
       transition: none;
     }

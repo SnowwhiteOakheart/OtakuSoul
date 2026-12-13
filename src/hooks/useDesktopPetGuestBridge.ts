@@ -6,6 +6,7 @@ import { llmTarget } from '../store/helpers';
 import { translate } from '../i18n';
 import { errorMessage } from '../utils/errors';
 import { languageCode, localizeCard } from '../utils/cardI18n';
+import { visibleSessions } from '../store/slices/chat/helpers';
 import { chatGuests } from '../utils/groupChat';
 import type { GuestLine } from '../types/generated/GuestLine';
 import { AUDIO_FRAME_MS, petModels } from './useDesktopPetBridge';
@@ -52,6 +53,9 @@ export function resolveGuest(s: Pick<StoreState, 'chatSessions' | 'activeChatId'
   return chatGuests(s.chatSessions.find((session) => session.id === s.activeChatId), s.availableCharacters)[0]?.id ?? '';
 }
 
+/** The storing of the last exchange (the bubble does not wait for it). */
+let keeping: Promise<void> = Promise.resolve();
+
 const GUEST_CHAT_KEY = 'otakusoul.desktopPetGuestChat';
 
 /** The chat that keeps the talk with this guest, if there is one (it may have been deleted). */
@@ -81,7 +85,13 @@ async function keepTalk(characterId: string, text: string, answer: string) {
   await api.addChatMessage(chat, 'user', text);
   await api.addChatMessage(chat, 'assistant', answer);
   const s = useAppStore.getState();
-  if (s.activeCharacter?.id === characterId && !s.isGenerating) await s.loadChatSessions(characterId);
+  if (s.activeCharacter?.id !== characterId) return;
+  if (s.activeChatId === chat) {
+    if (!s.isGenerating) await s.switchChatSession(chat);
+    return;
+  }
+  const sessions = visibleSessions(await api.listChatSessions(characterId));
+  if (useAppStore.getState().activeCharacter?.id === characterId) useAppStore.setState({ chatSessions: sessions });
 }
 
 const chatIdle = async () => {
@@ -98,6 +108,8 @@ const chatIdle = async () => {
  */
 export async function guestReply(characterId: string, text: string): Promise<string> {
   await chatIdle();
+  // The last exchange is stored first, it belongs to the history.
+  await keeping;
   await useAppStore.getState().ensureLocalAi();
   const s = useAppStore.getState();
   const character = s.availableCharacters.find((c) => c.id === characterId);
@@ -119,7 +131,9 @@ export async function guestReply(characterId: string, text: string): Promise<str
     [...history, { from_user: true, text }, { from_user: false, text: answer }].slice(-GUEST_HISTORY_LINES),
   );
   // The answer counts, also when it could not be kept.
-  if (loadPetPrefs().guestChat) await keepTalk(characterId, text, answer).catch((e: unknown) => console.error('Failed to keep the guest talk:', e));
+  if (loadPetPrefs().guestChat) {
+    keeping = keepTalk(characterId, text, answer).catch((e: unknown) => console.error('Failed to keep the guest talk:', e));
+  }
   return answer;
 }
 
