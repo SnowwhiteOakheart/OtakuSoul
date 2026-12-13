@@ -13,6 +13,8 @@
 - Desktop-Pet macht mehr mit der Scheibe: Es haucht sie an und malt ein Herz, drückt sich die Nase platt oder legt die Hand dagegen und wartet, bis Du die Maus dagegenhältst.
 - Desktop-Pet fragt beim Anklopfen auf Wunsch nach etwas, das Du erzählt hast, etwa wie ein Termin war (eine KI-Anfrage je Klopfen, standardmäßig aus).
 - Desktop-Pet: Zeig ihm nur ein bestimmtes Fenster oder einen markierten Bereich statt des ganzen Bildschirms (Windows, Linux mit X11). Die Freigabe nennt genau, was zu sehen ist, OtakuSoul macht für das Bild Platz, und ein Zeichen an der Figur zeigt, solange sie es ansieht.
+- Gast-Pet kann von selbst aus dem offenen Gruppenchat kommen und geht wieder mit ihm.
+- Gast-Pet: Das kurze Gespräch bleibt auf Wunsch als eigener Chat der Gast-Figur erhalten.
 - Figur als Komplettpaket weitergeben: Im Charakter-Archiv speicherst Du Karte, Lorebooks und Stimme in einer Datei (`.otakusoul`), dazu den 3D-Avatar, wenn seine Lizenz das erlaubt. Freunde lesen sie über „Importieren“ ein. Schlüssel, geklonte Stimmen und VRoid-Hub-Modelle bleiben bei Dir.
 
 ### Behoben
@@ -26,8 +28,7 @@
 - Desktop-Pet: per Mikrofon mit der Figur reden (Gesprächsmodus mit kurzen gesprochenen Antworten, Hineinreden), Sprüche in der Stimme der Figur, Blick auf den Bildschirm mit Kommentar (nach Freigabe, mit lokalem Modell einmal je Sitzung), Spielmodus über Vollbild-Spielen.
 - Desktop-Pet: Gehen mit Anlauf, Hinsetzen und Aufstehen, Klettern an Fensterkanten, Sitzen an Fensterecken, Flugpose und federnde Landung; Licht nach den Desktop-Farben; KDE Wayland verhält sich wie Windows.
 - Desktop-Pet: Bindung in der Datenbank (mit Sicherung und Sync).
-- Gast-Pet: eigenes kurzes Gespräch über „Etwas sagen …“, Antwort in der Stimme der Gast-Figur. Es bleibt auf Wunsch als eigener Chat der Gast-Figur erhalten.
-- Gast-Pet kann von selbst aus dem offenen Gruppenchat kommen und geht wieder mit ihm.
+- Gast-Pet: eigenes kurzes Gespräch über „Etwas sagen …“, Antwort in der Stimme der Gast-Figur.
 - Zubehör als neue Hub-Kategorie (Heiligenschein, Katzenohren, Hexenhut, runde Brille): auswählbar im Avatar-Manager und im Pet-Menü, getragen im Chat, in der Vorschau und als Pet, für VRM, glTF und MMD.
 - Spracherkennung: whisper.cpp-Modell direkt in der App laden; Erkennung auf der GPU über CrispASR; optionales Weckwort und Anruf-Ansicht mit Wellenform und Mitschrift.
 - Oberflächenstile Glow und Pop mit eigenem App-Rahmen, neue Leerbilder und Maskottchen, neues App-Symbol; Ersteinrichtung in drei Stufen mit Stilwahl; Ladebildschirm beim Start.
