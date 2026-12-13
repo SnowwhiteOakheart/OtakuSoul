@@ -13,8 +13,8 @@ Nutzer mit „Du“ ansprechen. Antworten, Commits und Doku auf Deutsch.
   Die vollständige Suite (`npm run check` bzw. `npm run e2e`) nur bei sinnvoller Abdeckung breiter Änderungen
   oder konkretem Regressionsverdacht ausführen. UI-Verhalten gezielt per E2E prüfen und relevante Screenshots
   in `e2e/screenshots/` ansehen. Bereits bestandene Prüfungen nur bei relevanten Änderungen erneut starten.
-- Thematische Commits direkt auf `main`, `feat(bereich): …` auf Deutsch, danach sofort `git push`. Kein GitHub-CI für
-  Prüfungen (nur Release-Workflows; Vorschlag dazu: Roadmap A8).
+- Thematische Commits direkt auf `main`, `feat(bereich): …` auf Deutsch, danach sofort `git push`. `.github/workflows/check.yml`
+  prüft jeden Push unter Linux (`i18n:check`, `check:agent`; kein E2E) – nach dem Push auf ein rotes Ergebnis achten.
   Der Nutzer erlaubt Commit und Push für die beauftragte Projektarbeit dauerhaft; keine erneute Rückfrage nötig.
 - Der Nutzer arbeitet parallel im Repo: fremde uncommittete Änderungen nie mitcommitten.
 - `roadmap.md` (offene Punkte, einzige Liste) im selben Commit abhaken, Erledigtes nach `roadmap_abgeschlossen.md`
