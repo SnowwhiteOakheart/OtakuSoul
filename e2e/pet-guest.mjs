@@ -93,7 +93,8 @@ try {
   const asked = JSON.stringify(mock.stats.guestTalks.at(-1));
   assert.match(asked, /Hallo Gast, wie geht es dir\?/, 'Gesagtes fehlt in der Anfrage');
   await browser.waitUntil(
-    () => browser.execute(() => document.querySelector('[data-pet-bubble]')?.textContent ?? ''),
+    // While thinking the bubble shows dots.
+    () => browser.execute(() => !['', '…'].includes(document.querySelector('[data-pet-bubble]')?.textContent.trim() ?? '')),
     { timeout: 20_000, timeoutMsg: 'Gast zeigt keine Antwort' },
   );
   const bubble = await browser.execute(() => document.querySelector('[data-pet-bubble]')?.textContent ?? '');

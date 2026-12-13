@@ -30,7 +30,12 @@ const failed = async (action, prefix) => {
 try {
   const toggle = browser.$('button[title^="Gespräche, Author"]');
   await toggle.waitForDisplayed({ timeout: 20_000 });
-  await toggle.click();
+  // A click while the app is still starting can get lost (WebKit).
+  await browser.waitUntil(async () => {
+    if (await browser.$('aside[aria-label="Gespräche"]').isExisting()) return true;
+    await toggle.click();
+    return browser.$('aside[aria-label="Gespräche"]').waitForExist({ timeout: 2000 }).catch(() => false);
+  }, { timeout: 15_000, timeoutMsg: 'Gespräche öffnen sich nicht' });
   // The first chat is created a moment after the window appears.
   await browser.waitUntil(() => sql('SELECT count(*) FROM chat_sessions;') !== '0', { timeout: 15_000, timeoutMsg: 'Kein Chat angelegt' });
   const original = row();
