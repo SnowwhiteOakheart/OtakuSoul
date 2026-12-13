@@ -36,6 +36,8 @@ interface PetPropsProps {
 /** Where the knocking hand meets the glass: window heights from the middle, and below the top of the head. */
 const KNOCK_SPOT = { x: -0.088, below: 0.1 };
 
+const CHATTER = ['🍰', '🎮', '🌙', '🎵', '🐱', '⭐', '☕', '🌸'];
+
 const pct = (share: number) => `${share * 100}%`;
 
 /** A spot at `x` (window heights from the middle) and `y` (share from the top). */
@@ -136,6 +138,18 @@ function Effect({ fx, headTop, height, foodGlyph }: { fx: PetFx; headTop: number
             />
           ))}
         </>
+      );
+    case 'chatter':
+      // What it is talking about with the other pet.
+      return (
+        <span
+          key={fx.id}
+          className="pet-fx pet-fx-pop-long rounded-full bg-white/90 px-1.5 py-1 shadow"
+          data-pet-chatter
+          style={{ ...at(0, above - 0.03, height), fontSize: size * 0.85 }}
+        >
+          {CHATTER[fx.id % CHATTER.length]}
+        </span>
       );
     case 'thinkFood':
     case 'thinkPlay':

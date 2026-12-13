@@ -21,6 +21,9 @@ export const GUEST_LABEL = 'desktop_pet_guest';
 export const PET_GUEST_READY_EVENT = 'pet:guest-ready';
 /** Backend → main: the guest window opened (true) or closed (false). */
 export const PET_GUEST_VISIBILITY_EVENT = 'pet:guest-visibility';
+/** Pet ↔ guest pet: where each of them stands (`PeerReport`), and their scenes together (`SocialMessage`). */
+export const PET_PEER_EVENT = 'pet:peer';
+export const PET_SOCIAL_EVENT = 'pet:social';
 /** This webview is the guest pet (`?guest=true`): it keeps its own place and size and touches no shared state. */
 export const IS_GUEST_PET = typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('guest') === 'true';
 
@@ -372,6 +375,8 @@ export interface PetPrefs {
   needs: boolean;
   /** Unnoticed for long while the user is there, it knocks on the screen from inside. */
   knocks: boolean;
+  /** With a guest pet there, the two meet, chat, sit together and play tag. */
+  company: boolean;
   /** After long uninterrupted work it stretches and suggests a break (only how long, not what is typed). */
   breakReminder: boolean;
   /** During a pomodoro's work phase it sits down with a book and keeps quiet. */
@@ -422,6 +427,7 @@ const DEFAULT_PREFS: PetPrefs = {
   ignoredApps: [],
   needs: true,
   knocks: true,
+  company: true,
   breakReminder: true,
   focusMode: true,
   chasePointer: true,
@@ -486,6 +492,7 @@ export function loadPetPrefs(): PetPrefs {
         : [],
       needs: typeof stored?.needs === 'boolean' ? stored.needs : DEFAULT_PREFS.needs,
       knocks: typeof stored?.knocks === 'boolean' ? stored.knocks : DEFAULT_PREFS.knocks,
+      company: typeof stored?.company === 'boolean' ? stored.company : DEFAULT_PREFS.company,
       breakReminder: typeof stored?.breakReminder === 'boolean' ? stored.breakReminder : DEFAULT_PREFS.breakReminder,
       focusMode: typeof stored?.focusMode === 'boolean' ? stored.focusMode : DEFAULT_PREFS.focusMode,
       chasePointer: typeof stored?.chasePointer === 'boolean' ? stored.chasePointer : DEFAULT_PREFS.chasePointer,

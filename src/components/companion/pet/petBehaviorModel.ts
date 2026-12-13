@@ -40,7 +40,8 @@ export type PetAction =
   | 'sitFloor'
   | 'jump'
   | 'visit'
-  | 'kick';
+  | 'kick'
+  | 'social';
 
 export interface Gaze {
   x: number;
@@ -59,6 +60,8 @@ export interface PetFrame {
   hop: boolean;
   /** Walking direction on the floor: -1 left, 1 right, 0 standing. */
   walk: -1 | 0 | 1;
+  /** Walking this many times faster than usual (running in a game of tag). */
+  pace: number;
   /** Turn of the figure (radians, positive = towards the right of the screen). */
   turn: number;
   /** Motion loop instead of the idle loop (only plays when the avatar has such a motion). */
@@ -85,7 +88,7 @@ export interface PetFrame {
 }
 
 /** Effects drawn around the figure by the pet window (every model format). */
-export type PetFxKind = 'hearts' | 'dizzy' | 'sparkle' | 'confetti' | 'thinkFood' | 'thinkPlay' | 'knock';
+export type PetFxKind = 'hearts' | 'dizzy' | 'sparkle' | 'confetti' | 'thinkFood' | 'thinkPlay' | 'knock' | 'chatter';
 export interface PetFx {
   kind: PetFxKind;
   id: number;
@@ -193,6 +196,10 @@ export type PetCue =
   | { kind: 'plan'; plan: PetPlanKind }
   /** A step of its plan: the caller walks it there (`goTo`, then `goalReached`). */
   | { kind: 'walkTo'; x: number }
+  /** Where it waits for the other pet; `synced` goes on. */
+  | { kind: 'sync'; n: number }
+  /** The time with the other pet is over (done, or something came in between). */
+  | { kind: 'socialOver' }
   /** A step of its plan: onto that window, or down (null); reported back with `jumped` or `planFailed`. */
   | { kind: 'leap'; target: string | null }
   /** It played with the user (caught the pointer): counts for the bond. */
@@ -251,6 +258,8 @@ export const SIT_MS: [number, number] = [12_000, 30_000];
 export const WALK_TURN = 0.9;
 /** Seated, the figure turns to the side (about 75°): seen in profile, the face still a little. */
 export const SIT_TURN = 1.3;
+/** Turned to the other pet. */
+export const SOCIAL_TURN = 0.8;
 /** A glance after a window switch lasts this long; the next one waits this long. */
 export const GLANCE_MS = 900;
 export const GLANCE_GAP_MS = 8000;

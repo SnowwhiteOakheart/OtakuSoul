@@ -22,7 +22,8 @@ import {
   savePetPlacement,
   type PetPrefs,
 } from '../../../services/desktopPet';
-import { planLeap, scoutPlan, type World } from './petRoutes';
+import { planLeap, scoutPlan, walkSpan, type World } from './petRoutes';
+import type { PeerReport } from './petSocial';
 import type { PetPlanKind } from './petPlans';
 import { bubbleSide, type BubbleSide, type PetBehavior, type PetSeat } from '../petBehavior';
 import { edgeCorner, planJump, rampWalk, stepBody, throwVelocity, walkArea, type Body, type Platform, type Rect } from '../petPhysics';
@@ -97,7 +98,8 @@ export function usePetWindowPhysics({
   /** Work areas of all monitors: the figure walks over to one that continues to the side. */
   const monitors = useRef<Rect[]>([]);
   const monitorScale = useRef(1);
-  const walkDirection = useRef<-1 | 0 | 1>(0);
+  /** Walking direction, times the pace (running). */
+  const walkDirection = useRef(0);
   /** Top edges of the other windows to stand on (empty outside Windows). */
   const platforms = useRef<Platform[]>([]);
   /** The first list of window edges came (see `PLATFORMS_WAIT_MS`). */
@@ -119,6 +121,22 @@ export function usePetWindowPhysics({
    * re-reads of its size and no saved placement until released.
    */
   const held = useRef(false);
+
+  /** The other pet, if there is one. */
+  const peer = useRef<PeerReport | null>(null);
+  const setPeer = useCallback((report: PeerReport | null) => {
+    peer.current = report;
+  }, []);
+  /** The edges it goes for by itself: not the other pet's window (the air above its head). */
+  const ownPlatforms = useCallback(() => {
+    const other = peer.current;
+    if (!other) return platforms.current;
+    const slack = 40 * other.scale;
+    const [top, left] = [other.y - other.height, other.x - other.width / 2];
+    return platforms.current.filter(
+      (p) => Math.abs(p.y - top) > slack || p.left < left - slack || p.right > left + other.width + slack,
+    );
+  }, []);
 
   /** Reads where the window stands and the work area of the monitor under its feet. */
   const syncWindow = useCallback(async () => {
@@ -158,13 +176,13 @@ export function usePetWindowPhysics({
         size,
         walkArea(monitors.current, current.x + size.width / 2, area.current),
         monitorScale.current,
-        platforms.current,
+        ownPlatforms(),
       );
       if (!plan) return;
       body.current = { ...current, vx: plan.vx, vy: plan.vy, support: null, edge: null };
       behavior.jumped(now);
     },
-    [behavior, prefsRef],
+    [behavior, ownPlatforms, prefsRef],
   );
 
   /** The desktop as its plans see it; null while the physics rests (dragged, held, hidden). */
@@ -177,15 +195,31 @@ export function usePetWindowPhysics({
       size,
       area: walkArea(monitors.current, current.x + size.width / 2, area.current),
       scale: monitorScale.current,
-      platforms: platforms.current,
+      platforms: ownPlatforms(),
     };
-  }, [awayRef, prefsRef]);
+  }, [awayRef, ownPlatforms, prefsRef]);
+
+  /** Where its feet are and how far they can walk there, for the other pet. */
+  const place = useCallback(() => {
+    const here = world();
+    if (!here) return null;
+    const { body: at, size, scale } = here;
+    return {
+      x: at.x + size.width / 2,
+      y: at.y + size.height,
+      width: size.width,
+      height: size.height,
+      scale,
+      support: at.support,
+      span: walkSpan(here),
+    };
+  }, [world]);
 
   /** The behaviour has something in mind (`petPlans.ts`): looks whether it is possible from here. */
   const scout = useCallback(
     (kind: PetPlanKind, now: number) => {
       const here = world();
-      const found = here && scoutPlan(kind, here, Math.random, explored.current);
+      const found = here && scoutPlan(kind, here, Math.random, explored.current, peer.current?.support ?? null);
       if (!found) return behavior.noPlan(now, kind);
       if (found.target) explored.current = found.target;
       behavior.follow(now, kind, found);
@@ -334,7 +368,7 @@ export function usePetWindowPhysics({
             windowSize.current,
             walkArea(monitors.current, result.body.x + windowSize.current.width / 2, area.current),
             monitorScale.current,
-            platforms.current,
+            ownPlatforms(),
           ) !== null,
         );
       }
@@ -399,7 +433,7 @@ export function usePetWindowPhysics({
       window.clearInterval(step);
       window.clearInterval(refresh);
     };
-  }, [awayRef, behavior, peekRef, prefsRef, seatRef, stageRef, syncWindow]);
+  }, [awayRef, behavior, ownPlatforms, peekRef, prefsRef, seatRef, stageRef, syncWindow]);
 
   /**
    * "Komm her" (tray menu, double click on the tray icon): with physics the figure walks along
@@ -558,7 +592,7 @@ export function usePetWindowPhysics({
     platformsSeen.current = true;
   }, []);
 
-  const setWalkDirection = useCallback((dir: -1 | 0 | 1) => {
+  const setWalkDirection = useCallback((dir: number) => {
     walkDirection.current = dir;
   }, []);
 
@@ -639,6 +673,8 @@ export function usePetWindowPhysics({
     recordCursorMove,
     setPlatforms,
     setWalkDirection,
+    place,
+    setPeer,
     readBubbleSide,
     currentHeight,
     holdWindow,

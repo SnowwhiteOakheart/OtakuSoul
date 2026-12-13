@@ -25,6 +25,7 @@ import {
   type PetPlanKind,
   type PetScout,
 } from './pet/petPlans';
+import { SYNC_WAIT_MS, type SocialAct, type SocialStep } from './pet/petSocial';
 import { LIVELINESS_PACE, NEUTRAL_TRAITS, TRAITS, type Liveliness, type Temperament, type Traits } from './pet/petTemperament';
 
 /**
@@ -72,6 +73,7 @@ import {
   SCRAPE_GAP_MS,
   SIT_MS,
   SIT_TURN,
+  SOCIAL_TURN,
   CORNER_REST_MS,
   CORNER_WALK_MS,
   SOFT_FALL_MS,
@@ -99,6 +101,7 @@ const DURATION: Record<PetAction, number> = {
   jump: 400,
   visit: 400,
   kick: 900,
+  social: 1000,
 };
 
 /** The action it did last counts only this much in the next choice. */
@@ -124,6 +127,10 @@ interface RunningAction {
   planned?: boolean;
   /** The plan's walk to a place, ended by `goalReached`. */
   goal?: boolean;
+  /** Running: this many times the usual walk. */
+  pace?: number;
+  /** With the other pet: what it does, and on which side that one is. */
+  social?: { act: SocialAct; side: -1 | 1; sync?: number };
 }
 
 export class PetBehavior {
@@ -228,6 +235,11 @@ export class PetBehavior {
   private onWindowSince: number | null = null;
   /** The last action it chose by itself: not the same again right away. */
   private lastKind: PetAction | null = null;
+  /** The other pet: which side it is on (null: alone), and whether something is going on with it. */
+  private peerSide: -1 | 1 | null = null;
+  private socialOn = false;
+  /** The last time with the other pet ended early. */
+  brokeOff = false;
 
   constructor(
     now: number,
@@ -270,9 +282,9 @@ export class PetBehavior {
   }
 
   /** Starts a hand pose with an end (stretching, the belly, the ledge). */
-  private startHands(now: number, kind: HandPoseKind) {
+  private startHands(now: number, kind: HandPoseKind, side?: PetHands['side']) {
     this.handId += 1;
-    this.handPose = { kind, id: this.handId, start: now };
+    this.handPose = { kind, id: this.handId, start: now, side };
   }
 
   /** Shows an effect for `ms`. */
@@ -962,6 +974,40 @@ export class PetBehavior {
     this.plan = { kind, steps: planSteps(kind, scout, this.random), readyAt: now, until: now + PLAN_MS };
   }
 
+  /** Where the other pet is (null: none): now and then it looks over. */
+  setPeer(side: -1 | 1 | null) {
+    this.peerSide = side;
+  }
+
+  /** It would join the other pet right now. */
+  get sociable(): boolean {
+    const busy = this.action?.come || this.action?.chase || this.action?.build;
+    return this.free && this.mode === 'idle' && this.grounded && !this.onLedge && !this.plan && !this.attending && !busy;
+  }
+
+  /** Something with the other pet: works these steps off like a plan; false when it cannot now. */
+  meet(now: number, steps: SocialStep[]): boolean {
+    if (!this.sociable) return false;
+    this.action = null;
+    this.plan = { kind: 'social', steps: [...steps], readyAt: now, until: now + PLAN_MS };
+    this.socialOn = true;
+    this.brokeOff = true;
+    return true;
+  }
+
+  /** The other pet is at this `sync` step too: on with it. */
+  synced(now: number, n: number) {
+    if (this.plan?.kind === 'social' && this.action?.social?.sync === n) this.stepDone(now);
+  }
+
+  /** The other pet is gone or busy: back to its own things. */
+  partWays(now: number) {
+    if (this.plan?.kind !== 'social') return;
+    this.plan = null;
+    if (this.action?.planned) this.action = null;
+    this.nextActionAt = now + this.gap();
+  }
+
   /** That plan is not possible here: something else, and not again for a while. */
   noPlan(now: number, kind: PetPlanKind) {
     this.planBlocked.set(kind, now + PLAN_RETRY_MS);
@@ -973,13 +1019,13 @@ export class PetBehavior {
     const plan = this.plan;
     if (!plan) return;
     this.plan = null;
-    this.planBlocked.set(plan.kind, now + PLAN_RETRY_MS);
+    if (plan.kind !== 'social') this.planBlocked.set(plan.kind, now + PLAN_RETRY_MS);
     this.action = null;
     if (this.mode === 'idle') this.perform(now, 'think');
   }
 
   /** What it is up to right now (null = nothing in particular). */
-  get planning(): PetPlanKind | null {
+  get planning(): PetPlanKind | 'social' | null {
     return this.plan?.kind ?? null;
   }
 
@@ -990,8 +1036,9 @@ export class PetBehavior {
 
   /** The caller walks it to the plan's place: this way, until `goalReached`. */
   goTo(now: number, direction: -1 | 1) {
-    if (this.plan?.steps[0]?.do !== 'walk' || this.mode !== 'idle') return;
-    this.action = { kind: 'walk', start: now, end: now + PLAN_WALK_MS, direction, goal: true, planned: true };
+    const step = this.plan?.steps[0];
+    if (step?.do !== 'walk' || this.mode !== 'idle') return;
+    this.action = { kind: 'walk', start: now, end: now + PLAN_WALK_MS, direction, goal: true, planned: true, pace: step.pace };
   }
 
   goalReached(now: number) {
@@ -1005,8 +1052,10 @@ export class PetBehavior {
     this.action = null;
     plan.steps.shift();
     const [min, max] = STEP_GAP_MS;
-    plan.readyAt = now + min + this.random() * (max - min);
+    // With the other pet it keeps time.
+    plan.readyAt = plan.kind === 'social' ? now : now + min + this.random() * (max - min);
     if (plan.steps.length === 0) {
+      if (plan.kind === 'social') this.brokeOff = false;
       this.plan = null;
       this.nextActionAt = now + this.gap();
     }
@@ -1030,6 +1079,13 @@ export class PetBehavior {
         this.action = { kind: 'jump', start: now, end: now + PLAN_LEAP_MS };
         this.cues.push({ kind: 'leap', target: step.target });
         break;
+      case 'sync':
+        this.action = { kind: 'social', start: now, end: now + SYNC_WAIT_MS, social: { act: 'look', side: step.side, sync: step.n } };
+        this.cues.push({ kind: 'sync', n: step.n });
+        break;
+      case 'social':
+        this.playAlong(now, step.act, step.ms, step.side);
+        break;
       case 'act':
         this.perform(now, step.action);
         break;
@@ -1039,6 +1095,26 @@ export class PetBehavior {
         break;
     }
     if (this.action) this.action.planned = true;
+  }
+
+  /** What it does with the other pet now: its gesture, hop, hands and effects. */
+  private playAlong(now: number, act: SocialAct, ms: number, side: -1 | 1) {
+    this.action = { kind: 'social', start: now, end: now + ms, social: { act, side } };
+    if (act === 'wave') this.cues.push({ kind: 'gesture', role: 'greeting' });
+    if (act === 'laugh' || act === 'startled') this.hopUntil = now + HOP_MS;
+    if (act === 'laugh') this.cues.push({ kind: 'gesture', role: 'happy' });
+    if (act === 'talk') this.showFx(now, 'chatter', ms);
+    if (act === 'fond') this.showFx(now, 'hearts', 2000);
+    if (act === 'five') {
+      // The arm nearer to the viewer; figures without the pose hop up to it.
+      if (this.floorSit) this.startHands(now, 'five', side === 1 ? 'right' : 'left');
+      else this.hopUntil = now + HOP_MS;
+      if (side === 1) this.showFx(now, 'sparkle', 1400);
+    }
+    if (act === 'sit') {
+      this.pickSeatPose(now);
+      this.sitSide = side;
+    }
   }
 
   private pick<T>(weights: [T, number][]): T | undefined {
@@ -1113,6 +1189,8 @@ export class PetBehavior {
         { x: -side * (0.4 + this.random() * 0.4), y: this.random() * 0.3 },
         { x: 0, y: 0 },
       ];
+      // Not alone: it looks over to the other pet.
+      if (this.peerSide && this.random() < 0.6) action.gazes[0] = { x: this.peerSide * 0.85, y: 0.05 };
     }
     if (kind === 'hop' || kind === 'wave') this.hopUntil = now + HOP_MS;
     if (kind === 'jump') {
@@ -1159,10 +1237,33 @@ export class PetBehavior {
         return { expression: 'neutral', gaze: { x: 0.45, y: 0.55 }, mouth: 0 };
       case 'wave':
         return { expression: 'happy', gaze: null, mouth: 0 };
+      case 'social':
+        return this.socialFace(action.social!, t);
       case 'kick':
         return { expression: 'happy', gaze: { x: 0, y: -0.5 }, mouth: 0 };
       default:
         return { expression: null, gaze: null, mouth: 0 };
+    }
+  }
+
+  private socialFace({ act, side }: { act: SocialAct; side: -1 | 1 }, t: number): Pick<PetFrame, 'expression' | 'gaze' | 'mouth'> {
+    const over = { x: side * 0.6, y: 0.05 };
+    switch (act) {
+      case 'talk':
+        return { expression: 'happy', gaze: over, mouth: 0.25 + 0.25 * Math.sin(t * 60) * Math.sin(t * 23) };
+      case 'listen':
+        return { expression: null, gaze: over, mouth: 0 };
+      case 'blush':
+        return { expression: 'blush', gaze: { x: -side * 0.2, y: -0.45 }, mouth: 0 };
+      case 'startled':
+        return { expression: 'surprised', gaze: over, mouth: 0 };
+      case 'sit':
+        // Side by side it looks around, and over to the other one now and then.
+        return { expression: 'relaxed', gaze: t % 0.4 < 0.15 ? over : { x: 0, y: 0.1 }, mouth: 0 };
+      case 'look':
+        return { expression: null, gaze: over, mouth: 0 };
+      default:
+        return { expression: 'happy', gaze: over, mouth: 0 };
     }
   }
 
@@ -1234,7 +1335,7 @@ export class PetBehavior {
   /** The hands: a timed pose first, else a letter held out, else the book in focus. */
   private handsFrame(frame: PetFrame): PetHands | null {
     if (frame.hang || frame.recover || frame.eat) return null;
-    if (this.handPose) return { kind: this.handPose.kind, id: this.handPose.id };
+    if (this.handPose) return { kind: this.handPose.kind, id: this.handPose.id, side: this.handPose.side };
     if (this.carryId !== null && frame.mode !== 'dragged' && frame.mode !== 'falling') return { kind: 'carry', id: this.carryId };
     if (this.readId !== null && frame.mode !== 'dragged' && frame.mode !== 'falling' && frame.mode !== 'walking') {
       return { kind: 'read', id: this.readId };
@@ -1247,6 +1348,10 @@ export class PetBehavior {
     this.advance(now);
     const frame = this.modeFrame(now);
     this.dressFrame(frame, now);
+    if (this.socialOn && this.plan?.kind !== 'social') {
+      this.socialOn = false;
+      this.cues.push({ kind: 'socialOver' });
+    }
     const cues = this.cues;
     this.cues = [];
     return { frame, cues };
@@ -1263,7 +1368,7 @@ export class PetBehavior {
     if (this.mode === 'reacting' && now >= this.modeUntil) this.mode = 'idle';
     const talking = this.speaking || now < this.talkUntil;
     if (this.mode === 'idle' || this.mode === 'talking') this.mode = talking ? 'talking' : 'idle';
-    if (this.mode === 'idle' && !this.focus && now - this.lastPointer > this.dozeAfter()) {
+    if (this.mode === 'idle' && !this.focus && this.plan?.kind !== 'social' && now - this.lastPointer > this.dozeAfter()) {
       this.mode = 'dozing';
       this.action = null;
       this.cues.push({ kind: 'bubble', text: 'doze' });
@@ -1283,7 +1388,7 @@ export class PetBehavior {
       const { planned, kind } = this.action;
       if (planned && this.plan) {
         // Never got there, or never took off.
-        if (kind === 'walk' || kind === 'jump') this.planFailed(now);
+        if (kind === 'walk' || kind === 'jump' || this.action.social?.sync !== undefined) this.planFailed(now);
         else this.stepDone(now);
       } else {
         this.action = null;
@@ -1340,6 +1445,7 @@ export class PetBehavior {
       mouth: 0,
       hop: false,
       walk: 0 as const,
+      pace: 1,
       turn: 0,
       loop: null,
       seat: null,
@@ -1393,7 +1499,9 @@ export class PetBehavior {
         // On an edge a VRM figure sits with its own pose; others play their sitting motion.
         const edge = this.action?.kind === 'sit';
         const sitting = edge && !this.floorSit;
-        const seat: PetSeat | null = this.action?.kind === 'sitFloor' ? 'floor' : edge && this.floorSit ? 'edge' : kept;
+        const social = this.action?.social;
+        const together: PetSeat | null = social?.act === 'sit' && this.floorSit ? (this.onWindow ? 'edge' : 'floor') : null;
+        const seat: PetSeat | null = together ?? (this.action?.kind === 'sitFloor' ? 'floor' : edge && this.floorSit ? 'edge' : kept);
         const swaying = this.music && !this.action && !this.saving;
         frame = {
           ...still,
@@ -1403,9 +1511,10 @@ export class PetBehavior {
           mode: direction ? 'walking' : sitting || seat ? 'sitting' : 'idle',
           seat,
           walk: direction,
-          turn: direction ? direction * WALK_TURN : this.seatTurn(seat),
+          pace: this.action?.pace ?? 1,
+          turn: direction ? direction * WALK_TURN : social && !seat ? social.side * SOCIAL_TURN : this.seatTurn(seat),
           // Music without anything else to do: it dances (with a dance motion; otherwise it nods along).
-          loop: direction ? 'walk' : sitting ? 'sit' : swaying ? 'dance' : null,
+          loop: direction ? 'walk' : sitting ? 'sit' : swaying ? 'dance' : social?.act === 'talk' ? 'talk' : null,
         };
       }
     }

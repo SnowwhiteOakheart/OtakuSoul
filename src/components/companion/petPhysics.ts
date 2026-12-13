@@ -78,7 +78,7 @@ export const WALK_PACE = 0.2;
 export const WALK_RAMP_S = 0.3;
 
 /** The walking speed (share of `WALK_PACE`, signed) after `dt` seconds towards `direction`. */
-export const rampWalk = (gait: number, direction: -1 | 0 | 1, dt: number) => {
+export const rampWalk = (gait: number, direction: number, dt: number) => {
   const step = dt / WALK_RAMP_S;
   return gait + Math.max(-step, Math.min(step, direction - gait));
 };
@@ -326,7 +326,7 @@ export function planJump(
 
 /**
  * Advances the body by `dt` seconds; `walk` is the walking speed and direction (−1 … 1 of `WALK_PACE`,
- * 0 = stand). With `ride`
+ * 0 = stand; more than 1 runs). With `ride`
  * the figure moves along with the window it stands on instead of falling off it.
  */
 export function stepBody(

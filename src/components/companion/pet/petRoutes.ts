@@ -88,7 +88,7 @@ export function planLeap(world: World, target: string | null): Leap | null {
 }
 
 /** Where the feet can walk without leaving the ground (or window) it stands on. */
-function walkSpan({ body, size, area, scale }: World): [number, number] {
+export function walkSpan({ body, size, area, scale }: World): [number, number] {
   const min = area.x + size.width / 2;
   const max = area.x + area.width - size.width / 2;
   const { edge, support } = body;
@@ -118,9 +118,9 @@ function reachable(world: World): { id: string; x: number; side: number }[] {
 
 /**
  * Looks for what a plan needs; null when it is not possible here. `avoid` is the window it
- * explored last: it prefers another one.
+ * explored last: it prefers another one. `prefer`: where the other pet is, it goes there.
  */
-export function scoutPlan(kind: PetPlanKind, world: World, random: () => number, avoid: string | null = null): PetScout | null {
+export function scoutPlan(kind: PetPlanKind, world: World, random: () => number, avoid: string | null = null, prefer: string | null = null): PetScout | null {
   const { body, scale, size, area } = world;
   const feet = feetOf(world);
   // Standing on the ground or a window, not in the air or on a ledge.
@@ -130,7 +130,8 @@ export function scoutPlan(kind: PetPlanKind, world: World, random: () => number,
   if (kind === 'explore') {
     const all = reachable(world);
     const fresh = all.filter(({ id }) => id !== avoid);
-    const choice = fresh.length > 0 ? fresh : all;
+    const friend = all.filter(({ id }) => id === prefer);
+    const choice = friend.length > 0 ? friend : fresh.length > 0 ? fresh : all;
     const pick = choice[Math.min(choice.length - 1, Math.floor(random() * choice.length))];
     return pick ? { points: [pick.x], target: pick.id, gaze: { x: pick.side * 0.6, y: 0.6 } } : null;
   }

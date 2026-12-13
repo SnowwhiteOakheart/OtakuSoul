@@ -29,7 +29,7 @@ import {
 } from './sitTimeline';
 import { reachWithArm } from './armReach';
 import { eatReach, type PetEat } from './eatTimeline';
-import { climbLift, handWeight, jumpCrouch, kickLift, knockPress, stretchArch, type PetHands } from './handTimeline';
+import { climbLift, fivePress, handWeight, jumpCrouch, kickLift, knockPress, stretchArch, type PetHands } from './handTimeline';
 import { HangRig, isSkirtJoint } from './petHang';
 import { GaitMeter } from './gait';
 import type { Hang, Recover } from './hangTimeline';
@@ -786,7 +786,7 @@ export const VrmViewer = ({
           if (eatLeft.lengthSq() < 1e-8) eatLeft.set(1, 0, 0);
           eatLeft.normalize();
           eatFront.crossVectors(eatLeft, upAxis).normalize();
-          const sides: ('left' | 'right')[] = handPose.kind === 'belly' || handPose.kind === 'carry' || handPose.kind === 'knock' ? ['right'] : ['left', 'right'];
+          const sides: ('left' | 'right')[] = handPose.kind === 'belly' || handPose.kind === 'carry' || handPose.kind === 'knock' || handPose.kind === 'five' ? [handPose.side ?? 'right'] : ['left', 'right'];
           for (const side of sides) {
             const [upper, lower, hand] = [node(`${side}UpperArm`), node(`${side}LowerArm`), node(`${side}Hand`)];
             if (!upper || !lower || !hand) continue;
@@ -805,6 +805,12 @@ export const VrmViewer = ({
                 .setY(edgeY)
                 .addScaledVector(eatLeft, out * 0.11 * modelHeight)
                 .addScaledVector(eatFront, (0.06 + 0.08 * lift) * modelHeight);
+            } else if (handPose.kind === 'five') {
+              head
+                .getWorldPosition(handTarget)
+                .addScaledVector(upAxis, (0.02 + 0.03 * fivePress(handT)) * modelHeight)
+                .addScaledVector(eatLeft, out * 0.07 * modelHeight)
+                .addScaledVector(eatFront, (0.1 + 0.16 * fivePress(handT)) * modelHeight);
             } else if (handPose.kind === 'knock') {
               // Beside the face, so it stays visible; on the glass the arm is nearly straight.
               head

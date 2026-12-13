@@ -11,15 +11,18 @@
  *   (the window moves at `KICK_HIT_S`).
  * - `jump`: crouching to take off (the physics launches at `JUMP_CROUCH_S`), arms swung back.
  * - `knock`: leaning forward it knocks on the screen from inside, as on a pane of glass.
+ * - `five`: one hand up in front of the shoulder, clapping the other pet's (`FIVE_HIT_S`).
  *
  * Times in seconds since the pose started; `carry` and `read` last until the behaviour ends them.
  */
-export type HandPoseKind = 'stretch' | 'belly' | 'carry' | 'read' | 'ledge' | 'kick' | 'jump' | 'knock';
+export type HandPoseKind = 'stretch' | 'belly' | 'carry' | 'read' | 'ledge' | 'kick' | 'jump' | 'knock' | 'five';
 
 /** A new `id` starts the pose again (the viewer keeps its own clock from then on). */
 export interface PetHands {
   kind: HandPoseKind;
   id: number;
+  /** The hand of a one-handed pose (the right one, unless said otherwise). */
+  side?: 'left' | 'right';
 }
 
 /** Caught a window's edge: hangs this long … */
@@ -50,6 +53,7 @@ export const HAND_POSE_S: Record<HandPoseKind, number> = {
   kick: KICK_S,
   jump: JUMP_CROUCH_S + JUMP_SPRING_S,
   knock: KNOCK_S,
+  five: 1.4,
 };
 
 const smooth = (x: number) => {
@@ -72,6 +76,11 @@ export function handWeight(kind: HandPoseKind, t: number): number {
 
 /** Pulling up from the edge: 0 while it hangs, 1 once the body is up. */
 export const climbLift = (t: number) => smooth((t - CLIMB_HANG_S) / CLIMB_PULL_S);
+
+/** Clapping hands: they meet then. */
+export const FIVE_HIT_S = 0.65;
+/** The clapping hand: 0 drawn back, 1 at the other one's. */
+export const fivePress = (t: number) => smooth((t - 0.4) / (FIVE_HIT_S - 0.4)) * (1 - 0.5 * smooth((t - 0.85) / 0.3));
 
 /** The knocking hand: 0 drawn back, 1 on the glass. */
 export const knockPress = (t: number) =>

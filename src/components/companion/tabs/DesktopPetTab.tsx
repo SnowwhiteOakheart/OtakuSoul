@@ -331,6 +331,14 @@ export const DesktopPetTab: React.FC = () => {
               onCheckedChange={(knocks) => update({ knocks })}
             />
             <Toggle
+              id="pet-company"
+              label={t('pet.company')}
+              description={t('pet.companyHint')}
+              checked={prefs.company}
+              disabled={!prefs.physics || !prefs.idleActions}
+              onCheckedChange={(company) => update({ company })}
+            />
+            <Toggle
               id="pet-break-reminder"
               label={t('pet.breakReminder')}
               checked={prefs.breakReminder}

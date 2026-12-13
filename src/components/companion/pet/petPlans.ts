@@ -1,4 +1,5 @@
 import type { Gaze, PetAction } from './petBehaviorModel';
+import type { SocialStep } from './petSocial';
 import type { Traits } from './petTemperament';
 
 /**
@@ -26,14 +27,15 @@ export interface PetScout {
 
 export type PlanStep =
   | { do: 'glance'; gaze: Gaze }
-  | { do: 'walk'; x: number }
+  /** Something with the other pet: meeting, waiting for it, doing something together. */
+  | SocialStep
   | { do: 'leap'; target: string | null }
   | { do: 'act'; action: PetAction }
   /** Sits down where it is (a window's corner or the ground), or looks around when it cannot sit. */
   | { do: 'rest' };
 
 export interface PetPlan {
-  kind: PetPlanKind;
+  kind: PetPlanKind | 'social';
   steps: PlanStep[];
   /** The next step starts no sooner (a breath between two steps). */
   readyAt: number;

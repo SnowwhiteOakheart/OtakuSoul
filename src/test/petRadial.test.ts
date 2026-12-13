@@ -117,6 +117,7 @@ describe('pet menu model', () => {
     ignoredApps: ['game.exe'],
     needs: true,
     knocks: true,
+    company: true,
     breakReminder: true,
     focusMode: true,
     chasePointer: true,

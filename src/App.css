@@ -468,6 +468,9 @@
     0% { opacity: 1; transform: translate(-50%, -50%) rotate(0deg); }
     100% { opacity: 0; transform: translate(calc(-50% + var(--pet-fx-dx, 0px)), 220px) rotate(var(--pet-fx-spin, 180deg)); }
   }
+  .pet-fx-pop-long {
+    animation: pet-prop-in 0.3s ease-out;
+  }
   /* A knock on the screen from inside: a ring spreads on the glass. */
   .pet-fx-knock {
     opacity: 0;
@@ -522,6 +525,7 @@
     .pet-fx-fall,
     .pet-fx-think,
     .pet-fx-knock,
+    .pet-fx-pop-long,
     .pet-prop-in,
     .pet-build {
       animation-duration: 1ms;

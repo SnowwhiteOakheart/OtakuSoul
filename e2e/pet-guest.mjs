@@ -65,6 +65,15 @@ try {
   await browser.pause(3000);
   await browser.saveScreenshot(path.join(screenshotDir, '120-gast-pet.png'));
 
+  // The two know of each other.
+  for (const handle of [guest, pet]) {
+    await browser.switchToWindow(handle);
+    await browser.waitUntil(() => browser.execute(() => document.documentElement.dataset.petPeer === 'true'), {
+      timeout: 20_000,
+      timeoutMsg: 'Pet und Gast sehen sich nicht',
+    });
+  }
+
   // Said to the guest: its own answer comes back to the guest alone, in the guest character's own
   // voice (the mock's), and the chat stays as it was.
   await browser.switchToWindow(main);

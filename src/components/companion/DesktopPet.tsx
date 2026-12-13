@@ -111,6 +111,7 @@ import { openPetContextMenu } from './pet/PetMenu';
 import { buildPetMenu, type PetMenuArgs, type PetMenuItem } from './pet/petMenuModel';
 import { PetFigureCanvas } from './pet/PetFigureCanvas';
 import { usePetWindowPhysics } from './pet/usePetWindowPhysics';
+import { usePetPeer } from './pet/usePetPeer';
 import { usePetLife } from './pet/usePetLife';
 import { usePetFeeding } from './pet/usePetFeeding';
 import { usePetSurroundings } from './pet/usePetSurroundings';
@@ -244,6 +245,8 @@ export const DesktopPet: React.FC = () => {
     recordCursorMove,
     setPlatforms,
     setWalkDirection,
+    place,
+    setPeer,
     readBubbleSide,
     currentHeight,
     holdWindow,
@@ -351,6 +354,7 @@ export const DesktopPet: React.FC = () => {
     void api.setPetIgnoredApps(prefs.ignoredApps).catch(() => {});
     // The Desktop-Pet tab shows the same switches.
     void emitTo('main', PET_PREFS_EVENT, prefs).catch(() => {});
+    void emitTo(GUEST_LABEL, PET_PREFS_EVENT, prefs).catch(() => {});
   }, [behavior, prefs, syncWindow]);
 
   // The cue texts follow the language without restarting the behaviour timer.
@@ -393,6 +397,7 @@ export const DesktopPet: React.FC = () => {
   useEffect(() => {
     behavior.setFocus(focus, performance.now());
   }, [behavior, focus]);
+  const onPeerCue = usePetPeer({ behavior, temperament, prefsRef, awayRef, place, setPeer });
   usePetSurroundings({ behavior, prefs, screen, stageRef, awayRef, speakingRef, prefsRef });
   usePetGame({ behavior, screen, away, prefsRef, speakingRef, say });
   // The guest asks the main window for its figure until it has one (an answer sent while it was
@@ -518,7 +523,7 @@ export const DesktopPet: React.FC = () => {
       const walkingNow = frame.walk !== 0 && frame.mode === 'walking' && prefsRef.current.traces;
       const placedNow = windowAt();
       setPrints((was) => stepFootprints(was, placedNow, now, walkingNow, window.innerWidth));
-      setWalkDirection(frame.walk);
+      setWalkDirection(frame.walk * frame.pace);
       gazeOverride.current = frame.gaze;
       const stage = stageRef.current;
       stage?.setTurn(frame.turn);
@@ -554,6 +559,7 @@ export const DesktopPet: React.FC = () => {
           if (behavior.canHang) window.setTimeout(() => leapTo(target, performance.now()), JUMP_CROUCH_S * 1000);
           else leapTo(target, now);
         }
+        else if (cue.kind === 'sync' || cue.kind === 'socialOver') onPeerCue(cue);
         else if (cue.kind === 'visit') void comeHere('walk');
         // The window moves when the stamping foot comes down.
         else if (cue.kind === 'kick') {
@@ -570,7 +576,7 @@ export const DesktopPet: React.FC = () => {
       }
     }, BEHAVIOR_TICK_MS);
     return () => window.clearInterval(timer);
-  }, [behavior, say, playLocalGesture, startJump, scout, walkTo, leapTo, settleDrag, setWalkDirection, askRemark, comeHere, kickSupport, headEnd, windowAt, applyFrame]);
+  }, [behavior, say, playLocalGesture, startJump, scout, walkTo, leapTo, settleDrag, setWalkDirection, onPeerCue, askRemark, comeHere, kickSupport, headEnd, windowAt, applyFrame]);
 
   // State, voice and pointer from the main window and the backend.
   useEffect(() => {
