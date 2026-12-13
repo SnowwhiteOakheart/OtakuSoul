@@ -250,7 +250,8 @@ export async function openSceneLobby(browser) {
 /**
  * Writes settings straight to the settings file and reloads the page. The app saves its own state
  * while starting (e.g. once it opened the first character), which would overwrite a write made
- * too early: wait for that, write, and write again if the app still got in between.
+ * too early: wait for that, write, and write again if the app still got in between – also between
+ * the check and the reload, which is why the file is read once more after it.
  */
 export async function saveSettingsAndReload(browser, patch) {
   // oxlint-disable-next-line no-underscore-dangle -- Tauri IPC in a disposable profile
@@ -263,8 +264,9 @@ export async function saveSettingsAndReload(browser, patch) {
   for (let attempt = 0; attempt < 3; attempt += 1) {
     await invoke('save_settings', { settings: { ...(await invoke('load_settings')), ...patch } });
     await browser.pause(1500);
+    if (!applied(await invoke('load_settings')) && attempt < 2) continue;
+    await browser.refresh();
     if (applied(await invoke('load_settings'))) break;
   }
-  await browser.refresh();
   // The WebDriver refresh command waits for navigation; callers wait for their app controls.
 }

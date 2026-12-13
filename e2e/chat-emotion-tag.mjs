@@ -12,13 +12,12 @@ const tagRule = async () => {
   return text.includes('[emotion: NAME]') ? text.match(/NAME one of: ([^.]*)\./)?.[1] : null;
 };
 const send = async (text) => {
-  const before = (await invoke('get_last_prompt'))?.at ?? 0;
   await browser.$('textarea[aria-label="Nachricht"]').setValue(text);
   await clickSend(browser);
   await browser.waitUntil(async () => {
     const log = await invoke('get_last_prompt');
-    // The prompt of this very message: a late prompt of the previous reply does not count.
-    return !!log && log.at > before && log.messages.some((m) => m.content.includes(text));
+    // The prompt of this very message, told by its text (the log's time only counts whole seconds).
+    return !!log && log.messages.some((m) => m.content.includes(text));
   }, { timeout: 20_000, timeoutMsg: 'Kein Prompt gesendet' });
   await browser.$('textarea[aria-label="Nachricht"]:not([disabled])').waitForExist({ timeout: 20_000 });
 };
