@@ -22,6 +22,8 @@ const api = vi.hoisted(() => ({
   getCompanionState: vi.fn(),
   showMainForConsent: vi.fn(async () => {}),
   showMainWindow: vi.fn(async () => {}),
+  loadSettings: vi.fn(async () => ({ app_language: 'de' })),
+  listUiLanguages: vi.fn(async () => []),
 }));
 vi.mock('../services/api', () => ({ api }));
 
