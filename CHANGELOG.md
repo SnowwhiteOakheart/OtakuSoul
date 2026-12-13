@@ -10,6 +10,7 @@
 - Desktop-Pet macht leise Geräusche (Klopfen, Schritte, Landen, Kauen, Abklatschen) mit Lautstärkeregler; still im Fokus- und Spielmodus.
 - Desktop-Pet kennt Deine Gewohnheiten: seinen Lieblingsplatz (wo Du es hinsetzt und streichelst), wann Du meist kommst und was Ihr oft zusammen macht (abschaltbar, bleibt auf Deinem Gerät bzw. in Deiner Sicherung).
 - Desktop-Pet: Ball spielen. Im Pet-Menü holst Du den Ball heraus, wirfst ihn über den Bildschirm, und die Figur läuft hinterher und bringt ihn zurück.
+- Desktop-Pet macht mehr mit der Scheibe: Es haucht sie an und malt ein Herz, drückt sich die Nase platt oder legt die Hand dagegen und wartet, bis Du die Maus dagegenhältst.
 
 ## [0.7.10]
 

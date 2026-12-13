@@ -308,7 +308,9 @@ export function usePetLife({ behavior, prefs, characterKey, temperament, place, 
       patience.current ??= knockGap(temperament, live.liveliness);
       const noticed = Math.max(sinceRef.current || now, noticedAt.current, bondRef.current.lastPlayAt, bondRef.current.lastMealAt);
       if (live.knocks && keyRef.current && now - noticed >= patience.current && tracker && tracker.workedFor(now) > 0) {
-        if (behavior.knock(performance.now())) {
+        // Not always a knock: sometimes something else on the pane.
+        const pane = Math.random() < 0.4 ? (['breath', 'nose', 'palm'] as const)[Math.floor(Math.random() * 3)]! : null;
+        if ((pane && behavior.pane(performance.now(), pane)) || behavior.knock(performance.now())) {
           noticedAt.current = now;
           patience.current = null;
           return;

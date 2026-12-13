@@ -19,6 +19,10 @@ export function applyTestHang(
     behavior.setOnWindow(payload.onEdge);
   } else if (payload.ledge !== undefined) {
     behavior.setLedge(payload.ledge, now);
+  } else if (payload.pane) {
+    behavior.setIdleActions(true);
+    behavior.pane(now, payload.pane);
+    behavior.setIdleActions(false);
   } else if (payload.knock) {
     behavior.setIdleActions(true);
     behavior.knock(now);

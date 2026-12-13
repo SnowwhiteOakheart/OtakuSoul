@@ -21,6 +21,8 @@ export interface SoundState {
 export function soundsFor(was: SoundState, is: SoundState, guest = false): { sound: PetSound; at: number }[] {
   const out: { sound: PetSound; at: number }[] = [];
   if (is.fx?.kind === 'knock' && was.fx?.id !== is.fx.id) for (const at of KNOCK_HITS_S) out.push({ sound: 'knock', at });
+  if (is.fx?.kind === 'breath' && was.fx?.id !== is.fx.id) for (const at of [1.6, 2.2, 2.8, 3.4]) out.push({ sound: 'squeak', at });
+  if (is.fx?.kind === 'nose' && was.fx?.id !== is.fx.id) out.push({ sound: 'squeak', at: 0.7 });
   if (is.eat && was.eat?.id !== is.eat.id) for (const at of EAT_BITES_S) out.push({ sound: 'bite', at });
   if (is.hands && was.hands?.id !== is.hands.id) {
     if (is.hands.kind === 'five' && !guest) out.push({ sound: 'clap', at: FIVE_HIT_S });

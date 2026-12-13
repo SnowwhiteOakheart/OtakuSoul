@@ -75,6 +75,19 @@ try {
       }, 1 - PET_FEET_SHARE - PET_EDGE_SINK * sunk);
       await browser.saveScreenshot(path.join(out, `${name}-kante-${tag}.png`));
     };
+    if (process.env.OTAKUSOUL_PANE) {
+      // Only the things on the pane.
+      for (const [pane, shots] of [['breath', 7], ['nose', 4], ['palm', 4]]) {
+        await browser.pause(7500);
+        await emit('pet:test-hang', { pane });
+        for (let i = 0; i < shots; i++) {
+          await browser.pause(450);
+          await browser.saveScreenshot(path.join(out, `${name}-scheibe-${pane}-${i}.png`));
+        }
+        await browser.pause(5000);
+      }
+      continue;
+    }
     await shot('steht', 0);
     for (const [pose, step, sunk] of [
       ['sit', 'setzt', (s) => sitCurve(s / SIT_DOWN_S)],

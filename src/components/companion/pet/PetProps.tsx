@@ -1,5 +1,5 @@
 import type React from 'react';
-import { KNOCK_HITS_S, type PetHands } from '../../avatar/handTimeline';
+import { DRAW_S, heartAt, KNOCK_HITS_S, type PetHands } from '../../avatar/handTimeline';
 import type { PetWeather } from '../../../services/desktopPet';
 import { BallPicture } from '../PetBall';
 import { BUILD_MS, type PetBuild, type PetFx } from '../petBehavior';
@@ -40,6 +40,11 @@ interface PetPropsProps {
 const KNOCK_SPOT = { x: -0.088, below: 0.1 };
 
 const CHATTER = ['🍰', '🎮', '🌙', '🎵', '🐱', '⭐', '☕', '🌸'];
+
+/** The heart as a path, the way the finger goes (x to the right as the user sees it). */
+const HEART = Array.from({ length: 41 }, (_, i) => heartAt(i / 40))
+  .map(({ x, y }, i) => `${i ? 'L' : 'M'}${(x * 0.85).toFixed(3)} ${(-y * 0.85).toFixed(3)}`)
+  .join(' ');
 
 const pct = (share: number) => `${share * 100}%`;
 
@@ -141,6 +146,46 @@ function Effect({ fx, headTop, height, foodGlyph }: { fx: PetFx; headTop: number
             />
           ))}
         </>
+      );
+    case 'breath':
+      // The breath on the pane, and the heart the finger draws into it.
+      return (
+        <svg
+          key={fx.id}
+          className="pet-fx pet-fx-fog"
+          data-pet-breath
+          style={{ ...at(KNOCK_SPOT.x, headTop + KNOCK_SPOT.below + 0.04, height), width: height * 0.24, height: height * 0.2 }}
+          viewBox="-2 -1.7 4 3.4"
+        >
+          <defs>
+            <radialGradient id="pet-fog">
+              <stop offset="0" stopColor="#f1f5f9" stopOpacity=".85" />
+              <stop offset=".6" stopColor="#e2e8f0" stopOpacity=".6" />
+              <stop offset="1" stopColor="#e2e8f0" stopOpacity="0" />
+            </radialGradient>
+          </defs>
+          <ellipse rx="2" ry="1.65" fill="url(#pet-fog)" />
+          <path
+            className="pet-fx-draw"
+            d={HEART}
+            pathLength={1}
+            fill="none"
+            stroke="#ec4899"
+            strokeWidth=".17"
+            strokeLinecap="round"
+            style={{ animationDelay: `${DRAW_S[0]}s`, animationDuration: `${DRAW_S[1] - DRAW_S[0]}s` }}
+          />
+        </svg>
+      );
+    case 'nose':
+      // Its breath fogs the pane under the flat nose.
+      return (
+        <span
+          key={fx.id}
+          className="pet-fx pet-fx-fog pet-fx-nose"
+          data-pet-nose
+          style={{ ...at(0, headTop + 0.135, height), width: height * 0.13, height: height * 0.06 }}
+        />
       );
     case 'chatter':
       // What it is talking about with the other pet.

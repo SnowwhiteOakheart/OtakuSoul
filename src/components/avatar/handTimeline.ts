@@ -12,10 +12,13 @@
  * - `jump`: crouching to take off (the physics launches at `JUMP_CROUCH_S`), arms swung back.
  * - `knock`: leaning forward it knocks on the screen from inside, as on a pane of glass.
  * - `five`: one hand up in front of the shoulder, clapping the other pet's (`FIVE_HIT_S`).
+ * - `draw`: a finger drawing a heart on the breathed-on pane (`heartAt`, `DRAW_S`).
+ * - `nose`: both palms on the pane, the nose flat against it.
+ * - `palm`: one palm on the pane, waiting for the user's hand.
  *
  * Times in seconds since the pose started; `carry` and `read` last until the behaviour ends them.
  */
-export type HandPoseKind = 'stretch' | 'belly' | 'carry' | 'read' | 'ledge' | 'kick' | 'jump' | 'knock' | 'five';
+export type HandPoseKind = 'stretch' | 'belly' | 'carry' | 'read' | 'ledge' | 'kick' | 'jump' | 'knock' | 'five' | 'draw' | 'nose' | 'palm';
 
 /** A new `id` starts the pose again (the viewer keeps its own clock from then on). */
 export interface PetHands {
@@ -56,6 +59,9 @@ export const HAND_POSE_S: Record<HandPoseKind, number> = {
   jump: JUMP_CROUCH_S + JUMP_SPRING_S,
   knock: KNOCK_S,
   five: 1.4,
+  draw: 5.4,
+  nose: 4,
+  palm: 9,
 };
 
 const smooth = (x: number) => {
@@ -78,6 +84,17 @@ export function handWeight(kind: HandPoseKind, t: number): number {
 
 /** Pulling up from the edge: 0 while it hangs, 1 once the body is up. */
 export const climbLift = (t: number) => smooth((t - CLIMB_HANG_S) / CLIMB_PULL_S);
+
+/** The finger draws from here to there (s); the heart on the pane appears with it. */
+export const DRAW_S = [1.5, 3.9] as const;
+/** The heart's outline at `u` (0 … 1 around, from the dip at the top): −1 … 1, y up. */
+export function heartAt(u: number): { x: number; y: number } {
+  const a = u * Math.PI * 2;
+  const y = 13 * Math.cos(a) - 5 * Math.cos(2 * a) - 2 * Math.cos(3 * a) - Math.cos(4 * a);
+  return { x: Math.sin(a) ** 3, y: (y + 2.5) / 16 };
+}
+/** How far the finger is around the heart. */
+export const drawn = (t: number) => Math.min(1, Math.max(0, (t - DRAW_S[0]) / (DRAW_S[1] - DRAW_S[0])));
 
 /** Clapping hands: they meet then. */
 export const FIVE_HIT_S = 0.65;

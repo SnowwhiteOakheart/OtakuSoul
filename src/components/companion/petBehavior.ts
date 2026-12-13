@@ -208,6 +208,8 @@ export class PetBehavior {
   /** The ball in its hands (the hands' pose id), and whether it got home with it. */
   private ballId: number | null = null;
   private ballHome = false;
+  /** Until then its hand on the pane waits for the user's. */
+  private palmUntil = 0;
   private readId: number | null = null;
   /** The effect showing, until when. */
   private fx: (PetFx & { until: number }) | null = null;
@@ -373,6 +375,37 @@ export class PetBehavior {
     this.showFx(now, 'knock', HAND_POSE_S.knock * 1000);
     this.cues.push({ kind: 'bubble', text: 'knock' });
     return true;
+  }
+
+  /**
+   * Something on the pane between it and the user: breathes on it and draws a heart, presses its
+   * nose flat, or lays its hand on it and waits for the user's (`palmMet`). As `knock`, false when
+   * it could not now. The last two need a figure with poses of its own.
+   */
+  pane(now: number, kind: 'breath' | 'nose' | 'palm'): boolean {
+    const busy = this.attending || this.focused || this.peeking || this.saving || !this.idleActions || this.plan || this.action?.come;
+    if (this.mode !== 'idle' || busy || !this.grounded || this.keptSeat || (kind !== 'breath' && !this.floorSit)) return false;
+    const pose = kind === 'breath' ? 'draw' : kind;
+    const ms = HAND_POSE_S[pose] * 1000;
+    this.react(now, kind === 'nose' ? 'relaxed' : 'happy', ms, kind === 'breath' ? { x: -0.35, y: -0.05 } : { x: 0, y: 0 });
+    if (this.floorSit) this.startHands(now, pose);
+    if (kind !== 'palm') this.showFx(now, kind, ms);
+    this.palmUntil = kind === 'palm' ? now + ms - 600 : 0;
+    this.cues.push({ kind: 'bubble', text: kind });
+    return true;
+  }
+
+  /** Its hand waits on the pane. */
+  palmWaits(now: number): boolean {
+    return now < this.palmUntil && this.handPose?.kind === 'palm';
+  }
+
+  /** The user's pointer met its hand on the pane. */
+  palmMet(now: number) {
+    if (!this.palmWaits(now)) return;
+    this.palmUntil = 0;
+    this.showFx(now, 'hearts', 2600);
+    this.cues.push({ kind: 'bubble', text: 'palmMet' });
   }
 
   /** Long at the computer: it stretches demonstratively (the caller suggests a break). */

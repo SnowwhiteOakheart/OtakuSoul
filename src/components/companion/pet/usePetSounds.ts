@@ -38,7 +38,7 @@ export function usePetSounds(behavior: PetBehavior, prefsRef: React.RefObject<Pe
       const is: SoundState = { fx: frame.fx, hands: frame.hands, eat: frame.eat, falling: frame.mode === 'falling' };
       last.current = is;
       // Picked up or startled in the middle of it: the rest of the knocks or bites does not come.
-      if ((was.eat && !is.eat) || (was.fx?.kind === 'knock' && is.fx?.id !== was.fx.id)) sounds.current?.hush();
+      if ((was.eat && !is.eat) || (['knock', 'breath'].includes(was.fx?.kind ?? '') && is.fx?.id !== was.fx?.id)) sounds.current?.hush();
       for (const { sound, at } of soundsFor(was, is, IS_GUEST_PET)) playSound(sound, at);
       if (frame.walk === 0) nextStep.current = now + 150;
       else if (now >= nextStep.current) {

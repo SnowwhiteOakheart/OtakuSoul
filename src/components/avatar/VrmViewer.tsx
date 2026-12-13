@@ -29,7 +29,7 @@ import {
 } from './sitTimeline';
 import { reachWithArm } from './armReach';
 import { eatReach, type PetEat } from './eatTimeline';
-import { climbLift, fivePress, handWeight, jumpCrouch, kickLift, knockPress, stretchArch, type PetHands } from './handTimeline';
+import { climbLift, drawn, fivePress, handWeight, heartAt, jumpCrouch, kickLift, knockPress, stretchArch, type PetHands } from './handTimeline';
 import { HangRig, isSkirtJoint } from './petHang';
 import { GaitMeter } from './gait';
 import type { Hang, Recover } from './hangTimeline';
@@ -771,9 +771,13 @@ export const VrmViewer = ({
             spine.quaternion.multiply(poseQuaternion.setFromEuler(poseEuler.set(-0.18 * stretchArch(handT) * leftArmDirection, 0, 0)));
           }
           // Knocking, it leans towards the glass and makes a fist.
-          if (handPose.kind === 'knock') {
+          if (handPose.kind === 'nose') {
+            spine?.quaternion.multiply(poseQuaternion.setFromEuler(poseEuler.set(0.2 * handShare * leftArmDirection, 0, 0)));
+          }
+          if (handPose.kind === 'knock' || handPose.kind === 'draw') {
             spine?.quaternion.multiply(poseQuaternion.setFromEuler(poseEuler.set(0.14 * handShare * leftArmDirection, 0, 0)));
-            for (const finger of ['Index', 'Middle', 'Ring', 'Little']) {
+            // Drawing, the index finger stays out.
+            for (const finger of handPose.kind === 'draw' ? ['Middle', 'Ring', 'Little'] : ['Index', 'Middle', 'Ring', 'Little']) {
               for (const segment of ['Proximal', 'Intermediate', 'Distal']) {
                 node(`right${finger}${segment}`)?.quaternion.multiply(
                   poseQuaternion.setFromEuler(poseEuler.set(0, 0, 1.1 * handShare * leftArmDirection)),
@@ -786,7 +790,7 @@ export const VrmViewer = ({
           if (eatLeft.lengthSq() < 1e-8) eatLeft.set(1, 0, 0);
           eatLeft.normalize();
           eatFront.crossVectors(eatLeft, upAxis).normalize();
-          const sides: ('left' | 'right')[] = handPose.kind === 'belly' || handPose.kind === 'carry' || handPose.kind === 'knock' || handPose.kind === 'five' ? [handPose.side ?? 'right'] : ['left', 'right'];
+          const sides: ('left' | 'right')[] = handPose.kind === 'belly' || handPose.kind === 'carry' || ['knock', 'five', 'draw', 'palm'].includes(handPose.kind) ? [handPose.side ?? 'right'] : ['left', 'right'];
           for (const side of sides) {
             const [upper, lower, hand] = [node(`${side}UpperArm`), node(`${side}LowerArm`), node(`${side}Hand`)];
             if (!upper || !lower || !hand) continue;
@@ -818,6 +822,19 @@ export const VrmViewer = ({
                 .addScaledVector(upAxis, -0.03 * modelHeight)
                 .addScaledVector(eatLeft, -0.12 * modelHeight)
                 .addScaledVector(eatFront, (0.15 + 0.08 * knockPress(handT)) * modelHeight);
+            } else if (handPose.kind === 'draw') {
+              const tip = heartAt(drawn(handT));
+              head
+                .getWorldPosition(handTarget)
+                .addScaledVector(upAxis, (-0.09 + 0.045 * tip.y) * modelHeight)
+                .addScaledVector(eatLeft, (-0.12 + 0.045 * tip.x) * modelHeight)
+                .addScaledVector(eatFront, 0.2 * modelHeight);
+            } else if (handPose.kind === 'nose' || handPose.kind === 'palm') {
+              head
+                .getWorldPosition(handTarget)
+                .addScaledVector(upAxis, -0.06 * modelHeight)
+                .addScaledVector(eatLeft, out * (handPose.kind === 'nose' ? 0.13 : 0.14) * modelHeight)
+                .addScaledVector(eatFront, 0.2 * modelHeight);
             } else if (handPose.kind === 'belly') {
               const circle = elapsed * 6;
               hipsNode

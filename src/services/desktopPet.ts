@@ -71,6 +71,8 @@ export interface PetTestHang {
   ledge?: boolean;
   /** Instead: it knocks on the screen. */
   knock?: boolean;
+  /** Instead: something on the pane (breath and a heart, the nose, the palm). */
+  pane?: 'breath' | 'nose' | 'palm';
 }
 
 /** Backend → pet: a fullscreen window or the lock screen is in front (Windows only). */

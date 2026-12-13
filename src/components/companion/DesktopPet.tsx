@@ -150,6 +150,9 @@ const TALK_TONE: Record<PetTalkState, string> = {
   speaking: 'ring-1 ring-sky-300',
 };
 
+/** Its palm on the pane: window heights from the middle and below the top of the head, and how near counts. */
+const PALM_SPOT = { x: -0.1, below: 0.11, reach: 0.07 };
+
 export const DesktopPet: React.FC = () => {
   const { t, tEmotion, tOptional, currentLanguage } = useTranslation();
   const { companionState, fetchCompanionState, applyHormoneInteraction: storeHormone, requestToolCall, toggleDesktopPet } =
@@ -460,6 +463,10 @@ export const DesktopPet: React.FC = () => {
     upsideDown: [],
     hungry: [],
     bored: [],
+    breath: [],
+    nose: [],
+    palm: [],
+    palmMet: [],
     stretch: [],
     dizzy: [],
     splat: [],
@@ -478,6 +485,10 @@ export const DesktopPet: React.FC = () => {
       upsideDown: [t('pet.upsideDown1'), t('pet.upsideDown2'), t('pet.upsideDown3')],
       hungry: [t('pet.hungry1'), t('pet.hungry2'), t('pet.hungry3')],
       bored: [t('pet.bored1'), t('pet.bored2'), t('pet.bored3')],
+      breath: [t('pet.breath1'), t('pet.breath2')],
+      nose: [t('pet.nose1'), t('pet.nose2')],
+      palm: [t('pet.palm1'), t('pet.palm2')],
+      palmMet: [t('pet.palmMet1'), t('pet.palmMet2')],
       stretch: [t('pet.stretch1'), t('pet.stretch2')],
       dizzy: [t('pet.dizzy1'), t('pet.dizzy2'), t('pet.dizzy3')],
       splat: [t('pet.splat1'), t('pet.splat2')],
@@ -765,6 +776,14 @@ export const DesktopPet: React.FC = () => {
         behavior.pointer(performance.now());
         // Feeding: the food follows the pointer; at the mouth for a moment, it is eaten.
         feedPointer(x, y, inside, awayRef.current);
+        // Its palm on the pane: the pointer there is the user's hand.
+        if (inside && behavior.palmWaits(performance.now())) {
+          const palm = { x: w / 2 + PALM_SPOT.x * h, y: (petFigureTop(framingRef.current) + PALM_SPOT.below) * h };
+          if (Math.hypot(x - palm.x, y - palm.y) < PALM_SPOT.reach * h) {
+            behavior.palmMet(performance.now());
+            lifeRef.current.care('holdHand');
+          }
+        }
         // The figure looks after the pointer, also elsewhere on the desktop.
         const eyes = eyeLine(headEnd()) * h;
         pointerGaze.current = { x: clamp((x - w / 2) / (w / 2)), y: clamp(-(y - eyes) / (h / 2)) };

@@ -88,7 +88,7 @@ export interface PetFrame {
 }
 
 /** Effects drawn around the figure by the pet window (every model format). */
-export type PetFxKind = 'hearts' | 'dizzy' | 'sparkle' | 'confetti' | 'thinkFood' | 'thinkPlay' | 'knock' | 'chatter';
+export type PetFxKind = 'hearts' | 'dizzy' | 'sparkle' | 'confetti' | 'thinkFood' | 'thinkPlay' | 'knock' | 'chatter' | 'breath' | 'nose';
 export interface PetFx {
   kind: PetFxKind;
   id: number;
@@ -160,6 +160,11 @@ export const HOLD_HAND_MS = 450;
  * over the floor by a foot, hanging head down for a while.
  */
 export type PetBubbleCue =
+  /** Something on the pane (`PetBehavior.pane`), and the user's hand there. */
+  | 'breath'
+  | 'nose'
+  | 'palm'
+  | 'palmMet'
   | 'doze'
   | 'wake'
   | 'scrape'
