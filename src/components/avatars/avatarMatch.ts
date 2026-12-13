@@ -84,10 +84,11 @@ export const resolveVrmPath = (
   activeVrmPath: string | null,
 ): string => {
   const own = character ? characterVrm(character) : '';
-  const known = !!own && (scanned.length === 0 || scanned.some((vrm) => normalize(vrm.path).endsWith(normalize(own))));
+  const matched = own ? scanned.find((vrm) => normalize(vrm.path).endsWith(normalize(own))) : undefined;
+  const resolvedOwn = matched ? matched.path : scanned.length === 0 ? own : '';
   const allowed = (path: string | null) => !!path && (!isVroidPath(path) || vroidAllowedFor(character));
   const fallback = allowed(activeVrmPath) ? activeVrmPath : '';
-  return (known && allowed(own) ? own : '') || fallback || '';
+  return (resolvedOwn && allowed(resolvedOwn) ? resolvedOwn : '') || fallback || '';
 };
 
 /** A GoEmotions name picked by hand, with the 3D expression and Live2D motion behind it. */

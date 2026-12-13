@@ -27,6 +27,31 @@
       }
     },
     {
+      "id": "vrm-hinata-sakurai",
+      "kind": "vrm",
+      "name": "Hinata Sakurai",
+      "author": "Snowwhite Oakheart",
+      "license": "CC BY 4.0",
+      "license_url": "https://creativecommons.org/licenses/by/4.0/",
+      "source_url": "https://github.com/SnowwhiteOakheart/otakusoul-data/tree/main/avatars/vrm",
+      "nsfw": false,
+      "entry": "Hinata Sakurai.vrm",
+      "files": [
+        {
+          "path": "Hinata Sakurai.vrm",
+          "url": "https://raw.githubusercontent.com/SnowwhiteOakheart/otakusoul-data/main/avatars/vrm/Hinata%20Sakurai.vrm",
+          "sha256": "39f1ccf49b4c57a896e301a60419b6d75490a00dc648a8905840067607276c42",
+          "size_bytes": 16571112
+        }
+      ],
+      "description": {
+        "de": "Originales VRM-1.0-Modell von Snowwhite Oakheart (VRoid Studio, CC BY 4.0).",
+        "en": "Original VRM 1.0 model by Snowwhite Oakheart (VRoid Studio, CC BY 4.0).",
+        "ru": "Оригинальная модель VRM 1.0 от Snowwhite Oakheart (VRoid Studio, CC BY 4.0).",
+        "ja": "Snowwhite Oakheart によるオリジナル VRM 1.0 モデル (VRoid Studio、CC BY 4.0)。"
+      }
+    },
+    {
       "id": "live2d-mao_pro",
       "kind": "live2d",
       "name": "Niziiro Mao (PRO)",

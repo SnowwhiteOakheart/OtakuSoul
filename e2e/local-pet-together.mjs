@@ -19,7 +19,7 @@ try {
   const main = (await handles())[0];
   const characters = await invoke('scan_characters');
   const ids = [];
-  for (const [i, file] of ['Hinata Sakurai', 'Seed-san'].entries()) {
+  for (const [i, file] of ['Shiori Amane', 'Seed-san'].entries()) {
     const model = await invoke('import_vrm_model', { sourcePath: path.resolve(`assets/vrm/${file}.vrm`) });
     const profile = characters[i];
     profile.card.data.extensions = { ...profile.card.data.extensions, custom_vrm: model.path };

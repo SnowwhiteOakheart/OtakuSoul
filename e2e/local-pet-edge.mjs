@@ -13,7 +13,7 @@ import { launch } from './harness.mjs';
 
 const out = path.resolve(process.env.OTAKUSOUL_SHOTS ?? 'e2e/screenshots');
 mkdirSync(out, { recursive: true });
-const models = (process.env.OTAKUSOUL_AVATAR ?? 'Seed-san,Hinata Sakurai').split(',').map((name) => path.resolve('assets/vrm', `${name}.vrm`));
+const models = (process.env.OTAKUSOUL_AVATAR ?? 'Seed-san,Shiori Amane').split(',').map((name) => path.resolve('assets/vrm', `${name}.vrm`));
 
 // As in `avatarViewState.ts` and `sitTimeline.ts`.
 const PET_FEET_SHARE = 0.02 / 1.275;

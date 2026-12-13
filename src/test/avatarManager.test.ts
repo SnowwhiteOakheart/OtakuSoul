@@ -37,6 +37,13 @@ describe('avatar manager', () => {
     expect(resolveVrmPath(character({}), scanned, 'vroid:42')).toBe('vroid:42');
   });
 
+  it('resolves portable relative custom_vrm paths to the scanned full path', () => {
+    const scanned = [{ path: 'C:\\app\\assets\\vrm\\Shiori Amane.vrm' }];
+    expect(resolveVrmPath(character({ custom_vrm: 'vrm/Shiori Amane.vrm' }), scanned, null)).toBe(
+      'C:\\app\\assets\\vrm\\Shiori Amane.vrm',
+    );
+  });
+
   it('saves the model in the card and takes it back out', async () => {
     const mika = character({ sow_vrm: 'old.vrm', custom_title: 'Gast' });
     useAppStore.setState({ availableCharacters: [mika], activeCharacter: mika });

@@ -115,7 +115,8 @@
           "sorrow",
           "calm"
         ]
-      }
+      },
+      "custom_vrm": "vrm/Faelion.vrm"
     }
   }
 }

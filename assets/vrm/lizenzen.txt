@@ -2,24 +2,44 @@
 
 ## Mitgelieferte VRM-Modelle (im Repository versioniert)
 
-1. **Hinata Sakurai.vrm** (VRM 1.0)
+1. **Shiori Amane.vrm** (VRM 1.0)
    - Urheber: Snowwhite Oakheart ((C) 2026 Snowwhite Oakheart)
    - Lizenz: Creative Commons Attribution 4.0 International (CC BY 4.0)
      https://creativecommons.org/licenses/by/4.0/
-   - Herkunft: Erstellt mit VRoid Studio unter Verwendung offizieller Standard-Presets (pixiv Inc., https://vroid.com/en/studio/guidelines).
-   - Bedingungen: Weitergabe und Bearbeitung erlaubt (allowRedistribution: true, modification: allowModification, creditNotation: required, commercialUsage: personalNonProfit).
+   - Herkunft: Erstellt mit VRoid Studio (Standard-Presets, pixiv Inc., https://vroid.com/en/studio/guidelines), Custom-Texturen und Blender 5.3.
+   - Bedingungen: Weitergabe und Bearbeitung erlaubt (`allowRedistribution: true`, `modification: allowModificationRedistribution`, `creditNotation: required`, `commercialUsage: personalNonProfit`).
 
-2. **Anime Man.vrm** (AvatarSample_Z_VRM10)
-   - Urheber: pixiv VRoid Project (Modellierer: yomox9)
-   - Lizenz: VRoid Sample Model License (https://vroid.pixiv.help/hc/ja/articles/4402394424089-AvatarSample-A-Z)
-   - Bedingungen: Weitergabe und Modifikation erlaubt (allowRedistribution: true, modification: allowModificationRedistribution).
+2. **Sota Minase.vrm** (VRM 1.0)
+   - Urheber: Snowwhite Oakheart ((C) 2026 Snowwhite Oakheart)
+   - Lizenz: Creative Commons Attribution 4.0 International (CC BY 4.0)
+     https://creativecommons.org/licenses/by/4.0/
+   - Herkunft: Erstellt mit VRoid Studio (Standard-Presets, pixiv Inc.), Custom-Texturen und Blender 5.3.
+   - Bedingungen: Weitergabe und Bearbeitung erlaubt (`allowRedistribution: true`, `modification: allowModificationRedistribution`, `creditNotation: required`, `commercialUsage: personalNonProfit`).
 
-3. **Seed-san.vrm** (シードさん)
+3. **Lirwen.vrm** (VRM 1.0)
+   - Urheber: Snowwhite Oakheart ((C) 2026 Snowwhite Oakheart)
+   - Lizenz: Creative Commons Attribution 4.0 International (CC BY 4.0)
+     https://creativecommons.org/licenses/by/4.0/
+   - Herkunft: Erstellt mit VRoid Studio (Standard-Presets, pixiv Inc.), Custom-Texturen und Blender 5.3.
+   - Bedingungen: Weitergabe und Bearbeitung erlaubt (`allowRedistribution: true`, `modification: allowModificationRedistribution`, `creditNotation: required`, `commercialUsage: personalNonProfit`).
+
+4. **Faelion.vrm** (VRM 1.0)
+   - Urheber: Snowwhite Oakheart ((C) 2026 Snowwhite Oakheart)
+   - Lizenz: Creative Commons Attribution 4.0 International (CC BY 4.0)
+     https://creativecommons.org/licenses/by/4.0/
+   - Herkunft: Erstellt mit VRoid Studio (Standard-Presets, pixiv Inc.), Custom-Texturen und Blender 5.3.
+   - Bedingungen: Weitergabe und Bearbeitung erlaubt (`allowRedistribution: true`, `modification: allowModificationRedistribution`, `creditNotation: required`, `commercialUsage: personalNonProfit`).
+
+5. **Seed-san.vrm** (シードさん)
    - Urheber: VRM Consortium / pixiv Inc.
    - Quelle: https://github.com/vrm-c/vrm-specification/tree/master/samples/Seed-san
    - Lizenz: Creative Commons Zero v1.0 Universal (CC0 1.0 - Public Domain Dedication)
      https://creativecommons.org/publicdomain/zero/1.0/
    - Bedingungen: Vollständig frei nutzbar, veränderbar und weiterverbreitbar ohne Einschränkungen.
+
+## Weitere Modelle im Daten-Repository (`otakusoul-data`)
+
+- **Hinata Sakurai.vrm** (VRM 1.0, © 2026 Snowwhite Oakheart, CC BY 4.0): Über den Hub / `otakusoul-data` beziehbar.
 
 ## Mitgelieferte MMD-Modelle (PMX, im Repository versioniert)
 
