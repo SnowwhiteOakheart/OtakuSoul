@@ -29,12 +29,13 @@ try {
   await card.waitForDisplayed({ timeout: 10_000, timeoutMsg: 'Importiertes Modell fehlt im Manager' });
 
   // Filter and search.
+  // Each kind is scanned on its own; count only once all are in.
+  await browser.waitUntil(async () => (await cards('live2d')).length > 0 && (await cards('vrm')).length > 1, { timeout: 10_000, timeoutMsg: 'mitgelieferte Modelle fehlen' });
   const all = (await cards()).length;
   const live2d = (await cards('live2d')).length;
   const vrm = (await cards('vrm')).length;
   const inochi2d = (await cards('inochi2d')).length;
   assert.equal(all, live2d + vrm + inochi2d);
-  assert.ok(live2d > 0 && vrm > 1, 'mitgelieferte Modelle fehlen');
   await browser.$('[role="radio"][data-radio-value="live2d"]').click();
   await browser.waitUntil(async () => (await cards()).length === live2d && (await cards('live2d')).length === live2d, { timeout: 3000, timeoutMsg: 'Filter Live2D zeigt andere Modellarten' });
   await browser.$('[role="radio"][data-radio-value="all"]').click();

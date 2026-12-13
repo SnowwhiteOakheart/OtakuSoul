@@ -4,11 +4,34 @@ import assert from 'node:assert/strict';
 import { copyFileSync, existsSync, mkdtempSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
+import { inflateRawSync } from 'node:zlib';
 import { launch } from './harness.mjs';
 
 const shared = mkdtempSync(path.join(tmpdir(), 'otakusoul-figur-'));
 const free = path.join(shared, 'frei.otakusoul');
 const locked = path.join(shared, 'gesperrt.otakusoul');
+
+/** Everything readable in the package: the ZIP's files unpacked, the card decoded from its picture. */
+const unpack = (file) => {
+  const zip = readFileSync(file);
+  const end = zip.lastIndexOf(Buffer.from('PK\x05\x06', 'latin1'));
+  const texts = {};
+  let at = zip.readUInt32LE(end + 16);
+  for (let i = zip.readUInt16LE(end + 10); i > 0; i -= 1) {
+    const [method, size, nameLength] = [zip.readUInt16LE(at + 10), zip.readUInt32LE(at + 20), zip.readUInt16LE(at + 28)];
+    const name = zip.toString('utf8', at + 46, at + 46 + nameLength);
+    const local = zip.readUInt32LE(at + 42);
+    const start = local + 30 + zip.readUInt16LE(local + 26) + zip.readUInt16LE(local + 28);
+    const raw = zip.subarray(start, start + size);
+    const data = method === 8 ? inflateRawSync(raw) : raw;
+    if (name.endsWith('.png')) {
+      const card = /chara\0([A-Za-z0-9+/=]+)/.exec(data.toString('latin1'));
+      texts[name] = Buffer.from(card[1], 'base64').toString('utf8');
+    } else if (!name.endsWith('.vrm')) texts[name] = data.toString('utf8');
+    at += 46 + nameLength + zip.readUInt16LE(at + 30) + zip.readUInt16LE(at + 32);
+  }
+  return texts;
+};
 
 const open = async () => {
   const app = await launch();
@@ -62,11 +85,17 @@ try {
   });
   const written = await giver.invoke('export_figure_package', { profile: saved, targetPath: free });
   assert.deepEqual(written, { avatar: 'included', voice: true, lorebooks: 1 });
-  const bytes = readFileSync(free).toString('latin1');
-  for (const private_ of [secret, '192.168.0.5', giver.home]) assert.ok(!bytes.includes(private_), `im Paket: ${private_}`);
+  const inside = unpack(free);
+  assert.deepEqual(Object.keys(inside).toSorted(), ['LIESMICH.txt', 'figur.json', 'karte.png', 'lorebooks/01_Paketwelt.json', 'stimme.json']);
+  assert.match(inside['karte.png'], /Reist gern/);
+  const own = [secret, '192.168.0.5', path.basename(giver.home), path.dirname(vrm.path), JSON.stringify(path.dirname(vrm.path)).slice(1, -1)];
+  for (const [name, text] of Object.entries(inside)) {
+    for (const part of own) assert.ok(!text.includes(part), `${name} verrät: ${part}`);
+  }
   // A VRoid Hub model stays here.
   const vroid = { ...saved, card: card({ custom_vrm: 'vroid:123' }) };
   assert.equal((await giver.invoke('export_figure_package', { profile: vroid, targetPath: locked })).avatar, 'vroid');
+  assert.ok(!unpack(locked)['karte.png'].includes('vroid:'), 'Karte nennt das VRoid-Modell');
   await giver.close();
   giver = null;
 
