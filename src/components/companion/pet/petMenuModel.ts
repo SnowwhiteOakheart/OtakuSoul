@@ -129,6 +129,9 @@ export interface PetMenuArgs {
   startPeek: () => void;
   endPeek: () => void;
   feeding: boolean;
+  /** The toy ball lies on the desktop. */
+  ballOut: boolean;
+  toggleBall: () => void;
   /** Its favourite food once the user found it out (marked with a heart). */
   favoriteFood?: PetFood['id'] | null;
   startFeeding: (food: PetFood) => void;
@@ -189,6 +192,13 @@ export function buildPetMenu(a: PetMenuArgs): PetMenuModel {
     { id: 'compose', label: t('pet.compose'), icon: MessageCircle, action: a.openCompose },
     { id: 'talk', label: t(a.talking ? 'pet.talkStop' : 'pet.talk'), icon: Mic, checked: a.talking, action: a.toggleTalk },
     { id: 'pat', label: t('pet.pat'), icon: Hand, action: a.pat },
+    {
+      id: 'ball',
+      label: t(a.ballOut ? 'pet.ballAway' : 'pet.ballPlay'),
+      glyph: '🏐',
+      enabled: prefs.physics && prefs.idleActions,
+      action: a.toggleBall,
+    },
     {
       id: 'feed',
       label: t('pet.feed'),

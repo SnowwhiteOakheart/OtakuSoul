@@ -196,6 +196,9 @@ export type PetCue =
   | { kind: 'plan'; plan: PetPlanKind }
   /** A step of its plan: the caller walks it there (`goTo`, then `goalReached`). */
   | { kind: 'walkTo'; x: number }
+  /** It bends for the ball; puts it down again (`home`: brought back, else dropped on the way). */
+  | { kind: 'take' }
+  | { kind: 'give'; home: boolean }
   /** Where it waits for the other pet; `synced` goes on. */
   | { kind: 'sync'; n: number }
   /** The time with the other pet is over (done, or something came in between). */

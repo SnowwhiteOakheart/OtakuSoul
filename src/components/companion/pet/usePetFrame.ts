@@ -15,6 +15,8 @@ export function usePetFrame() {
   const [faceOverride, setFaceOverride] = useState<string | null>(null);
   const [hop, setHop] = useState(false);
   const [loop, setLoop] = useState<LoopRole | null>(null);
+  /** Which way it is turned (rad, + right): what it holds is there. */
+  const [turn, setTurn] = useState(0);
   /** Sitting on the ground or a window's edge (VRM pose of its own). */
   const [seat, setSeat] = useState<PetSeat | null>(null);
   const [seatPose, setSeatPose] = useState<SeatPose | null>(null);
@@ -35,6 +37,7 @@ export function usePetFrame() {
     setFaceOverride(frame.expression);
     setHop(frame.hop);
     setLoop(frame.loop);
+    setTurn(frame.turn);
     setSeat(frame.seat);
     setSeatPose(frame.seatPose);
     setHang(frame.hang);
@@ -47,5 +50,5 @@ export function usePetFrame() {
     sittingRef.current = frame.loop === 'sit';
   }, []);
 
-  return { mode, faceOverride, hop, loop, seat, seatPose, hang, recover, eat, hands, fx, build, seatRef, sittingRef, applyFrame };
+  return { mode, faceOverride, hop, loop, turn, seat, seatPose, hang, recover, eat, hands, fx, build, seatRef, sittingRef, applyFrame };
 }

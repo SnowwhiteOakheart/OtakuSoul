@@ -23,6 +23,7 @@ import {
   type PetPrefs,
 } from '../../../services/desktopPet';
 import { planLeap, scoutPlan, walkSpan, type World } from './petRoutes';
+import type { PlanStep } from './petPlans';
 import type { PeerReport } from './petSocial';
 import type { PetPlanKind } from './petPlans';
 import { bubbleSide, type BubbleSide, type PetBehavior, type PetSeat } from '../petBehavior';
@@ -231,6 +232,15 @@ export function usePetWindowPhysics({
     },
     [behavior, world],
   );
+
+  /** The steps down to the ground from where it stands ([] there already), null without a way. */
+  const wayDown = useCallback((): PlanStep[] | null => {
+    const here = world();
+    if (!here) return null;
+    if (here.body.support === null) return [];
+    const found = scoutPlan('descend', here, Math.random);
+    return found && [{ do: 'walk', x: found.points[0]!, pace: 1.5 }, { do: 'leap', target: null }];
+  }, [world]);
 
   /** Walks it to a place of its plan (physical x of the feet). */
   const walkTo = useCallback(
@@ -681,6 +691,7 @@ export function usePetWindowPhysics({
     place: standingAt,
     setPeer,
     setSpot,
+    wayDown,
     readBubbleSide,
     currentHeight,
     holdWindow,

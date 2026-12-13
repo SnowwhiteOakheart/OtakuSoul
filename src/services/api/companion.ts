@@ -112,6 +112,14 @@ export const companionApi = {
     return await invoke<boolean>('toggle_pet_guest', { enable, placement: placement ?? null });
   },
 
+  /** Puts the toy ball on the desktop (needs the pet open) or takes it away; `placement` as for the pet. */
+  togglePetBall: async (
+    enable: boolean,
+    placement?: { x?: number; y?: number; width: number; height: number },
+  ): Promise<boolean> => {
+    return await invoke<boolean>('toggle_pet_ball', { enable, placement: placement ?? null });
+  },
+
   /** Opens or hides the desktop pet; a new window starts at `placement` (physical position, logical size). */
   toggleDesktopPet: async (
     enable: boolean,

@@ -1,6 +1,7 @@
 import type React from 'react';
 import { KNOCK_HITS_S, type PetHands } from '../../avatar/handTimeline';
 import type { PetWeather } from '../../../services/desktopPet';
+import { BallPicture } from '../PetBall';
 import { BUILD_MS, type PetBuild, type PetFx } from '../petBehavior';
 
 /**
@@ -20,6 +21,8 @@ interface PetPropsProps {
   height: number;
   fx: PetFx | null;
   hands: PetHands | null;
+  /** Which way the figure is turned (rad, + right). */
+  turn?: number;
   build: PetBuild | null;
   /** Night cap (props on, at night, upright). */
   nightCap: boolean;
@@ -192,6 +195,7 @@ export function PetProps({
   height,
   fx,
   hands,
+  turn = 0,
   build,
   nightCap,
   sky,
@@ -215,8 +219,8 @@ export function PetProps({
         </span>
       )}
       {hands?.kind === 'carry' && (
-        <span className="pet-fx pet-prop-in" style={{ ...at(-0.07, chest, height), fontSize: size }}>
-          ✉️
+        <span className="pet-fx pet-prop-in" style={{ ...(hands.item === 'ball' ? at(-0.045 * Math.cos(turn) + 0.17 * Math.sin(turn), chest - 0.04, height) : at(-0.07, chest, height)), fontSize: size }}>
+          {hands.item === 'ball' ? <BallPicture size={size * 1.15} /> : '✉️'}
         </span>
       )}
       {hands?.kind === 'read' && (

@@ -23,6 +23,8 @@ export interface PetHands {
   id: number;
   /** The hand of a one-handed pose (the right one, unless said otherwise). */
   side?: 'left' | 'right';
+  /** What `carry` holds (a letter, unless said otherwise). */
+  item?: 'ball';
 }
 
 /** Caught a window's edge: hangs this long … */

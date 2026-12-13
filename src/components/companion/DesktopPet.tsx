@@ -112,6 +112,7 @@ import { buildPetMenu, type PetMenuArgs, type PetMenuItem } from './pet/petMenuM
 import { PetFigureCanvas } from './pet/PetFigureCanvas';
 import { usePetWindowPhysics } from './pet/usePetWindowPhysics';
 import { usePetPeer } from './pet/usePetPeer';
+import { usePetBall } from './pet/usePetBall';
 import { usePetSounds } from './pet/usePetSounds';
 import { usePetLife } from './pet/usePetLife';
 import { usePetFeeding } from './pet/usePetFeeding';
@@ -175,7 +176,7 @@ export const DesktopPet: React.FC = () => {
   const [bubbleSideNow, setBubbleSideNow] = useState<BubbleSide>('center');
   const [prefs, setPrefs] = useState<PetPrefs>(loadPetPrefs);
   const [behavior] = useState(() => new PetBehavior(performance.now()));
-  const { mode, faceOverride, hop, loop, seat, seatPose, hang, recover, eat, hands, fx, build, seatRef, sittingRef, applyFrame } =
+  const { mode, faceOverride, hop, loop, turn, seat, seatPose, hang, recover, eat, hands, fx, build, seatRef, sittingRef, applyFrame } =
     usePetFrame();
   /** Face of the sentence the voice is reading right now. */
   const [sentenceFace, setSentenceFace] = useState<string | null>(null);
@@ -249,6 +250,7 @@ export const DesktopPet: React.FC = () => {
     place,
     setPeer,
     setSpot,
+    wayDown,
     readBubbleSide,
     currentHeight,
     holdWindow,
@@ -402,6 +404,11 @@ export const DesktopPet: React.FC = () => {
     behavior.setFocus(focus, performance.now());
   }, [behavior, focus]);
   const { soundFrame } = usePetSounds(behavior, prefsRef);
+  const ballWords = useCallback(
+    () => (Math.random() < 0.5 ? tRef.current((['pet.ballBack1', 'pet.ballBack2', 'pet.ballBack3'] as const)[Math.floor(Math.random() * 3)]!) : null),
+    [tRef],
+  );
+  const { ballOut, toggleBall, ballTick, onBallCue } = usePetBall({ behavior, place, wayDown, say, fetched: ballWords });
   const onPeerCue = usePetPeer({ behavior, temperament, prefsRef, awayRef, place, setPeer });
   usePetSurroundings({ behavior, prefs, screen, stageRef, awayRef, speakingRef, prefsRef });
   usePetGame({ behavior, screen, away, prefsRef, speakingRef, say });
@@ -523,6 +530,7 @@ export const DesktopPet: React.FC = () => {
       applyFrame(frame);
       soundFrame(frame, now);
       lifeRef.current.settled(frame.mode);
+      ballTick(now);
       const headNow = headEnd();
       setHeadLine((was) => (Math.abs(was - headNow) < 0.004 ? was : headNow));
       setWinHeight((was) => (was === window.innerHeight ? was : window.innerHeight));
@@ -567,6 +575,7 @@ export const DesktopPet: React.FC = () => {
           else leapTo(target, now);
         }
         else if (cue.kind === 'sync' || cue.kind === 'socialOver') onPeerCue(cue);
+        else if (cue.kind === 'take' || cue.kind === 'give') onBallCue(cue);
         else if (cue.kind === 'visit') void comeHere('walk');
         // The window moves when the stamping foot comes down.
         else if (cue.kind === 'kick') {
@@ -583,7 +592,7 @@ export const DesktopPet: React.FC = () => {
       }
     }, BEHAVIOR_TICK_MS);
     return () => window.clearInterval(timer);
-  }, [behavior, say, playLocalGesture, startJump, scout, walkTo, leapTo, settleDrag, setWalkDirection, onPeerCue, askRemark, comeHere, kickSupport, headEnd, windowAt, applyFrame, soundFrame]);
+  }, [behavior, say, playLocalGesture, startJump, scout, walkTo, leapTo, settleDrag, setWalkDirection, onPeerCue, askRemark, comeHere, kickSupport, headEnd, windowAt, applyFrame, soundFrame, ballTick, onBallCue]);
 
   // State, voice and pointer from the main window and the backend.
   useEffect(() => {
@@ -1097,6 +1106,8 @@ export const DesktopPet: React.FC = () => {
     endPeek: () => afterMenu(endPeek),
     feeding: isFeeding,
     favoriteFood: life.favorite,
+    ballOut,
+    toggleBall: () => afterMenu(() => toggleBall(!ballOut)),
     startFeeding: (food) => afterMenu(() => startFeeding(food)),
     stopFeeding: () => afterMenu(stopFeeding),
     timer: alarm,
@@ -1130,6 +1141,7 @@ export const DesktopPet: React.FC = () => {
       height={winHeight}
       fx={fx}
       hands={upright ? hands : null}
+      turn={turn}
       build={upright ? build : null}
       nightCap={prefs.props && life.night && upright && !recover}
       sky={prefs.props && upright ? life.sky : null}

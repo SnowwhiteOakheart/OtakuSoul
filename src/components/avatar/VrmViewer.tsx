@@ -826,7 +826,9 @@ export const VrmViewer = ({
                 .addScaledVector(eatFront, 0.085 * modelHeight)
                 .addScaledVector(eatLeft, (0.012 * Math.cos(circle) - 0.01) * modelHeight);
             } else if (handPose.kind === 'carry') {
-              hipsNode.getWorldPosition(handTarget).addScaledVector(upAxis, 0.27 * modelHeight).addScaledVector(eatFront, 0.16 * modelHeight).addScaledVector(eatLeft, -0.04 * modelHeight);
+              // A letter is held up, the ball lies in the hand.
+              const up = handPose.item === 'ball' ? 0.15 : 0.27;
+              hipsNode.getWorldPosition(handTarget).addScaledVector(upAxis, up * modelHeight).addScaledVector(eatFront, 0.16 * modelHeight).addScaledVector(eatLeft, -0.04 * modelHeight);
             } else {
               hipsNode.getWorldPosition(handTarget).addScaledVector(upAxis, 0.24 * modelHeight).addScaledVector(eatFront, 0.15 * modelHeight).addScaledVector(eatLeft, out * 0.07 * modelHeight);
             }

@@ -24,6 +24,12 @@ export const PET_GUEST_VISIBILITY_EVENT = 'pet:guest-visibility';
 /** Pet ↔ guest pet: where each of them stands (`PeerReport`), and their scenes together (`SocialMessage`). */
 export const PET_PEER_EVENT = 'pet:peer';
 export const PET_SOCIAL_EVENT = 'pet:social';
+/** The toy ball's window, and the events between it and the pet (`BallNews`, `BallOrder`). */
+export const BALL_LABEL = 'pet_ball';
+export const PET_BALL_EVENT = 'pet:ball';
+export const PET_BALL_ORDER_EVENT = 'pet:ball-order';
+/** This webview is the toy ball (`index.html?pet=true&ball=true`). */
+export const IS_PET_BALL = typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('ball') === 'true';
 /** This webview is the guest pet (`?guest=true`): it keeps its own place and size and touches no shared state. */
 export const IS_GUEST_PET = typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('guest') === 'true';
 
@@ -740,6 +746,6 @@ export const listenOwn = <T>(event: string, handler: (event: { payload: T }) => 
   }
   // Only the real pet windows are scoped: a test window showing the pet interface (label `main`) is
   // fed by plain `emit`, which labelled listeners do not hear.
-  const scoped = label === PET_LABEL || label === GUEST_LABEL;
+  const scoped = label === PET_LABEL || label === GUEST_LABEL || label === BALL_LABEL;
   return listen<T>(event, handler, scoped ? { target: label } : undefined);
 };

@@ -13,6 +13,7 @@ import {
 import { landingFor, RECOVER_PHASES, recoverClock, type Landing } from '../avatar/hangTimeline';
 import type { EdgeCorner } from './petPhysics';
 import {
+  PLAN_FETCH_MS,
   PLAN_GLANCE_MS,
   PLAN_LEAP_MS,
   PLAN_MS,
@@ -23,6 +24,7 @@ import {
   STEP_GAP_MS,
   type PetPlan,
   type PetPlanKind,
+  type PlanStep,
   type PetScout,
 } from './pet/petPlans';
 import { SYNC_WAIT_MS, type SocialAct, type SocialStep } from './pet/petSocial';
@@ -203,6 +205,9 @@ export class PetBehavior {
   private handPose: (PetHands & { start: number }) | null = null;
   private handId = 0;
   private carryId: number | null = null;
+  /** The ball in its hands (the hands' pose id), and whether it got home with it. */
+  private ballId: number | null = null;
+  private ballHome = false;
   private readId: number | null = null;
   /** The effect showing, until when. */
   private fx: (PetFx & { until: number }) | null = null;
@@ -984,7 +989,8 @@ export class PetBehavior {
 
   /** The caller found what the plan needs: off it goes. */
   follow(now: number, kind: PetPlanKind, scout: PetScout) {
-    if (this.mode !== 'idle' || this.action || !this.free) return;
+    // Meanwhile it may have set out after the ball or with the other pet.
+    if (this.mode !== 'idle' || this.action || this.plan || !this.free) return;
     this.plan = { kind, steps: planSteps(kind, scout, this.random), readyAt: now, until: now + PLAN_MS };
   }
 
@@ -997,6 +1003,45 @@ export class PetBehavior {
   get sociable(): boolean {
     const busy = this.action?.come || this.action?.chase || this.action?.build;
     return this.free && this.mode === 'idle' && this.grounded && !this.onLedge && !this.plan && !this.attending && !busy;
+  }
+
+  /** It could run after the ball right now (also while music plays: the user asked for it). */
+  get playful(): boolean {
+    return this.willing && this.mode === 'idle' && this.grounded && !this.onLedge && !this.attending && this.plan?.kind !== 'fetch';
+  }
+
+  /** A fetch goes on where its own plans would not: to music, on battery, calm or not. */
+  private get willing() {
+    return this.physics && this.idleActions && !this.focused && !this.peeking && this.pose !== 'sit';
+  }
+
+  /** After the ball: down to the ground (`down`), there, and back with it to where it was thrown from. */
+  fetch(now: number, down: PlanStep[], ball: number, home: number): boolean {
+    if (!this.playful) return false;
+    const pace = 1.9 + this.traits.eager * 0.5;
+    this.action = null;
+    this.ballHome = false;
+    this.plan = {
+      kind: 'fetch',
+      steps: [...down, { do: 'walk', x: ball, pace }, { do: 'glance', gaze: { x: 0, y: -0.9 } }, { do: 'take' }, { do: 'walk', x: home, pace: pace * 0.75 }],
+      readyAt: now,
+      until: now + PLAN_MS,
+    };
+    return true;
+  }
+
+  /** The ball is in its hands now, or no longer. */
+  holdBall(on: boolean) {
+    if (on) this.handId += 1;
+    this.ballId = on ? this.handId : null;
+  }
+
+  /** The user has the ball again, or it is out of reach: no more running after it. */
+  dropFetch(now: number) {
+    if (this.plan?.kind !== 'fetch') return;
+    this.plan = null;
+    if (this.action?.planned) this.action = null;
+    this.nextActionAt = now + this.gap();
   }
 
   /** Something with the other pet: works these steps off like a plan; false when it cannot now. */
@@ -1033,13 +1078,13 @@ export class PetBehavior {
     const plan = this.plan;
     if (!plan) return;
     this.plan = null;
-    if (plan.kind !== 'social') this.planBlocked.set(plan.kind, now + PLAN_RETRY_MS);
+    if (plan.kind !== 'social' && plan.kind !== 'fetch') this.planBlocked.set(plan.kind, now + PLAN_RETRY_MS);
     this.action = null;
     if (this.mode === 'idle') this.perform(now, 'think');
   }
 
   /** What it is up to right now (null = nothing in particular). */
-  get planning(): PetPlanKind | 'social' | null {
+  get planning(): PetPlanKind | 'social' | 'fetch' | null {
     return this.plan?.kind ?? null;
   }
 
@@ -1052,7 +1097,9 @@ export class PetBehavior {
   goTo(now: number, direction: -1 | 1) {
     const step = this.plan?.steps[0];
     if (step?.do !== 'walk' || this.mode !== 'idle') return;
-    this.action = { kind: 'walk', start: now, end: now + PLAN_WALK_MS, direction, goal: true, planned: true, pace: step.pace };
+    // The ball may lie two screens away.
+    const limit = this.plan?.kind === 'fetch' ? PLAN_FETCH_MS : PLAN_WALK_MS;
+    this.action = { kind: 'walk', start: now, end: now + limit, direction, goal: true, planned: true, pace: step.pace };
   }
 
   goalReached(now: number) {
@@ -1067,9 +1114,10 @@ export class PetBehavior {
     plan.steps.shift();
     const [min, max] = STEP_GAP_MS;
     // With the other pet it keeps time.
-    plan.readyAt = plan.kind === 'social' ? now : now + min + this.random() * (max - min);
+    plan.readyAt = plan.kind === 'social' || plan.kind === 'fetch' ? now : now + min + this.random() * (max - min);
     if (plan.steps.length === 0) {
       if (plan.kind === 'social') this.brokeOff = false;
+      if (plan.kind === 'fetch') this.ballHome = true;
       this.plan = null;
       this.nextActionAt = now + this.gap();
     }
@@ -1092,6 +1140,10 @@ export class PetBehavior {
         if (this.floorSit) this.startHands(now, 'jump');
         this.action = { kind: 'jump', start: now, end: now + PLAN_LEAP_MS };
         this.cues.push({ kind: 'leap', target: step.target });
+        break;
+      case 'take':
+        this.action = { kind: 'nod', start: now, end: now + 500 };
+        this.cues.push({ kind: 'take' });
         break;
       case 'sync':
         this.action = { kind: 'social', start: now, end: now + SYNC_WAIT_MS, social: { act: 'look', side: step.side, sync: step.n } };
@@ -1350,6 +1402,7 @@ export class PetBehavior {
   private handsFrame(frame: PetFrame): PetHands | null {
     if (frame.hang || frame.recover || frame.eat) return null;
     if (this.handPose) return { kind: this.handPose.kind, id: this.handPose.id, side: this.handPose.side };
+    if (this.ballId !== null && frame.mode !== 'dragged' && frame.mode !== 'falling') return { kind: 'carry', id: this.ballId, item: 'ball' };
     if (this.carryId !== null && frame.mode !== 'dragged' && frame.mode !== 'falling') return { kind: 'carry', id: this.carryId };
     if (this.readId !== null && frame.mode !== 'dragged' && frame.mode !== 'falling' && frame.mode !== 'walking') {
       return { kind: 'read', id: this.readId };
@@ -1365,6 +1418,16 @@ export class PetBehavior {
     if (this.socialOn && this.plan?.kind !== 'social') {
       this.socialOn = false;
       this.cues.push({ kind: 'socialOver' });
+    }
+    // The run is over with the ball in its hands: it puts it down, proud when it got home.
+    if (this.ballId !== null && this.plan?.kind !== 'fetch') {
+      this.ballId = null;
+      this.cues.push({ kind: 'give', home: this.ballHome });
+      if (this.ballHome) {
+        this.react(now, 'happy', REACT_MS);
+        this.hopUntil = now + HOP_MS;
+        this.cues.push({ kind: 'play' });
+      }
     }
     const cues = this.cues;
     this.cues = [];
@@ -1382,7 +1445,7 @@ export class PetBehavior {
     if (this.mode === 'reacting' && now >= this.modeUntil) this.mode = 'idle';
     const talking = this.speaking || now < this.talkUntil;
     if (this.mode === 'idle' || this.mode === 'talking') this.mode = talking ? 'talking' : 'idle';
-    if (this.mode === 'idle' && !this.focus && this.plan?.kind !== 'social' && now - this.lastPointer > this.dozeAfter()) {
+    if (this.mode === 'idle' && !this.focus && this.plan?.kind !== 'social' && this.plan?.kind !== 'fetch' && now - this.lastPointer > this.dozeAfter()) {
       this.mode = 'dozing';
       this.action = null;
       this.cues.push({ kind: 'bubble', text: 'doze' });
@@ -1393,7 +1456,7 @@ export class PetBehavior {
     if (this.action?.corner && (now >= this.action.end || this.corner?.toward !== this.action.direction)) this.atCorner(now);
     // Carried off, fallen, asleep or the user wants something else: the plan is forgotten.
     const lost = this.mode === 'dragged' || this.mode === 'dozing' || (this.mode === 'falling' && !this.leaping);
-    if (this.plan && (lost || !this.free || now >= this.plan.until)) {
+    if (this.plan && (lost || !(this.plan.kind === 'fetch' ? this.willing : this.free) || now >= this.plan.until)) {
       this.plan = null;
       if (this.action?.planned) this.action = null;
       this.nextActionAt = Math.max(this.nextActionAt, now + this.gap());

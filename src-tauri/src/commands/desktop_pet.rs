@@ -14,6 +14,8 @@ pub const PET_LABEL: &str = "desktop_pet";
 pub const GUEST_LABEL: &str = "desktop_pet_guest";
 /// Both pet windows, the main one first.
 #[cfg(windows)]
+/// The toy ball the user throws for the pet.
+const BALL_LABEL: &str = "pet_ball";
 const PET_LABELS: [&str; 2] = [PET_LABEL, GUEST_LABEL];
 
 /// Pointer polling rate: smooth enough for head tracking, cheap for the main thread.
@@ -263,6 +265,9 @@ pub async fn toggle_desktop_pet(
             if let Some(guest) = app.get_webview_window(GUEST_LABEL) {
                 let _ = guest.destroy();
             }
+            if let Some(ball) = app.get_webview_window(BALL_LABEL) {
+                let _ = ball.destroy();
+            }
         }
     } else if enable {
         let (width, height) = placement
@@ -397,6 +402,58 @@ pub async fn toggle_pet_guest(
     #[cfg(any(windows, target_os = "linux"))]
     spawn_platform_watch(app.clone(), GUEST_LABEL);
     let _ = app.emit_to("main", "pet:guest-visibility", true);
+    Ok(true)
+}
+
+/// Puts the toy ball on the desktop or takes it away: a small window of its own that the user
+/// grabs and throws and the pet fetches (it needs the pet to be open).
+#[tauri::command]
+pub async fn toggle_pet_ball(
+    app: AppHandle,
+    enable: bool,
+    placement: Option<PetPlacement>,
+) -> Result<bool, String> {
+    if let Some(window) = app.get_webview_window(BALL_LABEL) {
+        if !enable {
+            let _ = window.destroy();
+        }
+        return Ok(enable);
+    }
+    if !enable || app.get_webview_window(PET_LABEL).is_none() {
+        return Ok(false);
+    }
+    // As `BALL_WINDOW` in `petBall.ts`.
+    const SIZE: f64 = 56.0;
+    let mut builder = tauri::WebviewWindowBuilder::new(
+        &app,
+        BALL_LABEL,
+        tauri::WebviewUrl::App("index.html?pet=true&ball=true".into()),
+    )
+    .title("OtakuSoul Ball")
+    .inner_size(SIZE, SIZE)
+    .resizable(false)
+    .decorations(false)
+    .transparent(true)
+    .always_on_top(true)
+    .skip_taskbar(true)
+    .shadow(false)
+    .focused(false);
+    builder = crate::modules::test_window::prepare(builder);
+    if let Some(home) = crate::modules::paths::isolated_home() {
+        builder = builder.data_directory(home.join("webview"));
+    }
+    let window = builder
+        .build()
+        .map_err(|e| crate::err!("backend.companion.overlayWindow", error = e))?;
+    let start = placement
+        .and_then(|p| p.x.zip(p.y))
+        .filter(|&(x, y)| position_on_screen(&app, x, y));
+    if let Some((x, y)) = start.or_else(|| default_position(&app, SIZE, SIZE)) {
+        let _ = window.set_position(tauri::PhysicalPosition::new(x, y));
+    }
+    if crate::modules::test_window::background() {
+        crate::modules::test_window::show(&window);
+    }
     Ok(true)
 }
 

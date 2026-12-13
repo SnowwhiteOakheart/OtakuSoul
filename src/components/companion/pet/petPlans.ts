@@ -31,11 +31,13 @@ export type PlanStep =
   | SocialStep
   | { do: 'leap'; target: string | null }
   | { do: 'act'; action: PetAction }
+  /** Picks up the ball in front of its feet. */
+  | { do: 'take' }
   /** Sits down where it is (a window's corner or the ground), or looks around when it cannot sit. */
   | { do: 'rest' };
 
 export interface PetPlan {
-  kind: PetPlanKind | 'social';
+  kind: PetPlanKind | 'social' | 'fetch';
   steps: PlanStep[];
   /** The next step starts no sooner (a breath between two steps). */
   readyAt: number;
@@ -52,6 +54,8 @@ export const PLAN_RETRY_MS = 25_000;
 export const PLAN_GLANCE_MS = 1300;
 /** Walking to a plan's place gives up after this long. */
 export const PLAN_WALK_MS = 25_000;
+/** … and running after the ball or back with it. */
+export const PLAN_FETCH_MS = 100_000;
 /** Crouching and taking off take less than this; after it the jump did not happen. */
 export const PLAN_LEAP_MS = 1500;
 
