@@ -12,7 +12,18 @@ const SERVICE: &str = "com.snowwhite.otakusoul";
 
 static STORE_WARNING_SHOWN: AtomicBool = AtomicBool::new(false);
 
+/// An end-to-end run (`e2e/harness.mjs`: throwaway profile plus its marker) never touches the
+/// credential store: it belongs to the whole computer, so a test would read the user's real keys
+/// and, by saving an empty one, delete them. The keys then stay in the throwaway profile's files.
+fn test_run() -> bool {
+    crate::modules::paths::isolated_home().is_some()
+        && std::env::var_os("OTAKUSOUL_E2E_BACKGROUND").is_some()
+}
+
 fn entry(account: &str) -> Option<keyring::Entry> {
+    if test_run() {
+        return None;
+    }
     match keyring::Entry::new(SERVICE, account) {
         Ok(entry) => Some(entry),
         Err(e) => {
