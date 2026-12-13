@@ -17,6 +17,7 @@ pub mod device_sync;
 pub mod edge_tts_drm;
 pub mod emotions;
 pub mod error;
+pub mod figure_package;
 pub mod gguf;
 pub mod group_chat;
 pub mod hardware;

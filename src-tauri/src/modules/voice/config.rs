@@ -80,6 +80,13 @@ pub fn load_character_voice_config(char_id: &str) -> VoiceConfig {
     config
 }
 
+/// The voice the user saved for this character; `None` while it has only the default one.
+pub fn saved_character_voice_config(char_id: &str) -> Option<VoiceConfig> {
+    get_voice_config_path(char_id)
+        .exists()
+        .then(|| load_character_voice_config(char_id))
+}
+
 fn voice_secret_prefix(path: &Path) -> String {
     let stem = path
         .file_stem()

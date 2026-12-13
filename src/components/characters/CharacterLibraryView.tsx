@@ -19,6 +19,7 @@ import {
   RotateCcw,
   Compass,
   MoreHorizontal,
+  Package,
   SearchX,
   UserPlus,
   Share2,
@@ -35,6 +36,7 @@ import { confirmDialog, toast } from '../ui/feedback';
 import { DropdownMenu } from '../ui/DropdownMenu';
 import { EmptyState } from '../ui/EmptyState';
 import { errorMessage } from '../../utils/errors';
+import { exportSummary, importSummary, PACKAGE_EXTENSION } from './figurePackage';
 import { importWithOverwrite } from '../../services/characterImport';
 import { fillCardMacros, localizeCard } from '../../utils/cardI18n';
 import { useScrollMargin } from '../../hooks/useScrollMargin';
@@ -55,6 +57,7 @@ export const CharacterLibraryView = () => {
     selectCharacter,
     refreshCharacters,
     refreshLorebooks,
+    refreshVrmModels,
     deleteCharacter,
     restoreHiddenCharacters,
     setActiveTab,
@@ -68,6 +71,7 @@ export const CharacterLibraryView = () => {
       selectCharacter: s.selectCharacter,
       refreshCharacters: s.refreshCharacters,
       refreshLorebooks: s.refreshLorebooks,
+      refreshVrmModels: s.refreshVrmModels,
       deleteCharacter: s.deleteCharacter,
       restoreHiddenCharacters: s.restoreHiddenCharacters,
       setActiveTab: s.setActiveTab,
@@ -196,6 +200,14 @@ export const CharacterLibraryView = () => {
               <Download className="w-3.5 h-3.5" />
             </button>
             <button
+              onClick={() => handleExportPackage(char)}
+              className={`${CARD_ACTION_BUTTON} hover:bg-cyan-600`}
+              title={t('package.export', { name: data.name })}
+              aria-label={t('package.export', { name: data.name })}
+            >
+              <Package className="w-3.5 h-3.5" />
+            </button>
+            <button
               onClick={() => setContributing(char)}
               className={`${CARD_ACTION_BUTTON} hover:bg-fuchsia-600`}
               title={t('contribute.menu', { name: data.name })}
@@ -265,9 +277,15 @@ export const CharacterLibraryView = () => {
     try {
       const selected = await open({
         multiple: false,
-        filters: [{ name: translate('library.fileFilterCards'), extensions: ['png', 'json'] }],
+        filters: [{ name: translate('library.fileFilterCards'), extensions: ['png', 'json', PACKAGE_EXTENSION] }],
       });
-      if (selected && typeof selected === 'string') {
+      if (selected && typeof selected === 'string' && selected.toLowerCase().endsWith(`.${PACKAGE_EXTENSION}`)) {
+        const imported = await importWithOverwrite((overwrite) => api.importFigurePackage(selected, overwrite));
+        if (!imported) return;
+        await Promise.all([refreshCharacters(), refreshLorebooks(), refreshVrmModels()]);
+        await selectCharacter(imported.profile);
+        toast.success(importSummary(imported));
+      } else if (selected && typeof selected === 'string') {
         const imported = await importWithOverwrite((overwrite) => api.importCharacterFile(selected, overwrite));
         if (!imported) return;
         await refreshCharacters();
@@ -299,6 +317,21 @@ export const CharacterLibraryView = () => {
       }
     } catch (e) {
       console.error('Failed to export character card:', e);
+      toast.error(translate('library.exportFailed', { error: errorMessage(e) }));
+    }
+  };
+
+  const handleExportPackage = async (char: CharacterProfile) => {
+    const { name } = char.card.data;
+    try {
+      const targetPath = await save({
+        defaultPath: `${name.replace(/[^a-zA-Z0-9_-]/g, '_')}.${PACKAGE_EXTENSION}`,
+        filters: [{ name: translate('package.fileFilter'), extensions: [PACKAGE_EXTENSION] }],
+      });
+      if (!targetPath) return;
+      toast.success(exportSummary(name, await api.exportFigurePackage(char, targetPath)));
+    } catch (e) {
+      console.error('Failed to export figure package:', e);
       toast.error(translate('library.exportFailed', { error: errorMessage(e) }));
     }
   };

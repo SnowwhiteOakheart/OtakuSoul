@@ -389,7 +389,7 @@ struct ClipUse {
 
 /// The JSON part of a glTF file: the first chunk of a `.glb`, or the whole `.gltf` text. Only
 /// the JSON is read, never the (large) binary buffer behind it.
-fn read_gltf_json(path: &Path) -> Result<serde_json::Value, String> {
+pub(crate) fn read_gltf_json(path: &Path) -> Result<serde_json::Value, String> {
     use std::io::Read;
     let invalid = || crate::err!("backend.avatarMotion.modelInvalid");
     let mut file = fs::File::open(path).map_err(|e| {

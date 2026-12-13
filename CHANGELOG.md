@@ -13,6 +13,7 @@
 - Desktop-Pet macht mehr mit der Scheibe: Es haucht sie an und malt ein Herz, drückt sich die Nase platt oder legt die Hand dagegen und wartet, bis Du die Maus dagegenhältst.
 - Desktop-Pet fragt beim Anklopfen auf Wunsch nach etwas, das Du erzählt hast, etwa wie ein Termin war (eine KI-Anfrage je Klopfen, standardmäßig aus).
 - Desktop-Pet: Zeig ihm nur ein bestimmtes Fenster oder einen markierten Bereich statt des ganzen Bildschirms (Windows, Linux mit X11). Die Freigabe nennt genau, was zu sehen ist, OtakuSoul macht für das Bild Platz, und ein Zeichen an der Figur zeigt, solange sie es ansieht.
+- Figur als Komplettpaket weitergeben: Im Charakter-Archiv speicherst Du Karte, Lorebooks und Stimme in einer Datei (`.otakusoul`), dazu den 3D-Avatar, wenn seine Lizenz das erlaubt. Freunde lesen sie über „Importieren“ ein. Schlüssel, geklonte Stimmen und VRoid-Hub-Modelle bleiben bei Dir.
 
 ### Behoben
 

@@ -536,6 +536,8 @@ pub fn run() {
             commands::characters::save_character_card,
             commands::characters::import_character_file,
             commands::characters::export_character_card,
+            commands::characters::export_figure_package,
+            commands::characters::import_figure_package,
             commands::characters::delete_character,
             commands::characters::restore_hidden_characters,
             commands::characters::load_personas,

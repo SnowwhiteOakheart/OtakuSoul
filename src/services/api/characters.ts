@@ -8,6 +8,10 @@ import type {
   Lorebook,
   LorebookEntry,
 } from '../../types';
+import type { FigurePackageExport } from '../../types/generated/FigurePackageExport';
+import type { FigurePackageImport as RawFigurePackageImport } from '../../types/generated/FigurePackageImport';
+
+export type FigurePackageImport = Omit<RawFigurePackageImport, 'profile'> & { profile: CharacterProfile };
 
 export const charactersApi = {
   loadCharacterCard: async (filePath: string): Promise<CharacterProfile> => {
@@ -70,6 +74,17 @@ export const charactersApi = {
     const saved = await invoke<CharacterProfile>('save_character_card', { profile: forBackend(profile) });
     bumpAvatarRevision();
     return withAvatarUrl(saved);
+  },
+
+  /** Writes the figure with lorebooks, voice and, where its licence allows it, its 3D model as one file. */
+  exportFigurePackage: async (profile: CharacterProfile, targetPath: string): Promise<FigurePackageExport> => {
+    return await invoke<FigurePackageExport>('export_figure_package', { profile: forBackend(profile), targetPath });
+  },
+
+  importFigurePackage: async (filePath: string, overwrite = false): Promise<FigurePackageImport> => {
+    const result = await invoke<FigurePackageImport>('import_figure_package', { filePath, overwrite });
+    bumpAvatarRevision();
+    return { ...result, profile: withAvatarUrl(result.profile) };
   },
 
   exportCharacterCard: async (

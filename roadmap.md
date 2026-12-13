@@ -28,7 +28,6 @@ zugänglicher oder verlässlicher, und was stärkt den Kern (Pet, Gedächtnis, P
 | A1 | VRoid Hub mit echtem Konto testen, dann bei pixiv melden | ★★★ | S | Release-Build, VRoid-Konto |
 | A2 | Musik: Rückkehr des Chat-Modells bei `Sequential` | ★ | S | GPU mit wenig freiem VRAM |
 | A3 | Sync zwischen Geräten und Sprechblasen im Alltag prüfen | ★★ | S | zwei Geräte, Nextcloud o. Ä. |
-| A8 | Kleiner Prüf-Workflow bei jedem Push (`check:fast` + Vitest, Linux) | ★★ | S | Entscheidung „doch CI“ |
 | **V** | **Verfeinern – Einsteigersicht und Verlässlichkeit** | | | |
 | V6 | Große Dateien außerhalb des Pets zerlegen | ★ | M | – |
 | **T** | **Wartet auf Tester – erst nach deren Rückmeldung** | | | |
@@ -40,8 +39,7 @@ zugänglicher oder verlässlicher, und was stärkt den Kern (Pet, Gedächtnis, P
 | **C** | **Später – größere Vorhaben** | | | |
 | C8 | Desktop-Pet perfektionieren (Fenster-Interaktion bleibt Kern) | ★★★ | L | Zeit, Windows/KDE-Prüfplatz |
 | C1 | Zugriff von unterwegs (Relay), danach Handy-App | ★★★ | XL | Relay-Dienst, Sicherheitskonzept |
-| C7 | Mitguck-Modus (Bildschirm/Webcam, Bereichswahl) | ★★ | L | Vision-Modell, Datenschutzkonzept |
-| C10 | Privates Komplettpaket teilen (Figur + Avatar + Stimme + Lorebook) | ★★ | M | B4 |
+| C7 | Mitguck-Modus: Rest (Webcam, Blick im Sprachanruf) | ★★ | L | Vision-Modell, Datenschutzkonzept |
 | **D** | **Plattformen & Technik – nur mit Hardware oder bei Gelegenheit** | | | |
 | D1 | Desktop-Pet unter macOS | ★★ | M | Mac |
 | D2 | Apple Metal: richtiger GPU-Speicher | ★★ | S | Mac |
@@ -103,10 +101,6 @@ zugänglicher oder verlässlicher, und was stärkt den Kern (Pet, Gedächtnis, P
   es schon). Protokoll-Test gegen eigene Nextcloud: `cargo test --lib real_webdav_server -- --ignored` (siehe
   `docs/ai/memory-sqlite.md`). Sprechblasen: passt die Satzaufteilung nach Textlänge zur echten Stimme, auch bei
   Erzählerstimme für Aktionen?
-- [ ] **A8 · Kleiner Prüf-Workflow** (neu 06.12.2026): Bisher gibt es nur `release.yml`, `release-notes.yml` und
-  `acestep.yml`; über 900 Commits gingen ohne automatische Prüfung direkt auf `main`. Ein Workflow bei jedem Push (Linux,
-  `npm run check:fast` + Vitest, optional `cargo test` mit Cache) kostet bei einem öffentlichen Repo nichts. *Entscheidung
-  des Nutzers:* `AI.md` sagt bisher „Kein GitHub-CI“ – bleibt es dabei, Punkt streichen.
 
 ## V. Verfeinern – Einsteigersicht und Verlässlichkeit
 
@@ -178,11 +172,10 @@ zugänglicher oder verlässlicher, und was stärkt den Kern (Pet, Gedächtnis, P
   Sitzen an der Fensterecke (Details in `roadmap_abgeschlossen.md`).
   10.12.2026 von Hand unter Windows bestätigt: Desktop-Beleuchtung, Spähen am Rand, Tanz-Randbegrenzung,
   Timer/Pomodoro, Kleidung & Zubehör; neu Gespräch mit dem Pet (kurze gesprochene Antworten, per Mikrofon, schnell).
-  - **Offen aus `Roadmap_DesktopPet.md`:** Gast-Pet automatisch aus dem Gruppenchat; Gast-Gespräch im Chat speichern. Das
+  - **Offen aus `Roadmap_DesktopPet.md`:** (Gast-Pet aus dem Gruppenchat und Gast-Gespräch als Chat erledigt 13.12.2026.) Das
     eigene Schnellgespräch mit dem Gast steht (11.12.2026, mit der Stimme der Gast-Figur, nicht gespeichert). Zubehör
     als Hub-Kategorie steht (10.12.2026, Halo, Katzenohren, Hexenhut, Brille), seit 11.12. auch im Chat-Avatar und an
     glTF/MMD-Figuren (Auswahl im Avatar-Manager); offen: weitere Teile, Feinsitz je Figur (Hut auf hohem MMD-Haar). (Wake-Word im Sprachanruf erledigt 07.12.2026.)
-    Bildschirmausschnitt mit Bereichswahl („Schau mal hier“) gehört zu C7.
   - macOS und weitere Linux-Sitzungen über D1/D3.
 - [ ] **C1 · Zugriff von unterwegs:** Web-Client außerhalb des WLANs über eine verschlüsselte Relay-Verbindung ohne
   Portfreigabe, mit Push-Benachrichtigungen; danach eine eigene Handy-App über Tauri 2 (Android/iOS) prüfen. *Nutzen:*
@@ -191,10 +184,8 @@ zugänglicher oder verlässlicher, und was stärkt den Kern (Pet, Gedächtnis, P
   des aktiven Fensters, eines gewählten Bereichs (Bereichswahl, Aufnahme über `xcap`/WGC) oder der Webcam für
   Vision-Modelle. Nur mit deutlicher Anzeige und Freigabe je Sitzung.
   Stand 09.12.2026: Das Pet sieht auf Wunsch den ganzen Bildschirm (Bild nur im Speicher, an sehende Modelle, mit
-  lokalem Modell Freigabe je Sitzung oder per Option). Offen: aktives Fenster/Bereichswahl, Webcam, Sprachanruf,
-  deutliche Anzeige während des Blicks.
-- [ ] **C10 · Privates Komplettpaket:** Eine Datei mit Karte, Avatar (soweit die Lizenz es erlaubt, `vroid:` nie),
-  Stimmbeschreibung und Lorebook zum Weitergeben unter Freunden – baut auf dem Paketformat von B4 auf, ohne Issue.
+  lokalem Modell Freigabe je Sitzung oder per Option). Stand 13.12.2026: zuletzt benutztes Fenster, markierter Bereich
+  und Anzeige während des Blicks stehen (Windows, Linux/X11). Offen: Webcam, Sprachanruf, Wayland/macOS.
 
 ## D. Plattformen & Technik – nur mit Hardware oder bei Gelegenheit
 

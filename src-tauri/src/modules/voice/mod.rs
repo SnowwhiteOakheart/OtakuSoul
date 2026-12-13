@@ -14,7 +14,7 @@ mod whisper_models;
 
 pub use config::{
     NARRATOR_VOICE_ID, load_character_voice_config, narrator_default_config,
-    save_character_voice_config,
+    save_character_voice_config, saved_character_voice_config,
 };
 pub use edge::{list_edge_tts_voices, synthesize_edge_tts};
 pub use filter::{actions_to_sound_tags, clean_text_for_tts};

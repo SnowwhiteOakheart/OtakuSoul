@@ -50,6 +50,27 @@ pub fn export_character_card(
     )
 }
 
+/// Writes a figure with lorebooks, voice and, where its licence allows it, its 3D model as one file.
+#[tauri::command(async)]
+pub fn export_figure_package(
+    profile: crate::modules::characters::CharacterProfile,
+    target_path: String,
+) -> Result<crate::modules::figure_package::FigurePackageExport, String> {
+    crate::modules::figure_package::export(&profile, std::path::Path::new(&target_path))
+}
+
+/// Imports such a file; asks via `backend.characters.exists` before replacing a character.
+#[tauri::command(async)]
+pub fn import_figure_package(
+    file_path: String,
+    overwrite: Option<bool>,
+) -> Result<crate::modules::figure_package::FigurePackageImport, String> {
+    crate::modules::figure_package::import(
+        std::path::Path::new(&file_path),
+        overwrite.unwrap_or(false),
+    )
+}
+
 #[tauri::command]
 pub fn delete_character(char_id: String) -> Result<(), String> {
     crate::modules::characters::delete_character(&char_id)
