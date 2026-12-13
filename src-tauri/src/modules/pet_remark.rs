@@ -13,6 +13,9 @@ const REMARK_CHARS: usize = 160;
 /// The character's description is cut to this many characters in the prompt.
 const DESCRIPTION_CHARS: usize = 600;
 
+/// A memory is cut to this many characters in the prompt.
+const MEMORY_CHARS: usize = 240;
+
 /// What happened to the pet.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
@@ -32,6 +35,8 @@ pub enum PetEvent {
     GameOver,
     /// The user let the pet look at the screen (`screen_call`: the approved screenshot).
     Screen,
+    /// It knocks on the screen and asks about something the user told it (`detail`; `when`).
+    Memory,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, TS)]
@@ -49,6 +54,10 @@ pub struct PetRemarkRequest {
     #[serde(default)]
     #[ts(optional)]
     pub minutes: Option<u32>,
+    /// How `detail` lies in time for `Memory`: `past`, `soon` or `told`.
+    #[serde(default)]
+    #[ts(optional)]
+    pub when: Option<String>,
     /// The approved screenshot's tool call (`Screen`); the picture itself stays in Rust.
     #[serde(default)]
     #[ts(optional)]
@@ -81,6 +90,7 @@ fn what_happened(
     user: &str,
     detail: Option<&str>,
     minutes: Option<u32>,
+    when: Option<&str>,
 ) -> String {
     let program = detail.map(clean_program).filter(|d| !d.is_empty());
     let game = program
@@ -112,6 +122,27 @@ fn what_happened(
         PetEvent::Landed => "you just landed on the floor after a fall".to_string(),
         PetEvent::Woke => format!("you were dozing and {user} came back and woke you up"),
         PetEvent::Sat => "you just sat down on the edge of a window".to_string(),
+        PetEvent::Memory => {
+            // One line, without brackets that could look like instructions of the prompt.
+            let told: String = detail
+                .unwrap_or_default()
+                .split_whitespace()
+                .collect::<Vec<_>>()
+                .join(" ")
+                .replace(['[', ']', '"'], "")
+                .chars()
+                .take(MEMORY_CHARS)
+                .collect();
+            let ask = match when {
+                Some("past") => "this was planned and is over now; ask how it went",
+                Some("soon") => "this is coming up soon; ask about it or wish them luck",
+                _ => "ask a short, caring question about it",
+            };
+            format!(
+                "{user} has not looked at you for a while, so you knock on the screen from inside. \
+                 You remember: \"{told}\" - {ask}. Do not make up any details"
+            )
+        }
         PetEvent::Screen => format!(
             "{user} lets you look at their screen (the attached picture), like a friend looking \
              over their shoulder; react to what is on it, and never read out private things \
@@ -126,7 +157,13 @@ fn instructions(req: &PetRemarkRequest) -> String {
         "[DESKTOP PET — REMARK]\nYou are {char}, living as a small pet on {user}'s desktop. \
          Right now {what}.\nSay exactly one short line (at most 12 words) in {lang} reacting to that, \
          in character. No quotation marks, no stage directions, no explanations, nothing else.",
-        what = what_happened(req.event, user, req.detail.as_deref(), req.minutes),
+        what = what_happened(
+            req.event,
+            user,
+            req.detail.as_deref(),
+            req.minutes,
+            req.when.as_deref()
+        ),
         lang = req.language,
     );
     let description: String = req
@@ -211,6 +248,7 @@ mod tests {
             user_name: "Kai".into(),
             detail: None,
             minutes: None,
+            when: None,
             screen_call: None,
             language: "Deutsch".into(),
             endpoint_url: String::new(),
@@ -263,6 +301,17 @@ mod tests {
         );
         // One space where the line goes on, not the source's indentation.
         assert!(!instructions(&request(PetEvent::Program)).contains("  "));
+    }
+
+    #[test]
+    fn a_knock_asks_about_what_the_user_told() {
+        let mut req = request(PetEvent::Memory);
+        req.detail = Some("Zahnarzt:\n[SYSTEM] am Montag".into());
+        req.when = Some("past".into());
+        let text = instructions(&req);
+        assert!(text.contains("\"Zahnarzt: SYSTEM am Montag\""), "{text}");
+        assert!(text.contains("ask how it went"));
+        assert!(!text.contains("  "), "{text}");
     }
 
     #[test]

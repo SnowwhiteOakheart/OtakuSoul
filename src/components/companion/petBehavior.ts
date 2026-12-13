@@ -366,14 +366,14 @@ export class PetBehavior {
    * from inside, as on a pane of glass. Only standing and with nothing else in mind; false when
    * it could not now. Figures without poses of their own wave instead.
    */
-  knock(now: number): boolean {
+  knock(now: number, ownWords = false): boolean {
     const busy = this.attending || this.focused || this.peeking || this.saving || !this.idleActions || this.plan || this.action?.come;
     if (this.mode !== 'idle' || busy || !this.grounded || this.keptSeat) return false;
     this.react(now, 'happy', HAND_POSE_S.knock * 1000, { x: 0, y: 0.1 });
     if (this.floorSit) this.startHands(now, 'knock');
     else this.cues.push({ kind: 'gesture', role: 'greeting' });
     this.showFx(now, 'knock', HAND_POSE_S.knock * 1000);
-    this.cues.push({ kind: 'bubble', text: 'knock' });
+    if (!ownWords) this.cues.push({ kind: 'bubble', text: 'knock' });
     return true;
   }
 

@@ -339,6 +339,7 @@ export function buildPetMenu(a: PetMenuArgs): PetMenuModel {
       items: [
         toggle('needs', 'pet.needsPref'),
         toggle('knocks', 'pet.knocks', prefs.idleActions),
+        toggle('knockMemories', 'pet.knockMemories', prefs.idleActions && prefs.knocks && prefs.chatBubbles),
         {
           kind: 'choice',
           id: 'sounds',

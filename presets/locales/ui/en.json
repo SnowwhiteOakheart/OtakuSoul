@@ -4913,6 +4913,8 @@
   "pet.knock2": "Hello out there! Can you see me?",
   "pet.knock3": "Psst … got a moment for me?",
   "pet.knock4": "Is somebody behind this glass? (｡･ω･｡)",
+  "pet.knockMemories": "Asks about your life when knocking",
+  "pet.knockMemoriesHint": "Asks about plans and things you told the character. One AI request per knock; with a cloud provider that memory is sent there.",
   "pet.breath1": "Hhhh… look, a heart! ♡",
   "pet.breath2": "Hhhh… this one's for you. (⁄ ⁄>⁄ ⁄<⁄ ⁄)",
   "pet.nose1": "Mfff… I see you! (・ω・)",

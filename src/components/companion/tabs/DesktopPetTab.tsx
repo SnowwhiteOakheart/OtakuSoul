@@ -330,6 +330,14 @@ export const DesktopPetTab: React.FC = () => {
               disabled={!prefs.idleActions}
               onCheckedChange={(knocks) => update({ knocks })}
             />
+            <Toggle
+              id="pet-knock-memories"
+              label={t('pet.knockMemories')}
+              description={t('pet.knockMemoriesHint')}
+              checked={prefs.knockMemories}
+              disabled={!prefs.idleActions || !prefs.knocks || !prefs.chatBubbles}
+              onCheckedChange={(knockMemories) => update({ knockMemories })}
+            />
             <div className="space-y-1.5">
               <label htmlFor="pet-sounds" className="flex justify-between text-xs font-semibold text-slate-300">
                 <span>{t('pet.sounds')}</span>

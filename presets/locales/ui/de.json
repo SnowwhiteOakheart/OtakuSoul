@@ -4913,6 +4913,8 @@
   "pet.knock2": "Hallo da draußen! Siehst du mich?",
   "pet.knock3": "Psst … hast du kurz Zeit für mich?",
   "pet.knock4": "Ist da jemand hinter der Scheibe? (｡･ω･｡)",
+  "pet.knockMemories": "Fragt beim Klopfen nach Erlebtem",
+  "pet.knockMemoriesHint": "Fragt nach Terminen und Dingen, die Du der Figur erzählt hast. Eine KI-Anfrage je Klopfen; bei einem Cloud-Anbieter geht diese Erinnerung dorthin.",
   "pet.breath1": "Hhhh… guck mal, ein Herz! ♡",
   "pet.breath2": "Hhhh… das ist für dich. (⁄ ⁄>⁄ ⁄<⁄ ⁄)",
   "pet.nose1": "Mfff… ich seh dich! (・ω・)",

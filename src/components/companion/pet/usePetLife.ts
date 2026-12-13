@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type React from 'react';
+import { emitTo } from '@tauri-apps/api/event';
 import type { TranslationKey } from '../../../i18n';
 import { api } from '../../../services/api';
-import { IS_GUEST_PET, type PetPrefs, type PetWeather } from '../../../services/desktopPet';
+import { IS_GUEST_PET, PET_REMARK_EVENT, type PetPrefs, type PetRemark, type PetWeather } from '../../../services/desktopPet';
 import { isNightHour } from '../../../utils/dayTime';
 import type { PetBehavior, PetMode } from '../petBehavior';
 import {
@@ -310,7 +311,11 @@ export function usePetLife({ behavior, prefs, characterKey, temperament, place, 
       if (live.knocks && keyRef.current && now - noticed >= patience.current && tracker && tracker.workedFor(now) > 0) {
         // Not always a knock: sometimes something else on the pane.
         const pane = Math.random() < 0.4 ? (['breath', 'nose', 'palm'] as const)[Math.floor(Math.random() * 3)]! : null;
-        if ((pane && behavior.pane(performance.now(), pane)) || behavior.knock(performance.now())) {
+        // With something to ask, the main window words it (or sends the fixed line).
+        const asks = live.knockMemories && live.chatBubbles;
+        const shown = !!pane && !asks && behavior.pane(performance.now(), pane);
+        if (shown || behavior.knock(performance.now(), asks)) {
+          if (asks) void emitTo('main', PET_REMARK_EVENT, { event: 'memory' } satisfies PetRemark).catch(() => {});
           noticedAt.current = now;
           patience.current = null;
           return;

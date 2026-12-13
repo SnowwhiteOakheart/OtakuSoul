@@ -37,12 +37,27 @@ import {
 } from '../services/desktopPet';
 import { bubbleText } from '../components/companion/petBehavior';
 import { gameLine } from '../components/companion/pet/gameLines';
+import { loadAsked, pickRecall, saveAsked } from '../components/companion/pet/petRecall';
+import { memoryId } from '../utils/groupChat';
 import { watchNewReplies } from './replyWatcher';
 import { translate } from '../i18n';
 import { isNightHour, NIGHT_VOLUME } from '../utils/dayTime';
 import { errorMessage } from '../utils/errors';
 import { llmTarget } from '../store/helpers';
 import { languageCode, localizeCard } from '../utils/cardI18n';
+
+const KNOCK_LINES = ['pet.knock1', 'pet.knock2', 'pet.knock3', 'pet.knock4'] as const;
+
+/** Something the user told this character, to ask about now; counted as asked. */
+async function recallFor(charId: string, userName: string) {
+  const [intentions, overview] = await Promise.all([
+    api.getIntentions(charId, userName, true),
+    api.getCognitiveOverview(charId, userName),
+  ]);
+  const recall = pickRecall(intentions, overview.recent_memories, loadAsked(charId), Date.now() / 1000);
+  if (recall) saveAsked(charId, recall.key);
+  return recall;
+}
 
 /**
  * Says `text` to the character as face to face (`talk`): into the active chat, a short spoken
@@ -260,8 +275,8 @@ export function useDesktopPetBridge(enabled = true) {
       listen<PetRemark>(PET_REMARK_EVENT, (event) => {
         const state = useAppStore.getState();
         const char = state.activeCharacter;
-        if (!open || !char || state.isGenerating) return;
         const { event: kind, minutes, quiet, screen } = event.payload;
+        if (!open || !char || (state.isGenerating && kind !== 'memory')) return;
         // Spoken in the character's voice where it has one (beside a game it only shows the line);
         // the bubble then follows the voice sentence by sentence (`onSentence`).
         const say = (text: string) => {
@@ -276,11 +291,13 @@ export function useDesktopPetBridge(enabled = true) {
         };
         // A game line the model does not word: a fixed one (no line for other events).
         const fixed = () => {
-          say(gameLine(kind, minutes) ?? '');
+          say(kind === 'memory' ? translate(KNOCK_LINES[Math.floor(Math.random() * KNOCK_LINES.length)]!) : (gameLine(kind, minutes) ?? ''));
         };
         // Beside a game a local model is not started (it would take the game's graphics memory).
+        // Nor for a knock nobody asked for.
         const allowed = async () => {
-          if (!quiet || state.selectedBackend !== 'local') return true;
+          if (kind === 'memory' && state.isGenerating) return false;
+          if ((!quiet && kind !== 'memory') || state.selectedBackend !== 'local') return true;
           await useAppStore.getState().fetchServerStatus();
           return useAppStore.getState().serverStatus.state === 'running';
         };
@@ -289,9 +306,12 @@ export function useDesktopPetBridge(enabled = true) {
             if (!ok) return null;
             await useAppStore.getState().ensureLocalAi();
             const s = useAppStore.getState();
+            const recall = kind === 'memory' ? await recallFor(memoryId(s) ?? char.id, s.activePersona.name) : null;
+            if (kind === 'memory' && !recall) return null;
             return api.petRemark({
               event: kind,
-              detail: event.payload.detail ?? null,
+              detail: recall?.text ?? event.payload.detail ?? null,
+              when: recall?.when,
               minutes,
               screen_call: screen,
               char_name: localizeCard(char.card.data, languageCode(s.replyLanguage)).name || char.card.data.name,

@@ -16,6 +16,10 @@ detail: string | null,
  */
 minutes?: number, 
 /**
+ * How `detail` lies in time for `Memory`: `past`, `soon` or `told`.
+ */
+when?: string, 
+/**
  * The approved screenshot's tool call (`Screen`); the picture itself stays in Rust.
  */
 screen_call?: string, 
