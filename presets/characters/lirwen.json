@@ -116,7 +116,15 @@
           "sorrow"
         ]
       },
-      "custom_vrm": "vrm/Lirwen.vrm"
+      "custom_vrm": "vrm/Lirwen.vrm",
+      "otakusoul_pet": {
+        "nature": {
+          "curious": 75,
+          "cuddly": 25
+        },
+        "favorite": "cake",
+        "disliked": "onigiri"
+      }
     }
   }
 }

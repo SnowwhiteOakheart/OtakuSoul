@@ -29,7 +29,7 @@ import {
   type PetScout,
 } from './pet/petPlans';
 import { SYNC_WAIT_MS, type SocialAct, type SocialStep } from './pet/petSocial';
-import { LIVELINESS_PACE, NEUTRAL_TRAITS, TRAITS, type Liveliness, type Temperament, type Traits } from './pet/petTemperament';
+import { LIVELINESS_PACE, NEUTRAL_TRAITS, traitsOf, type Liveliness, type Nature, type Traits } from './pet/petTemperament';
 
 /**
  * What the desktop pet does on its own: a small state machine driven by time and by what
@@ -276,9 +276,9 @@ export class PetBehavior {
     return (SIT_MS[0] + this.random() * (SIT_MS[1] - SIT_MS[0])) * this.traits.rest * (this.urges ? 0.7 + 4 * this.urges.rest ** 2 : 1);
   }
 
-  /** The character's temperament and how lively the user wants it; from then on it makes plans. */
-  setNature(temperament: Temperament, liveliness: Liveliness) {
-    this.traits = TRAITS[temperament];
+  /** The character's nature and how lively the user wants it; from then on it makes plans. */
+  setNature(nature: Nature, liveliness: Liveliness) {
+    this.traits = traitsOf(nature);
     this.pace = LIVELINESS_PACE[liveliness];
   }
 

@@ -302,6 +302,36 @@ fn test_load_character_relative_paths() {
 }
 
 #[test]
+fn an_edited_character_keeps_its_id() {
+    let profile = |id: &str, name: &str| {
+        let card = serde_json::from_value(serde_json::json!({
+            "spec": "chara_card_v2", "spec_version": "2.0",
+            "data": {"name": name, "description": "", "personality": "", "scenario": "", "first_mes": ""}
+        }))
+        .unwrap();
+        CharacterProfile {
+            id: id.to_string(),
+            card,
+            avatar_data_url: None,
+            avatar_path: None,
+            source_path: None,
+            bound_lorebooks: vec![],
+        }
+    };
+    let library = [profile("althea", "Althea Sonnwind"), profile("Kai", "Kai")];
+    let stem = |id: &str, name: &str| super::storage::file_stem_for(&profile(id, name), &library);
+    assert_eq!(stem("althea", "Althea Sonnwind"), "althea");
+    assert_eq!(stem("Kai", "Kai"), "Kai");
+    // Renamed, new or imported: under its name.
+    assert_eq!(stem("althea", "Thea"), "Thea");
+    assert_eq!(stem("neu", "Neu: Eins"), "Neu_ Eins");
+    assert_eq!(
+        stem("Althea Sonnwind", "Althea Sonnwind"),
+        "Althea Sonnwind"
+    );
+}
+
+#[test]
 fn test_starter_characters_load_with_expressions() {
     let manifest_dir = std::env::var("CARGO_MANIFEST_DIR").unwrap_or_else(|_| ".".to_string());
     let dir = Path::new(&manifest_dir)

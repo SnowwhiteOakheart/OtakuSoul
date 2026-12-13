@@ -116,7 +116,15 @@
           "calm"
         ]
       },
-      "custom_vrm": "vrm/Faelion.vrm"
+      "custom_vrm": "vrm/Faelion.vrm",
+      "otakusoul_pet": {
+        "nature": {
+          "shy": 75,
+          "cuddly": 25
+        },
+        "favorite": "apple",
+        "disliked": "cake"
+      }
     }
   }
 }

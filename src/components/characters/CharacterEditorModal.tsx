@@ -20,6 +20,8 @@ import { errorMessage } from '../../utils/errors';
 import { fileToDataUrl, pickImageAsDataUrl } from '../../utils/imageFiles';
 import { I18N_EXTENSION } from '../../utils/cardI18n';
 import { CharacterTranslationsTab } from './CharacterTranslationsTab';
+import { PET_CARD_KEY, petCharacter, petEntryForCard, readPetEntry } from '../companion/pet/petCard';
+import { PetNatureFields } from './PetNatureFields';
 import { cleanModelLinks, MODEL_LINK_KINDS, MODEL_LINKS_KEY, ModelLink, ModelLinkKind, safePageHost } from '../../utils/modelLinks';
 
 interface CharacterEditorModalProps {
@@ -99,11 +101,14 @@ export const CharacterEditorModal = ({
   // Soul Stage 5e: class template for scenes with the 5e rules (`extensions.otakusoul_5e`).
   const fiveE = (character?.card.data.extensions?.otakusoul_5e as Record<string, unknown> | undefined) ?? {};
   const [fiveEClass, setFiveEClass] = useState<string>(typeof fiveE.class === 'string' ? fiveE.class : '');
+  // Who it is as a desktop pet (`extensions.otakusoul_pet`); without an entry read from the text below.
+  const [petEntry, setPetEntry] = useState(() => readPetEntry(character?.card.data.extensions));
   const [newGreeting, setNewGreeting] = useState('');
   // Cards may carry translations (extensions.otakusoul_i18n); the editor changes the base language only.
   const i18n = character?.card.data.extensions?.[I18N_EXTENSION] as
     | { source_language?: string; translations?: Record<string, unknown> }
     | undefined;
+  const petText = { personality, description, tags: tagsStr.split(',') };
   const translatedLanguages = Object.keys(i18n?.translations ?? {});
   const cardLanguages = translatedLanguages.length
     ? {
@@ -208,6 +213,7 @@ export const CharacterEditorModal = ({
             [I18N_EXTENSION]: Object.keys(translations).length > 0
               ? { source_language: sourceLanguage, translations }
               : undefined,
+            [PET_CARD_KEY]: petEntryForCard(petEntry),
             [CARD_VOICE_KEY]: voiceDescription.trim() ? { description: voiceDescription.trim() } : undefined,
             otakusoul_5e: (() => {
               const { class: _old, ...rest } = fiveE;
@@ -579,6 +585,8 @@ export const CharacterEditorModal = ({
                   <p className="mt-1 text-[11px] text-slate-500">{t('editor.fiveEClassHint')}</p>
                 </div>
 
+                <PetNatureFields entry={petEntry} auto={petCharacter(character?.id ?? name, petText)} onChange={setPetEntry} t={t} />
+
                 <div>
                   <label className="block text-xs font-semibold text-slate-300 mb-1" htmlFor={`${fieldId}-creatorNotes`}>
                     {t('editor.creatorNotes')}
@@ -946,6 +954,7 @@ export const CharacterEditorModal = ({
                         custom_live2d: live2dModel || undefined,
                         custom_inochi2d: inochi2dModel || undefined,
                         [MODEL_LINKS_KEY]: cleanModelLinks(modelLinks),
+                        [PET_CARD_KEY]: petEntryForCard(petEntry),
                         expressions: Object.keys(expressionImages).length > 0
                           ? expressionImages
                           : undefined,

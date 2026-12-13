@@ -36,7 +36,7 @@ async function live(minutes: number, typing: boolean, knocks = true): Promise<nu
   vi.spyOn(behavior, 'pane').mockImplementation(noticed);
   const prefs = { ...loadPetPrefs(), knocks, needs: false, breakReminder: false };
   const args = {
-    behavior, prefs, characterKey: 'ayu', temperament: 'curious' as const, place: () => null, setSpot: () => {}, setFeeling: () => {},
+    behavior, prefs, characterKey: 'ayu', nature: 'curious' as const, tastes: { favorite: 'tea', disliked: 'cake' } as const, place: () => null, setSpot: () => {}, setFeeling: () => {},
     away: false, say: () => {}, tRef: { current: ((k: string) => k) as never }, speakingRef: { current: false },
   };
   const { unmount } = renderHook(() => usePetLife(args));

@@ -110,6 +110,14 @@
           "combat",
           "tavern"
         ]
+      },
+      "otakusoul_pet": {
+        "nature": {
+          "shy": 55,
+          "cuddly": 45
+        },
+        "favorite": "onigiri",
+        "disliked": "tea"
       }
     }
   }

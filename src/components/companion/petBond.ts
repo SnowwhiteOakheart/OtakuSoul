@@ -165,8 +165,14 @@ function seedOf(key: string): number {
   return hash >>> 0;
 }
 
-/** The character's favourite and least liked food (fixed per character, never the same one). */
-export function tastes(characterKey: string): { favorite: PetFood['id']; disliked: PetFood['id'] } {
+/** Its favourite and its least liked food, never the same one. */
+export interface Tastes {
+  favorite: PetFood['id'];
+  disliked: PetFood['id'];
+}
+
+/** Tastes of a character whose card names none (`petCard.ts`): by chance, but fixed per character. */
+export function tastes(characterKey: string): Tastes {
   const seed = seedOf(characterKey || 'pet');
   const favorite = PET_FOODS[seed % PET_FOODS.length]!.id;
   const others = PET_FOODS.filter((food) => food.id !== favorite);
@@ -174,15 +180,14 @@ export function tastes(characterKey: string): { favorite: PetFood['id']; dislike
   return { favorite, disliked };
 }
 
-/** The character's temperament (fixed per character, independent of its tastes). */
+/** The same for its temperament, when its card says nothing about it. */
 export const temperamentOf = (characterKey: string): Temperament =>
   TEMPERAMENTS[seedOf(`temperament:${characterKey || 'pet'}`) % TEMPERAMENTS.length]!;
 
 /** How this meal goes down: the same food over and over is "again?", else its taste. */
-export function tasteOf(state: PetBondState, characterKey: string, food: PetFood['id']): Taste {
+export function tasteOf(state: PetBondState, { favorite, disliked }: Tastes, food: PetFood['id']): Taste {
   const run = state.recent.slice(-(SAME_FOOD_RUN - 1));
   if (run.length === SAME_FOOD_RUN - 1 && run.every((id) => id === food)) return 'again';
-  const { favorite, disliked } = tastes(characterKey);
   if (food === favorite) return 'favorite';
   if (food === disliked) return 'disliked';
   return 'fine';
@@ -191,11 +196,11 @@ export function tasteOf(state: PetBondState, characterKey: string, food: PetFood
 /** A meal eaten: counted, remembered, and care (more for its favourite). */
 export function eatMeal(
   state: PetBondState,
-  characterKey: string,
+  likes: Tastes,
   food: PetFood['id'],
   now: number,
 ): { state: PetBondState; taste: Taste; levelUp: number | null } {
-  const taste = tasteOf(state, characterKey, food);
+  const taste = tasteOf(state, likes, food);
   const counted: PetBondState = {
     ...state,
     meals: { ...state.meals, [food]: (state.meals[food] ?? 0) + 1 },
@@ -206,10 +211,8 @@ export function eatMeal(
 }
 
 /** Whether the user has found out its favourite (fed it at least once): the menu marks it then. */
-export const knownFavorite = (state: PetBondState, characterKey: string): PetFood['id'] | null => {
-  const { favorite } = tastes(characterKey);
-  return (state.meals[favorite] ?? 0) > 0 ? favorite : null;
-};
+export const knownFavorite = (state: PetBondState, { favorite }: Tastes): PetFood['id'] | null =>
+  (state.meals[favorite] ?? 0) > 0 ? favorite : null;
 
 /**
  * Hunger and boredom (0…1). Hunger counts from the last meal (a pet never fed counts from when

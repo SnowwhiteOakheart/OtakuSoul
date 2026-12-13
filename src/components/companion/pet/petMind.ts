@@ -1,6 +1,6 @@
 import type { TranslationKey } from '../../../i18n';
 import type { PetPlanKind } from './petPlans';
-import type { Temperament } from './petTemperament';
+import { blend, type Nature, type Temperament } from './petTemperament';
 
 /**
  * The pet's inner life without a language model: needs that rise and fall with time and with
@@ -65,7 +65,7 @@ const NATURE: Record<Temperament, Partial<Record<Drive, number>>> = {
  */
 const ALONE: Partial<Record<Drive, number>> = { closeness: 0.5, play: 0.65 };
 const ALONE_MORE: Partial<Record<Temperament, Partial<Record<Drive, number>>>> = { cuddly: { closeness: 0.7 }, playful: { play: 0.8 } };
-const most = (drive: Drive, temperament: Temperament) => ALONE_MORE[temperament]?.[drive] ?? ALONE[drive] ?? 1;
+const most = (drive: Drive, nature: Nature) => blend(nature, (t) => ALONE_MORE[t]?.[drive] ?? ALONE[drive] ?? 1);
 
 /** What a moment does to its needs. */
 const EASES: Record<MomentKind, Partial<Record<Drive, number>>> = {
@@ -97,7 +97,7 @@ const unit = (n: number) => Math.min(1, Math.max(0, n));
 export const emptyMind = (): PetMind => ({ drives: { rest: 0.2, curiosity: 0.5, closeness: 0.3, play: 0.4 }, at: 0, moments: [] });
 
 /** Time passed: awake the needs grow, resting it recovers, not running it slept. */
-export function drift(mind: PetMind, now: number, temperament: Temperament, resting: boolean): PetMind {
+export function drift(mind: PetMind, now: number, nature: Nature, resting: boolean): PetMind {
   const gone = now - mind.at;
   // Just begun, or the clock was set back.
   if (mind.at === 0 || gone <= 0) return { ...mind, at: now };
@@ -105,11 +105,11 @@ export function drift(mind: PetMind, now: number, temperament: Temperament, rest
   const hours = gone / HOUR;
   const drives = { ...mind.drives };
   for (const drive of DRIVES) {
-    const grown = GROWTH[drive] * (NATURE[temperament][drive] ?? 1) * hours;
+    const grown = GROWTH[drive] * blend(nature, (t) => NATURE[t][drive] ?? 1) * hours;
     if (drive === 'rest') drives.rest = unit(drives.rest + (apart || resting ? -RECOVERY * hours : grown));
     else if (apart) drives[drive] = Math.max(drives[drive], Math.min(APART_MOST, drives[drive] + grown * APART_GROWTH));
     // Dozing it misses nothing much.
-    else drives[drive] = Math.max(drives[drive], Math.min(most(drive, temperament), drives[drive] + grown * (resting ? 0.6 : 1)));
+    else drives[drive] = Math.max(drives[drive], Math.min(most(drive, nature), drives[drive] + grown * (resting ? 0.6 : 1)));
   }
   return { ...mind, drives, at: now };
 }
@@ -142,16 +142,16 @@ export function lived(mind: PetMind, kind: MomentKind, now: number, share: numbe
 }
 
 /** A playful one finds being thrown great fun. */
-const feels = (kind: MomentKind, temperament: Temperament) => (kind === 'thrown' && temperament === 'playful' ? 0.3 : FEELS[kind]);
+const feels = (kind: MomentKind, nature: Nature) => blend(nature, (t) => (kind === 'thrown' && t === 'playful' ? 0.3 : FEELS[kind]));
 
 /** What a place on the ground means to it now (−1 … 1); next to it half as much. */
-export function feelingAt(mind: PetMind, share: number, now: number, temperament: Temperament): number {
+export function feelingAt(mind: PetMind, share: number, now: number, nature: Nature): number {
   const spot = spotOf(share);
   let sum = 0;
   for (const moment of mind.moments) {
     const apart = moment.spot === null ? 2 : Math.abs(moment.spot - spot);
     if (apart > 1) continue;
-    const base = feels(moment.kind, temperament) * Math.min(2, 1 + (moment.times - 1) * 0.25);
+    const base = feels(moment.kind, nature) * Math.min(2, 1 + (moment.times - 1) * 0.25);
     const half = base < 0 ? FRIGHT_HALF_MS : FOND_HALF_MS;
     sum += base * 0.5 ** (Math.max(0, now - moment.at) / half) * (apart === 1 ? 0.5 : 1);
   }

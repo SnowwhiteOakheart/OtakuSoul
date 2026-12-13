@@ -1,4 +1,4 @@
-import type { Liveliness, Temperament } from './petTemperament';
+import { blend, shareOf, type Liveliness, type Nature, type Temperament } from './petTemperament';
 
 /**
  * The pet and the guest pet together: they meet, wave, clap hands, chat, sit side by side or play
@@ -30,7 +30,7 @@ export interface PeerReport {
   support: string | null;
   /** It would join in right now. */
   free: boolean;
-  temperament: Temperament;
+  nature: Nature;
 }
 
 export type SocialMessage =
@@ -76,12 +76,12 @@ const LIKES: Record<Temperament, Weights> = {
 /** Hands only meet between figures of about the same size. */
 const alike = (a: PeerReport, b: PeerReport) => Math.max(a.height, b.height) / Math.min(a.height, b.height) < 1.25;
 
-/** What the two feel like doing, by both temperaments; not the same as `last` again. */
+/** What the two feel like doing, by both natures; not the same as `last` again. */
 export function chooseScene(me: PeerReport, other: PeerReport, last: SocialKind | null, random: () => number = Math.random): SocialKind {
   if (last === null) return 'greet';
   const weights = (Object.keys(LIKES.curious) as (keyof Weights)[])
     .filter((kind) => kind !== last && (kind !== 'five' || alike(me, other)))
-    .map((kind): [SocialKind, number] => [kind, LIKES[me.temperament][kind] * LIKES[other.temperament][kind]]);
+    .map((kind): [SocialKind, number] => [kind, blend(me.nature, (t) => LIKES[t][kind]) * blend(other.nature, (t) => LIKES[t][kind])]);
   let at = random() * weights.reduce((sum, [, w]) => sum + w, 0);
   return weights.find(([, w]) => (at -= w) < 0)?.[0] ?? 'talk';
 }
@@ -187,7 +187,7 @@ export function sceneSteps(
     }
     case 'shy': {
       // The shyer one steps back, blushing; the other one comes after it slowly.
-      const iAm = me.temperament === 'shy' || (other.temperament !== 'shy' && random() < 0.5);
+      const iAm = shareOf(me.nature, 'shy') !== shareOf(other.nature, 'shy') ? shareOf(me.nature, 'shy') > shareOf(other.nature, 'shy') : random() < 0.5;
       both(iAm ? 'blush' : 'wave', iAm ? 'wave' : 'blush', 1600);
       const away = (iAm ? -facing : facing) * size * 0.5;
       const from = iAm ? meAt : otherAt;

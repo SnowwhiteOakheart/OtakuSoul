@@ -13,6 +13,7 @@ import {
   eatMeal,
   emptyBond,
   knownFavorite,
+  type Tastes,
   loadBond,
   parseBond,
   NEED_HINT,
@@ -27,7 +28,7 @@ import {
 } from '../petBond';
 import type { PetFood } from '../petFood';
 import { drift, ease, emptyMind, feelingAt, lived, OWN_DOING, thoughtWords, type MomentKind, type PetMind, type Urges } from './petMind';
-import { knockGap, type Temperament } from './petTemperament';
+import { knockGap, type Nature } from './petTemperament';
 import { emptyHabits, expecting, favoriteSpot, favoriteThing, punctuality, spotUsed } from '../petHabits';
 import { greetingFor, loadSeen, Presence, saveSeen, type Greeting } from '../petPresence';
 
@@ -81,7 +82,9 @@ interface UsePetLifeArgs {
   /** What places on the ground mean to it, for its plans. */
   setFeeling: (of: ((share: number) => number) | null) => void;
   /** How soon it feels forgotten depends on its nature. */
-  temperament: Temperament;
+  /** Who it is and what it likes to eat, by its card (`petCard.ts`). */
+  nature: Nature;
+  tastes: Tastes;
   away: boolean;
   say: (text: string, ms?: number) => void;
   tRef: React.RefObject<Translate>;
@@ -117,7 +120,7 @@ export interface PetLife {
  * uninterrupted work (`petPresence.ts`), the night and, when switched on, the weather. The guest
  * pet only decorates: it keeps no bond and asks for no weather.
  */
-export function usePetLife({ behavior, prefs, characterKey, temperament, place, setSpot, setFeeling, away, say, tRef, speakingRef }: UsePetLifeArgs): PetLife {
+export function usePetLife({ behavior, prefs, characterKey, nature, tastes, place, setSpot, setFeeling, away, say, tRef, speakingRef }: UsePetLifeArgs): PetLife {
   const [bond, setBond] = useState<PetBondState>(emptyBond);
   const bondRef = useRef(bond);
   const keyRef = useRef('');
@@ -125,10 +128,12 @@ export function usePetLife({ behavior, prefs, characterKey, temperament, place, 
   const [thought, setThought] = useState<TranslationKey | null>(null);
   const nextThoughtAt = useRef(0);
   const mindSavedAt = useRef(0);
-  const natureRef = useRef(temperament);
+  const natureRef = useRef(nature);
+  const tastesRef = useRef(tastes);
   useEffect(() => {
-    natureRef.current = temperament;
-  }, [temperament]);
+    natureRef.current = nature;
+    tastesRef.current = tastes;
+  }, [nature, tastes]);
   const [sky, setSky] = useState<PetWeather['sky'] | null>(null);
   const presence = useRef<Presence | null>(null);
   /** When this visit began (boredom counts from it) and when the next hint may come. */
@@ -143,7 +148,7 @@ export function usePetLife({ behavior, prefs, characterKey, temperament, place, 
   }, [prefs]);
   useEffect(() => {
     patience.current = null;
-  }, [temperament, prefs.liveliness]);
+  }, [nature, prefs.liveliness]);
   const lastPointerActive = useRef(0);
   /** The day it waited for the user. */
   const waited = useRef('');
@@ -412,7 +417,7 @@ export function usePetLife({ behavior, prefs, characterKey, temperament, place, 
       }
       // Unnoticed for long while the user is there: it knocks on the screen (a talk counts as attention).
       if (speakingRef.current) noticedAt.current = now;
-      patience.current ??= knockGap(temperament, live.liveliness);
+      patience.current ??= knockGap(nature, live.liveliness);
       const noticed = Math.max(sinceRef.current || now, noticedAt.current, bondRef.current.lastPlayAt, bondRef.current.lastMealAt);
       if (live.knocks && keyRef.current && now - noticed >= patience.current && tracker && tracker.workedFor(now) > 0) {
         // Not always a knock: sometimes something else on the pane.
@@ -441,7 +446,7 @@ export function usePetLife({ behavior, prefs, characterKey, temperament, place, 
     };
     const timer = window.setInterval(look, LIFE_TICK_MS);
     return () => window.clearInterval(timer);
-  }, [away, behavior, feel, say, speakingRef, tRef, temperament]);
+  }, [away, behavior, feel, say, speakingRef, tRef, nature]);
 
   // The weather, only when switched on with a place (only that place goes to the weather service).
   const city = prefs.weather ? prefs.weatherCity.trim() : '';
@@ -480,7 +485,7 @@ export function usePetLife({ behavior, prefs, characterKey, temperament, place, 
   const meal = useCallback(
     (food: PetFood['id']): Taste => {
       if (IS_GUEST_PET || !keyRef.current) return 'fine';
-      const { state, taste, levelUp } = eatMeal(bondRef.current, keyRef.current, food, Date.now());
+      const { state, taste, levelUp } = eatMeal(bondRef.current, tastesRef.current, food, Date.now());
       store(went(here(state, 1), 'fed'));
       feel(Date.now());
       // After the meal's words.
@@ -510,7 +515,7 @@ export function usePetLife({ behavior, prefs, characterKey, temperament, place, 
     minded,
     night: view.night,
     sky,
-    favorite: characterKey ? knownFavorite(bond, characterKey) : null,
+    favorite: characterKey ? knownFavorite(bond, tastes) : null,
     care,
     meal,
     settled,

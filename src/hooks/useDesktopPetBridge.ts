@@ -1,3 +1,4 @@
+import { petCharacter } from '../components/companion/pet/petCard';
 import { voiceIsGuests } from '../services/petVoiceRoute';
 import { useEffect } from 'react';
 import { spokenSoFar, spokenWords } from '../utils/talkMode';
@@ -134,6 +135,7 @@ function petState(s: StoreState): PetState {
   return {
     characterName: s.activeCharacter?.card.data.name || APP_DEFAULT_COMPANION_NAME,
     characterId: s.activeCharacter?.id ?? '',
+    character: petCharacter(s.activeCharacter?.id ?? '', s.activeCharacter?.card.data),
     ...petModels(s),
     emotion: s.currentEmotion.emotion,
     expression: s.currentEmotion.vrm_expression,

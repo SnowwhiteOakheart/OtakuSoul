@@ -4,7 +4,7 @@ import { WALK_PACE } from '../components/companion/petPhysics';
 import { chooseScene, sameGround, sceneSteps, type PeerReport, type SocialKind } from '../components/companion/pet/petSocial';
 
 const report = (x: number, over: Partial<PeerReport> = {}): PeerReport => ({
-  x, y: 1000, width: 300, height: 440, scale: 1, support: null, free: true, temperament: 'curious', ...over,
+  x, y: 1000, width: 300, height: 440, scale: 1, support: null, free: true, nature: 'curious', ...over,
 });
 const KINDS: SocialKind[] = ['greet', 'five', 'talk', 'sit', 'tag', 'shy'];
 const SPAN: [number, number] = [0, 1900];

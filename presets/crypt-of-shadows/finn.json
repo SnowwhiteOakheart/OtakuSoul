@@ -110,6 +110,14 @@
           "tavern",
           "tension"
         ]
+      },
+      "otakusoul_pet": {
+        "nature": {
+          "playful": 75,
+          "curious": 25
+        },
+        "favorite": "apple",
+        "disliked": "tea"
       }
     }
   }

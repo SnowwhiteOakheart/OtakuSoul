@@ -22,7 +22,7 @@ import {
   SILENT_VISEMES,
   visemesFromDesktopLevel,
 } from '../../services/lipSync';
-import { temperamentOf } from './petBond';
+import { petCharacter, type PetCharacter } from './pet/petCard';
 import { PetBubble } from './PetBubble';
 import { splitSmileys } from './petSmileys';
 import {
@@ -382,16 +382,19 @@ export const DesktopPet: React.FC = () => {
   });
   // Who it is (fixed per character) and how lively the user wants it: its own plans and pace.
   const characterKey = pet ? pet.characterId || pet.characterName : '';
-  const temperament = temperamentOf(characterKey);
+  // Every state message brings a new object; only another character is a change.
+  const character = JSON.stringify(pet?.character ?? petCharacter(characterKey, null));
+  const { nature, tastes } = useMemo(() => JSON.parse(character) as PetCharacter, [character]);
   useEffect(() => {
-    behavior.setNature(temperament, prefs.liveliness);
-  }, [behavior, temperament, prefs.liveliness]);
+    behavior.setNature(nature, prefs.liveliness);
+  }, [behavior, nature, prefs.liveliness]);
   /** Bond, needs, greetings, the break reminder, the night and the weather (see `usePetLife`). */
   const life = usePetLife({
     behavior,
     prefs,
     characterKey,
-    temperament,
+    nature,
+    tastes,
     place,
     setSpot,
     setFeeling,
@@ -416,7 +419,7 @@ export const DesktopPet: React.FC = () => {
     [tRef],
   );
   const { ballOut, toggleBall, ballTick, onBallCue } = usePetBall({ behavior, place, wayDown, say, fetched: ballWords });
-  const onPeerCue = usePetPeer({ behavior, temperament, prefsRef, awayRef, place, setPeer });
+  const onPeerCue = usePetPeer({ behavior, nature, prefsRef, awayRef, place, setPeer });
   usePetSurroundings({ behavior, prefs, screen, stageRef, awayRef, speakingRef, prefsRef });
   usePetGame({ behavior, screen, away, prefsRef, speakingRef, say });
   // The guest asks the main window for its figure until it has one (an answer sent while it was
@@ -1246,7 +1249,7 @@ export const DesktopPet: React.FC = () => {
           characterName={pet?.characterName}
           emotion={pet?.emotion ?? 'neutral'}
           bubble={bubble?.text ?? null}
-          temperament={temperament}
+          nature={nature}
           hormones={companionState?.hormones}
           bond={IS_GUEST_PET ? null : { points: life.bond.points, days: life.bond.days, hunger: life.hunger, boredom: life.boredom, habits: life.bond.habits, urges: life.urges, thought: life.thought, last: life.bond.mind.moments.at(-1) ?? null }}
           onClose={() => setStatusOpen(false)}

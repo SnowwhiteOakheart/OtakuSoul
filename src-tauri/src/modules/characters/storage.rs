@@ -119,22 +119,31 @@ pub fn extract_and_save_embedded_lorebook(
     None
 }
 
+/// The file name (and with it the id) a character is saved under: its name – but an edited one that
+/// kept its name keeps its id. Chats, memory and the pet's bond hang on it, and bundled characters
+/// have file names of their own (`althea` for "Althea Sonnwind").
+pub(super) fn file_stem_for(profile: &CharacterProfile, existing: &[CharacterProfile]) -> String {
+    use crate::modules::paths::normalize_identifier;
+    let safe = |text: &str| text.replace(['/', '\\', ':', '*', '?', '"', '<', '>', '|'], "_");
+    let name = normalize_identifier(&profile.card.data.name);
+    let edited = existing
+        .iter()
+        .any(|c| c.id == profile.id && normalize_identifier(&c.card.data.name) == name);
+    let safe_name = safe(&profile.card.data.name);
+    if edited || safe_name.trim().is_empty() {
+        safe(&profile.id)
+    } else {
+        safe_name
+    }
+}
+
 /// Saves or updates a character profile in the user's data directory (~/.local/share/otakusoul/characters)
 pub fn save_character_to_user_dir(profile: &CharacterProfile) -> Result<CharacterProfile, String> {
     let paths = resolve_app_paths();
     let char_dir = PathBuf::from(paths.characters_dir);
     let _ = fs::create_dir_all(&char_dir);
 
-    let safe_name = profile
-        .card
-        .data
-        .name
-        .replace(['/', '\\', ':', '*', '?', '"', '<', '>', '|'], "_");
-    let safe_stem = if safe_name.trim().is_empty() {
-        profile.id.clone()
-    } else {
-        safe_name
-    };
+    let safe_stem = file_stem_for(profile, &crate::modules::paths::scan_available_characters());
 
     let target_png = char_dir.join(format!("{}.png", safe_stem));
     let target_json = char_dir.join(format!("{}.json", safe_stem));

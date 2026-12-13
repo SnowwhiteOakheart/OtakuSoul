@@ -110,6 +110,14 @@
           "mystery",
           "calm"
         ]
+      },
+      "otakusoul_pet": {
+        "nature": {
+          "curious": 80,
+          "playful": 20
+        },
+        "favorite": "tea",
+        "disliked": "onigiri"
       }
     }
   }

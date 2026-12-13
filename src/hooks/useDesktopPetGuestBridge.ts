@@ -1,3 +1,4 @@
+import { petCharacter } from '../components/companion/pet/petCard';
 import { useEffect } from 'react';
 import { emitTo, listen } from '@tauri-apps/api/event';
 import { useAppStore } from '../store/useAppStore';
@@ -147,6 +148,7 @@ export function guestState(s: StoreState, characterId: string): PetState | null 
   return {
     characterName: character.card.data.name,
     characterId: character.id,
+    character: petCharacter(character.id, character.card.data),
     // The chat's own model choice belongs to the active character, not to the guest.
     ...petModels({ ...s, activeCharacter: character, activeVrmPath: '' }),
     emotion: 'neutral',

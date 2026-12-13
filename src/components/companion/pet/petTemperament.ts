@@ -2,12 +2,30 @@ import type { PetAction } from './petBehaviorModel';
 import type { PetPlanKind } from './petPlans';
 
 /**
- * What sets one figure's idle life apart from another's: a temperament fixed per character (like
- * its favourite food, `petBond.ts`) that shifts what it likes to do, how long it rests and how
+ * What sets one figure's idle life apart from another's: a temperament, or a mix of them, from its
+ * character card (`petCard.ts`) that shifts what it likes to do, how long it rests and how
  * often it sets out for something. How busy it is at all is the user's choice (`Liveliness`).
  */
 export type Temperament = 'curious' | 'lazy' | 'playful' | 'cuddly' | 'shy';
 export const TEMPERAMENTS: Temperament[] = ['curious', 'lazy', 'playful', 'cuddly', 'shy'];
+
+/** Shares of the temperaments (adding up to 1): two shy figures need not be alike. */
+export type NatureMix = Partial<Record<Temperament, number>>;
+export type Nature = Temperament | NatureMix;
+
+/** How much of this temperament it has (0…1). */
+export const shareOf = (nature: Nature, temperament: Temperament): number =>
+  typeof nature === 'string' ? Number(nature === temperament) : (nature[temperament] ?? 0);
+
+/** A value that differs by temperament, for this mix. */
+export const blend = (nature: Nature, of: (temperament: Temperament) => number): number =>
+  typeof nature === 'string' ? of(nature) : TEMPERAMENTS.reduce((sum, t) => sum + (nature[t] ? nature[t] * of(t) : 0), 0);
+
+/** What it mostly is, and what else it clearly has (null: nothing much). */
+export function leaning(nature: Nature): [Temperament, Temperament | null] {
+  const [main, also] = [...TEMPERAMENTS].sort((a, b) => shareOf(nature, b) - shareOf(nature, a));
+  return [main!, shareOf(nature, also!) >= 0.2 ? also! : null];
+}
 
 export type Liveliness = 'calm' | 'normal' | 'lively';
 export const LIVELINESS: Liveliness[] = ['calm', 'normal', 'lively'];
@@ -87,6 +105,27 @@ export const TRAITS: Record<Temperament, Traits> = {
   },
 };
 
+/** The factors of a mixed nature. */
+export function traitsOf(nature: Nature): Traits {
+  if (typeof nature === 'string') return TRAITS[nature];
+  // Factors multiply: "twice" and "half" of equal shares make "as usual".
+  const factor = (of: (traits: Traits) => number) => Math.exp(blend(nature, (t) => Math.log(of(TRAITS[t]))));
+  const each = <K extends string>(part: (traits: Traits) => Partial<Record<K, number>>) => {
+    const keys = [...new Set(TEMPERAMENTS.flatMap((t) => Object.keys(part(TRAITS[t])) as K[]))];
+    return Object.fromEntries(keys.map((key) => [key, factor((traits) => part(traits)[key] ?? 1)])) as Partial<Record<K, number>>;
+  };
+  return {
+    actions: each((traits) => traits.actions),
+    plans: each((traits) => traits.plans),
+    eager: factor((traits) => traits.eager),
+    pause: factor((traits) => traits.pause),
+    rest: factor((traits) => traits.rest),
+    awake: factor((traits) => traits.awake),
+    visitFrom: Math.round(blend(nature, (t) => TRAITS[t].visitFrom)),
+    patience: factor((traits) => traits.patience),
+  };
+}
+
 /** Share of the moments to do something in which it makes a plan, and how long it pauses between. */
 export const LIVELINESS_PACE: Record<Liveliness, { plan: number; pause: number }> = {
   calm: { plan: 0.2, pause: 1.8 },
@@ -101,7 +140,7 @@ const KNOCK_GAP_MS: Record<Liveliness, [number, number]> = {
   lively: [12 * 60_000, 22 * 60_000],
 };
 
-export function knockGap(temperament: Temperament, liveliness: Liveliness, random: () => number = Math.random): number {
+export function knockGap(nature: Nature, liveliness: Liveliness, random: () => number = Math.random): number {
   const [min, max] = KNOCK_GAP_MS[liveliness];
-  return (min + random() * (max - min)) * TRAITS[temperament].patience;
+  return (min + random() * (max - min)) * traitsOf(nature).patience;
 }

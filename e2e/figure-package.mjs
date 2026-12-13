@@ -126,7 +126,8 @@ try {
   copyFileSync(new URL(import.meta.url), fake);
   assert.match((await taker.invoke('import_figure_package', { filePath: fake })).refused ?? '', /backend.package.broken/);
 
-  // The library offers it on the card.
+  // The library offers it on the card (imported past the interface, so it reads the cards anew).
+  await taker.browser.refresh();
   await taker.browser.$('button=Charaktere').click();
   await taker.browser.$('button[aria-label="„Paketfigur“ als Komplettpaket zum Weitergeben speichern"]').waitForExist({ timeout: 20_000 });
   console.log('Figurenpaket: Karte, Lorebook, Stimme und freier Avatar reisen mit; Schlüssel, Adressen und VRoid-Modelle nicht.');

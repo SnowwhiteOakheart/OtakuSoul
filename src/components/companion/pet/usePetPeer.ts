@@ -22,7 +22,7 @@ import {
   type SocialKind,
   type SocialMessage,
 } from './petSocial';
-import type { Temperament } from './petTemperament';
+import type { Nature } from './petTemperament';
 
 const OTHER = IS_GUEST_PET ? PET_LABEL : GUEST_LABEL;
 /** The first scene comes this soon after the two see each other. */
@@ -30,7 +30,7 @@ const HELLO_MS = 4000;
 
 interface UsePetPeerArgs {
   behavior: PetBehavior;
-  temperament: Temperament;
+  nature: Nature;
   prefsRef: React.RefObject<PetPrefs>;
   awayRef: React.RefObject<boolean>;
   /** Where it stands and how far its ground goes; null while the physics rests. */
@@ -45,7 +45,7 @@ interface UsePetPeerArgs {
  * when they are at a `sync` step and when something came in between. Returns what to do with the
  * behaviour's cues about it.
  */
-export function usePetPeer({ behavior, temperament, prefsRef, awayRef, place, setPeer }: UsePetPeerArgs) {
+export function usePetPeer({ behavior, nature, prefsRef, awayRef, place, setPeer }: UsePetPeerArgs) {
   const peer = useRef<{ report: PeerReport; at: number } | null>(null);
   const scene = useRef<{ id: number; kind: SocialKind; mine: number; theirs: number } | null>(null);
   const last = useRef<SocialKind | null>(null);
@@ -70,7 +70,7 @@ export function usePetPeer({ behavior, temperament, prefsRef, awayRef, place, se
       const at = awayRef.current || !prefsRef.current.company ? null : place();
       if (at) {
         const { span: _span, ...here } = at;
-        void emitTo(OTHER, PET_PEER_EVENT, { ...here, free: behavior.sociable, temperament } satisfies PeerReport).catch(() => {});
+        void emitTo(OTHER, PET_PEER_EVENT, { ...here, free: behavior.sociable, nature } satisfies PeerReport).catch(() => {});
       }
       if (peer.current && (now - peer.current.at > PEER_GONE_MS || !prefsRef.current.company)) {
         peer.current = null;
@@ -87,7 +87,7 @@ export function usePetPeer({ behavior, temperament, prefsRef, awayRef, place, se
       const wanted = document.documentElement.dataset.petNextScene as SocialKind | undefined;
       if ((now < nextAt.current && !wanted) || !other.free || !behavior.sociable) return;
       const { span, ...here } = at;
-      const me: PeerReport = { ...here, free: true, temperament };
+      const me: PeerReport = { ...here, free: true, nature };
       if (!sameGround(me, other)) return;
       const kind = wanted ?? chooseScene(me, other, last.current);
       const steps = sceneSteps(kind, me, other, span);
@@ -124,7 +124,7 @@ export function usePetPeer({ behavior, temperament, prefsRef, awayRef, place, se
       window.clearInterval(timer);
       for (const stop of stops) void stop.then((unlisten) => unlisten());
     };
-  }, [awayRef, behavior, goOn, place, prefsRef, setPeer, show, tell, temperament]);
+  }, [awayRef, behavior, goOn, place, prefsRef, setPeer, show, tell, nature]);
 
   return useCallback(
     (cue: PetCue) => {

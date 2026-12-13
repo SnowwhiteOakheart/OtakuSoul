@@ -1,3 +1,4 @@
+import type { PetCharacter } from '../components/companion/pet/petCard';
 import type { PetTalkState } from './petConversation';
 import { LIVELINESS, type Liveliness } from '../components/companion/pet/petTemperament';
 import { emitTo, listen } from '@tauri-apps/api/event';
@@ -210,6 +211,8 @@ export interface PetState {
   characterName: string;
   /** The figure's id (its speaking portrait, if set up). */
   characterId: string;
+  /** Who it is as a pet, by its card (`petCard.ts`). */
+  character: PetCharacter;
   /**
    * The figure's 3D model (VRM, glTF or MMD; "" if none). The pet shows only real 3D figures:
    * Live2D, Inochi2D and portraits stay in the chat.

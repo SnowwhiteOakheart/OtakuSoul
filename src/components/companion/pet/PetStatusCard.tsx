@@ -5,7 +5,7 @@ import type { CompanionState } from '../../../types/generated/CompanionState';
 import { bondProgress } from '../petBond';
 import { favoriteSpot, favoriteThing, usualArrival, type PetHabits } from '../petHabits';
 import type { Moment, Urges } from './petMind';
-import type { Temperament } from './petTemperament';
+import { leaning, type Nature } from './petTemperament';
 
 /** The bond, its needs, what it thinks and what it last lived through. */
 interface BondInfo {
@@ -25,7 +25,7 @@ interface PetStatusCardProps {
   emotion: string;
   bubble: string | null;
   /** What it is like by nature (its own plans and pace). */
-  temperament: Temperament;
+  nature: Nature;
   hormones?: CompanionState['hormones'];
   /** The bond with the user and its needs right now (null for the guest). */
   bond?: BondInfo | null;
@@ -39,11 +39,18 @@ interface PetStatusCardProps {
   tOptional: (key: string, fallback: string) => string;
 }
 
+/** "shy, a little curious". */
+export function natureWords(nature: Nature, t: PetStatusCardProps['t']): string {
+  const [main, also] = leaning(nature);
+  const name = t(`pet.temperament.${main}`);
+  return also ? t('pet.temperament.mix', { main: name, also: t(`pet.temperament.${also}`) }) : name;
+}
+
 export const PetStatusCard: React.FC<PetStatusCardProps> = ({
   characterName,
   emotion,
   bubble,
-  temperament,
+  nature,
   hormones,
   bond = null,
   onClose,
@@ -76,7 +83,7 @@ export const PetStatusCard: React.FC<PetStatusCardProps> = ({
       {hormones?.mood_label ? ` • ${tOptional(`mood.${hormones.mood_label}`, hormones.mood_label)}` : ''}
     </p>
     <p className="text-slate-300">
-      {t('pet.temperament')} <strong>{t(`pet.temperament.${temperament}`)}</strong>
+      {t('pet.temperament')} <strong data-pet-nature={leaning(nature).join('+')}>{natureWords(nature, t)}</strong>
     </p>
     {bubble && <p className="italic text-slate-200">{bubble}</p>}
     {bond && <BondView bond={bond} t={t} />}

@@ -111,7 +111,15 @@
       "otakusoul_music": {
         "theme": "gentle piano like turning book pages, thoughtful"
       },
-      "custom_vrm": "vrm/Shiori Amane.vrm"
+      "custom_vrm": "vrm/Shiori Amane.vrm",
+      "otakusoul_pet": {
+        "nature": {
+          "shy": 70,
+          "curious": 30
+        },
+        "favorite": "tea",
+        "disliked": "onigiri"
+      }
     }
   }
 }

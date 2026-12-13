@@ -66,15 +66,15 @@ describe('pet bond', () => {
     expect(favorite).not.toBe(disliked);
     expect(tastes('char-1')).toEqual({ favorite, disliked });
     let state = emptyBond();
-    expect(knownFavorite(state, 'char-1')).toBeNull();
-    expect(tasteOf(state, 'char-1', favorite)).toBe('favorite');
-    expect(tasteOf(state, 'char-1', disliked)).toBe('disliked');
-    const meal = eatMeal(state, 'char-1', favorite, noon(0));
+    expect(knownFavorite(state, tastes('char-1'))).toBeNull();
+    expect(tasteOf(state, tastes('char-1'), favorite)).toBe('favorite');
+    expect(tasteOf(state, tastes('char-1'), disliked)).toBe('disliked');
+    const meal = eatMeal(state, tastes('char-1'), favorite, noon(0));
     state = meal.state;
     expect(meal.taste).toBe('favorite');
-    expect(knownFavorite(state, 'char-1')).toBe(favorite);
-    state = eatMeal(state, 'char-1', favorite, noon(0) + 1).state;
-    expect(tasteOf(state, 'char-1', favorite)).toBe('again');
+    expect(knownFavorite(state, tastes('char-1'))).toBe(favorite);
+    state = eatMeal(state, tastes('char-1'), favorite, noon(0) + 1).state;
+    expect(tasteOf(state, tastes('char-1'), favorite)).toBe('again');
   });
 
   it('gets hungry after the last meal, never beyond 1, and bored only while the user is here', () => {
@@ -88,7 +88,7 @@ describe('pet bond', () => {
   describe('storage', () => {
     beforeEach(() => localStorage.clear());
     it('keeps the bond per character and drops unknown foods', () => {
-      const state = { ...eatMeal(emptyBond(), 'a', 'cake', noon(0)).state, recent: ['cake', 'pizza'] as never };
+      const state = { ...eatMeal(emptyBond(), tastes('a'), 'cake', noon(0)).state, recent: ['cake', 'pizza'] as never };
       saveBond('a', state);
       const loaded = loadBond('a');
       expect(loaded.meals.cake).toBe(1);

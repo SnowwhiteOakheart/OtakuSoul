@@ -10,6 +10,7 @@
 - Desktop-Pet macht leise Geräusche (Klopfen, Schritte, Landen, Kauen, Abklatschen) mit Lautstärkeregler; still im Fokus- und Spielmodus.
 - Desktop-Pet kennt Deine Gewohnheiten: seinen Lieblingsplatz (wo Du es hinsetzt und streichelst), wann Du meist kommst und was Ihr oft zusammen macht (abschaltbar, bleibt auf Deinem Gerät bzw. in Deiner Sicherung).
 - Desktop-Pet mit eigenem Innenleben, auch ohne laufende KI: Müdigkeit, Neugier, Nähe und Spieltrieb entscheiden, was es als Nächstes tut. Es merkt sich Schönes und Stürze samt Platz am Boden, meidet schlechte Stellen und verrät ab und zu in einer Gedankenblase den Grund. Alles steht in der Statuskarte; redest Du am Desktop mit ihm, weiß es davon (abschaltbar).
+- Desktop-Pet: Das Wesen kommt jetzt aus der Charakterkarte statt vom Zufall. Alle mitgelieferten und Hub-Figuren haben eigene Werte, auch als Mischung (etwa schüchtern und etwas neugierig) und mit Lieblingsessen; bei anderen Karten liest OtakuSoul es aus Persönlichkeit und Beschreibung. Im Charakter-Editor änderst Du es selbst.
 - Desktop-Pet: Ball spielen. Im Pet-Menü holst Du den Ball heraus, wirfst ihn über den Bildschirm, und die Figur läuft hinterher und bringt ihn zurück.
 - Desktop-Pet macht mehr mit der Scheibe: Es haucht sie an und malt ein Herz, drückt sich die Nase platt oder legt die Hand dagegen und wartet, bis Du die Maus dagegenhältst.
 - Desktop-Pet fragt beim Anklopfen auf Wunsch nach etwas, das Du erzählt hast, etwa wie ein Termin war (eine KI-Anfrage je Klopfen, standardmäßig aus).
@@ -20,6 +21,7 @@
 
 ### Behoben
 
+- Mitgelieferte Figuren behalten beim Bearbeiten ihre Chats, ihr Gedächtnis und die Bindung zum Desktop-Pet.
 - Bildschirmfoto eines bestimmten Fensters: Ist das Fenster nicht zu finden, gibt es eine Meldung statt eines Bildes vom ganzen Bildschirm.
 - Desktop-Pet: Die Statuskarte zeigt wieder die Uhrzeit, zu der Du meist kommst, statt des Platzhalters.
 
