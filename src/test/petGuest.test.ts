@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { describe, expect, it } from 'vitest';
-import { guestState } from '../hooks/useDesktopPetGuestBridge';
-import { loadGuestCharacter, onGuestCharacterChange, saveGuestCharacter } from '../services/desktopPet';
+import { guestState, resolveGuest } from '../hooks/useDesktopPetGuestBridge';
+import { GUEST_FROM_GROUP, loadGuestCharacter, onGuestCharacterChange, saveGuestCharacter } from '../services/desktopPet';
 
 const store = (characters: unknown[]) =>
   ({
@@ -38,6 +38,17 @@ describe('guest pet', () => {
       thinking: false,
       modelPath: '',
     });
+  });
+
+  it('comes from the open group chat', () => {
+    const s = {
+      availableCharacters: [character('a', 'Ayu'), character('b', 'Bo')],
+      chatSessions: [{ id: 'solo', members: [] }, { id: 'group', members: ['gone', 'b'] }],
+      activeChatId: 'group',
+    } as never;
+    expect(resolveGuest(s, GUEST_FROM_GROUP)).toBe('b');
+    expect(resolveGuest({ ...(s as object), activeChatId: 'solo' } as never, GUEST_FROM_GROUP)).toBe('');
+    expect(resolveGuest(s, 'a')).toBe('a');
   });
 
   it('remembers the choice and tells listeners', () => {

@@ -6,6 +6,7 @@ import { llmTarget } from '../store/helpers';
 import { translate } from '../i18n';
 import { errorMessage } from '../utils/errors';
 import { languageCode, localizeCard } from '../utils/cardI18n';
+import { chatGuests } from '../utils/groupChat';
 import type { GuestLine } from '../types/generated/GuestLine';
 import { AUDIO_FRAME_MS, petModels } from './useDesktopPetBridge';
 import { audioPlayer } from '../services/audioPlayer';
@@ -23,7 +24,11 @@ import {
   type PetAudioFrame,
   type PetSay,
   type PetSentence,
+  GUEST_FROM_GROUP,
   loadGuestCharacter,
+  loadPetPlacement,
+  petWindowSize,
+  PET_VISIBILITY_EVENT,
   onGuestCharacterChange,
   PET_GUEST_READY_EVENT,
   PET_GUEST_VISIBILITY_EVENT,
@@ -33,11 +38,51 @@ import {
 
 type StoreState = ReturnType<typeof useAppStore.getState>;
 
-/** Lines kept per guest character for its next answers (this session only, nothing stored). */
+/** Lines a guest character takes along for its next answer (from its chat, or kept for this session only). */
 const GUEST_HISTORY_LINES = 8;
 const guestHistory = new Map<string, GuestLine[]>();
 /** How long a guest waits for the chat to finish its own reply before answering anyway. */
 const CHAT_BUSY_WAIT_MS = 90_000;
+/** A change of the open group chat settles this long before the guest comes or goes. */
+const FOLLOW_MS = 1200;
+
+/** The character that visits: the chosen one, or the first guest of the open group chat ('' = nobody). */
+export function resolveGuest(s: Pick<StoreState, 'chatSessions' | 'activeChatId' | 'availableCharacters'>, choice = loadGuestCharacter()): string {
+  if (choice !== GUEST_FROM_GROUP) return choice;
+  return chatGuests(s.chatSessions.find((session) => session.id === s.activeChatId), s.availableCharacters)[0]?.id ?? '';
+}
+
+const GUEST_CHAT_KEY = 'otakusoul.desktopPetGuestChat';
+
+/** The chat that keeps the talk with this guest, if there is one (it may have been deleted). */
+async function guestChat(characterId: string): Promise<string | null> {
+  const id = localStorage.getItem(`${GUEST_CHAT_KEY}.${characterId}`);
+  return id && (await api.getChatSession(id)) ? id : null;
+}
+
+/** What was said to this guest before, oldest first. */
+async function guestLines(characterId: string): Promise<GuestLine[]> {
+  if (!loadPetPrefs().guestChat) return guestHistory.get(characterId) ?? [];
+  const chat = await guestChat(characterId);
+  if (!chat) return guestHistory.get(characterId) ?? [];
+  return (await api.getChatMessages(chat))
+    .filter((m) => (m.role === 'user' || m.role === 'assistant') && m.content.trim())
+    .slice(-GUEST_HISTORY_LINES)
+    .map((m) => ({ from_user: m.role === 'user', text: m.content }));
+}
+
+/** Keeps the exchange in the guest's chat; a chat of that character shown right now shows it too. */
+async function keepTalk(characterId: string, text: string, answer: string) {
+  let chat = await guestChat(characterId);
+  if (!chat) {
+    chat = (await api.createChatSession(characterId, translate('pet.guestChatTitle'))).id;
+    localStorage.setItem(`${GUEST_CHAT_KEY}.${characterId}`, chat);
+  }
+  await api.addChatMessage(chat, 'user', text);
+  await api.addChatMessage(chat, 'assistant', answer);
+  const s = useAppStore.getState();
+  if (s.activeCharacter?.id === characterId && !s.isGenerating) await s.loadChatSessions(characterId);
+}
 
 const chatIdle = async () => {
   const until = Date.now() + CHAT_BUSY_WAIT_MS;
@@ -48,7 +93,8 @@ const chatIdle = async () => {
 
 /**
  * The guest character's answer to `text`: one bounded request beside the chat (no tokens, the
- * active chat and its character stay untouched), with what was said to this guest before.
+ * active chat and its character stay untouched), with what was said to this guest before. Kept in a
+ * chat of the guest's own (`PetPrefs.guestChat`).
  */
 export async function guestReply(characterId: string, text: string): Promise<string> {
   await chatIdle();
@@ -57,7 +103,7 @@ export async function guestReply(characterId: string, text: string): Promise<str
   const character = s.availableCharacters.find((c) => c.id === characterId);
   if (!character) throw new Error(translate('pet.guestGone'));
   const card = localizeCard(character.card.data, languageCode(s.replyLanguage));
-  const history = guestHistory.get(characterId) ?? [];
+  const history = await guestLines(characterId).catch(() => guestHistory.get(characterId) ?? []);
   const answer = await api.petGuestChat({
     char_name: card.name || character.card.data.name,
     char_description: card.description ?? '',
@@ -72,6 +118,8 @@ export async function guestReply(characterId: string, text: string): Promise<str
     characterId,
     [...history, { from_user: true, text }, { from_user: false, text: answer }].slice(-GUEST_HISTORY_LINES),
   );
+  // The answer counts, also when it could not be kept.
+  if (loadPetPrefs().guestChat) await keepTalk(characterId, text, answer).catch((e: unknown) => console.error('Failed to keep the guest talk:', e));
   return answer;
 }
 
@@ -137,7 +185,8 @@ export function useDesktopPetGuestBridge(enabled = true) {
 
     const send = (force = false) => {
       if (!open) return;
-      const calm = guestState(useAppStore.getState(), loadGuestCharacter());
+      const s = useAppStore.getState();
+      const calm = guestState(s, resolveGuest(s));
       if (!calm) return;
       const state = { ...calm, thinking };
       const key = JSON.stringify(state);
@@ -146,7 +195,39 @@ export function useDesktopPetGuestBridge(enabled = true) {
       void emitTo(GUEST_LABEL, PET_STATE_EVENT, state).catch(() => {});
     };
 
+    // From the group chat: the guest comes when its chat opens and leaves with it. Only a change
+    // moves the window, so one sent away by hand stays away.
+    let petOpen = !!useAppStore.getState().companionState?.overlay_active;
+    let followed = '';
+    let followTimer: number | undefined;
+    const follow = () => {
+      window.clearTimeout(followTimer);
+      // Switching chats empties the list for a moment.
+      followTimer = window.setTimeout(() => {
+        if (loadGuestCharacter() !== GUEST_FROM_GROUP) {
+          followed = '';
+          return;
+        }
+        const id = petOpen ? resolveGuest(useAppStore.getState()) : '';
+        if (id === followed) return;
+        followed = id;
+        if (!id) {
+          if (open) void api.togglePetGuest(false).catch(() => {});
+          return;
+        }
+        if (open) return send(true);
+        const placement = loadPetPlacement(true);
+        void api.togglePetGuest(true, { x: placement.x, y: placement.y, ...petWindowSize(placement.height) }).catch(() => {});
+      }, FOLLOW_MS);
+    };
+    follow();
+
     const unsubscribeStore = useAppStore.subscribe((s, prev) => {
+      if (s.companionState?.overlay_active !== prev.companionState?.overlay_active) {
+        petOpen = !!s.companionState?.overlay_active;
+        follow();
+      }
+      if (s.chatSessions !== prev.chatSessions || s.activeChatId !== prev.activeChatId || s.availableCharacters !== prev.availableCharacters) follow();
       if (
         s.availableCharacters !== prev.availableCharacters ||
         s.scannedVrms !== prev.scannedVrms ||
@@ -159,7 +240,10 @@ export function useDesktopPetGuestBridge(enabled = true) {
         send();
       }
     });
-    const stopChoice = onGuestCharacterChange(() => send(true));
+    const stopChoice = onGuestCharacterChange(() => {
+      send(true);
+      follow();
+    });
 
     // While the guest reads its answer: its mouth and its bubble, sentence by sentence.
     let lastFrameAt = 0;
@@ -182,6 +266,10 @@ export function useDesktopPetGuestBridge(enabled = true) {
       if (text) void emitTo(GUEST_LABEL, PET_SENTENCE_EVENT, { text, ms, expression: null } satisfies PetSentence).catch(() => {});
     });
     const unlisteners = [
+      listen<boolean>(PET_VISIBILITY_EVENT, ({ payload }) => {
+        petOpen = payload;
+        follow();
+      }),
       listen<boolean>(PET_GUEST_VISIBILITY_EVENT, ({ payload }) => {
         open = payload;
         if (!payload) lastKey = '';
@@ -192,7 +280,7 @@ export function useDesktopPetGuestBridge(enabled = true) {
       }),
       // Said to the guest: its own short conversation, answered only to the guest's window.
       listen<PetSay>(PET_GUEST_SEND_EVENT, ({ payload }) => {
-        const characterId = loadGuestCharacter();
+        const characterId = resolveGuest(useAppStore.getState());
         const text = payload.text.trim();
         if (!text || !characterId || thinking) return;
         const answer = (reply: string) => {
@@ -220,6 +308,7 @@ export function useDesktopPetGuestBridge(enabled = true) {
       }),
     ];
     return () => {
+      window.clearTimeout(followTimer);
       unsubscribeStore();
       stopChoice();
       stopFrames();

@@ -8,12 +8,14 @@ import { Toggle } from '../../ui/Toggle';
 import { LIVELINESS } from '../pet/petTemperament';
 import { PetFramePreview } from '../PetFramePreview';
 import { api } from '../../../services/api';
+import { resolveGuest } from '../../../hooks/useDesktopPetGuestBridge';
 import { petModels } from '../../../hooks/useDesktopPetBridge';
 import {
   acceleratorFromKey,
   clampPetHeight,
   formatAccelerator,
   FRAME_RATES,
+  GUEST_FROM_GROUP,
   loadGuestCharacter,
   loadPetFraming,
   loadPetPlacement,
@@ -50,6 +52,8 @@ export const DesktopPetTab: React.FC = () => {
     'scannedVrms',
     'activeVrmPath',
     'availableCharacters',
+    'chatSessions',
+    'activeChatId',
   );
   const { toggleDesktopPet, companionState, availableCharacters } = store;
   const open = !!companionState?.overlay_active;
@@ -188,6 +192,7 @@ export const DesktopPetTab: React.FC = () => {
             className="px-3 py-2 rounded-xl bg-slate-800 border border-slate-700 text-xs text-slate-100 max-w-[16rem]"
           >
             <option value="">{t('pet.guestNone')}</option>
+            <option value={GUEST_FROM_GROUP}>{t('pet.guestGroup')}</option>
             {availableCharacters.map((c) => (
               <option key={c.id} value={c.id}>
                 {c.card.data.name}
@@ -197,13 +202,21 @@ export const DesktopPetTab: React.FC = () => {
           <button
             id="pet-guest-toggle"
             onClick={toggleGuest}
-            disabled={!open || !guestChar}
+            disabled={!open || !resolveGuest(store, guestChar)}
             aria-pressed={guestShown}
             className="px-4 py-2 rounded-xl bg-slate-700 hover:bg-slate-600 disabled:opacity-40 text-white text-xs font-bold transition"
           >
             {t(guestShown ? 'pet.guestHide' : 'pet.guestShow')}
           </button>
         </div>
+        {guestChar === GUEST_FROM_GROUP && <p className="text-xs text-slate-500">{t('pet.guestGroupHint')}</p>}
+        <Toggle
+          id="pet-guest-chat"
+          label={t('pet.guestChat')}
+          description={t('pet.guestChatHint')}
+          checked={prefs.guestChat}
+          onCheckedChange={(guestChat) => update({ guestChat })}
+        />
       </section>
 
       <section className="grid grid-cols-1 md:grid-cols-[1fr_auto] gap-4" aria-labelledby="pet-settings-title">

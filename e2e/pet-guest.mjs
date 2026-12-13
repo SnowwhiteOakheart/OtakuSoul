@@ -103,6 +103,14 @@ try {
   await invoke('plugin:event|emit', { event: 'pet:guest-send', payload: { text: 'Bleibst du lange?' } });
   await browser.waitUntil(() => mock.stats.guestTalks.length > 1, { timeout: 30_000, timeoutMsg: 'Zweite Frage nicht gestellt' });
   assert.match(JSON.stringify(mock.stats.guestTalks.at(-1)), /Ich bin nur zu Besuch/, 'Verlauf fehlt beim zweiten Mal');
+  // The talk is kept in a chat of the guest's own.
+  await browser.waitUntil(
+    async () => {
+      const talk = (await invoke('list_chat_sessions', { characterId: saved.id })).find((s) => s.title === 'Gespräch am Desktop');
+      return !!talk && (await invoke('get_chat_messages', { chatId: talk.id })).map((m) => m.role).join() === 'user,assistant,user,assistant';
+    },
+    { timeout: 20_000, timeoutMsg: 'Gast-Gespräch nicht gespeichert' },
+  );
   // The companion's pet got nothing, the chat nothing, and nothing was read aloud.
   await browser.switchToWindow(pet);
   assert.ok(!(await browser.execute(() => document.querySelector('[data-pet-bubble]')?.textContent ?? '')).includes('zu Besuch'), 'Haupt-Pet bekam die Gast-Antwort');
@@ -134,9 +142,41 @@ try {
   const after = await invoke('get_companion_state');
   assert.deepEqual(after.hormones, before.hormones, 'Berühren des Gastes verändert die Hormone');
 
+  // From the group chat: the guest comes when its character is invited and leaves with it.
+  await browser.switchToWindow(main);
+  await browser.execute(() => localStorage.setItem('otakusoul.desktopPetGuestCharacter', '@group'));
+  assert.equal(await invoke('toggle_pet_guest', { enable: false, placement: null }), false);
+  await browser.waitUntil(async () => (await handles()).length === 2, { timeout: 20_000, timeoutMsg: 'Gast bleibt offen' });
+  const hosts = (await invoke('scan_characters')).filter((c) => c.id !== saved.id);
+  const lists = await Promise.all(hosts.map((c) => invoke('list_chat_sessions', { characterId: c.id })));
+  const hostChat = lists.flat().sort((a, b) => b.updated_at - a.updated_at)[0];
+  assert.ok(hostChat, 'Kein Chat der Hauptfigur');
+  await invoke('set_chat_members', { chatId: hostChat.id, members: [saved.id] });
+  await browser.refresh();
+  await browser.$('textarea[aria-label="Nachricht"]').waitForDisplayed({ timeout: 30_000 });
+  await invoke('plugin:event|emit', { event: 'pet:visibility', payload: true });
+  await browser.waitUntil(async () => (await handles()).length === 3, { timeout: 20_000, timeoutMsg: 'Gast kommt nicht aus dem Gruppenchat' });
+  await browser.pause(4000);
+  const sidebar = browser.$('aside[aria-label="Gespräche"]');
+  if (!(await sidebar.isDisplayed().catch(() => false))) await browser.$('button[title^="Gespräche, "]').click();
+  await sidebar.$('button=Neuer Chat').click();
+  await browser.waitUntil(async () => (await handles()).length === 2, { timeout: 20_000, timeoutMsg: 'Gast bleibt nach dem Chatwechsel' });
+  // Back in the group chat it comes again.
+  await invoke('set_chat_members', { chatId: (await Promise.all(hosts.map((c) => invoke('list_chat_sessions', { characterId: c.id })))).flat().sort((a, b) => b.created_at - a.created_at)[0].id, members: [saved.id] });
+  await browser.refresh();
+  await browser.$('textarea[aria-label="Nachricht"]').waitForDisplayed({ timeout: 30_000 });
+  await invoke('plugin:event|emit', { event: 'pet:visibility', payload: true });
+  await browser.waitUntil(async () => (await handles()).length === 3, { timeout: 20_000, timeoutMsg: 'Gast kommt nicht wieder' });
+  await browser.switchToWindow(main);
+  // Sent away only once its window is there for good; then it stays away although the chat is still open.
+  await browser.pause(4000);
+  await browser.switchToWindow(main);
+
   // Closing the guest leaves the pet; closing the pet takes a new guest with it.
   assert.equal(await invoke('toggle_pet_guest', { enable: false, placement: null }), false);
   await browser.waitUntil(async () => (await handles()).length === 2, { timeout: 20_000, timeoutMsg: 'Gast bleibt offen' });
+  await browser.pause(3000);
+  assert.equal((await handles()).length, 2, 'Verabschiedeter Gast kommt von selbst wieder');
   assert.equal(await invoke('toggle_pet_guest', { enable: true, placement: { width: 260, height: 380 } }), true);
   await browser.waitUntil(async () => (await handles()).length === 3, { timeout: 20_000 });
   assert.equal(await invoke('toggle_desktop_pet', { enable: false, placement: null }), false);

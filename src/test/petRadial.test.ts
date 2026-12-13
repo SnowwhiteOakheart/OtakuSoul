@@ -119,6 +119,7 @@ describe('pet menu model', () => {
     knocks: true,
     company: true,
     knockMemories: false,
+    guestChat: true,
     habits: true,
     sounds: 40,
     breakReminder: true,
