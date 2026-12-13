@@ -35,8 +35,21 @@ const waitForPort = async (port, timeoutMs = 20_000) => {
 };
 
 /** Settings for the fresh profile: wizard done, cloud backend pointing at the mock. */
-/** The app may still write its profile while shutting down; retry instead of failing (ENOTEMPTY). */
-const removeHome = (home) => rmSync(home, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
+/**
+ * The app may still write its profile while shutting down; retry instead of failing. Node's own
+ * retries only repeat the last step: a file written meanwhile stays (ENOTEMPTY), so start over.
+ */
+const removeHome = (home) => {
+  for (let left = 10; ; left--) {
+    try {
+      rmSync(home, { recursive: true, force: true, maxRetries: 3, retryDelay: 200 });
+      return;
+    } catch (e) {
+      if (left === 0) throw e;
+      Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 300);
+    }
+  }
+};
 
 /**
  * Live2D Cubism Core for the test profiles. It is not in the repository (Live2D's license): the
