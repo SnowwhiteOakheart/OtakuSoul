@@ -128,6 +128,11 @@ export function usePetWindowPhysics({
   const setSpot = useCallback((share: number | null) => {
     spot.current = share;
   }, []);
+  /** What places on the ground mean to it (`petMind.ts`), null: nothing. */
+  const feeling = useRef<((share: number) => number) | null>(null);
+  const setFeeling = useCallback((of: ((share: number) => number) | null) => {
+    feeling.current = of;
+  }, []);
   /** The other pet, if there is one. */
   const peer = useRef<PeerReport | null>(null);
   const setPeer = useCallback((report: PeerReport | null) => {
@@ -225,7 +230,7 @@ export function usePetWindowPhysics({
   const scout = useCallback(
     (kind: PetPlanKind, now: number) => {
       const here = world();
-      const found = here && scoutPlan(kind, here, Math.random, explored.current, peer.current?.support ?? null, spot.current);
+      const found = here && scoutPlan(kind, here, Math.random, explored.current, peer.current?.support ?? null, spot.current, feeling.current);
       if (!found) return behavior.noPlan(now, kind);
       if (found.target) explored.current = found.target;
       behavior.follow(now, kind, found);
@@ -691,6 +696,7 @@ export function usePetWindowPhysics({
     place: standingAt,
     setPeer,
     setSpot,
+    setFeeling,
     wayDown,
     readBubbleSide,
     currentHeight,

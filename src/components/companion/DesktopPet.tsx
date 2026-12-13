@@ -255,6 +255,7 @@ export const DesktopPet: React.FC = () => {
     place,
     setPeer,
     setSpot,
+    setFeeling,
     wayDown,
     readBubbleSide,
     currentHeight,
@@ -393,6 +394,7 @@ export const DesktopPet: React.FC = () => {
     temperament,
     place,
     setSpot,
+    setFeeling,
     away,
     say,
     tRef,
@@ -572,6 +574,7 @@ export const DesktopPet: React.FC = () => {
         audioPlayer.feedRemoteFrame(frame.mouth, mouthOpen.current ? { ...SILENT_VISEMES, aa: frame.mouth } : null);
       }
       for (const cue of cues) {
+        lifeRef.current.minded(cue);
         if (cue.kind === 'gesture') playLocalGesture(cue.role);
         // A VRM crouches first and leaves the ground at the end of it (`handTimeline.ts`).
         else if (cue.kind === 'jump') {
@@ -596,7 +599,7 @@ export const DesktopPet: React.FC = () => {
           window.setTimeout(() => void kickSupport(direction), behavior.canHang ? KICK_HIT_S * 1000 : 0);
         }
         else if (cue.kind === 'play') lifeRef.current.care('play');
-        else {
+        else if (cue.kind === 'bubble') {
           const lines = cueTexts.current[cue.text];
           const line = lines[Math.floor(Math.random() * lines.length)];
           // The guest only decorates: it keeps quiet; in focus it reads quietly.
@@ -1245,7 +1248,7 @@ export const DesktopPet: React.FC = () => {
           bubble={bubble?.text ?? null}
           temperament={temperament}
           hormones={companionState?.hormones}
-          bond={IS_GUEST_PET ? null : { points: life.bond.points, days: life.bond.days, hunger: life.hunger, boredom: life.boredom, habits: life.bond.habits }}
+          bond={IS_GUEST_PET ? null : { points: life.bond.points, days: life.bond.days, hunger: life.hunger, boredom: life.boredom, habits: life.bond.habits, urges: life.urges, thought: life.thought, last: life.bond.mind.moments.at(-1) ?? null }}
           onClose={() => setStatusOpen(false)}
           onCompose={openCompose}
           onPat={() => void pat()}

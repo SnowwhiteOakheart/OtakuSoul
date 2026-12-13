@@ -370,6 +370,22 @@ export const DesktopPetTab: React.FC = () => {
               <p className="text-xs text-slate-500">{t('pet.soundsHint')}</p>
             </div>
             <Toggle
+              id="pet-inner-life"
+              label={t('pet.innerLife')}
+              description={t('pet.innerLifeHint')}
+              checked={prefs.innerLife}
+              disabled={!prefs.idleActions}
+              onCheckedChange={(innerLife) => update({ innerLife })}
+            />
+            <Toggle
+              id="pet-thoughts"
+              label={t('pet.thoughts')}
+              description={t('pet.thoughtsHint')}
+              checked={prefs.thoughts}
+              disabled={!prefs.idleActions || !prefs.innerLife || !prefs.chatBubbles}
+              onCheckedChange={(thoughts) => update({ thoughts })}
+            />
+            <Toggle
               id="pet-habits"
               label={t('pet.habits')}
               description={t('pet.habitsHint')}

@@ -121,6 +121,8 @@ describe('pet menu model', () => {
     knockMemories: false,
     guestChat: true,
     habits: true,
+    innerLife: true,
+    thoughts: true,
     sounds: 40,
     breakReminder: true,
     focusMode: true,

@@ -3,6 +3,7 @@ import { api } from '../../../services/api';
 import { streamingTts } from '../../../services/streamingTts';
 import { extractStateUpdates, applyStateUpdates } from '../../../utils/stateParser';
 import { withoutEmotionTag } from '../../../utils/replyTags';
+import { petMindPrompt } from '../../../services/petMindPrompt';
 import { spokenWords, talkInstruction, talkSampling } from '../../../utils/talkMode';
 import { chatSampling, llmTarget, hitKey, resolvePromptWithLore, type PromptSpeaker } from '../../helpers';
 import { waitWithAbort } from '../../../utils/cancellation';
@@ -219,7 +220,13 @@ export function createChatRuntime(set: ChatSet, get: ChatGet) {
     if (run.instruction) payloadMessages.push({ role: 'system', content: run.instruction(setup.name) });
     else if (run.nudge) payloadMessages.push({ role: 'system', content: `[It is ${setup.name}'s turn to speak.]` });
     // Last, so it outweighs the roleplay formatting of the main prompt.
-    if (run.talk) payloadMessages.push({ role: 'system', content: talkInstruction(setup.name, get().activePersona.name) });
+    if (run.talk) {
+      // The pet's own needs and what it lived through today (only of the character it shows).
+      const shown = get().activeCharacter?.id;
+      const mind = shown && (speakerId || charId) === shown ? await petMindPrompt(shown, setup.name, get().activePersona.name) : null;
+      if (mind) payloadMessages.push({ role: 'system', content: mind });
+      payloadMessages.push({ role: 'system', content: talkInstruction(setup.name, get().activePersona.name) });
+    }
 
     // A guest reads aloud with their own voice: load it before the first token arrives.
     if (speakerId) await get().loadSpeakerVoice(speakerId);

@@ -12,6 +12,7 @@ import {
 } from '../avatar/proceduralBody';
 import { landingFor, RECOVER_PHASES, recoverClock, type Landing } from '../avatar/hangTimeline';
 import type { EdgeCorner } from './petPhysics';
+import { leading, pull, reasonFor, serves, type Urges } from './pet/petMind';
 import {
   PLAN_FETCH_MS,
   PLAN_GLANCE_MS,
@@ -135,6 +136,9 @@ interface RunningAction {
   social?: { act: SocialAct; side: -1 | 1; sync?: number };
 }
 
+/** It must have stood this long for a drop to count as a fall. */
+const STOOD_MS = 3000;
+
 export class PetBehavior {
   private mode: PetMode = 'idle';
   private modeUntil = 0;
@@ -235,6 +239,12 @@ export class PetBehavior {
   /** Its temperament and pace (`setNature`); without them it makes no plans. */
   private traits: Traits = NEUTRAL_TRAITS;
   private pace = { plan: 0, pause: 1 };
+  /** Its needs (null: none, as for the guest): they weigh what it does, see `petMind.ts`. */
+  private urges: Urges | null = null;
+  /** Let go by the user and not yet down; since when it stands. */
+  private letGo = false;
+  private standingSince: number | null = null;
+  private stood = false;
   /** What it is up to, step by step, and the kinds that were not possible just now. */
   private plan: PetPlan | null = null;
   private readonly planBlocked = new Map<PetPlanKind, number>();
@@ -263,13 +273,24 @@ export class PetBehavior {
 
   /** How long it stays seated by itself. */
   private sitMs() {
-    return (SIT_MS[0] + this.random() * (SIT_MS[1] - SIT_MS[0])) * this.traits.rest;
+    return (SIT_MS[0] + this.random() * (SIT_MS[1] - SIT_MS[0])) * this.traits.rest * (this.urges ? 0.7 + 4 * this.urges.rest ** 2 : 1);
   }
 
   /** The character's temperament and how lively the user wants it; from then on it makes plans. */
   setNature(temperament: Temperament, liveliness: Liveliness) {
     this.traits = TRAITS[temperament];
     this.pace = LIVELINESS_PACE[liveliness];
+  }
+
+  /** Sitting or asleep: it recovers. */
+  get resting(): boolean {
+    const seated = this.action?.kind === 'sit' || this.action?.kind === 'sitFloor' || this.keptSeat !== null;
+    return this.mode === 'dozing' || (this.mode === 'idle' && seated);
+  }
+
+  /** What it needs right now; from then on it chooses by that. */
+  setUrges(urges: Urges | null) {
+    this.urges = urges;
   }
 
   /** Wählt zufällig eine Boden- und eine Kanten-Sitzhaltung und plant den nächsten Haltungswechsel. */
@@ -598,6 +619,7 @@ export class PetBehavior {
     if (this.mode === 'dragged') {
       this.react(now, 'relaxed', 900);
       this.cues.push({ kind: 'event', event: 'thrown' });
+      this.letGo = true;
       if (this.hang) this.releasedAt = now;
     }
   }
@@ -720,7 +742,7 @@ export class PetBehavior {
   /** Pointer-free time after which it dozes off. */
   private dozeAfter() {
     const { fatigue, night } = this.drive;
-    return DOZE_AFTER_MS * (1 - 0.6 * above(fatigue)) * (night ? 0.5 : 1) * this.traits.awake;
+    return DOZE_AFTER_MS * (1 - 0.6 * above(fatigue)) * (night ? 0.5 : 1) * this.traits.awake * (this.urges ? 1.2 - 0.6 * this.urges.rest : 1);
   }
 
   /** Music plays on the computer: the figure looks relaxed and nods on the beats. */
@@ -775,6 +797,18 @@ export class PetBehavior {
     if (!this.physics) return;
     const was = this.grounded;
     this.grounded = grounded;
+    if (grounded && !was && this.mode === 'falling' && !this.leaping) {
+      const hard = (impact !== null && impact.down >= HARD_LANDING) || now < this.dizzyUntil;
+      // Put down gently or hopping by itself is no fall; nor is dropping in when the pet opens.
+      if (this.letGo ? hard : this.stood) this.cues.push({ kind: 'fell', thrown: this.letGo });
+    }
+    if (grounded) {
+      this.letGo = false;
+      this.standingSince ??= now;
+    } else if (this.standingSince !== null) {
+      this.stood = now - this.standingSince > STOOD_MS;
+      this.standingSince = null;
+    }
     if (!grounded && this.mode !== 'dragged' && this.mode !== 'falling') {
       this.mode = 'falling';
       this.action = null;
@@ -992,7 +1026,7 @@ export class PetBehavior {
 
   /** Sometimes it sets its mind on something instead of a single action; false when it does not now. */
   private considerPlan(now: number): boolean {
-    if (!this.free || !this.grounded || this.onLedge || this.random() >= Math.min(0.85, this.pace.plan * this.traits.eager)) return false;
+    if (!this.free || !this.grounded || this.onLedge) return false;
     const weights = planWeights(
       {
         onWindow: this.onWindow,
@@ -1002,7 +1036,13 @@ export class PetBehavior {
         night: this.drive.night,
       },
       this.traits,
+      this.urges,
     ).filter(([kind, weight]) => weight > 0 && now >= (this.planBlocked.get(kind) ?? 0));
+    // A strong need it can plan for makes it set out sooner; one it cannot (tired up on a window) rather sits down.
+    const lead = this.urges && leading(this.urges);
+    const helps = !lead || weights.some(([kind]) => serves(kind, lead));
+    const chance = this.pace.plan * this.traits.eager * (lead ? (helps ? 1.25 : 0.25) : 1);
+    if (this.random() >= Math.min(0.85, chance)) return false;
     const kind = this.pick(weights);
     if (!kind) return false;
     this.cues.push({ kind: 'plan', plan: kind });
@@ -1025,6 +1065,7 @@ export class PetBehavior {
     // Meanwhile it may have set out after the ball or with the other pet.
     if (this.mode !== 'idle' || this.action || this.plan || !this.free) return;
     this.plan = { kind, steps: planSteps(kind, scout, this.random), readyAt: now, until: now + PLAN_MS };
+    this.cues.push({ kind: 'thought', thought: { what: kind, need: reasonFor(this.urges, kind), because: scout.because } });
   }
 
   /** Where the other pet is (null: none): now and then it looks over. */
@@ -1151,6 +1192,7 @@ export class PetBehavior {
     if (plan.steps.length === 0) {
       if (plan.kind === 'social') this.brokeOff = false;
       if (plan.kind === 'fetch') this.ballHome = true;
+      if (plan.kind !== 'social' && plan.kind !== 'fetch') this.cues.push({ kind: 'planOver', plan: plan.kind });
       this.plan = null;
       this.nextActionAt = now + this.gap();
     }
@@ -1253,10 +1295,13 @@ export class PetBehavior {
       this.pick(
         weights.map(([action, w]): [PetAction, number] => [
           action,
-          w * (this.traits.actions[action] ?? 1) * (action === this.lastKind ? REPEAT_SHARE : 1),
+          w * (this.traits.actions[action] ?? 1) * pull(this.urges, action) * (action === this.lastKind ? REPEAT_SHARE : 1),
         ]),
       ) ?? 'hop';
     this.lastKind = kind;
+    if (kind === 'visit' || kind === 'jump' || kind === 'sit' || kind === 'sitFloor') {
+      this.cues.push({ kind: 'thought', thought: { what: kind === 'sitFloor' ? 'sit' : kind, need: reasonFor(this.urges, kind) } });
+    }
     this.perform(now, kind);
   }
 

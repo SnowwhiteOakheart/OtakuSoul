@@ -4,7 +4,21 @@ import type { TranslationKey } from '../../../i18n';
 import type { CompanionState } from '../../../types/generated/CompanionState';
 import { bondProgress } from '../petBond';
 import { favoriteSpot, favoriteThing, usualArrival, type PetHabits } from '../petHabits';
+import type { Moment, Urges } from './petMind';
 import type { Temperament } from './petTemperament';
+
+/** The bond, its needs, what it thinks and what it last lived through. */
+interface BondInfo {
+  points: number;
+  days: number;
+  hunger: number;
+  boredom: number;
+  habits: PetHabits;
+  /** Null while its inner life is off. */
+  urges: Urges | null;
+  thought: TranslationKey | null;
+  last: Moment | null;
+}
 
 interface PetStatusCardProps {
   characterName?: string;
@@ -14,7 +28,7 @@ interface PetStatusCardProps {
   temperament: Temperament;
   hormones?: CompanionState['hormones'];
   /** The bond with the user and its needs right now (null for the guest). */
-  bond?: { points: number; days: number; hunger: number; boredom: number; habits: PetHabits } | null;
+  bond?: BondInfo | null;
   onClose: () => void;
   onCompose: () => void;
   onPat: () => void;
@@ -127,7 +141,7 @@ function BondView({
   bond,
   t,
 }: {
-  bond: { points: number; days: number; hunger: number; boredom: number; habits: PetHabits };
+  bond: BondInfo;
   t: (key: TranslationKey, vars?: Record<string, string | number>) => string;
 }) {
   const { level, share } = bondProgress(bond.points);
@@ -141,7 +155,7 @@ function BondView({
   ].filter(Boolean);
   const bar = (value: number, color: string, label: string) => (
     <div className="flex items-center gap-1.5">
-      <span className="w-20 shrink-0 text-slate-400">{label}</span>
+      <span className="w-20 shrink-0 truncate text-slate-400">{label}</span>
       <div
         className="h-1.5 flex-1 rounded-full bg-slate-800"
         role="meter"
@@ -162,7 +176,26 @@ function BondView({
       </p>
       {bar(share, 'bg-pink-400', t('pet.bondLevel', { level }))}
       {bar(bond.hunger, 'bg-amber-400', t('pet.needHunger'))}
-      {bar(bond.boredom, 'bg-sky-400', t('pet.needBoredom'))}
+      {bond.urges ? (
+        <>
+          {bar(bond.urges.rest, 'bg-indigo-400', t('pet.needRest'))}
+          {bar(bond.urges.curiosity, 'bg-emerald-400', t('pet.needCuriosity'))}
+          {bar(bond.urges.closeness, 'bg-rose-400', t('pet.needCloseness'))}
+          {bar(bond.urges.play, 'bg-sky-400', t('pet.needPlay'))}
+        </>
+      ) : (
+        bar(bond.boredom, 'bg-sky-400', t('pet.needBoredom'))
+      )}
+      {bond.thought && (
+        <p className="italic text-slate-200" data-pet-thought>
+          💭 {t(bond.thought)}
+        </p>
+      )}
+      {bond.urges && bond.last && (
+        <p className="text-[11px] text-slate-400" data-pet-moment={bond.last.kind}>
+          {t('pet.lastMoment')} {t(`pet.moment.${bond.last.kind}`)}
+        </p>
+      )}
       {known.length > 0 && (
         <p className="text-[11px] text-slate-400" data-pet-habits>
           {known.join(' • ')}

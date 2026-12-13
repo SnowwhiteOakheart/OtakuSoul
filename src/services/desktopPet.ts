@@ -399,6 +399,10 @@ export interface PetPrefs {
   guestChat: boolean;
   /** Learns its favourite place, when the user comes and what they do together; off: forgets it. */
   habits: boolean;
+  /** Needs and memories of its own that decide what it does next; off: forgets them. */
+  innerLife: boolean;
+  /** Now and then a thought bubble says why it does what it does. */
+  thoughts: boolean;
   /** How loud its small noises are (knocking, steps, landing, chewing), 0 … 100; 0 = none. */
   sounds: number;
   /** After long uninterrupted work it stretches and suggests a break (only how long, not what is typed). */
@@ -455,6 +459,8 @@ const DEFAULT_PREFS: PetPrefs = {
   knockMemories: false,
   guestChat: true,
   habits: true,
+  innerLife: true,
+  thoughts: true,
   sounds: 40,
   breakReminder: true,
   focusMode: true,
@@ -521,6 +527,8 @@ export function loadPetPrefs(): PetPrefs {
       needs: typeof stored?.needs === 'boolean' ? stored.needs : DEFAULT_PREFS.needs,
       knocks: typeof stored?.knocks === 'boolean' ? stored.knocks : DEFAULT_PREFS.knocks,
       habits: typeof stored?.habits === 'boolean' ? stored.habits : DEFAULT_PREFS.habits,
+      innerLife: typeof stored?.innerLife === 'boolean' ? stored.innerLife : DEFAULT_PREFS.innerLife,
+      thoughts: typeof stored?.thoughts === 'boolean' ? stored.thoughts : DEFAULT_PREFS.thoughts,
       sounds: typeof stored?.sounds === 'number' ? Math.min(100, Math.max(0, stored.sounds)) : DEFAULT_PREFS.sounds,
       knockMemories: typeof stored?.knockMemories === 'boolean' ? stored.knockMemories : DEFAULT_PREFS.knockMemories,
       guestChat: typeof stored?.guestChat === 'boolean' ? stored.guestChat : DEFAULT_PREFS.guestChat,

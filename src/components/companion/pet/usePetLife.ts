@@ -5,7 +5,7 @@ import type { TranslationKey } from '../../../i18n';
 import { api } from '../../../services/api';
 import { IS_GUEST_PET, PET_REMARK_EVENT, type PetPrefs, type PetRemark, type PetWeather } from '../../../services/desktopPet';
 import { isNightHour } from '../../../utils/dayTime';
-import type { PetBehavior, PetMode } from '../petBehavior';
+import type { PetBehavior, PetCue, PetMode } from '../petBehavior';
 import {
   bondLevel,
   dayOf,
@@ -26,6 +26,7 @@ import {
   type Taste,
 } from '../petBond';
 import type { PetFood } from '../petFood';
+import { drift, ease, emptyMind, feelingAt, lived, thoughtWords, type MomentKind, type PetMind, type Urges } from './petMind';
 import { knockGap, type Temperament } from './petTemperament';
 import { emptyHabits, expecting, favoriteSpot, favoriteThing, punctuality, spotUsed } from '../petHabits';
 import { greetingFor, loadSeen, Presence, saveSeen, type Greeting } from '../petPresence';
@@ -40,6 +41,21 @@ const INPUT_POLL_MS = 15_000;
 const WEATHER_MS = 30 * 60_000;
 /** Pointer moves count as activity at most this often (ms). */
 const POINTER_ACTIVE_MS = 5000;
+/** Its needs are written down at least this often (ms); moments at once. */
+const MIND_SAVE_MS = 5 * 60_000;
+/** A thought bubble comes at most this often (ms, random within). */
+const THOUGHT_GAP_MS: [number, number] = [6 * 60_000, 14 * 60_000];
+
+/** What this care is to it. */
+const CARE_MOMENT: Record<BondCare, MomentKind | null> = {
+  pat: 'petted',
+  holdHand: 'petted',
+  feed: 'fed',
+  favorite: 'fed',
+  highFive: 'played',
+  play: 'played',
+  pomodoro: null,
+};
 
 const GREETING_KEYS: Record<Greeting, TranslationKey[]> = {
   morning: ['pet.greetMorning1', 'pet.greetMorning2'],
@@ -62,6 +78,8 @@ interface UsePetLifeArgs {
   /** Where it stands on its ground (null while the physics rests), and the favourite place for its plans. */
   place: () => { x: number; support: string | null; span: [number, number] } | null;
   setSpot: (share: number | null) => void;
+  /** What places on the ground mean to it, for its plans. */
+  setFeeling: (of: ((share: number) => number) | null) => void;
   /** How soon it feels forgotten depends on its nature. */
   temperament: Temperament;
   away: boolean;
@@ -75,6 +93,11 @@ export interface PetLife {
   /** Hunger and boredom now (0…1), as of the last look. */
   hunger: number;
   boredom: number;
+  /** Its needs (null while its inner life is off or not begun), and what it thinks right now. */
+  urges: Urges | null;
+  thought: TranslationKey | null;
+  /** Something it did by itself or that happened to it. */
+  minded: (cue: PetCue) => void;
   night: boolean;
   sky: PetWeather['sky'] | null;
   favorite: PetFood['id'] | null;
@@ -94,11 +117,18 @@ export interface PetLife {
  * uninterrupted work (`petPresence.ts`), the night and, when switched on, the weather. The guest
  * pet only decorates: it keeps no bond and asks for no weather.
  */
-export function usePetLife({ behavior, prefs, characterKey, temperament, place, setSpot, away, say, tRef, speakingRef }: UsePetLifeArgs): PetLife {
+export function usePetLife({ behavior, prefs, characterKey, temperament, place, setSpot, setFeeling, away, say, tRef, speakingRef }: UsePetLifeArgs): PetLife {
   const [bond, setBond] = useState<PetBondState>(emptyBond);
   const bondRef = useRef(bond);
   const keyRef = useRef('');
-  const [view, setView] = useState(() => ({ hunger: 0, boredom: 0, night: isNightHour(new Date().getHours()) }));
+  const [view, setView] = useState(() => ({ hunger: 0, boredom: 0, urges: null as Urges | null, night: isNightHour(new Date().getHours()) }));
+  const [thought, setThought] = useState<TranslationKey | null>(null);
+  const nextThoughtAt = useRef(0);
+  const mindSavedAt = useRef(0);
+  const natureRef = useRef(temperament);
+  useEffect(() => {
+    natureRef.current = temperament;
+  }, [temperament]);
   const [sky, setSky] = useState<PetWeather['sky'] | null>(null);
   const presence = useRef<Presence | null>(null);
   /** When this visit began (boredom counts from it) and when the next hint may come. */
@@ -122,7 +152,8 @@ export function usePetLife({ behavior, prefs, characterKey, temperament, place, 
   const store = useCallback(
     (given: PetBondState) => {
       // Switched off it forgets its habits.
-      const next = prefsRef.current.habits ? given : { ...given, habits: emptyHabits() };
+      const { habits, innerLife } = prefsRef.current;
+      const next = { ...given, ...(!habits && { habits: emptyHabits() }), ...(!innerLife && { mind: emptyMind() }) };
       bondRef.current = next;
       setSpot(favoriteSpot(next.habits));
       setBond(next);
@@ -144,6 +175,75 @@ export function usePetLife({ behavior, prefs, characterKey, temperament, place, 
       return { ...state, habits: spotUsed(state.habits, (at.x - at.span[0]) / (at.span[1] - at.span[0]), weight) };
     },
     [place],
+  );
+
+  /** Its needs as of now; they steer what it does next. Writes them down now and then. */
+  const feel = useCallback(
+    (now: number): Urges | null => {
+      if (!keyRef.current || !prefsRef.current.innerLife) {
+        // Switched off: forgotten (once).
+        if (keyRef.current && bondRef.current.mind.at > 0) store(bondRef.current);
+        setFeeling(null);
+        behavior.setUrges(null);
+        return null;
+      }
+      const mind = drift(bondRef.current.mind, now, natureRef.current, behavior.resting);
+      bondRef.current = { ...bondRef.current, mind };
+      if (now - mindSavedAt.current >= MIND_SAVE_MS) {
+        mindSavedAt.current = now;
+        store(bondRef.current);
+      }
+      const urges: Urges = { ...mind.drives, hunger: needs(bondRef.current, now, sinceRef.current || now).hunger };
+      behavior.setUrges(urges);
+      setFeeling((share) => feelingAt(bondRef.current.mind, share, Date.now(), natureRef.current));
+      setView((was) => ({ ...was, urges }));
+      return urges;
+    },
+    [behavior, setFeeling, store],
+  );
+
+  /** `bond` after it lived through this here (no change while its inner life is off). */
+  const went = useCallback(
+    (state: PetBondState, kind: MomentKind | null): PetBondState => {
+      if (!kind || !prefsRef.current.innerLife) return state;
+      const at = place();
+      const share = at && at.support === null && at.span[1] - at.span[0] >= 1 ? (at.x - at.span[0]) / (at.span[1] - at.span[0]) : null;
+      return { ...state, mind: lived(state.mind, kind, Date.now(), share) };
+    },
+    [place],
+  );
+
+  const minded = useCallback(
+    (cue: PetCue) => {
+      if (IS_GUEST_PET || !keyRef.current || !prefsRef.current.innerLife) return;
+      const now = Date.now();
+      const keep = (kind: MomentKind) => {
+        store(went(bondRef.current, kind));
+        feel(now);
+      };
+      const eased = (by: Parameters<typeof ease>[1]) => {
+        const mind: PetMind = ease(bondRef.current.mind, by);
+        bondRef.current = { ...bondRef.current, mind };
+        feel(now);
+      };
+      if (cue.kind === 'fell') keep(cue.thrown ? 'thrown' : 'fell');
+      else if (cue.kind === 'give' && cue.home) keep('played');
+      else if (cue.kind === 'socialOver' && !behavior.brokeOff) keep('friend');
+      else if (cue.kind === 'planOver' && cue.plan === 'explore') keep('explored');
+      else if (cue.kind === 'planOver' && cue.plan === 'stroll') eased({ curiosity: 0.2 });
+      else if (cue.kind === 'thought') {
+        const { key, felt } = thoughtWords(cue.thought);
+        setThought(key);
+        if (cue.thought.what === 'jump') eased({ play: 0.1 });
+        if (cue.thought.what === 'visit') eased({ closeness: 0.1 });
+        const { thoughts, chatBubbles } = prefsRef.current;
+        if (!felt || !thoughts || !chatBubbles || speakingRef.current || behavior.quiet || now < nextThoughtAt.current) return;
+        const [min, max] = THOUGHT_GAP_MS;
+        nextThoughtAt.current = now + min + Math.random() * (max - min);
+        say(`💭 ${tRef.current(key)}`, 5000);
+      }
+    },
+    [behavior, feel, say, speakingRef, store, tRef, went],
   );
 
   const celebrateLevel = useCallback(
@@ -215,6 +315,9 @@ export function usePetLife({ behavior, prefs, characterKey, temperament, place, 
       sinceRef.current = now;
       presence.current ??= new Presence(now);
       nextHintAt.current = now + NEED_HINT_GAP_MS[0];
+      nextThoughtAt.current = now + 60_000;
+      mindSavedAt.current = now;
+      setThought(null);
       // Opening the pet greets (the first character only; switching figures is no arrival).
       if (first) {
         const seen = loadSeen();
@@ -280,11 +383,14 @@ export function usePetLife({ behavior, prefs, characterKey, temperament, place, 
     const look = () => {
       const now = Date.now();
       const night = isNightHour(new Date(now).getHours());
-      const current = needs(bondRef.current, now, sinceRef.current || now);
+      const urges = feel(now);
+      const basic = needs(bondRef.current, now, sinceRef.current || now);
+      // With an inner life its wish to play is the boredom it hints at.
+      const current = urges ? { ...basic, boredom: urges.play } : basic;
       setView((was) =>
         was.night === night && Math.abs(was.hunger - current.hunger) < 0.01 && Math.abs(was.boredom - current.boredom) < 0.01
           ? was
-          : { ...current, night },
+          : { ...was, ...current, night },
       );
       const live = prefsRef.current;
       behavior.setTraces(live.traces, live.needs ? current.boredom : 0);
@@ -335,7 +441,7 @@ export function usePetLife({ behavior, prefs, characterKey, temperament, place, 
     };
     const timer = window.setInterval(look, LIFE_TICK_MS);
     return () => window.clearInterval(timer);
-  }, [away, behavior, say, speakingRef, tRef, temperament]);
+  }, [away, behavior, feel, say, speakingRef, tRef, temperament]);
 
   // The weather, only when switched on with a place (only that place goes to the weather service).
   const city = prefs.weather ? prefs.weatherCity.trim() : '';
@@ -364,22 +470,24 @@ export function usePetLife({ behavior, prefs, characterKey, temperament, place, 
     (kind: BondCare) => {
       if (IS_GUEST_PET || !keyRef.current) return;
       const { state, levelUp } = careFor(bondRef.current, kind, Date.now());
-      store(here(state, 1));
+      store(went(here(state, 1), CARE_MOMENT[kind]));
+      feel(Date.now());
       celebrateLevel(levelUp);
     },
-    [celebrateLevel, here, store],
+    [celebrateLevel, feel, here, store, went],
   );
 
   const meal = useCallback(
     (food: PetFood['id']): Taste => {
       if (IS_GUEST_PET || !keyRef.current) return 'fine';
       const { state, taste, levelUp } = eatMeal(bondRef.current, keyRef.current, food, Date.now());
-      store(here(state, 1));
+      store(went(here(state, 1), 'fed'));
+      feel(Date.now());
       // After the meal's words.
       if (levelUp !== null) window.setTimeout(() => celebrateLevel(levelUp), 5000);
       return taste;
     },
-    [celebrateLevel, here, store],
+    [celebrateLevel, feel, here, store, went],
   );
 
   const settled = useCallback(
@@ -397,6 +505,9 @@ export function usePetLife({ behavior, prefs, characterKey, temperament, place, 
     bond,
     hunger: view.hunger,
     boredom: view.boredom,
+    urges: prefs.innerLife ? view.urges : null,
+    thought: prefs.innerLife ? thought : null,
+    minded,
     night: view.night,
     sky,
     favorite: characterKey ? knownFavorite(bond, characterKey) : null,

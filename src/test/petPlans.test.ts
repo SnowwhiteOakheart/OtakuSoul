@@ -1,3 +1,4 @@
+import { drift, ease, emptyMind, lived, type PetMind, type Urges } from '../components/companion/pet/petMind';
 import { describe, expect, it } from 'vitest';
 import { PetBehavior, type PetCue } from '../components/companion/petBehavior';
 import { temperamentOf } from '../components/companion/petBond';
@@ -130,6 +131,7 @@ function simulate(opts: {
   platforms?: Platform[];
   setup?: (pet: PetBehavior) => void;
   each?: (pet: PetBehavior, now: number, body: Body) => void;
+  onCue?: (cue: PetCue) => void;
 }) {
   const random = seeded(opts.seed ?? 1);
   const pet = new PetBehavior(0, random);
@@ -171,6 +173,7 @@ function simulate(opts: {
     walk = frame.walk;
     for (const cue of cues) {
       log.push({ now, cue });
+      opts.onCue?.(cue);
       if (cue.kind === 'plan') {
         const scout = scoutPlan(cue.plan, world(), random);
         if (scout) pet.follow(now, cue.plan, scout);
@@ -194,6 +197,54 @@ function simulate(opts: {
   }
   return { log, supports, pet, body };
 }
+
+describe('its needs decide what it does', () => {
+  const desk = [windowAt('low', 800, 1300, 880), windowAt('high', 1200, 1700, 560)];
+  const calm: Urges = { rest: 0.1, curiosity: 0.1, closeness: 0.1, play: 0.1, hunger: 0 };
+  const share = (urges: Urges, what: string[]) => {
+    const thoughts = [4, 5, 6].flatMap((seed) =>
+      simulate({ seed, liveliness: 'normal', minutes: 40, platforms: desk, setup: (pet) => pet.setUrges(urges) }).log.flatMap(({ cue }) => (cue.kind === 'thought' ? [cue.thought] : [])),
+    );
+    return { share: thoughts.filter((t) => what.includes(t.what)).length / thoughts.length, thoughts };
+  };
+
+  it('explores when curious, sits when tired, and says so', () => {
+    const curious = share({ ...calm, curiosity: 0.95 }, ['explore', 'stroll']);
+    const tired = share({ ...calm, rest: 0.95 }, ['nest', 'sit']);
+    expect(curious.share).toBeGreaterThan(share({ ...calm, rest: 0.95 }, ['explore', 'stroll']).share + 0.25);
+    expect(tired.share).toBeGreaterThan(share({ ...calm, curiosity: 0.95 }, ['nest', 'sit']).share + 0.25);
+    expect(curious.thoughts.filter((t) => t.what === 'explore').every((t) => t.need === 'curiosity')).toBe(true);
+    expect(tired.thoughts.filter((t) => t.what === 'nest').every((t) => t.need === 'rest')).toBe(true);
+    expect(share(calm, []).thoughts.every((t) => t.need === null)).toBe(true);
+  });
+
+  it('settles over hours instead of sticking at either end', () => {
+    for (const temperament of TEMPERAMENTS) {
+      let mind: PetMind = { ...emptyMind(), at: 1 };
+      let last = 0;
+      const seen = { rest: [] as number[], curiosity: [] as number[] };
+      simulate({
+        temperament, liveliness: 'normal', seed: 7, minutes: 240, platforms: desk,
+        each: (pet, now) => {
+          if (now - last < 30_000) return;
+          last = now;
+          mind = drift(mind, 1 + now, temperament, pet.resting);
+          pet.setUrges({ ...mind.drives, hunger: 0 });
+          if (now > 60 * 60_000) for (const key of ['rest', 'curiosity'] as const) seen[key].push(mind.drives[key]);
+        },
+        onCue: (cue) => {
+          if (cue.kind === 'planOver' && cue.plan === 'explore') mind = lived(mind, 'explored', mind.at, null);
+          if (cue.kind === 'planOver' && cue.plan === 'stroll') mind = ease(mind, { curiosity: 0.2 });
+        },
+      });
+      const mean = (list: number[]) => list.reduce((sum, n) => sum + n, 0) / list.length;
+      for (const list of Object.values(seen)) {
+        expect(mean(list), temperament).toBeGreaterThan(0.05);
+        expect(mean(list), temperament).toBeLessThan(0.85);
+      }
+    }
+  });
+});
 
 describe('the pet follows its plans', () => {
   const desk = [windowAt('low', 800, 1300, 880), windowAt('high', 1200, 1700, 560)];

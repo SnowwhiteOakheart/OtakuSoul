@@ -369,6 +369,8 @@ export function buildPetMenu(a: PetMenuArgs): PetMenuModel {
         },
         toggle('company', 'pet.company', prefs.physics && prefs.idleActions),
         toggle('guestChat', 'pet.guestChat'),
+        toggle('innerLife', 'pet.innerLife', prefs.idleActions),
+        toggle('thoughts', 'pet.thoughts', prefs.idleActions && prefs.innerLife && prefs.chatBubbles),
         toggle('habits', 'pet.habits'),
         toggle('breakReminder', 'pet.breakReminder'),
         toggle('focusMode', 'pet.focusMode'),

@@ -1,5 +1,6 @@
 import { PET_FOODS, type PetFood } from './petFood';
 import { arrived, did, emptyHabits, parseHabits, type PetHabits } from './petHabits';
+import { emptyMind, parseMind, type PetMind } from './pet/petMind';
 import { TEMPERAMENTS, type Temperament } from './pet/petTemperament';
 
 /**
@@ -27,6 +28,8 @@ export interface PetBondState {
   recent: PetFood['id'][];
   /** Its favourite place, when the user comes and what they do together. */
   habits: PetHabits;
+  /** Its needs and what it lived through (`petMind.ts`). */
+  mind: PetMind;
 }
 
 export type BondCare = 'pat' | 'feed' | 'favorite' | 'highFive' | 'holdHand' | 'play' | 'pomodoro';
@@ -72,6 +75,7 @@ export const emptyBond = (): PetBondState => ({
   meals: {},
   recent: [],
   habits: emptyHabits(),
+  mind: emptyMind(),
 });
 
 /** Local calendar day of a time (ms). */
@@ -260,6 +264,7 @@ export function parseBond(raw: string | null): PetBondState {
       meals,
       recent: Array.isArray(stored.recent) ? stored.recent.filter((id) => ids.has(id)).slice(-5) : [],
       habits: parseHabits(stored.habits),
+      mind: parseMind(stored.mind),
     };
   } catch {
     return emptyBond();

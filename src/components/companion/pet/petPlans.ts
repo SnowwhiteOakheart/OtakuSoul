@@ -1,4 +1,5 @@
 import type { Gaze, PetAction } from './petBehaviorModel';
+import { pull, type Because, type Urges } from './petMind';
 import type { SocialStep } from './petSocial';
 import type { Traits } from './petTemperament';
 
@@ -23,6 +24,8 @@ export interface PetScout {
   target: string | null;
   /** Where to look before setting out. */
   gaze: Gaze;
+  /** Why this place and no other. */
+  because?: Because;
 }
 
 export type PlanStep =
@@ -88,6 +91,7 @@ export function planSteps(kind: PetPlanKind, scout: PetScout, random: () => numb
 export function planWeights(
   now: { onWindow: boolean; windowMs: number; floorSit: boolean; fatigue: number; night: boolean },
   traits: Traits,
+  urges: Urges | null = null,
 ): [PetPlanKind, number][] {
   const busy = now.night ? 0.5 : 1;
   const weights: Record<PetPlanKind, number> = {
@@ -97,5 +101,5 @@ export function planWeights(
     stroll: 2 * busy,
     nest: !now.onWindow && now.floorSit ? (1 + now.fatigue * 2) * (now.night ? 2 : 1) : 0,
   };
-  return PLAN_KINDS.map((kind) => [kind, weights[kind] * (traits.plans[kind] ?? 1)]);
+  return PLAN_KINDS.map((kind) => [kind, weights[kind] * (traits.plans[kind] ?? 1) * pull(urges, kind)]);
 }

@@ -1,4 +1,5 @@
 import type { LoopRole, MotionRole } from '../../../utils/avatarGestures';
+import type { PetThought } from './petMind';
 import type { PetPlanKind } from './petPlans';
 import type { PetEvent } from '../../../types/generated/PetEvent';
 import type { PetEat } from '../../avatar/eatTimeline';
@@ -210,6 +211,12 @@ export type PetCue =
   | { kind: 'socialOver' }
   /** A step of its plan: onto that window, or down (null); reported back with `jumped` or `planFailed`. */
   | { kind: 'leap'; target: string | null }
+  /** It sets out to do this, and why (its needs, `petMind.ts`). */
+  | { kind: 'thought'; thought: PetThought }
+  /** It did what it had set out to do. */
+  | { kind: 'planOver'; plan: PetPlanKind }
+  /** It fell: hurled down by the user, or on its own (its window went). */
+  | { kind: 'fell'; thrown: boolean }
   /** It played with the user (caught the pointer): counts for the bond. */
   | { kind: 'play' };
 

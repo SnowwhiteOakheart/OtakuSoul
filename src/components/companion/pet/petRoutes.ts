@@ -1,4 +1,5 @@
 import { GRAVITY, JUMP_MAX_RISE, LEDGE_GRIP, planJump, stepBody, usablePlatforms, type Body, type Platform, type Rect } from '../petPhysics';
+import { FOND, WARY } from './petMind';
 import type { PetPlanKind, PetScout } from './petPlans';
 
 /**
@@ -119,8 +120,9 @@ function reachable(world: World): { id: string; x: number; side: number }[] {
 /**
  * Looks for what a plan needs; null when it is not possible here. `avoid` is the window it
  * explored last: it prefers another one. `prefer`: where the other pet is, it goes there. `spot`: its favourite place to nest.
+ * `feeling`: what a place on the ground means to it (share of it, −1 … 1): it keeps away from a bad one.
  */
-export function scoutPlan(kind: PetPlanKind, world: World, random: () => number, avoid: string | null = null, prefer: string | null = null, spot: number | null = null): PetScout | null {
+export function scoutPlan(kind: PetPlanKind, world: World, random: () => number, avoid: string | null = null, prefer: string | null = null, spot: number | null = null, feeling: ((share: number) => number) | null = null): PetScout | null {
   const { body, scale, size, area } = world;
   const feet = feetOf(world);
   // Standing on the ground or a window, not in the air or on a ledge.
@@ -133,7 +135,7 @@ export function scoutPlan(kind: PetPlanKind, world: World, random: () => number,
     const friend = all.filter(({ id }) => id === prefer);
     const choice = friend.length > 0 ? friend : fresh.length > 0 ? fresh : all;
     const pick = choice[Math.min(choice.length - 1, Math.floor(random() * choice.length))];
-    return pick ? { points: [pick.x], target: pick.id, gaze: { x: pick.side * 0.6, y: 0.6 } } : null;
+    return pick ? { points: [pick.x], target: pick.id, gaze: { x: pick.side * 0.6, y: 0.6 }, ...(friend.length > 0 && { because: 'friend' as const }) } : null;
   }
   if (kind === 'descend') {
     if (body.support === null) return null;
@@ -148,21 +150,41 @@ export function scoutPlan(kind: PetPlanKind, world: World, random: () => number,
   if (kind === 'nest') {
     if (body.support !== null) return null;
     // Its favourite place (a share of the ground), else the nearer end; far away it goes part of the way.
-    const place = spot === null ? (feet - min < max - feet ? min : max) : min + spot * (max - min);
+    const share = (x: number) => (max > min ? (x - min) / (max - min) : 0.5);
+    const ends = feet - min < max - feet ? [min, max] : [max, min];
+    const wanted = [...(spot === null ? [] : [min + spot * (max - min)]), ...ends];
+    // Where something bad happened it does not settle for now.
+    const place = wanted.find((at) => !feeling || feeling(share(at)) > WARY) ?? wanted[0]!;
+    const because = feeling && place !== wanted[0] ? ('wary' as const) : feeling && feeling(share(place)) >= FOND ? ('fond' as const) : undefined;
     const x = spot === null ? place : clamp(place, feet - FAR * scale, feet + FAR * scale);
-    return Math.abs(x - feet) > FAR * scale ? null : { points: [x], target: null, gaze: { x: x < feet ? -0.7 : 0.7, y: 0 } };
+    return Math.abs(x - feet) > FAR * scale ? null : { points: [x], target: null, gaze: { x: x < feet ? -0.7 : 0.7, y: 0 }, ...(because && { because }) };
   }
   // A stroll: two places, each a little way from the one before.
   const points: number[] = [];
+  const ground = body.support === null && max > min ? feeling : null;
+  let wary = false;
   let from = feet;
   for (let i = 0; i < 2; i++) {
     const reach = FAR * 0.6 * scale;
     const left = Math.max(0, Math.min(reach, from - min) - NEAR * scale);
     const right = Math.max(0, Math.min(reach, max - from) - NEAR * scale);
     if (left + right <= 0) break;
-    const at = random() * (left + right);
-    from = at < left ? from - NEAR * scale - at : from + NEAR * scale + (at - left);
+    const some = () => {
+      const at = random() * (left + right);
+      return at < left ? from - NEAR * scale - at : from + NEAR * scale + (at - left);
+    };
+    let to = some();
+    if (ground) {
+      const like = (x: number) => ground((x - min) / (max - min));
+      const others = [to, some(), some()].sort((a, b) => like(b) - like(a));
+      // Not where it fell; otherwise somewhere at random.
+      if (like(to) <= WARY && like(others[0]!) > WARY) {
+        to = others[0]!;
+        wary = true;
+      }
+    }
+    from = to;
     points.push(from);
   }
-  return points.length > 0 ? { points, target: null, gaze: { x: points[0]! < feet ? -0.7 : 0.7, y: 0.05 } } : null;
+  return points.length > 0 ? { points, target: null, gaze: { x: points[0]! < feet ? -0.7 : 0.7, y: 0.05 }, ...(wary && { because: 'wary' as const }) } : null;
 }
