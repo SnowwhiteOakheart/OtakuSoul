@@ -2,6 +2,7 @@ import type React from 'react';
 import { useEffect, useRef, useState } from 'react';
 import { api } from '../../services/api';
 import { useTranslation } from '../../i18n';
+import { useAppStore } from '../../store/useAppStore';
 import { areaBetween, type PetArea } from './pet/petArea';
 
 /**
@@ -14,6 +15,18 @@ export const PetAreaPicker: React.FC = () => {
   const [frame, setFrame] = useState<PetArea | null>(null);
 
   const at = (e: React.PointerEvent) => ({ x: e.clientX / window.innerWidth, y: e.clientY / window.innerHeight });
+
+  // A window of its own that gets no state from the pet: it reads the language itself (set directly,
+  // since `setAppLanguage` would save the settings).
+  useEffect(() => {
+    void api
+      .loadSettings()
+      .then((settings) => {
+        useAppStore.setState({ appLanguage: settings.app_language || 'de' });
+        return useAppStore.getState().refreshLanguages();
+      })
+      .catch(() => {});
+  }, []);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {

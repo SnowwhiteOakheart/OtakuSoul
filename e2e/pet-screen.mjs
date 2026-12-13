@@ -7,6 +7,8 @@ const { browser, mock, close } = await launch();
 // oxlint-disable-next-line no-underscore-dangle -- Tauri IPC in a disposable profile
 const invoke = (command, args = {}) => browser.execute((cmd, payload) => window.__TAURI_INTERNALS__.invoke(cmd, payload), command, args);
 
+const LABEL_EN = 'Mark an area for the figure';
+
 try {
   await browser.$('textarea[aria-label="Nachricht"]').waitForDisplayed({ timeout: 30_000 });
   const settings = await invoke('load_settings');
@@ -48,6 +50,56 @@ try {
   assert.match((await remark(shot.id, 'custom')).refused ?? '', /backend.pet.noScreen/, 'Vor der Freigabe kein Bild');
   assert.equal(mock.stats.petRemarks?.length ?? 0, 0, 'Vor der Freigabe ging etwas ans Modell');
 
+  // "Show an area": the pet's monitor is covered by the picker, the marked part comes back.
+  const [main] = await browser.getWindowHandles();
+  await invoke('toggle_desktop_pet', { enable: true, placement: { width: 300, height: 440 } });
+  await browser.waitUntil(async () => (await browser.getWindowHandles()).length === 2, { timeout: 20_000 });
+  const pet = (await browser.getWindowHandles()).find((handle) => handle !== main);
+  await browser.switchToWindow(pet);
+  await browser.$('[data-desktop-pet]').waitForExist({ timeout: 30_000 });
+  const targets = await invoke('get_pet_look_targets');
+  assert.equal(targets.area, true);
+  await browser.execute(() => {
+    // oxlint-disable-next-line no-underscore-dangle -- Tauri IPC in a disposable profile
+    const tauri = window.__TAURI_INTERNALS__;
+    return tauri.invoke('plugin:event|listen', {
+      event: 'pet:picked',
+      target: { kind: 'AnyLabel', label: 'desktop_pet' },
+      handler: tauri.transformCallback((event) => {
+        window.pickedArea = event.payload;
+      }),
+    });
+  });
+  // The picker speaks the app's language although the pet tells it nothing.
+  await invoke('save_settings', { settings: { ...(await invoke('load_settings')), app_language: 'en' } });
+  const [x, y] = await invoke('open_pet_picker');
+  await browser.waitUntil(async () => (await browser.getWindowHandles()).length === 3, { timeout: 20_000 });
+  const picker = (await browser.getWindowHandles()).find((handle) => handle !== main && handle !== pet);
+  await browser.switchToWindow(picker);
+  await browser.$('[data-pet-picker]').waitForExist({ timeout: 20_000 });
+  await browser.waitUntil(async () => (await browser.$('[data-pet-picker]').getAttribute('aria-label')) === LABEL_EN, { timeout: 10_000, timeoutMsg: 'Auswahlfenster nicht in der Sprache der App' });
+  const size = await browser.execute(() => ({ w: window.innerWidth, h: window.innerHeight }));
+  await browser.execute(() => {
+    const surface = document.querySelector('[data-pet-picker]');
+    // A made-up pointer cannot be captured.
+    surface.setPointerCapture = () => {};
+    const at = (type, fx, fy) => surface.dispatchEvent(new PointerEvent(type, {
+      bubbles: true, button: 0, clientX: window.innerWidth * fx, clientY: window.innerHeight * fy,
+    }));
+    at('pointerdown', 0.75, 0.25);
+    at('pointermove', 0.5, 0.4);
+    at('pointerup', 0.25, 0.5);
+  });
+  await browser.switchToWindow(pet);
+  await browser.waitUntil(async () => browser.execute(() => !!window.pickedArea), { timeout: 10_000, timeoutMsg: 'Kein Bereich zurückgekommen' });
+  const area = await browser.execute(() => window.pickedArea);
+  for (const [key, value] of Object.entries({ x: 0.25, y: 0.25, width: 0.5, height: 0.25 })) {
+    assert.ok(Math.abs(area[key] - value) < 0.01, `${key}: ${area[key]}`);
+  }
+  await browser.waitUntil(async () => (await browser.getWindowHandles()).length === 2, { timeout: 10_000, timeoutMsg: 'Auswahlfenster bleibt offen' });
+  await browser.switchToWindow(main);
+  await invoke('save_settings', { settings });
+
   const taken = await invoke('resolve_tool_call', { callId: shot.id, approved: true, forSession: true });
   if (process.platform === 'linux' && !taken.success) {
     // Xvfb cannot be photographed (no usable RandR); the refusal before the approval is checked by now.
@@ -71,51 +123,7 @@ try {
   assert.equal(again.requires_confirmation, true);
   await invoke('resolve_tool_call', { callId: again.id, approved: false });
 
-  // "Show an area": the pet's monitor is covered by the picker, the marked part comes back.
-  const [main] = await browser.getWindowHandles();
-  await invoke('toggle_desktop_pet', { enable: true, placement: { width: 300, height: 440 } });
-  await browser.waitUntil(async () => (await browser.getWindowHandles()).length === 2, { timeout: 20_000 });
-  const pet = (await browser.getWindowHandles()).find((handle) => handle !== main);
-  await browser.switchToWindow(pet);
-  await browser.$('[data-desktop-pet]').waitForExist({ timeout: 30_000 });
-  const targets = await invoke('get_pet_look_targets');
-  assert.equal(targets.area, true);
-  await browser.execute(() => {
-    // oxlint-disable-next-line no-underscore-dangle -- Tauri IPC in a disposable profile
-    const tauri = window.__TAURI_INTERNALS__;
-    return tauri.invoke('plugin:event|listen', {
-      event: 'pet:picked',
-      target: { kind: 'AnyLabel', label: 'desktop_pet' },
-      handler: tauri.transformCallback((event) => {
-        window.pickedArea = event.payload;
-      }),
-    });
-  });
-  const [x, y] = await invoke('open_pet_picker');
-  await browser.waitUntil(async () => (await browser.getWindowHandles()).length === 3, { timeout: 20_000 });
-  const picker = (await browser.getWindowHandles()).find((handle) => handle !== main && handle !== pet);
-  await browser.switchToWindow(picker);
-  await browser.$('[data-pet-picker]').waitForExist({ timeout: 20_000 });
-  const size = await browser.execute(() => ({ w: window.innerWidth, h: window.innerHeight }));
-  await browser.execute(() => {
-    const surface = document.querySelector('[data-pet-picker]');
-    // A made-up pointer cannot be captured.
-    surface.setPointerCapture = () => {};
-    const at = (type, fx, fy) => surface.dispatchEvent(new PointerEvent(type, {
-      bubbles: true, button: 0, clientX: window.innerWidth * fx, clientY: window.innerHeight * fy,
-    }));
-    at('pointerdown', 0.75, 0.25);
-    at('pointermove', 0.5, 0.4);
-    at('pointerup', 0.25, 0.5);
-  });
-  await browser.switchToWindow(pet);
-  await browser.waitUntil(async () => browser.execute(() => !!window.pickedArea), { timeout: 10_000, timeoutMsg: 'Kein Bereich zurückgekommen' });
-  const area = await browser.execute(() => window.pickedArea);
-  for (const [key, value] of Object.entries({ x: 0.25, y: 0.25, width: 0.5, height: 0.25 })) {
-    assert.ok(Math.abs(area[key] - value) < 0.01, `${key}: ${area[key]}`);
-  }
-  await browser.waitUntil(async () => (await browser.getWindowHandles()).length === 2, { timeout: 10_000, timeoutMsg: 'Auswahlfenster bleibt offen' });
-  await browser.switchToWindow(main);
+  // Of the area marked above only that part arrives.
   const part = await invoke('request_tool_call', { toolName: 'take_screenshot', arguments: { monitor: { x, y }, region: area } });
   assert.equal((await invoke('resolve_tool_call', { callId: part.id, approved: true, forSession: false })).success, true);
   assert.ok((await remark(part.id, 'custom')).text?.length > 0);
@@ -127,6 +135,14 @@ try {
     return img.naturalWidth / img.naturalHeight;
   }, partUrl);
   assert.ok(Math.abs(shown - (size.w / size.h) * 2) < 0.05, `Seitenverhältnis ${shown} statt ${(size.w / size.h) * 2}`);
+
+  // Brought up for the approval, the main window steps aside for the picture and then lies behind
+  // the others again instead of covering what the next look shows.
+  await invoke('show_main_for_consent');
+  const aside = await invoke('request_tool_call', { toolName: 'take_screenshot', arguments: {} });
+  assert.equal((await invoke('resolve_tool_call', { callId: aside.id, approved: true, forSession: false })).success, true);
+  assert.equal(await invoke('plugin:window|is_visible', { label: 'main' }), true, 'Hauptfenster ist nach dem Blick weg');
+  assert.equal(await invoke('plugin:window|is_focused', { label: 'main' }), false, 'Hauptfenster bleibt nach dem Blick vorn');
 
   console.log('Pet-Bildschirmblick: Bild erst nach Freigabe, einmalig, nur an sehende Modelle.');
 } finally {

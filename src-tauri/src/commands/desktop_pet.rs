@@ -867,18 +867,24 @@ pub async fn step_aside(app: &AppHandle) -> bool {
     };
     let done = match before {
         None | Some(Before::Front) => return false,
+        // Only Windows can put it back behind the others; elsewhere it goes to the taskbar.
+        Some(Before::Behind) if !cfg!(windows) => window.minimize(),
         Some(Before::Minimized) => window.minimize(),
         Some(Before::Hidden | Before::Behind) => window.hide(),
     };
     if done.is_ok() {
         tokio::time::sleep(STEP_ASIDE).await;
     }
-    before == Some(Before::Behind)
+    cfg!(windows) && before == Some(Before::Behind)
 }
 
-/// Shows the main window again if it had been on the screen before the approval.
+/// Shows the main window again if it had been on the screen before the approval: behind the others,
+/// as before. On top it would cover what the next look is meant to show.
 pub fn step_back(app: &AppHandle, again: bool) {
-    if again && let Some(window) = app.get_webview_window("main") {
+    if again
+        && let Some(window) = app.get_webview_window("main")
+        && !crate::modules::test_window::show_behind(&window)
+    {
         let _ = window.show();
     }
 }

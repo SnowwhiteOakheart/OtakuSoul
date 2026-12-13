@@ -32,30 +32,44 @@ pub fn prepare<'a, R: tauri::Runtime, M: tauri::Manager<R>>(
 
 /// Shows a window; in a background run behind all others and without activating it.
 pub fn show<R: tauri::Runtime>(window: &tauri::WebviewWindow<R>) {
+    if background() && show_behind(window) {
+        return;
+    }
+    let _ = window.show();
+}
+
+/// Shows a window behind all others without activating it; `false` where that is not possible
+/// (only Windows can).
+pub fn show_behind<R: tauri::Runtime>(window: &tauri::WebviewWindow<R>) -> bool {
     #[cfg(windows)]
-    if background() {
+    {
         use windows::Win32::Foundation::HWND;
         use windows::Win32::UI::WindowsAndMessaging::{
             HWND_BOTTOM, SW_SHOWNOACTIVATE, SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE, SetWindowPos,
             ShowWindow,
         };
-        if let Ok(handle) = window.hwnd() {
-            let hwnd = HWND(handle.0);
-            // SAFETY: the handle belongs to this live window; both calls only show and reorder it.
-            unsafe {
-                let _ = ShowWindow(hwnd, SW_SHOWNOACTIVATE);
-                let _ = SetWindowPos(
-                    hwnd,
-                    Some(HWND_BOTTOM),
-                    0,
-                    0,
-                    0,
-                    0,
-                    SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE,
-                );
-            }
-            return;
+        let Ok(handle) = window.hwnd() else {
+            return false;
+        };
+        let hwnd = HWND(handle.0);
+        // SAFETY: the handle belongs to this live window; both calls only show and reorder it.
+        unsafe {
+            let _ = ShowWindow(hwnd, SW_SHOWNOACTIVATE);
+            SetWindowPos(
+                hwnd,
+                Some(HWND_BOTTOM),
+                0,
+                0,
+                0,
+                0,
+                SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE,
+            )
+            .is_ok()
         }
     }
-    let _ = window.show();
+    #[cfg(not(windows))]
+    {
+        let _ = window;
+        false
+    }
 }
