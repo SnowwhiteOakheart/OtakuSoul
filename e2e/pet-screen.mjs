@@ -40,7 +40,13 @@ try {
   assert.match((await remark(shot.id, 'custom')).refused ?? '', /backend.pet.noScreen/, 'Vor der Freigabe kein Bild');
   assert.equal(mock.stats.petRemarks?.length ?? 0, 0, 'Vor der Freigabe ging etwas ans Modell');
 
-  await invoke('resolve_tool_call', { callId: shot.id, approved: true, forSession: true });
+  const taken = await invoke('resolve_tool_call', { callId: shot.id, approved: true, forSession: true });
+  if (process.platform === 'linux' && !taken.success) {
+    // Xvfb cannot be photographed (no usable RandR); the refusal before the approval is checked by now.
+    console.log(`Pet-Bildschirmblick: ohne Freigabe kein Bild; Rest übersprungen, hier ist kein Bildschirmfoto möglich (${taken.output}).`);
+    await close();
+    process.exit(0);
+  }
   // An image-blind model (local without projector) gets nothing.
   assert.match((await remark(shot.id, 'local_llama')).refused ?? '', /backend.pet.noVision/);
   const { text, refused } = await remark(shot.id, 'custom');

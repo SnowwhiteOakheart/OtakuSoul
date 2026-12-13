@@ -72,7 +72,9 @@ async function positiveTabindex(browser, where) {
 
     // Character preview from the library.
     await browser.$('button=Charaktere').click();
-    await browser.waitUntil(async () => (await browser.$$('button[aria-label^="Mehr über"]')).length > 0, { timeout: 10_000 });
+    // The list still renders anew while it loads; WebKit's driver then reports a stale element.
+    await browser.waitUntil(() => browser.execute(() => document.querySelectorAll('button[aria-label^="Mehr über"]').length > 0), { timeout: 10_000 });
+    await browser.pause(500);
     const [card] = await browser.$$('button[aria-label^="Mehr über"]');
     await card.waitForDisplayed({ timeout: 10_000 });
     await positiveTabindex(browser, 'Charaktere');

@@ -70,7 +70,12 @@ try {
   }
   assert.ok(!(await browser.$('body').getText()).includes('Ich klopfe dreimal an'), 'Oberfläche zeigt noch die spätere Runde');
   // The undo steps led to the abandoned branch.
-  const undo = await invoke('undo_stage_turn', { sceneId }).then(() => 'ok', (e) => String(e));
+  // Caught in the page: WebKit's driver hands a rejected command over as its result.
+  const undo = await browser.execute(
+    // oxlint-disable-next-line no-underscore-dangle -- Tauri IPC in a disposable profile
+    (id) => window.__TAURI_INTERNALS__.invoke('undo_stage_turn', { sceneId: id }).then(() => 'ok', (e) => JSON.stringify(e)),
+    sceneId,
+  );
   assert.notEqual(undo, 'ok', 'Rückgängig springt in den verworfenen Zweig');
 
   // 3. Delete it.
