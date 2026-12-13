@@ -330,6 +330,24 @@ export const DesktopPetTab: React.FC = () => {
               disabled={!prefs.idleActions}
               onCheckedChange={(knocks) => update({ knocks })}
             />
+            <div className="space-y-1.5">
+              <label htmlFor="pet-sounds" className="flex justify-between text-xs font-semibold text-slate-300">
+                <span>{t('pet.sounds')}</span>
+                <span className="text-slate-500">{prefs.sounds === 0 ? t('pet.soundsOff') : `${prefs.sounds} %`}</span>
+              </label>
+              <input
+                id="pet-sounds"
+                type="range"
+                min={0}
+                max={100}
+                step={5}
+                value={prefs.sounds}
+                onChange={(e) => update({ sounds: Number(e.target.value) })}
+                aria-valuetext={prefs.sounds === 0 ? t('pet.soundsOff') : `${prefs.sounds} %`}
+                className="w-full accent-accent-500"
+              />
+              <p className="text-xs text-slate-500">{t('pet.soundsHint')}</p>
+            </div>
             <Toggle
               id="pet-company"
               label={t('pet.company')}

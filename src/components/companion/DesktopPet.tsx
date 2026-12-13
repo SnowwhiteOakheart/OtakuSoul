@@ -112,6 +112,7 @@ import { buildPetMenu, type PetMenuArgs, type PetMenuItem } from './pet/petMenuM
 import { PetFigureCanvas } from './pet/PetFigureCanvas';
 import { usePetWindowPhysics } from './pet/usePetWindowPhysics';
 import { usePetPeer } from './pet/usePetPeer';
+import { usePetSounds } from './pet/usePetSounds';
 import { usePetLife } from './pet/usePetLife';
 import { usePetFeeding } from './pet/usePetFeeding';
 import { usePetSurroundings } from './pet/usePetSurroundings';
@@ -397,6 +398,7 @@ export const DesktopPet: React.FC = () => {
   useEffect(() => {
     behavior.setFocus(focus, performance.now());
   }, [behavior, focus]);
+  const { soundFrame } = usePetSounds(behavior, prefsRef);
   const onPeerCue = usePetPeer({ behavior, temperament, prefsRef, awayRef, place, setPeer });
   usePetSurroundings({ behavior, prefs, screen, stageRef, awayRef, speakingRef, prefsRef });
   usePetGame({ behavior, screen, away, prefsRef, speakingRef, say });
@@ -516,6 +518,7 @@ export const DesktopPet: React.FC = () => {
       behavior.setDrive({ ...driveRef.current, night: isNightHour(new Date().getHours()) });
       const { frame, cues } = behavior.tick(now);
       applyFrame(frame);
+      soundFrame(frame, now);
       const headNow = headEnd();
       setHeadLine((was) => (Math.abs(was - headNow) < 0.004 ? was : headNow));
       setWinHeight((was) => (was === window.innerHeight ? was : window.innerHeight));
@@ -576,7 +579,7 @@ export const DesktopPet: React.FC = () => {
       }
     }, BEHAVIOR_TICK_MS);
     return () => window.clearInterval(timer);
-  }, [behavior, say, playLocalGesture, startJump, scout, walkTo, leapTo, settleDrag, setWalkDirection, onPeerCue, askRemark, comeHere, kickSupport, headEnd, windowAt, applyFrame]);
+  }, [behavior, say, playLocalGesture, startJump, scout, walkTo, leapTo, settleDrag, setWalkDirection, onPeerCue, askRemark, comeHere, kickSupport, headEnd, windowAt, applyFrame, soundFrame]);
 
   // State, voice and pointer from the main window and the backend.
   useEffect(() => {

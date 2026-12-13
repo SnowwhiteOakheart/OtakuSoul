@@ -329,6 +329,19 @@ export function buildPetMenu(a: PetMenuArgs): PetMenuModel {
       items: [
         toggle('needs', 'pet.needsPref'),
         toggle('knocks', 'pet.knocks', prefs.idleActions),
+        {
+          kind: 'choice',
+          id: 'sounds',
+          label: t('pet.sounds'),
+          value: prefs.sounds === 0 ? '0' : prefs.sounds <= 25 ? '20' : prefs.sounds <= 60 ? '40' : '90',
+          options: [
+            { value: '0', label: t('pet.soundsOff') },
+            { value: '20', label: t('pet.soundsSoft') },
+            { value: '40', label: t('pet.soundsNormal') },
+            { value: '90', label: t('pet.soundsLoud') },
+          ],
+          set: (sounds) => a.setPrefs((p) => ({ ...p, sounds: Number(sounds) })),
+        },
         toggle('company', 'pet.company', prefs.physics && prefs.idleActions),
         toggle('breakReminder', 'pet.breakReminder'),
         toggle('focusMode', 'pet.focusMode'),

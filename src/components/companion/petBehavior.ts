@@ -417,6 +417,11 @@ export class PetBehavior {
   }
 
   /** In focus or by a game right now (the caller keeps quiet then). */
+  /** In focus or a game it makes no noise. */
+  get quiet() {
+    return this.focused || this.game;
+  }
+
   get focused() {
     return this.focus || this.game;
   }

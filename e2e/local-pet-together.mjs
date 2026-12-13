@@ -46,8 +46,8 @@ try {
       seen.push(await browser.execute(async () => {
         // oxlint-disable-next-line no-underscore-dangle -- Tauri IPC in a disposable profile
         const at = await window.__TAURI_INTERNALS__.invoke('plugin:window|outer_position', { label: new URLSearchParams(location.search).has('guest') ? 'desktop_pet_guest' : 'desktop_pet' }).catch(() => null);
-        const { petPeer, petSocial } = document.documentElement.dataset;
-        return { guest: location.search.includes('guest'), petPeer, petSocial, x: at?.x, y: at?.y };
+        const { petPeer, petSocial, petSound } = document.documentElement.dataset;
+        return { guest: location.search.includes('guest'), petPeer, petSocial, petSound, x: at?.x, y: at?.y };
       }));
     }
     const kind = seen.find((s) => s.petSocial)?.petSocial ?? '-';
