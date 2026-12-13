@@ -1,4 +1,5 @@
 import { PET_FOODS, type PetFood } from './petFood';
+import { arrived, did, emptyHabits, parseHabits, type PetHabits } from './petHabits';
 import { TEMPERAMENTS, type Temperament } from './pet/petTemperament';
 
 /**
@@ -24,6 +25,8 @@ export interface PetBondState {
   /** Meals per food, and the last few (newest last). */
   meals: Partial<Record<PetFood['id'], number>>;
   recent: PetFood['id'][];
+  /** Its favourite place, when the user comes and what they do together. */
+  habits: PetHabits;
 }
 
 export type BondCare = 'pat' | 'feed' | 'favorite' | 'highFive' | 'holdHand' | 'play' | 'pomodoro';
@@ -68,6 +71,7 @@ export const emptyBond = (): PetBondState => ({
   lastPlayAt: 0,
   meals: {},
   recent: [],
+  habits: emptyHabits(),
 });
 
 /** Local calendar day of a time (ms). */
@@ -124,7 +128,7 @@ export function visit(
   const today = dayOf(now);
   if (state.day === today) return { state, newDay: false, away: 0, levelUp: null };
   const away = daysBetween(state.day, today);
-  const counted = { ...state, day: today, days: state.days + 1, dayPoints: 0 };
+  const counted = { ...state, day: today, days: state.days + 1, dayPoints: 0, habits: arrived(state.habits, now) };
   const { state: next, levelUp } = addPoints(counted, NEW_DAY_POINTS);
   return { state: next, newDay: true, away, levelUp };
 }
@@ -136,6 +140,7 @@ export function care(state: PetBondState, kind: BondCare, now: number): { state:
   const points = Math.min(room, CARE_POINTS[kind]);
   const timed: PetBondState = {
     ...rolled,
+    habits: did(rolled.habits, kind),
     dayPoints: rolled.dayPoints + points,
     lastPlayAt: kind === 'feed' || kind === 'favorite' ? rolled.lastPlayAt : now,
     lastMealAt: kind === 'feed' || kind === 'favorite' ? now : rolled.lastMealAt,
@@ -254,6 +259,7 @@ export function parseBond(raw: string | null): PetBondState {
       lastPlayAt: num(stored.lastPlayAt, empty.lastPlayAt),
       meals,
       recent: Array.isArray(stored.recent) ? stored.recent.filter((id) => ids.has(id)).slice(-5) : [],
+      habits: parseHabits(stored.habits),
     };
   } catch {
     return emptyBond();

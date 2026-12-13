@@ -344,13 +344,13 @@ export class PetBehavior {
    * Hungry or bored: a hint now and then – it looks over, rubs its belly or thinks of playing
    * (never sad, nothing is taken away). Only when it is idle; false when it could not now.
    */
-  hint(now: number, need: 'hunger' | 'boredom'): boolean {
+  hint(now: number, need: 'hunger' | 'boredom', ownWords = false): boolean {
     if (this.mode !== 'idle' || this.attending || this.focused || this.peeking || this.action?.come) return false;
     this.react(now, need === 'hunger' ? 'relaxed' : 'neutral', 3200, { x: 0, y: 0.15 });
     if (need === 'hunger') this.startHands(now, 'belly');
     else this.hopUntil = now + HOP_MS;
     this.showFx(now, need === 'hunger' ? 'thinkFood' : 'thinkPlay', 3600);
-    this.cues.push({ kind: 'bubble', text: need === 'hunger' ? 'hungry' : 'bored' });
+    if (!ownWords) this.cues.push({ kind: 'bubble', text: need === 'hunger' ? 'hungry' : 'bored' });
     return true;
   }
 
@@ -970,6 +970,15 @@ export class PetBehavior {
     this.cues.push({ kind: 'plan', plan: kind });
     // The caller answers right after this tick; without an answer it goes on as usual.
     this.nextActionAt = now + 1000;
+    return true;
+  }
+
+  /** Off to its favourite place to sit there (it wakes up for it); false when it cannot now. */
+  settle(): boolean {
+    if (!this.free || !this.floorSit || this.onWindow || !this.grounded || this.plan || this.attending) return false;
+    if (this.mode === 'dozing') this.mode = 'idle';
+    if (this.mode !== 'idle' || this.action) return false;
+    this.cues.push({ kind: 'plan', plan: 'nest' });
     return true;
   }
 

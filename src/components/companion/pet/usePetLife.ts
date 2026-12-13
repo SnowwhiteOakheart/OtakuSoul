@@ -4,9 +4,10 @@ import type { TranslationKey } from '../../../i18n';
 import { api } from '../../../services/api';
 import { IS_GUEST_PET, type PetPrefs, type PetWeather } from '../../../services/desktopPet';
 import { isNightHour } from '../../../utils/dayTime';
-import type { PetBehavior } from '../petBehavior';
+import type { PetBehavior, PetMode } from '../petBehavior';
 import {
   bondLevel,
+  dayOf,
   care as careFor,
   eatMeal,
   emptyBond,
@@ -25,6 +26,7 @@ import {
 } from '../petBond';
 import type { PetFood } from '../petFood';
 import { knockGap, type Temperament } from './petTemperament';
+import { emptyHabits, expecting, favoriteSpot, favoriteThing, punctuality, spotUsed } from '../petHabits';
 import { greetingFor, loadSeen, Presence, saveSeen, type Greeting } from '../petPresence';
 
 type Translate = (key: TranslationKey, vars?: Record<string, string | number>) => string;
@@ -45,11 +47,20 @@ const GREETING_KEYS: Record<Greeting, TranslationKey[]> = {
   back: ['pet.greetBack1', 'pet.greetBack2'],
 };
 
+const PUNCTUAL_KEYS: Record<'usual' | 'early' | 'late', TranslationKey[]> = {
+  usual: ['pet.greetUsual1', 'pet.greetUsual2'],
+  early: ['pet.greetEarly'],
+  late: ['pet.greetLate'],
+};
+
 interface UsePetLifeArgs {
   behavior: PetBehavior;
   prefs: PetPrefs;
   /** The character the pet shows ('' until known): the bond is kept per character. */
   characterKey: string;
+  /** Where it stands on its ground (null while the physics rests), and the favourite place for its plans. */
+  place: () => { x: number; support: string | null; span: [number, number] } | null;
+  setSpot: (share: number | null) => void;
   /** How soon it feels forgotten depends on its nature. */
   temperament: Temperament;
   away: boolean;
@@ -70,6 +81,8 @@ export interface PetLife {
   care: (kind: BondCare) => void;
   /** A meal eaten: how it went down (for the words after it). */
   meal: (food: PetFood['id']) => Taste;
+  /** Its mode each tick: put down somewhere, it remembers the place. */
+  settled: (mode: PetMode) => void;
   /** The pointer moved (counts as the user being here, also where no input stamp is read). */
   pointerMoved: () => void;
 }
@@ -80,7 +93,7 @@ export interface PetLife {
  * uninterrupted work (`petPresence.ts`), the night and, when switched on, the weather. The guest
  * pet only decorates: it keeps no bond and asks for no weather.
  */
-export function usePetLife({ behavior, prefs, characterKey, temperament, away, say, tRef, speakingRef }: UsePetLifeArgs): PetLife {
+export function usePetLife({ behavior, prefs, characterKey, temperament, place, setSpot, away, say, tRef, speakingRef }: UsePetLifeArgs): PetLife {
   const [bond, setBond] = useState<PetBondState>(emptyBond);
   const bondRef = useRef(bond);
   const keyRef = useRef('');
@@ -101,10 +114,16 @@ export function usePetLife({ behavior, prefs, characterKey, temperament, away, s
     patience.current = null;
   }, [temperament, prefs.liveliness]);
   const lastPointerActive = useRef(0);
+  /** The day it waited for the user. */
+  const waited = useRef('');
+  const held = useRef(false);
 
   const store = useCallback(
-    (next: PetBondState) => {
+    (given: PetBondState) => {
+      // Switched off it forgets its habits.
+      const next = prefsRef.current.habits ? given : { ...given, habits: emptyHabits() };
       bondRef.current = next;
+      setSpot(favoriteSpot(next.habits));
       setBond(next);
       behavior.setAffection(bondLevel(next.points));
       if (keyRef.current) {
@@ -113,7 +132,17 @@ export function usePetLife({ behavior, prefs, characterKey, temperament, away, s
         void api.savePetBond(keyRef.current, JSON.stringify(next)).catch(() => {});
       }
     },
-    [behavior],
+    [behavior, setSpot],
+  );
+
+  /** `bond` with this place meaning more to it (2: put there, 1: something nice happened there). */
+  const here = useCallback(
+    (state: PetBondState, weight: number): PetBondState => {
+      const at = place();
+      if (!at || at.support !== null || at.span[1] - at.span[0] < 1) return state;
+      return { ...state, habits: spotUsed(state.habits, (at.x - at.span[0]) / (at.span[1] - at.span[0]), weight) };
+    },
+    [place],
   );
 
   const celebrateLevel = useCallback(
@@ -130,16 +159,19 @@ export function usePetLife({ behavior, prefs, characterKey, temperament, away, s
     (gap: number) => {
       if (IS_GUEST_PET || !keyRef.current) return;
       const now = Date.now();
+      const timing = prefsRef.current.habits ? punctuality(bondRef.current.habits, now) : null;
       const visited = visit(bondRef.current, now);
       if (visited.newDay) store(visited.state);
       const greeting = greetingFor(visited.newDay, visited.away, gap, new Date(now).getHours());
       if (greeting && !speakingRef.current) {
         const level = bondLevel(visited.state.points);
         behavior.greet(performance.now(), level >= 3);
-        const keys = GREETING_KEYS[greeting];
+        // On a new day it notices when the user comes as usual, early or late.
+        const keys = visited.newDay && greeting !== 'longAway' && timing ? PUNCTUAL_KEYS[timing] : GREETING_KEYS[greeting];
         const key = keys[Math.floor(Math.random() * keys.length)]!;
         say(tRef.current(key, { days: greeting === 'longAway' ? visited.away : visited.state.days }), 7000);
       }
+      if (visited.newDay) window.setTimeout(() => favoriteSpot(bondRef.current.habits) !== null && behavior.settle(), 12_000);
       // A level reached by the new day shows after the greeting.
       if (visited.levelUp !== null) window.setTimeout(() => celebrateLevel(visited.levelUp), 2500);
     },
@@ -157,6 +189,7 @@ export function usePetLife({ behavior, prefs, characterKey, temperament, away, s
       const loaded = loadBond(characterKey);
       bondRef.current = loaded;
       setBond(loaded);
+      setSpot(prefsRef.current.habits ? favoriteSpot(loaded.habits) : null);
       behavior.setAffection(bondLevel(loaded.points));
       // The database is the source (backups, other devices); a bond only this window knew
       // (before it was stored there) moves in once.
@@ -173,6 +206,7 @@ export function usePetLife({ behavior, prefs, characterKey, temperament, away, s
           saveBond(characterKey, fromDb);
           bondRef.current = fromDb;
           setBond(fromDb);
+          setSpot(prefsRef.current.habits ? favoriteSpot(fromDb.habits) : null);
           behavior.setAffection(bondLevel(fromDb.points));
         })
         .catch(() => {});
@@ -189,7 +223,7 @@ export function usePetLife({ behavior, prefs, characterKey, temperament, away, s
     return () => {
       live = false;
     };
-  }, [behavior, characterKey, welcome]);
+  }, [behavior, characterKey, setSpot, welcome]);
 
   // Back from the lock screen (or a fullscreen game) after a while: greeted like a return.
   const awaySince = useRef<number | null>(null);
@@ -256,6 +290,11 @@ export function usePetLife({ behavior, prefs, characterKey, temperament, away, s
       if (away) return;
       const tracker = presence.current;
       if (tracker && tracker.workedFor(now) > 0) saveSeen(now);
+      // Around the time the user usually comes it waits at its favourite place (once a day).
+      if (tracker && tracker.workedFor(now) === 0 && live.habits && bondRef.current.day !== dayOf(now) && waited.current !== dayOf(now)) {
+        const known = bondRef.current.habits;
+        if (expecting(known, now) && favoriteSpot(known) !== null && behavior.settle()) waited.current = dayOf(now);
+      }
       // Long at work without a pause: a stretch and a hint (not while it reads with the user).
       if (tracker && live.breakReminder && !behavior.focused && tracker.breakDue(now)) {
         if (!speakingRef.current && behavior.stretch(performance.now())) {
@@ -279,7 +318,10 @@ export function usePetLife({ behavior, prefs, characterKey, temperament, away, s
       if (!live.needs || !keyRef.current || now < nextHintAt.current || speakingRef.current) return;
       const need = current.hunger >= NEED_HINT ? 'hunger' : current.boredom >= NEED_HINT && tracker && tracker.workedFor(now) > 0 ? 'boredom' : null;
       if (!need) return;
-      if (behavior.hint(performance.now(), need)) {
+      // What they mostly do together, it asks for by name.
+      const wish = need === 'boredom' && live.habits && Math.random() < 0.6 ? favoriteThing(bondRef.current.habits) : null;
+      if (behavior.hint(performance.now(), need, !!wish)) {
+        if (wish) say(tRef.current(`pet.wish.${wish}`), 6000);
         const [min, max] = NEED_HINT_GAP_MS;
         nextHintAt.current = now + min + Math.random() * (max - min);
       }
@@ -315,22 +357,33 @@ export function usePetLife({ behavior, prefs, characterKey, temperament, away, s
     (kind: BondCare) => {
       if (IS_GUEST_PET || !keyRef.current) return;
       const { state, levelUp } = careFor(bondRef.current, kind, Date.now());
-      store(state);
+      store(here(state, 1));
       celebrateLevel(levelUp);
     },
-    [celebrateLevel, store],
+    [celebrateLevel, here, store],
   );
 
   const meal = useCallback(
     (food: PetFood['id']): Taste => {
       if (IS_GUEST_PET || !keyRef.current) return 'fine';
       const { state, taste, levelUp } = eatMeal(bondRef.current, keyRef.current, food, Date.now());
-      store(state);
+      store(here(state, 1));
       // After the meal's words.
       if (levelUp !== null) window.setTimeout(() => celebrateLevel(levelUp), 5000);
       return taste;
     },
-    [celebrateLevel, store],
+    [celebrateLevel, here, store],
+  );
+
+  const settled = useCallback(
+    (mode: PetMode) => {
+      if (mode === 'dragged') held.current = true;
+      else if (held.current && mode !== 'falling') {
+        held.current = false;
+        if (!IS_GUEST_PET && keyRef.current && prefsRef.current.habits) store(here(bondRef.current, 2));
+      }
+    },
+    [here, store],
   );
 
   return {
@@ -342,6 +395,7 @@ export function usePetLife({ behavior, prefs, characterKey, temperament, away, s
     favorite: characterKey ? knownFavorite(bond, characterKey) : null,
     care,
     meal,
+    settled,
     pointerMoved,
   };
 }

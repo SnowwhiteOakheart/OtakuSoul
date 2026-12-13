@@ -122,6 +122,11 @@ export function usePetWindowPhysics({
    */
   const held = useRef(false);
 
+  /** Its favourite place (share of the ground from the left), null: none yet. */
+  const spot = useRef<number | null>(null);
+  const setSpot = useCallback((share: number | null) => {
+    spot.current = share;
+  }, []);
   /** The other pet, if there is one. */
   const peer = useRef<PeerReport | null>(null);
   const setPeer = useCallback((report: PeerReport | null) => {
@@ -200,7 +205,7 @@ export function usePetWindowPhysics({
   }, [awayRef, ownPlatforms, prefsRef]);
 
   /** Where its feet are and how far they can walk there, for the other pet. */
-  const place = useCallback(() => {
+  const standingAt = useCallback(() => {
     const here = world();
     if (!here) return null;
     const { body: at, size, scale } = here;
@@ -219,7 +224,7 @@ export function usePetWindowPhysics({
   const scout = useCallback(
     (kind: PetPlanKind, now: number) => {
       const here = world();
-      const found = here && scoutPlan(kind, here, Math.random, explored.current, peer.current?.support ?? null);
+      const found = here && scoutPlan(kind, here, Math.random, explored.current, peer.current?.support ?? null, spot.current);
       if (!found) return behavior.noPlan(now, kind);
       if (found.target) explored.current = found.target;
       behavior.follow(now, kind, found);
@@ -673,8 +678,9 @@ export function usePetWindowPhysics({
     recordCursorMove,
     setPlatforms,
     setWalkDirection,
-    place,
+    place: standingAt,
     setPeer,
+    setSpot,
     readBubbleSide,
     currentHeight,
     holdWindow,

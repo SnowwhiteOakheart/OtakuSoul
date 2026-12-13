@@ -8,6 +8,7 @@
 - Desktop-Pet klopft an den Bildschirm wie an eine Scheibe, wenn Du es lange nicht beachtet hast (abschaltbar; wie bald, hängt von „Eigenleben“ und Wesen ab).
 - Pet und Gast-Pet verbringen Zeit miteinander: Sie begrüßen sich, klatschen ab, plaudern, sitzen zusammen oder spielen Fangen, je nach Wesen der beiden (abschaltbar).
 - Desktop-Pet macht leise Geräusche (Klopfen, Schritte, Landen, Kauen, Abklatschen) mit Lautstärkeregler; still im Fokus- und Spielmodus.
+- Desktop-Pet kennt Deine Gewohnheiten: seinen Lieblingsplatz (wo Du es hinsetzt und streichelst), wann Du meist kommst und was Ihr oft zusammen macht (abschaltbar, bleibt auf Deinem Gerät bzw. in Deiner Sicherung).
 
 ## [0.7.10]
 

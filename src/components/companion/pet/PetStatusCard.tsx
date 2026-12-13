@@ -3,6 +3,7 @@ import { Camera, Clipboard, Flame, Heart, MessageCircle, Moon, Smile, X, Zap } f
 import type { TranslationKey } from '../../../i18n';
 import type { CompanionState } from '../../../types/generated/CompanionState';
 import { bondProgress } from '../petBond';
+import { favoriteSpot, favoriteThing, usualArrival, type PetHabits } from '../petHabits';
 import type { Temperament } from './petTemperament';
 
 interface PetStatusCardProps {
@@ -13,7 +14,7 @@ interface PetStatusCardProps {
   temperament: Temperament;
   hormones?: CompanionState['hormones'];
   /** The bond with the user and its needs right now (null for the guest). */
-  bond?: { points: number; days: number; hunger: number; boredom: number } | null;
+  bond?: { points: number; days: number; hunger: number; boredom: number; habits: PetHabits } | null;
   onClose: () => void;
   onCompose: () => void;
   onPat: () => void;
@@ -124,10 +125,18 @@ function BondView({
   bond,
   t,
 }: {
-  bond: { points: number; days: number; hunger: number; boredom: number };
+  bond: { points: number; days: number; hunger: number; boredom: number; habits: PetHabits };
   t: (key: TranslationKey, vars?: Record<string, string | number>) => string;
 }) {
   const { level, share } = bondProgress(bond.points);
+  const usual = usualArrival(bond.habits);
+  const spot = favoriteSpot(bond.habits);
+  const thing = favoriteThing(bond.habits);
+  const known = [
+    usual !== null && t('pet.habitArrival', { time: `${String(Math.floor(usual / 60)).padStart(2, '0')}:${String(usual % 60).padStart(2, '0')}` }),
+    spot !== null && t(spot < 0.35 ? 'pet.habitSpotLeft' : spot > 0.65 ? 'pet.habitSpotRight' : 'pet.habitSpotMiddle'),
+    thing && t(`pet.habitThing.${thing}`),
+  ].filter(Boolean);
   const bar = (value: number, color: string, label: string) => (
     <div className="flex items-center gap-1.5">
       <span className="w-20 shrink-0 text-slate-400">{label}</span>
@@ -152,6 +161,11 @@ function BondView({
       {bar(share, 'bg-pink-400', t('pet.bondLevel', { level }))}
       {bar(bond.hunger, 'bg-amber-400', t('pet.needHunger'))}
       {bar(bond.boredom, 'bg-sky-400', t('pet.needBoredom'))}
+      {known.length > 0 && (
+        <p className="text-[11px] text-slate-400" data-pet-habits>
+          {known.join(' • ')}
+        </p>
+      )}
     </div>
   );
 }

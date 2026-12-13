@@ -349,6 +349,13 @@ export const DesktopPetTab: React.FC = () => {
               <p className="text-xs text-slate-500">{t('pet.soundsHint')}</p>
             </div>
             <Toggle
+              id="pet-habits"
+              label={t('pet.habits')}
+              description={t('pet.habitsHint')}
+              checked={prefs.habits}
+              onCheckedChange={(habits) => update({ habits })}
+            />
+            <Toggle
               id="pet-company"
               label={t('pet.company')}
               description={t('pet.companyHint')}

@@ -343,6 +343,7 @@ export function buildPetMenu(a: PetMenuArgs): PetMenuModel {
           set: (sounds) => a.setPrefs((p) => ({ ...p, sounds: Number(sounds) })),
         },
         toggle('company', 'pet.company', prefs.physics && prefs.idleActions),
+        toggle('habits', 'pet.habits'),
         toggle('breakReminder', 'pet.breakReminder'),
         toggle('focusMode', 'pet.focusMode'),
         toggle('chasePointer', 'pet.chasePointer', prefs.physics),

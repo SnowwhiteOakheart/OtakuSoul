@@ -248,6 +248,7 @@ export const DesktopPet: React.FC = () => {
     setWalkDirection,
     place,
     setPeer,
+    setSpot,
     readBubbleSide,
     currentHeight,
     holdWindow,
@@ -383,6 +384,8 @@ export const DesktopPet: React.FC = () => {
     prefs,
     characterKey,
     temperament,
+    place,
+    setSpot,
     away,
     say,
     tRef,
@@ -519,6 +522,7 @@ export const DesktopPet: React.FC = () => {
       const { frame, cues } = behavior.tick(now);
       applyFrame(frame);
       soundFrame(frame, now);
+      lifeRef.current.settled(frame.mode);
       const headNow = headEnd();
       setHeadLine((was) => (Math.abs(was - headNow) < 0.004 ? was : headNow));
       setWinHeight((was) => (was === window.innerHeight ? was : window.innerHeight));
@@ -1225,7 +1229,7 @@ export const DesktopPet: React.FC = () => {
           bubble={bubble?.text ?? null}
           temperament={temperament}
           hormones={companionState?.hormones}
-          bond={IS_GUEST_PET ? null : { points: life.bond.points, days: life.bond.days, hunger: life.hunger, boredom: life.boredom }}
+          bond={IS_GUEST_PET ? null : { points: life.bond.points, days: life.bond.days, hunger: life.hunger, boredom: life.boredom, habits: life.bond.habits }}
           onClose={() => setStatusOpen(false)}
           onCompose={openCompose}
           onPat={() => void pat()}

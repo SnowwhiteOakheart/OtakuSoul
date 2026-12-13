@@ -377,6 +377,8 @@ export interface PetPrefs {
   knocks: boolean;
   /** With a guest pet there, the two meet, chat, sit together and play tag. */
   company: boolean;
+  /** Learns its favourite place, when the user comes and what they do together; off: forgets it. */
+  habits: boolean;
   /** How loud its small noises are (knocking, steps, landing, chewing), 0 … 100; 0 = none. */
   sounds: number;
   /** After long uninterrupted work it stretches and suggests a break (only how long, not what is typed). */
@@ -430,6 +432,7 @@ const DEFAULT_PREFS: PetPrefs = {
   needs: true,
   knocks: true,
   company: true,
+  habits: true,
   sounds: 40,
   breakReminder: true,
   focusMode: true,
@@ -495,6 +498,7 @@ export function loadPetPrefs(): PetPrefs {
         : [],
       needs: typeof stored?.needs === 'boolean' ? stored.needs : DEFAULT_PREFS.needs,
       knocks: typeof stored?.knocks === 'boolean' ? stored.knocks : DEFAULT_PREFS.knocks,
+      habits: typeof stored?.habits === 'boolean' ? stored.habits : DEFAULT_PREFS.habits,
       sounds: typeof stored?.sounds === 'number' ? Math.min(100, Math.max(0, stored.sounds)) : DEFAULT_PREFS.sounds,
       company: typeof stored?.company === 'boolean' ? stored.company : DEFAULT_PREFS.company,
       breakReminder: typeof stored?.breakReminder === 'boolean' ? stored.breakReminder : DEFAULT_PREFS.breakReminder,

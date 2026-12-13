@@ -118,6 +118,7 @@ describe('pet menu model', () => {
     needs: true,
     knocks: true,
     company: true,
+    habits: true,
     sounds: 40,
     breakReminder: true,
     focusMode: true,

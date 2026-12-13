@@ -118,9 +118,9 @@ function reachable(world: World): { id: string; x: number; side: number }[] {
 
 /**
  * Looks for what a plan needs; null when it is not possible here. `avoid` is the window it
- * explored last: it prefers another one. `prefer`: where the other pet is, it goes there.
+ * explored last: it prefers another one. `prefer`: where the other pet is, it goes there. `spot`: its favourite place to nest.
  */
-export function scoutPlan(kind: PetPlanKind, world: World, random: () => number, avoid: string | null = null, prefer: string | null = null): PetScout | null {
+export function scoutPlan(kind: PetPlanKind, world: World, random: () => number, avoid: string | null = null, prefer: string | null = null, spot: number | null = null): PetScout | null {
   const { body, scale, size, area } = world;
   const feet = feetOf(world);
   // Standing on the ground or a window, not in the air or on a ledge.
@@ -147,7 +147,9 @@ export function scoutPlan(kind: PetPlanKind, world: World, random: () => number,
   }
   if (kind === 'nest') {
     if (body.support !== null) return null;
-    const x = feet - min < max - feet ? min : max;
+    // Its favourite place (a share of the ground), else the nearer end; far away it goes part of the way.
+    const place = spot === null ? (feet - min < max - feet ? min : max) : min + spot * (max - min);
+    const x = spot === null ? place : clamp(place, feet - FAR * scale, feet + FAR * scale);
     return Math.abs(x - feet) > FAR * scale ? null : { points: [x], target: null, gaze: { x: x < feet ? -0.7 : 0.7, y: 0 } };
   }
   // A stroll: two places, each a little way from the one before.
