@@ -142,6 +142,23 @@ try {
   const after = await invoke('get_companion_state');
   assert.deepEqual(after.hormones, before.hormones, 'Berühren des Gastes verändert die Hormone');
 
+  // Knocking, the pet asks about something the user told the character: one request with that memory.
+  for (const { id } of (await invoke('scan_characters')).filter((c) => c.id !== saved.id)) {
+    await invoke('add_episodic_memory', { charId: id, category: 'fact', content: 'Kai lernt gerade Geige', significance: 4 });
+  }
+  const remarksBefore = mock.stats.petRemarks?.length ?? 0;
+  await browser.switchToWindow(pet);
+  await invoke('plugin:event|emit', { event: 'pet:remark', payload: { event: 'memory' } });
+  await browser.waitUntil(() => (mock.stats.petRemarks?.length ?? 0) > remarksBefore, { timeout: 30_000, timeoutMsg: 'Klopfen fragt nicht nach Erzähltem' });
+  assert.match(JSON.stringify(mock.stats.petRemarks.at(-1)), /Kai lernt gerade Geige/, 'Erinnerung fehlt in der Anfrage');
+  await browser.waitUntil(() => browser.execute(() => !!document.querySelector('[data-pet-bubble]')?.textContent), { timeout: 20_000, timeoutMsg: 'Pet fragt nicht' });
+  // Asked once, it is not asked again: the fixed line instead, without a request.
+  const remarks = mock.stats.petRemarks.length;
+  await invoke('plugin:event|emit', { event: 'pet:remark', payload: { event: 'memory' } });
+  await browser.waitUntil(() => browser.execute(() => /Klopf, klopf|da draußen|Psst|hinter der Scheibe/.test(document.querySelector('[data-pet-bubble]')?.textContent ?? '')), { timeout: 20_000, timeoutMsg: 'Fester Spruch fehlt' });
+  await browser.pause(1500);
+  assert.equal(mock.stats.petRemarks.length, remarks, 'Dasselbe noch einmal gefragt');
+
   // From the group chat: the guest comes when its character is invited and leaves with it.
   await browser.switchToWindow(main);
   await browser.execute(() => localStorage.setItem('otakusoul.desktopPetGuestCharacter', '@group'));
