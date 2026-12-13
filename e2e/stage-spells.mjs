@@ -123,7 +123,9 @@ try {
   assert.equal(await browser.$('[data-testid="battle-map"]').getAttribute('data-projection'), 'diorama');
   assert.equal(await browser.$('[data-spell="burning_hands"] button[aria-pressed]').getAttribute('aria-pressed'), 'true');
   await browser.$('rect[data-cast-at="3:4"]').moveTo();
-  const lit = await browser.execute(() => [...document.querySelectorAll('rect[data-area]')].map((r) => r.getAttribute('data-area')));
+  const litNow = () => browser.execute(() => [...document.querySelectorAll('rect[data-area]')].map((r) => r.getAttribute('data-area')));
+  await browser.waitUntil(async () => (await litNow()).length > 0, { timeout: 5_000, timeoutMsg: 'keine Vorschau' });
+  const lit = await litNow();
   assert.ok(lit.includes('2:4') && lit.includes('3:4') && !lit.includes('1:4'), `Vorschau falsch: ${lit}`);
   await shot('70-zauber-zielen');
   const beforeCast = (await invoke('get_stage_state')).combat.events.length;

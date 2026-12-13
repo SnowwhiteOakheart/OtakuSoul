@@ -50,7 +50,7 @@ try {
   await jsClick(await dialog.$('button=Aktivieren'));
   await browser.waitUntil(async () => (await toggle.getAttribute('aria-checked')) === 'true', { timeout: 5000, timeoutMsg: 'Schalter bleibt aus' });
 
-  assert.ok((await names()).includes('Nachtfalter'), 'Markierte Karte nach Freigabe nicht sichtbar');
+  await browser.waitUntil(async () => (await names()).includes('Nachtfalter'), { timeout: 10_000, timeoutMsg: 'Markierte Karte nach Freigabe nicht sichtbar' });
   await jsClick(await browser.$('button=Charaktere'));
   await browser.waitUntil(async () => (await browser.execute(() => document.body.innerText)).includes('Nachtfalter'),
     { timeout: 10_000, timeoutMsg: 'Bibliothek nicht neu geladen' });
