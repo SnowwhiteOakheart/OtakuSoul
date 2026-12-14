@@ -88,7 +88,10 @@ func open(data: Dictionary) -> String:
 	if _model == null:
 		return "model not readable"
 	if not data.path.to_lower().ends_with(".vrm"):
-		_brighter = 1.15
+		_brighter = 1.3
+		# Helle Stellen laufen weich aus statt weiß abzureißen, wie in der App (ACES für glTF).
+		_world.tonemap_mode = Environment.TONE_MAPPER_ACES
+		_world.tonemap_white = 4.0
 	_shrink(state)
 	_view.add_child(_model)
 	# Die Pose kommt fertig an: nichts im Modell darf sie selbst bewegen.
@@ -402,6 +405,7 @@ func _show_part(entry: Array, on: bool) -> void:
 ## Cartoon-Look an oder aus (nur glTF; VRM bringt mit MToon seinen eigenen mit).
 func set_toon(on: bool) -> void:
 	_toon = on
+	_world.tonemap_mode = Environment.TONE_MAPPER_LINEAR if on else Environment.TONE_MAPPER_ACES
 	for mesh: MeshInstance3D in _meshes.values():
 		for surface in mesh.get_surface_override_material_count():
 			mesh.set_surface_override_material(surface, _look(mesh, surface))
