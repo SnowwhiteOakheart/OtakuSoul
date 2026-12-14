@@ -43,6 +43,15 @@ func open(path: String) -> bool:
 	return true
 
 
+func place(world: Vector3, _pixel: Vector2, _ppm: float) -> void:
+	position = world - Vector3(0, drop, 0)
+
+
+## Der Blick der 3D-Figur folgt mit G2.
+func look_at_pointer(_offset: Vector2) -> void:
+	pass
+
+
 func add_animations(folder: String) -> void:
 	if skeleton == null or skeleton.find_bone("Hips") < 0:
 		return

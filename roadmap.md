@@ -117,8 +117,8 @@ zugänglicher oder verlässlicher, und was stärkt den Kern (Pet, Gedächtnis, P
 - [ ] **G1 · Machbarkeit Pet (Windows).** Kleines Godot-Projekt mit durchsichtigem Fenster über dem Desktop.
   Stand 14.12.2026 (`figure/`, `npm run figure:demo`), geprüft auf einem unsichtbaren Windows-Desktop mit zwei Monitoren
   (125 % und 100 %): Stehen, Gehen, Sitzen, Springen, Ziehen, Landen und Mitgehen auf Fenstern, Durchklicken sowie VRM 0.x/1.0,
-  GLB und VRMA laufen. Mehrbedarf rund 180 MB RAM (Editor-Programm, kein Export).
-  **Offen:** Live2D (braucht `gd_cubism` 0.11.0 zum SDK 5-r.5), Abnahme auf dem echten Desktop (Fokus, Vollbildspiele,
+  GLB, VRMA und Live2D (Hiyori: Motionen, Lidschlag, Blick, Haarphysik) laufen. Mehrbedarf rund 180 MB RAM, Live2D 135 MB (Editor-Programm, kein Export).
+  **Offen:** Abnahme auf dem echten Desktop (Fokus, Vollbildspiele,
   Taskleiste), Hängen an Kanten, Aussehen gegen die heutige Darstellung, Messung mit exportiertem Programm. Das Fenster über
   beide Monitore belegt rund 540 MB Grafikspeicher; in G2 die Figur klein rendern. Abnahme:
   - Figur geht, springt und hängt ohne Abschneiden, auch über mehrere Monitore und DPI-Stufen.

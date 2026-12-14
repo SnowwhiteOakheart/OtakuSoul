@@ -5,6 +5,7 @@ extends Node3D
 const Link := preload("res://link.gd")
 const Body := preload("res://body.gd")
 const Figure := preload("res://figure.gd")
+const Live2d := preload("res://live2d.gd")
 ## Höhe der Figur in logischen Pixeln.
 const HEIGHT := 360.0
 const WALK_PACE := 88.0
@@ -12,7 +13,8 @@ const WALK_PACE := 88.0
 var link := Link.new()
 var body := Body.new()
 var camera := Camera3D.new()
-var figure := Figure.new()
+## `figure.gd` oder `live2d.gd`, beide mit derselben Schnittstelle.
+var figure: Node
 ## Feste Pose (sitzen, tanzen …); leer = stehen, laufen, fallen je nach Lage.
 var pose := ""
 var origin := Vector2i.ZERO
@@ -48,9 +50,13 @@ func _ready() -> void:
 	world.environment.ambient_light_color = Color.WHITE
 	world.environment.ambient_light_energy = 0.6
 	add_child(world)
-	add_child(figure)
 	var args := OS.get_cmdline_user_args()
+	figure = Live2d.new() if not args.is_empty() and args[0].ends_with(".model3.json") else Figure.new()
+	add_child(figure)
 	if args.is_empty() or not figure.open(args[0]):
+		figure.queue_free()
+		figure = Figure.new()
+		add_child(figure)
 		figure.add_child(_placeholder())
 	elif args.size() > 1:
 		figure.add_animations(args[1])
@@ -100,7 +106,8 @@ func _process(delta: float) -> void:
 		_stroll(delta)
 	body.step(minf(delta, 0.1), shown_scale)
 	camera.size = extent.y / ppm
-	figure.position = _to_world(body.feet) - Vector3(0, figure.drop, 0)
+	figure.place(_to_world(body.feet), body.feet - Vector2(origin), ppm)
+	figure.look_at_pointer((last_mouse - body.feet) / (figure.height * ppm) + Vector2(0, 0.85))
 	_animate()
 	report_left -= delta
 	if report_left <= 0.0:
@@ -165,7 +172,7 @@ func _pointer() -> void:
 
 
 func _hit(mouse: Vector2) -> bool:
-	var height := figure.height * ppm
+	var height: float = figure.height * ppm
 	var rect := Rect2(body.feet.x - height * 0.16, body.feet.y - height, height * 0.32, height)
 	return rect.has_point(mouse)
 

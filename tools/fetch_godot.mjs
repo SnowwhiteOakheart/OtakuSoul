@@ -18,7 +18,7 @@ const FILES = {
     sha256: '6cba4f55052ab79c8dfa8488345fe2003aa122ef90e92e9d46d897d8f5d19b0d',
   },
   cubism: {
-    // Vorabversion, aber nur sie passt zum Cubism SDK 5-r.5 (0.10.0 fehlt dort eine Core-Funktion). Noch ungeprüft.
+    // Vorabversion, aber nur sie passt zum Cubism SDK 5-r.5 (0.10.0 fehlt dort eine Core-Funktion).
     url: 'https://github.com/MizunagiKB/gd_cubism/releases/download/v0.11.0/gdcubism-v0.11.0-5.r.5.zip',
     sha256: '078765f43fcf072ff687d70c6e2fadf659091e1b4426a55817b5db4e60ed2318',
   },
