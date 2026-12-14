@@ -63,7 +63,7 @@ try {
   for (const file of models) {
     const name = path.basename(file).replace(/\.[^.]+$/, '');
     const source = path.resolve('assets/vrm', file);
-    const model = await invoke(/\.vrm$/i.test(file) ? 'import_vrm_model' : 'import_gltf_model', { sourcePath: source });
+    const model = await invoke('import_vrm_model', { sourcePath: source });
     const settings = await invoke('load_settings');
     const characters = await invoke('scan_characters');
     const profile = characters.find((c) => c.id === settings.active_character_id) ?? characters[0];
