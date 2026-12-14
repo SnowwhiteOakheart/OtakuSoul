@@ -425,7 +425,7 @@ export interface PetPrefs {
   nudgeWindows: boolean;
   /** Falls as a ragdoll (free, physical limbs) before getting up (VRM figures; off by default). */
   ragdoll: boolean;
-  /** Godot draws the figure, without a frame that cuts it off (off by default; Windows, see `godot_figure.rs`). */
+  /** Godot draws the figure, without a frame that cuts it off (where it is installed; Windows, see `godot_figure.rs`). */
   godotFigure: boolean;
 }
 
@@ -476,7 +476,7 @@ const DEFAULT_PREFS: PetPrefs = {
   weatherCity: '',
   nudgeWindows: false,
   ragdoll: false,
-  godotFigure: false,
+  godotFigure: true,
 };
 
 interface BatteryManagerLike extends EventTarget {

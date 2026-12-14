@@ -6,6 +6,8 @@ const STEP = 0.02;
 /** A point covers this much of the distance around it. */
 const REACH = 0.8;
 const MAX_SPLITS = 12;
+/** What counts as the feet in the rest pose: this low and this close to the middle (shares of its height). */
+const FEET = { top: 0.06, side: 0.15 };
 
 interface Group {
   /** Moves the points: a bone, or the mesh itself. */
@@ -22,13 +24,15 @@ export class FigureHits {
   private readonly groups = new Map<string, Group>();
   private readonly step: number;
   private readonly point = new THREE.Vector3();
+  /** The feet in the rest pose, in the scene. */
+  private readonly feet: THREE.Vector3[] = [];
 
-  /** `root` in its rest pose, world matrices up to date. */
-  constructor(root: THREE.Object3D, height: number) {
+  /** `root` in its rest pose, world matrices up to date; a worn accessory counts only as `root` itself. */
+  constructor(root: THREE.Object3D, private readonly height: number) {
     this.step = Math.max(1e-4, height * STEP);
     const taken = new Set<string>();
     const visit = (node: THREE.Object3D) => {
-      if (isAccessory(node)) return;
+      if (node !== root && isAccessory(node)) return;
       if ((node as THREE.Mesh).isMesh) this.spread(node as THREE.SkinnedMesh, taken);
       for (const child of node.children) visit(child);
     };
@@ -68,6 +72,7 @@ export class FigureHits {
       const cell = `${mesh.id}:${cx}:${cy}:${cz}`;
       if (taken.has(cell)) return;
       taken.add(cell);
+      if (world.y < this.height * FEET.top && Math.abs(world.x) < this.height * FEET.side) this.feet.push(world.clone());
       const key = `${mesh.id}:${bone}`;
       const group = this.groups.get(key) ?? { carrier, mesh, points: [] };
       group.points.push(local);
@@ -96,6 +101,20 @@ export class FigureHits {
         }
       }
     }
+  }
+
+  /**
+   * How far above the picture's bottom edge the soles show in the rest pose (share of its height;
+   * negative: below it), or null without feet. Nearer parts (toes) show lower.
+   */
+  soles(camera: THREE.PerspectiveCamera): number | null {
+    camera.updateMatrixWorld();
+    let lowest: number | null = null;
+    for (const foot of this.feet) {
+      const { y } = this.point.copy(foot).project(camera);
+      if (lowest === null || y < lowest) lowest = y;
+    }
+    return lowest === null ? null : (lowest + 1) / 2;
   }
 
   /** Is (x, y) (px in a viewer of `width` × `height`) on the figure as posed and seen now? */

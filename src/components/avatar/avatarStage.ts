@@ -177,6 +177,10 @@ const TURN_STIFFNESS = 8;
 
 /** Alpha above which a pixel counts as part of the model (soft hair edges stay click-through). */
 const PROBE_ALPHA = 24;
+/** With Godot: the soles are never moved by more than this share of the window's height … */
+const MAX_SOLES = 0.08;
+/** … and get there by this share of the rest with each picture. */
+const SOLES_EASE = 0.25;
 /** Frame interval of the pet in power-saving mode (~12 FPS). */
 export const SAVER_FRAME_MS = 83;
 export const DEFAULT_PET_FRAME_RATE = 30;
@@ -431,6 +435,27 @@ export function createAvatarStage(container: HTMLElement, modelPath: string, opt
   let timedFrame: string | null = null;
   /** With Godot: where the figure is on screen (there is no picture here to look at). */
   let hits: FigureHits | null = null;
+  const accessoryHits = new WeakMap<THREE.Object3D, FigureHits>();
+  /** With Godot: how far the soles stand above the ground, and how much of it the picture is lowered now (shares). */
+  let soles = 0;
+  let lowered = 0;
+  const measureSoles = () => {
+    soles = THREE.MathUtils.clamp((hits?.soles(camera) ?? petFraming.lift) - petFraming.lift, -MAX_SOLES, MAX_SOLES);
+  };
+  const onFigure = (x: number, y: number) => {
+    const { clientWidth: width, clientHeight: height } = container;
+    const seen = y - lowered * height;
+    if (hits?.at(x, seen, width, height, camera)) return true;
+    return accessories.wornGroups().some((group) => {
+      let own = accessoryHits.get(group);
+      if (!own) {
+        group.updateWorldMatrix(true, true);
+        own = new FigureHits(group, modelTop ?? 1.6);
+        accessoryHits.set(group, own);
+      }
+      return own.at(x, seen, width, height, camera);
+    });
+  };
   let pendingProbe: { x: number; y: number; onResult: (hit: boolean) => void } | null = null;
   const probePixel = new Uint8Array(4);
   // Right after rendering, before the frame is shown, the drawing buffer still holds it.
@@ -439,7 +464,7 @@ export function createAvatarStage(container: HTMLElement, modelPath: string, opt
     const { x, y, onResult } = pendingProbe;
     pendingProbe = null;
     if (!renderer) {
-      onResult(hits?.at(x, y, container.clientWidth, container.clientHeight, camera) ?? false);
+      onResult(onFigure(x, y));
       return;
     }
     const gl = renderer.getContext();
@@ -529,6 +554,7 @@ export function createAvatarStage(container: HTMLElement, modelPath: string, opt
     const keptTurn = turn;
     defaultView = frameFullBody(modelTop + accessories.headroom(), camera.fov, camera.aspect, petFraming);
     applyView(defaultView);
+    measureSoles();
     // Turned while walking: stays turned in the new framing.
     turn = keptTurn;
     turnedOffset.copy(baseOffset).applyAxisAngle(upAxis, -turn);
@@ -552,9 +578,10 @@ export function createAvatarStage(container: HTMLElement, modelPath: string, opt
     camera.updateMatrixWorld();
     const ratio = window.devicePixelRatio || 1;
     const box = container.getBoundingClientRect();
+    lowered += ((remote.grounded ? soles : 0) - lowered) * SOLES_EASE;
     remote.frame(
       packFrame(figure.map, {
-        box: { x: box.x * ratio, y: box.y * ratio, width: box.width * ratio, height: box.height * ratio },
+        box: { x: box.x * ratio, y: (box.y + lowered * box.height) * ratio, width: box.width * ratio, height: box.height * ratio },
         size: { width: container.clientWidth * ratio, height: container.clientHeight * ratio },
         camera,
         shadow: shadowFloor,
@@ -583,6 +610,7 @@ export function createAvatarStage(container: HTMLElement, modelPath: string, opt
         ? frameFullBody(topY + accessories.headroom(), camera.fov, camera.aspect, petFraming)
         : frameUpperBody(headY, topY + accessories.headroom(), camera.fov, camera.aspect);
       if (!savedView) applyView(defaultView);
+      measureSoles();
     },
     setHands: (nodes) => {
       hands = nodes;

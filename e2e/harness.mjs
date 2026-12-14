@@ -175,7 +175,7 @@ export async function launch(settings = {}, { hubFiles, homeFiles = {}, live2dCo
       // Stage text appears at once: tests read it right away (the pace has its own unit test).
       localStorage.setItem('otakusoul.stageTextPace', 'instant');
       // `OTAKUSOUL_GODOT_FIGURE=1` (Windows with `tools/fetch_godot.mjs`): Godot draws the pets.
-      if (godot) localStorage.setItem('otakusoul.desktopPetPrefs', JSON.stringify({ godotFigure: true }));
+      localStorage.setItem('otakusoul.desktopPetPrefs', JSON.stringify({ godotFigure: godot }));
     }, process.env.OTAKUSOUL_GODOT_FIGURE === '1');
     const close = async () => {
       closing = true;

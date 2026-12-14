@@ -119,6 +119,20 @@ describe('figure hits', () => {
   });
 });
 
+describe('figure soles', () => {
+  it('measures how far the feet show above the bottom of the picture', () => {
+    const { scene } = figure();
+    const eye = camera();
+    const box = new THREE.Box3().setFromObject(scene);
+    scene.position.y -= box.min.y;
+    scene.updateMatrixWorld(true);
+    const before = new FigureHits(scene, 1.6).soles(eye)!;
+    scene.position.y += 0.05;
+    scene.updateMatrixWorld(true);
+    expect(new FigureHits(scene, 1.6).soles(eye)!).toBeGreaterThan(before);
+  });
+});
+
 describe('Godot figure', () => {
   beforeEach(() => {
     for (const call of [sent.open, sent.frame, sent.change, sent.close]) call.mockClear();

@@ -34,6 +34,8 @@ export class GodotFigure {
   private away = false;
   private hidden: [number, number][] = [];
   private worn: FigureAccessory[] = [];
+  /** Stands or sits on the ground: its soles are drawn right on it (no frame here to keep away from). */
+  grounded = true;
 
   constructor(
     private readonly path: string,

@@ -117,14 +117,13 @@ zugänglicher oder verlässlicher, und was stärkt den Kern (Pet, Gedächtnis, P
 - [x] **G1 · Machbarkeit Pet (Windows).** Abgenommen am 14.12.2026 auf dem echten Desktop, siehe `roadmap_abgeschlossen.md`.
 - [ ] **G2 · Pet umstellen.** Geänderter Schnitt: Verhalten, Physik und Haltungen bleiben in TypeScript (rund 10.000 Zeilen mit
   Tests), das Pet-Fenster schickt je Bild die fertige Pose, Godot zeichnet. So bleibt jede Interaktion mit Fenstern erhalten.
-  **Stufe 1 fertig (14.12.2026, Schalter „Figur ohne Rahmen“, Standard aus):** VRM 0.x/1.0 und glTF/GLB, Gast-Pet, Zubehör,
+  **Stufe 1 fertig (14.12.2026, Schalter „Figur ohne Rahmen“; am selben Tag auf dem echten Desktop abgenommen, seither Standard):** VRM 0.x/1.0 und glTF/GLB, Gast-Pet, Zubehör,
   ausgeblendete Teile, Trefferprüfung, Rückfall auf die bisherige Darstellung, wenn Godot fehlt oder abstürzt. Offen:
-  - Abnahme auf dem echten Desktop, danach Schalter standardmäßig an.
   - Auslieferung: Export-Vorlagen (rund 1,3 GB Download), exportiertes Programm in die Installer. Bis dahin gibt es den
     Schalter nur, wo `tools/fetch_godot.mjs` lief.
   - Live2D als Pet (bisher zeigt das Pet nur 3D-Modelle), Cartoon-Look für GLB, geschützte VRoid-Hub-Modelle.
   - Speicher: Godot braucht derzeit rund 570–670 MB RAM und 430–450 MB Grafikspeicher (zwei Monitore, Editor-Programm).
-  - Zubehör wie der Heiligenschein nimmt noch keine Klicks an; Helligkeit von GLB-Figuren auf dem echten Desktop beurteilen. Vollbild, Vordergrund und Kürzel sind auf dem unsichtbaren Desktop nicht prüfbar.
+  - Helligkeit von GLB-Figuren auf dem echten Desktop beurteilen. Vollbild, Vordergrund und Kürzel sind auf dem unsichtbaren Desktop nicht prüfbar.
   - Linux (X11/XWayland, KWin-Brücke); reines Wayland bleibt eingeschränkt.
 - [ ] **G3 · Figur in der App.** Zwei Wege ausprobieren, dann entscheiden: Godot als Web-Export im Webview (ein Projekt für
   beide Orte, aber fertige Web-Vorlagen können keine GDExtensions; `gd_cubism` und die Haarphysik von `godot-vrm` haben

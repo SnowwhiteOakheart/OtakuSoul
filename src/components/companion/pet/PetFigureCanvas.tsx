@@ -1,4 +1,4 @@
-import { Suspense, useCallback, useEffect, useMemo, useState } from 'react';
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type React from 'react';
 import { VrmViewer } from '../../avatar/VrmViewer';
 import { api } from '../../../services/api';
@@ -102,9 +102,19 @@ export const PetFigureCanvas: React.FC<PetFigureCanvasProps> = ({
   const wanted = godot && !!modelPath && godotCanShow(modelPath) && failed?.path !== modelPath;
   const deciding = wanted && installed === null;
   const remote = wanted && installed === true;
-  const makeFigure = useCallback((path: string) => new GodotFigure(path, (reason) => setFailed({ path, reason })), []);
+  const drawnRef = useRef<GodotFigure | null>(null);
+  const makeFigure = useCallback((path: string) => {
+    const figure = new GodotFigure(path, (reason) => setFailed({ path, reason }));
+    drawnRef.current = figure;
+    return figure;
+  }, []);
   const link = useMemo(() => (remote ? { ...petLink, godot: makeFigure } : petLink), [remote, petLink, makeFigure]);
   const viewerKey = remote ? `godot:${modelPath}` : modelPath;
+  // On a window's edge and hanging, the figure is placed at that edge instead.
+  const grounded = seat !== 'edge' && loop !== 'sit' && !hang;
+  useEffect(() => {
+    if (drawnRef.current) drawnRef.current.grounded = grounded;
+  }, [grounded, viewerKey]);
   const viewerProps = {
     modelPath,
     // Only VRM models have a blush; glTF and MMD show their relaxed face instead.
