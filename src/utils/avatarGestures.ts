@@ -25,8 +25,6 @@ export type MotionRole = (typeof MOTION_ROLES)[number];
  */
 export const LOOP_ROLES = ['walk', 'sit', 'talk', 'dance', 'fall', 'sleep'] as const;
 export type LoopRole = (typeof LOOP_ROLES)[number];
-/** The loops an Inochi2D puppet can bring itself (found by name or chosen in its settings). */
-export type PuppetLoop = Extract<LoopRole, 'walk' | 'sit'>;
 
 /**
  * A gesture the 3D avatar should play: by use (from the chat or a preview) or a clip of the model

@@ -57,8 +57,6 @@ assets/vrm/*.vrm
 !assets/vrm/Faelion.vrm
 !assets/vrm/Seed-san.vrm
 assets/inochi2d/*
-!assets/inochi2d/Aka.inx
-!assets/inochi2d/lizenzen.txt
 
 # Updater-Signaturschlüssel: niemals committen (privater Schlüssel + Passwort)
 /.tauri-signing/

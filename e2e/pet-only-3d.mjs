@@ -1,12 +1,11 @@
 // Desktop pet shows only real 3D figures: the pet interface (loaded in the test window with
-// `?pet=true`) gets its state and pointer as events. An Inochi2D puppet is refused (a note
+// `?pet=true`) gets its state and pointer as events. A 2D file from an older version is refused (a note
 // instead of the figure); a GLB model shows, and clicks go through outside the figure only (hit
 // test on the drawn pixels).
 import assert from 'node:assert/strict';
 import { writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { launch, screenshotDir } from './harness.mjs';
-import { makeInp } from './tools/make-inp.mjs';
 import { makeGlb } from './tools/make-glb.mjs';
 
 const { browser, home, close } = await launch({ avatar_mode: 'inochi2d' });
@@ -17,9 +16,9 @@ const clickThrough = () => browser.execute(() => document.documentElement.datase
 
 try {
   await browser.$('textarea[aria-label="Nachricht"]').waitForDisplayed({ timeout: 30_000 });
-  const puppetFile = path.join(home, 'Testpuppe.inp');
-  writeFileSync(puppetFile, makeInp());
-  const puppet = await invoke('import_inochi2d_model', { sourcePath: puppetFile });
+  // The Inochi2D view is gone since 0.8: the saved choice becomes the picture, with a word about it.
+  await browser.waitUntil(async () => (await invoke('load_settings')).avatar_mode === '2d', { timeout: 10_000, timeoutMsg: 'Alter Avatar-Modus bleibt gespeichert' });
+  assert.match(await browser.$('body').getText(), /Inochi2D-Puppen werden nicht mehr unterstützt/);
   const glbFile = path.join(home, 'Testrig.glb');
   writeFileSync(glbFile, await makeGlb());
   const glb = await invoke('import_vrm_model', { sourcePath: glbFile });
@@ -33,12 +32,11 @@ try {
     appLanguage: 'de', theme: 'obsidian', colorMode: 'dark', thinking: false,
   });
 
-  // A 2D puppet is no pet: the note shows, no puppet is loaded.
+  // A 2D file is no pet: the note shows.
   await browser.waitUntil(async () => {
-    await emit('pet:state', state(puppet.model_path));
+    await emit('pet:state', state('C:/alt/Testpuppe.inp'));
     return browser.$('[data-pet-solid]').isExisting();
   }, { timeout: 30_000, interval: 1000, timeoutMsg: 'Pet zeigt keinen Hinweis für die 2D-Puppe' });
-  assert.equal(await browser.$('[data-inochi2d-viewer]').isExisting(), false, 'Inochi2D-Puppe im Pet geladen');
 
   // A real 3D model shows as the figure.
   await browser.waitUntil(async () => {

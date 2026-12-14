@@ -34,8 +34,7 @@ try {
   const all = (await cards()).length;
   const live2d = (await cards('live2d')).length;
   const vrm = (await cards('vrm')).length;
-  const inochi2d = (await cards('inochi2d')).length;
-  assert.equal(all, live2d + vrm + inochi2d);
+  assert.equal(all, live2d + vrm);
   await browser.$('[role="radio"][data-radio-value="live2d"]').click();
   await browser.waitUntil(async () => (await cards()).length === live2d && (await cards('live2d')).length === live2d, { timeout: 3000, timeoutMsg: 'Filter Live2D zeigt andere Modellarten' });
   await browser.$('[role="radio"][data-radio-value="all"]').click();

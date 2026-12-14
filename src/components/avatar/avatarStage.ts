@@ -138,7 +138,7 @@ export interface AvatarStage {
   dispose: () => void;
 }
 
-/** What the desktop pet needs of any figure (3D stage or Inochi2D puppet). */
+/** What the desktop pet needs of any figure. */
 export type PetFigure = Pick<
   AvatarStage,
   'mouse' | 'probe' | 'setPaused' | 'setSaver' | 'setFrameRate' | 'addWindowMove' | 'setTurn' | 'setFraming' | 'headLine' | 'handAt'

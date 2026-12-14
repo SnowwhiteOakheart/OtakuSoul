@@ -33,7 +33,7 @@ zugänglicher oder verlässlicher, und was stärkt den Kern (Pet, Gedächtnis, P
 | G1 | Machbarkeit: Pet als Godot-Fenster über dem Desktop | ★★★ | M | Godot 4.8 |
 | G2 | Pet umstellen (Verhalten, Fenster, Menüs) | ★★★ | L | G1 |
 | G3 | Figur in der App: Einbettung klären und umstellen | ★★ | L | G1 |
-| G4 | Inochi2D entfernen, Formate VRM, glTF/GLB, Live2D | ★ | M | G2, G3 |
+| G4 | Rest: Website zum Release, MMD klären, Cubism Core nativ | ★ | S | G2, G3 |
 | **V** | **Verfeinern – Einsteigersicht und Verlässlichkeit** | | | |
 | V6 | Große Dateien außerhalb des Pets zerlegen | ★ | M | – |
 | **T** | **Wartet auf Tester – erst nach deren Rückmeldung** | | | |
@@ -137,9 +137,9 @@ zugänglicher oder verlässlicher, und was stärkt den Kern (Pet, Gedächtnis, P
   Der sichtbare Unterschied kam vor allem vom Film-Look (ACES) der alten Darstellung. Er ist für VRM abgeschaltet, die Farben
   entsprechen jetzt Godot. **Empfehlung:** In der App bei three.js bleiben; Pose, Physik und Mimik sind ohnehin derselbe
   Code wie beim Pet. **Entscheidung des Nutzers offen.**
-- [ ] **G4 · Alte Formate entfernen.** Inochi2D-Laufzeit, Importe, Hub-Katalog und Aka; Figuren mit Inochi2D-Puppe fallen
-  mit Hinweis auf ihr Porträt zurück, Nutzerdateien bleiben liegen. MMD steht nicht auf der neuen Formatliste; vor dem
-  Entfernen bestätigen. Dazu Paketgröße, Lizenzhinweise und Cubism Core für native Programme (Zustimmung wie A9).
+- [ ] **G4 · Alte Formate entfernen – Rest:** Inochi2D ist seit 14.12.2026 entfernt. Offen: Website (`docs/index.html`,
+  `docs/de/index.html`) zum 0.8.0-Release anpassen, vorher beschreibt sie 0.7.10. MMD steht nicht auf der neuen
+  Formatliste; vor dem Entfernen bestätigen. Dazu Cubism Core für native Programme (Zustimmung wie A9).
 
 ## V. Verfeinern – Einsteigersicht und Verlässlichkeit
 

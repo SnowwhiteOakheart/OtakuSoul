@@ -1,4 +1,4 @@
-//! Live2D and Inochi2D models, avatar library and emotion classification.
+//! Live2D models, avatar library and emotion classification.
 
 #[tauri::command(async)]
 pub fn scan_live2d_models() -> Vec<crate::modules::live2d::ScannedLive2d> {
@@ -57,18 +57,6 @@ pub fn import_live2d_model(
     crate::modules::live2d::import_live2d_model(&source_path, entry_path.as_deref())
 }
 
-#[tauri::command(async)]
-pub fn scan_inochi2d_models() -> Vec<crate::modules::inochi2d::ScannedInochi2d> {
-    crate::modules::inochi2d::scan_inochi2d_models()
-}
-
-#[tauri::command]
-pub fn get_inochi2d_catalog(
-    lang: Option<String>,
-) -> Vec<crate::modules::inochi2d::Inochi2dCatalogItem> {
-    crate::modules::inochi2d::catalog(lang.as_deref().unwrap_or("en"))
-}
-
 /// VRM and Live2D models the hub offers (registry from the data repository).
 #[tauri::command]
 pub fn get_hub_avatars(lang: String) -> Vec<crate::modules::avatar_hub::HubAvatar> {
@@ -116,43 +104,6 @@ pub async fn download_motion_pack(
     pack_id: String,
 ) -> Result<Vec<crate::modules::avatar_motions::AvatarMotion>, String> {
     crate::modules::motion_packs::download_motion_pack(&pack_id).await
-}
-
-#[tauri::command]
-pub async fn download_inochi2d_model(
-    model_id: String,
-) -> Result<crate::modules::inochi2d::ScannedInochi2d, String> {
-    crate::modules::inochi2d::download_inochi2d_model(&model_id).await
-}
-
-/// Imports an Inochi2D puppet (`.inp`, `.inx` or a ZIP with one); file access stays off the main thread.
-#[tauri::command]
-pub async fn import_inochi2d_model(
-    source_path: String,
-) -> Result<crate::modules::inochi2d::ScannedInochi2d, String> {
-    tauri::async_runtime::spawn_blocking(move || {
-        crate::modules::inochi2d::import_inochi2d_model(&source_path)
-    })
-    .await
-    .map_err(|e| e.to_string())?
-}
-
-/// Hand-made channel and emotion settings of an Inochi2D puppet.
-#[tauri::command]
-pub fn get_inochi2d_mapping(model_path: String) -> crate::modules::inochi2d::Inochi2dMapping {
-    let data_dir = std::path::PathBuf::from(crate::modules::paths::resolve_app_paths().data_dir);
-    let key = crate::modules::inochi2d::puppet_key(std::path::Path::new(&model_path));
-    crate::modules::inochi2d::mapping_for(&data_dir, &key)
-}
-
-#[tauri::command]
-pub fn set_inochi2d_mapping(
-    model_path: String,
-    mapping: crate::modules::inochi2d::Inochi2dMapping,
-) -> Result<(), String> {
-    let data_dir = std::path::PathBuf::from(crate::modules::paths::resolve_app_paths().data_dir);
-    let key = crate::modules::inochi2d::puppet_key(std::path::Path::new(&model_path));
-    crate::modules::inochi2d::set_mapping(&data_dir, &key, mapping)
 }
 
 #[tauri::command(async)]
@@ -215,7 +166,7 @@ pub fn delete_avatar_motion(file: String) -> Result<(), String> {
 }
 
 /// Key of an avatar in the name list: a 3D model by its path below the avatar folders, a Live2D
-/// model by its folder, an Inochi2D puppet by its file below the puppet folders.
+/// model by its folder.
 fn avatar_key(kind: crate::modules::avatar_library::AvatarKind, path: &str) -> String {
     use crate::modules::avatar_library::{AvatarKind, key_for};
     if path.starts_with(crate::modules::vroid_hub::PATH_PREFIX) {
@@ -229,11 +180,10 @@ fn avatar_key(kind: crate::modules::avatar_library::AvatarKind, path: &str) -> S
             .and_then(|p| p.file_name())
             .map(|n| n.to_string_lossy().into_owned())
             .unwrap_or_default(),
-        AvatarKind::Inochi2d => key_for(path, &crate::modules::inochi2d::inochi2d_roots()),
     }
 }
 
-/// Gives an avatar (`kind` = `vrm`, `live2d` or `inochi2d`) an own name; an empty name restores the original.
+/// Gives an avatar (`kind` = `vrm` or `live2d`) an own name; an empty name restores the original.
 #[tauri::command]
 pub fn rename_avatar(kind: String, path: String, name: String) -> Result<(), String> {
     let kind = crate::modules::avatar_library::AvatarKind::parse(&kind)?;

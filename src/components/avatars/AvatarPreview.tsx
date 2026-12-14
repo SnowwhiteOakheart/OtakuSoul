@@ -7,10 +7,8 @@ import { useStoreFields } from '../../store/useAppStore';
 import { useTranslation } from '../../i18n';
 import { AvatarSkeleton } from '../ui';
 import type { AvatarKind } from '../../types';
-import type { PuppetInfo } from '../../services/inochi2d/controls';
 
 const MmdViewer = lazy(() => import('../avatar/MmdViewer'));
-const Inochi2dViewer = lazy(() => import('../avatar/Inochi2dViewer'));
 const GltfViewer = lazy(() => import('../avatar/GltfViewer'));
 const Live2DViewer = lazy(() =>
   loadCubismCore()
@@ -18,19 +16,17 @@ const Live2DViewer = lazy(() =>
     .then((module) => ({ default: module.Live2DViewer })),
 );
 
-/** Feelings to try on a Live2D model or Inochi2D puppet (3D viewers bring their own menu). */
+/** Feelings to try on a Live2D model (3D viewers bring their own menu). */
 const LIVE2D_EMOTIONS = ['neutral', 'joy', 'anger', 'sadness', 'surprise', 'relief'] as const;
 
 interface AvatarPreviewProps {
   kind: AvatarKind;
-  /** Model file (3D, Inochi2D) or model JSON (Live2D). */
+  /** Model file (3D) or model JSON (Live2D). */
   path: string;
   /** Set to a function that takes a picture of the current view (null while there is none). */
   captureRef?: MutableRefObject<(() => string | null) | null>;
   /** Takes a picture by itself once the model shows (for models without a preview picture). */
   onAutoSnapshot?: (picture: string) => void;
-  /** Inochi2D: what the loaded puppet offers (for its settings editor). */
-  onInochi2dInfo?: (info: PuppetInfo) => void;
 }
 
 /** Tries for a picture this often, `AUTO_SNAPSHOT_MS` apart (large models load for a while). */
@@ -38,7 +34,7 @@ const AUTO_SNAPSHOT_TRIES = 12;
 const AUTO_SNAPSHOT_MS = 1500;
 
 /** A live, movable preview of one model, with the same viewer as the chat. */
-export function AvatarPreview({ kind, path, captureRef, onAutoSnapshot, onInochi2dInfo }: AvatarPreviewProps) {
+export function AvatarPreview({ kind, path, captureRef, onAutoSnapshot }: AvatarPreviewProps) {
   const { t, tEmotion } = useTranslation();
   const containerRef = useRef<HTMLDivElement>(null);
   const autoSnapshot = useRef(onAutoSnapshot);
@@ -77,21 +73,15 @@ export function AvatarPreview({ kind, path, captureRef, onAutoSnapshot, onInochi
   const [expression, setExpression] = useState('neutral');
   const [emotion, setEmotion] = useState<string>('neutral');
 
-  if (kind === 'live2d' || kind === 'inochi2d') {
+  if (kind === 'live2d') {
     return (
       <div className="flex h-full flex-col" data-avatar-preview={kind}>
         <div ref={containerRef} className="min-h-0 flex-1">
-          {kind === 'live2d' ? (
-            <Live2dCoreGate>
-              <Suspense fallback={<AvatarSkeleton label={t('avatar.live2dLoading')} />}>
-                <Live2DViewer key={path} modelPath={path} emotion={emotion} />
-              </Suspense>
-            </Live2dCoreGate>
-          ) : (
-            <Suspense fallback={<AvatarSkeleton label={t('avatar.inochi2dLoading')} />}>
-              <Inochi2dViewer key={path} modelPath={path} emotion={emotion} onPuppet={onInochi2dInfo} />
+          <Live2dCoreGate>
+            <Suspense fallback={<AvatarSkeleton label={t('avatar.live2dLoading')} />}>
+              <Live2DViewer key={path} modelPath={path} emotion={emotion} />
             </Suspense>
-          )}
+          </Live2dCoreGate>
         </div>
         <div className="flex flex-wrap justify-center gap-1.5 border-t border-slate-800 p-2" role="group" aria-label={t('avatars.tryEmotion')}>
           {LIVE2D_EMOTIONS.map((name) => (

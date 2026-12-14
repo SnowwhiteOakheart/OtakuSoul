@@ -7,10 +7,8 @@ const store = (characters: unknown[]) =>
   ({
     availableCharacters: characters,
     scannedVrms: [],
-    scannedInochi2ds: [],
     scannedLive2ds: [],
     activeVrmPath: '/chat/active.vrm',
-    activeInochi2dPath: '',
     activeLive2dPath: '',
     avatarMode: '3d',
     avatarMotions: [],

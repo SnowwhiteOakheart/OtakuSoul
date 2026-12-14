@@ -162,8 +162,6 @@ pub fn run() {
             tauri::async_runtime::spawn(modules::ui_locales::refresh_hub(app.handle().clone()));
             // Starter models: the data repository may recommend newer ones than this release.
             tauri::async_runtime::spawn(modules::model_catalog::refresh());
-            // Inochi2D puppets to download: the data repository may list more than this release.
-            tauri::async_runtime::spawn(modules::inochi2d::refresh_registry());
             tauri::async_runtime::spawn(modules::motion_packs::refresh_registry());
             tauri::async_runtime::spawn(modules::accessories::refresh_registry());
             tauri::async_runtime::spawn(modules::avatar_hub::refresh_registry());
@@ -619,9 +617,6 @@ pub fn run() {
             commands::avatar::classify_text_emotion,
             commands::avatar::inspect_live2d_zip,
             commands::avatar::import_live2d_model,
-            commands::avatar::scan_inochi2d_models,
-            commands::avatar::get_inochi2d_catalog,
-            commands::avatar::download_inochi2d_model,
             commands::avatar::get_hub_avatars,
             commands::avatar::download_hub_avatar,
             commands::avatar::get_motion_packs,
@@ -629,9 +624,6 @@ pub fn run() {
             commands::avatar::download_accessory,
             commands::avatar::delete_accessory,
             commands::avatar::download_motion_pack,
-            commands::avatar::import_inochi2d_model,
-            commands::avatar::get_inochi2d_mapping,
-            commands::avatar::set_inochi2d_mapping,
             commands::avatar::scan_avatar_motions,
             commands::avatar::list_model_clips,
             commands::avatar::set_model_clip_role,

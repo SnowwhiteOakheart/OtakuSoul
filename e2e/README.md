@@ -52,16 +52,16 @@ Die Suite umfasst über 90 spezialisierte Testmodule:
    - `stage-context.mjs`, `stage-npcs.mjs`, `stage-editor.mjs`, `stage-director.mjs`, `stage-voice.mjs`, `stage-world.mjs`, `stage-memory.mjs`, `stage-offscreen.mjs`, `stage-upkeep-abort.mjs`, `stage-gm-screen.mjs`.
    - `stage-5e.mjs`, `stage-board.mjs`, `stage-spells.mjs`, `stage-explore.mjs`, `stage-adventure.mjs`, `stage-gallery.mjs`: Spielbrett, Wegfindung, Sichtlinie, Zauberflächen, Nebel des Krieges, Meilensteine, mehraktige Abenteuer und Story-Sammlungen.
 
-5. **Avatare, 3D-Bühne & Inochi2D:**
+5. **Avatare, 3D-Bühne & Live2D:**
    - `avatar-motions.mjs`, `avatar-mmd.mjs`, `avatar-gltf.mjs`, `avatar-gltf-clips.mjs`, `avatar-gltf-folder.mjs`, `avatar-gltf-face.mjs`, `avatar-portraits.mjs`: VRM-, MMD-, glTF-Animationen, Morph-/Knochen-Gesichter und 15 Emotionsporträts.
-   - `avatar-library.mjs`, `avatar-manager.mjs`, `avatar-inochi2d.mjs`: Avatar-Bibliothek, Manager, WebGL2-Inochi2D-Puppen samt Animationen, Parameter-Zuordnung und Hub-Katalog.
+   - `avatar-library.mjs`, `avatar-manager.mjs`, `avatar-missing-vrm.mjs`: Avatar-Bibliothek, Manager und Hinweis auf ein fehlendes Karten-Modell.
 
 6. **Stimme, Bildgenerierung, Modelle & Begleiter:**
    - `voice-effects.mjs`, `voice-clone-trim.mjs`, `voice-mic-check.mjs`, `voice-barge-in.mjs`, `voice-gallery.mjs`: Audioeffekte, Wellenform-Zuschnitt für Stimmklone, Audio-Prüfstand, Ins-Wort-Fallen im Sprachanruf und Stimmgalerie.
    - `image-loras.mjs`: Modellfamilien-Zuordnung lokaler Bild-LoRAs.
    - `chat-loras.mjs`: LoRA-Adapter fürs Chat-Modell (Katalog je Modell, „Meine Modelle“, Startseite, 18+-Sperre, Stärke).
    - `llm-benchmark.mjs`: Geschwindigkeitstest des Chat-Modells (gespeicherte Ergebnisse, Verlauf, Sperre ohne Modell).
-   - `companion-safety.mjs`, `pet-only-3d.mjs`: HITL-Bestätigungsbanner bei sensiblen Aktionen und Desktop-Pet-Oberfläche (nur 3D: eine Inochi2D-Puppe bekommt den Hinweis, ein GLB die Figur mit Klick-Durchlass). `pet-guest.mjs`: öffnet Pet und Gast-Pet als echte Fenster (eigene Größe, Figur des Gastes, keine Hormonwirkung, Schließen mit dem Pet). `pet-window.mjs`: Pet über den Companion-Tab öffnen, Figur und Theme vom Hauptfenster, Ausblenden, Wiederkehr mit/ohne „Beim Start öffnen“, JS-Heap beider Webviews im Log.
+   - `companion-safety.mjs`, `pet-only-3d.mjs`: HITL-Bestätigungsbanner bei sensiblen Aktionen und Desktop-Pet-Oberfläche (nur 3D: eine 2D-Datei bekommt den Hinweis, ein GLB die Figur mit Klick-Durchlass). `pet-guest.mjs`: öffnet Pet und Gast-Pet als echte Fenster (eigene Größe, Figur des Gastes, keine Hormonwirkung, Schließen mit dem Pet). `pet-window.mjs`: Pet über den Companion-Tab öffnen, Figur und Theme vom Hauptfenster, Ausblenden, Wiederkehr mit/ohne „Beim Start öffnen“, JS-Heap beider Webviews im Log.
 
 7. **Oberfläche, Zugänglichkeit & Hub:**
    - `onboarding.mjs`, `onboarding-hints.mjs`, `home.mjs`, `character-library.mjs`, `character-traits.mjs`, `character-import.mjs`, `startup-character.mjs`, `settings-palette.mjs`, `settings-reset.mjs`, `settings-hints.mjs`, `close-to-tray.mjs`, `tray-figure.mjs`, `background-tasks.mjs`, `ui-layout.mjs`, `hub-updates.mjs`, `hub-collections.mjs`, `lorebook-contribute.mjs`, `hub-nsfw.mjs`, `adult-content-hiding.mjs`, `languages.mjs`, `help.mjs`, `a11y-sweep.mjs`, `dialogs-and-boxes.mjs`, `contrast.mjs`, `keyboard.mjs`, `beginner-journey.mjs`.

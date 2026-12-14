@@ -13,21 +13,19 @@ export interface VrmViewState {
 
 interface AvatarViewStateStore {
   live2d: Record<string, Live2DViewState>;
-  /** Inochi2D puppets keep the same 2D view (position and zoom) as Live2D. */
-  inochi2d: Record<string, Live2DViewState>;
   vrm: Record<string, VrmViewState>;
 }
 
-const EMPTY_STORE: AvatarViewStateStore = { live2d: {}, inochi2d: {}, vrm: {} };
+const EMPTY_STORE: AvatarViewStateStore = { live2d: {}, vrm: {} };
 const record = <T,>(value: unknown): Record<string, T> =>
   value && typeof value === 'object' ? (value as Record<string, T>) : {};
 
 function readStore(): AvatarViewStateStore {
   try {
     const parsed = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? '{}') as Partial<AvatarViewStateStore>;
-    return { live2d: record(parsed.live2d), inochi2d: record(parsed.inochi2d), vrm: record(parsed.vrm) };
+    return { live2d: record(parsed.live2d), vrm: record(parsed.vrm) };
   } catch {
-    return { ...EMPTY_STORE, live2d: {}, inochi2d: {}, vrm: {} };
+    return { ...EMPTY_STORE, live2d: {}, vrm: {} };
   }
 }
 
@@ -47,9 +45,9 @@ function isFiniteTuple(value: unknown): value is [number, number, number] {
   );
 }
 
-/** 2D view of a Live2D model or (with `kind` = `inochi2d`) an Inochi2D puppet. */
-export function loadLive2DViewState(modelPath: string, kind: 'live2d' | 'inochi2d' = 'live2d'): Live2DViewState | null {
-  const state = readStore()[kind][modelPath];
+/** 2D view of a Live2D model. */
+export function loadLive2DViewState(modelPath: string): Live2DViewState | null {
+  const state = readStore().live2d[modelPath];
   if (
     !state ||
     !Number.isFinite(state.xRatio) ||
@@ -65,10 +63,10 @@ export function loadLive2DViewState(modelPath: string, kind: 'live2d' | 'inochi2
   return state;
 }
 
-export function saveLive2DViewState(modelPath: string, state: Live2DViewState, kind: 'live2d' | 'inochi2d' = 'live2d') {
+export function saveLive2DViewState(modelPath: string, state: Live2DViewState) {
   if (!modelPath) return;
   const store = readStore();
-  store[kind][modelPath] = state;
+  store.live2d[modelPath] = state;
   writeStore(store);
 }
 
@@ -153,7 +151,7 @@ const PET_FOOT_REACH = 0.05;
 
 /**
  * Where the top of the pet figure shows (share of the window height from the top) with this
- * framing; 0 or less when it reaches the window's top. The same for 3D, Live2D, Inochi2D and
+ * framing; 0 or less when it reaches the window's top. The same for 3D, Live2D and
  * portraits (all fill the lower part of the window alike).
  */
 export const petFigureTop = (framing: PetFraming = DEFAULT_PET_FRAMING): number =>

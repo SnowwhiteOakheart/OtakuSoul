@@ -5,7 +5,7 @@
  */
 export const MODEL_LINKS_KEY = 'otakusoul_model_links';
 
-export const MODEL_LINK_KINDS = ['vrm', 'live2d', 'inochi2d'] as const;
+export const MODEL_LINK_KINDS = ['vrm', 'live2d'] as const;
 export type ModelLinkKind = (typeof MODEL_LINK_KINDS)[number];
 
 export interface ModelLink {

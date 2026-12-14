@@ -1,7 +1,7 @@
 //! Ready-made sets of body motions (VRMA) for 3D avatars and the desktop pet, offered in the
 //! avatar settings. Never bundled: each file is loaded from the data repository and checked
 //! (SHA-256); the registry ships with the app and is refreshed from the hub at start, like the
-//! Inochi2D example puppets.
+//! avatars of the hub.
 
 use crate::modules::avatar_motions;
 use crate::modules::paths::resolve_app_paths;

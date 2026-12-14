@@ -2,14 +2,13 @@ import React, { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { VrmViewer } from './VrmViewer';
 import { loadCubismCore } from '../../services/live2dRuntime';
 import { Live2dCoreGate } from './Live2dCoreGate';
-import { Box, Feather, Image, Sparkles, Smile, ChevronDown, Wind } from 'lucide-react';
+import { Box, Image, Sparkles, Smile, ChevronDown, Wind } from 'lucide-react';
 import { CharacterProfile } from '../../types';
 import { PORTRAIT_MOODS, assetAsBlobUrl, getPortraitExpressions, loadDisplayableImage, selectCharacterPortrait } from '../../utils/characterPortraits';
 import { useAppStore, useStoreFields } from '../../store/useAppStore';
 import { translate, useTranslation, type TranslationKey } from '../../i18n';
 import { DropdownMenu } from '../ui/DropdownMenu';
-import { characterInochi2d, characterVrm, manualEmotion, resolveInochi2dPath, resolveLive2dPath, resolveVrmPath, usesInochi2d, usesVrm } from '../avatars/avatarMatch';
-import { MissingPuppetHint } from '../avatars/MissingPuppetHint';
+import { characterVrm, manualEmotion, resolveLive2dPath, resolveVrmPath, usesVrm } from '../avatars/avatarMatch';
 import { MissingVrmHint } from '../avatars/MissingVrmHint';
 import { AvatarSkeleton } from '../ui';
 import { audioPlayer } from '../../services/audioPlayer';
@@ -28,9 +27,6 @@ const Live2DViewer = lazy(() =>
     .then(() => import('./Live2DViewer'))
     .then((module) => ({ default: module.Live2DViewer }))
 );
-
-// The Inochi2D runtime (parser, physics, WebGL renderer) only loads for Inochi2D avatars.
-const Inochi2dViewer = lazy(() => import('./Inochi2dViewer'));
 
 const ALL_GO_EMOTIONS = [
   'admiration', 'amusement', 'anger', 'annoyance', 'approval', 'caring',
@@ -223,8 +219,6 @@ export const AvatarCanvas: React.FC<AvatarCanvasProps> = ({
   const {
     activeVrmPath,
     activeLive2dPath,
-    activeInochi2dPath,
-    scannedInochi2ds,
     avatarMode,
     portraitMotion,
     setPortraitMotion,
@@ -236,7 +230,7 @@ export const AvatarCanvas: React.FC<AvatarCanvasProps> = ({
     avatarGesture,
     scannedVrms,
   } = useStoreFields(
-    'activeVrmPath', 'activeLive2dPath', 'activeInochi2dPath', 'scannedInochi2ds', 'avatarMode', 'setAvatarMode', 'scannedLive2ds', 'portraitMotion', 'setPortraitMotion',
+    'activeVrmPath', 'activeLive2dPath', 'avatarMode', 'setAvatarMode', 'scannedLive2ds', 'portraitMotion', 'setPortraitMotion',
     'currentEmotion', 'setCurrentEmotion', 'avatarMotions', 'avatarGesture', 'scannedVrms',
   );
   const { t, tEmotion } = useTranslation();
@@ -252,12 +246,6 @@ export const AvatarCanvas: React.FC<AvatarCanvasProps> = ({
 
   // 2. Resolve Live2D model path (Character override or global setting fallback)
   const live2dPath = resolveLive2dPath(character, scannedLive2ds, activeLive2dPath);
-
-  // 2b. Inochi2D puppet (Character override or global setting)
-  const inochi2dPath = resolveInochi2dPath(character, scannedInochi2ds, activeInochi2dPath);
-  // The card names a puppet that is not here: it may be loadable from the registry.
-  const ownPuppet = character ? characterInochi2d(character) : '';
-  const missingPuppet = ownPuppet && !scannedInochi2ds.some((m) => usesInochi2d(character!, m)) ? ownPuppet : '';
 
   // 3. Resolve granular/canonical emotion portrait, then fall back to neutral/base avatar.
   const emotionImage = selectCharacterPortrait(
@@ -298,7 +286,6 @@ export const AvatarCanvas: React.FC<AvatarCanvasProps> = ({
     { key: '2d' as const, label: t('avatar.modeImage'), hint: t('avatar.modeImageHint'), icon: Image },
     { key: '3d' as const, label: t('avatar.mode3d'), hint: t('avatar.mode3dHint'), icon: Box },
     { key: 'live2d' as const, label: t('avatar.modeLive2d'), hint: t('avatar.modeLive2dHint'), icon: Smile },
-    { key: 'inochi2d' as const, label: t('avatar.modeInochi2d'), hint: t('avatar.modeInochi2dHint'), icon: Feather },
   ];
   const currentMode = avatarModes.find((mode) => mode.key === avatarMode) ?? avatarModes[0]!;
 
@@ -438,28 +425,6 @@ export const AvatarCanvas: React.FC<AvatarCanvasProps> = ({
             <p className="text-xs text-slate-400 mt-1 max-w-xs">{t('avatar.noLive2dText')}</p>
           </div>
         )
-      ) : avatarMode === 'inochi2d' ? (
-        <>
-        {missingPuppet && <MissingPuppetHint puppet={missingPuppet} />}
-        {inochi2dPath ? (
-          <Suspense fallback={<AvatarSkeleton label={t('avatar.inochi2dLoading')} />}>
-            <Inochi2dViewer
-              key={inochi2dPath}
-              modelPath={inochi2dPath}
-              emotion={currentEmotion.portrait ?? currentEmotion.emotion}
-              isSpeaking={isSpeaking}
-              gesture={avatarGesture}
-              onTouch={onTouch}
-            />
-          </Suspense>
-        ) : (
-          <div className="flex flex-col items-center justify-center p-6 text-center text-slate-400" data-inochi2d-empty>
-            <Feather className="w-12 h-12 text-accent-400/50 mb-2" />
-            <p className="text-sm font-semibold text-slate-200">{t('avatar.noInochi2dTitle')}</p>
-            <p className="text-xs text-slate-400 mt-1 max-w-xs">{t('avatar.noInochi2dText')}</p>
-          </div>
-        )}
-        </>
       ) : (
         /* 2D Portrait / Expression Sprite Mode */
         <div

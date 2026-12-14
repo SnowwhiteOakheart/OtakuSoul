@@ -195,6 +195,7 @@ export const createAppSlice: SliceCreator<AppSlice> = (set, get) => ({
       }
 
       const colorMode = normalizeColorMode(settings.color_mode);
+      const retiredAvatarMode = (settings.avatar_mode as string) === 'inochi2d';
       const uiStyle = normalizeUiStyle(settings.ui_style);
       // A missing language file falls back to German text.
       const listed = await api.listUiLanguages().catch(() => null);
@@ -234,10 +235,10 @@ export const createAppSlice: SliceCreator<AppSlice> = (set, get) => ({
         lorebookScanDepth: settings.lorebook_scan_depth || 5,
         activeVrmPath: vrmPath,
         activeLive2dPath: settings.active_live2d_path || null,
-        activeInochi2dPath: settings.active_inochi2d_path || null,
         globalLorebookIds: settings.global_lorebooks || [],
         sceneTensionEnabled: settings.scene_tension_enabled !== false,
-        avatarMode: settings.avatar_mode || '2d',
+        // 'inochi2d' is from before 0.8: the portrait takes over (with a word about it below).
+        avatarMode: retiredAvatarMode ? '2d' : settings.avatar_mode || '2d',
         appLanguage: settings.app_language || 'de',
         theme: settings.theme || 'obsidian',
         colorMode,
@@ -264,6 +265,10 @@ export const createAppSlice: SliceCreator<AppSlice> = (set, get) => ({
         ...(settings.start_tab !== 'chat' && get().activeTab === 'chat' ? { activeTab: 'home' as const } : {}),
         settingsLoaded: true,
       });
+      if (retiredAvatarMode) {
+        toast.info(translate('avatar.inochi2dRetired'));
+        void get().saveCurrentSettings();
+      }
 
       if (typeof document !== 'undefined') {
         document.documentElement.setAttribute('data-theme', settings.theme || 'obsidian');
@@ -328,7 +333,6 @@ export const createAppSlice: SliceCreator<AppSlice> = (set, get) => ({
       }
       await get().refreshLorebooks();
       await get().refreshLive2dModels();
-      await get().refreshInochi2dModels();
 
       // 6. Initialize Companion State & MCP Ecosystem
       await get().fetchCompanionState();
@@ -370,7 +374,6 @@ export const createAppSlice: SliceCreator<AppSlice> = (set, get) => ({
         active_persona_id: state.activePersona?.id || null,
         active_vrm_path: state.activeVrmPath,
         active_live2d_path: state.activeLive2dPath,
-        active_inochi2d_path: state.activeInochi2dPath,
         global_lorebooks: state.globalLorebookIds,
         scene_tension_enabled: state.sceneTensionEnabled,
         avatar_mode: state.avatarMode,

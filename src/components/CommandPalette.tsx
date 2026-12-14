@@ -16,7 +16,7 @@ import type { TranslationKey } from '../i18n';
 const VIEW_KEYWORDS: Partial<Record<string, string>> = {
   images: 'galerie gallery bilder images picture stable diffusion flux галерея изображения ギャラリー 画像',
   music: 'musik music song lied ace-step песня музыка 音楽 曲',
-  avatars: 'vrm live2d inochi2d 3d modell model аватар アバター',
+  avatars: 'vrm live2d 3d modell model аватар アバター',
   hub: 'katalog catalog download herunterladen каталог カタログ',
 };
 
@@ -122,7 +122,7 @@ export const CommandPalette = ({ open, onOpen, onClose }: CommandPaletteProps) =
       ['setting-quick-replies', 'quickReplies.title', Settings2, 'quick reply schnellantwort knopf button sillytavern быстрый ответ'],
       ['setting-proactive', 'proactive.title', Settings2, 'proactive nachricht melden benachrichtigung notification ruhezeit сообщение уведомление'],
       ['setting-nsfw', 'nsfw.title', Settings2, 'nsfw 18+ adult erwachsene erotik freigabe взрослые'],
-      ['setting-avatars', 'settings.avatarDefaults', Users, 'avatar vrm live2d inochi2d аватар'],
+      ['setting-avatars', 'settings.avatarDefaults', Users, 'avatar vrm live2d аватар'],
       ['setting-avatar-motions', 'motions.title', Users, 'motion bewegung animation vrma geste gesture движение анимация'],
       ['setting-system', 'settings.systemTitle', Terminal, 'logs version update daten data логи'],
     ] as const).map(([anchor, label, icon, keywords]) => ({

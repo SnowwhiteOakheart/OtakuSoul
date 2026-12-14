@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { convertFileSrc } from '@tauri-apps/api/core';
-import { Box, Camera, Check, Compass, Download, Feather, Loader2, Search, Sparkles, Star, Upload, Wand2 } from 'lucide-react';
+import { Box, Camera, Check, Compass, Search, Sparkles, Star, Upload, Wand2 } from 'lucide-react';
 import { api } from '../../services/api';
 import { translate, useTranslation, type TranslationKey } from '../../i18n';
 import { useAppStore, useStoreFields } from '../../store/useAppStore';
@@ -11,43 +11,40 @@ import { radioGroupKeyDown, radioTabIndex } from '../../utils/radioGroup';
 import { AvatarActions } from '../settings/AvatarActions';
 import { toast } from '../ui/feedback';
 import { AvatarPreview } from './AvatarPreview';
-import { Inochi2dMappingSettings } from './Inochi2dMappingSettings';
 import { PetFramingSettings } from './PetFramingSettings';
-import type { PuppetInfo } from '../../services/inochi2d/controls';
-import { importInochi2dFromDialog, importLive2dFromDialog, importVrmFromDialog } from './avatarImport';
-import { isVroidPath, usesInochi2d, usesLive2d, usesVrm, vroidAllowedFor, vroidId } from './avatarMatch';
+import { importLive2dFromDialog, importVrmFromDialog } from './avatarImport';
+import { isVroidPath, usesLive2d, usesVrm, vroidAllowedFor, vroidId } from './avatarMatch';
 import { VroidConditions, VroidHubPanel } from './VroidHubPanel';
 import { MotionPackOffer } from './MotionPackOffer';
 import type { VroidModel } from '../../types/generated/VroidModel';
-import type { AvatarKind, AvatarMode, CharacterProfile, Inochi2dCatalogItem } from '../../types';
+import type { AvatarKind, AvatarMode, CharacterProfile } from '../../types';
 import { Illustration } from '../ui/Illustration';
 import { AvatarDefaults } from './AvatarDefaults';
 import { AccessoryPicker } from './AccessoryPicker';
 import { revealSetting } from '../../utils/revealSetting';
 
 type Filter = 'all' | AvatarKind;
-const FILTERS: readonly Filter[] = ['all', 'vrm', 'live2d', 'inochi2d'];
+const FILTERS: readonly Filter[] = ['all', 'vrm', 'live2d'];
 const FILTER_LABELS: Record<Filter, TranslationKey> = {
-  all: 'avatars.filterAll', vrm: 'avatars.filter3d', live2d: 'avatars.filterLive2d', inochi2d: 'avatars.filterInochi2d',
+  all: 'avatars.filterAll', vrm: 'avatars.filter3d', live2d: 'avatars.filterLive2d',
 };
 /** The chat's avatar mode that shows a model of each kind. */
-const MODE_FOR: Record<AvatarKind, AvatarMode> = { vrm: '3d', live2d: 'live2d', inochi2d: 'inochi2d' };
+const MODE_FOR: Record<AvatarKind, AvatarMode> = { vrm: '3d', live2d: 'live2d' };
 const MODE_HINTS: Record<AvatarKind, [TranslationKey, TranslationKey]> = {
   vrm: ['avatars.modeHint3d', 'avatars.switchTo3d'],
   live2d: ['avatars.modeHintLive2d', 'avatars.switchToLive2d'],
-  inochi2d: ['avatars.modeHintInochi2d', 'avatars.switchToInochi2d'],
 };
 
 /** One model of either kind, as the manager lists it. */
 interface ManagedAvatar {
   kind: AvatarKind;
-  /** Model file (3D, Inochi2D) or model JSON (Live2D); also the list key. */
+  /** Model file (3D) or model JSON (Live2D); also the list key. */
   path: string;
   name: string;
   /** Format and size, shown under the name. */
   detail: string;
   removable: boolean;
-  /** What a character card stores: the path (3D), the folder id (Live2D) or the file name (Inochi2D). */
+  /** What a character card stores: the path (3D) or the folder id (Live2D). */
   cardValue: string;
   /** The model's own preview picture (Live2D) or one taken here. */
   previewImage: string | null;
@@ -77,7 +74,7 @@ function Thumbnail({ avatar, fresh }: { avatar: ManagedAvatar; fresh?: string })
   }, [avatar.previewImage, fresh]);
   const shown = fresh ?? src;
   if (shown) return <img src={shown} alt="" className="h-full w-full object-cover object-top" data-avatar-thumbnail />;
-  const Icon = avatar.kind === 'vrm' ? Box : avatar.kind === 'inochi2d' ? Feather : Sparkles;
+  const Icon = avatar.kind === 'vrm' ? Box : Sparkles;
   return <Icon className="h-10 w-10 text-accent-300/70" aria-hidden />;
 }
 
@@ -120,16 +117,10 @@ export function AvatarManagerView() {
   const {
     scannedVrms, scannedLive2ds, activeVrmPath, setActiveVrmPath, activeLive2dPath, setActiveLive2dPath,
     refreshVrmModels, refreshLive2dModels, availableCharacters, assignCharacterAvatar, avatarMode, setAvatarMode,
-    scannedInochi2ds, activeInochi2dPath, setActiveInochi2dPath, refreshInochi2dModels,
   } = useStoreFields(
     'scannedVrms', 'scannedLive2ds', 'activeVrmPath', 'setActiveVrmPath', 'activeLive2dPath', 'setActiveLive2dPath',
     'refreshVrmModels', 'refreshLive2dModels', 'availableCharacters', 'assignCharacterAvatar', 'avatarMode', 'setAvatarMode',
-    'scannedInochi2ds', 'activeInochi2dPath', 'setActiveInochi2dPath', 'refreshInochi2dModels',
   );
-  const [catalog, setCatalog] = useState<Inochi2dCatalogItem[]>([]);
-  const [downloading, setDownloading] = useState<string | null>(null);
-  // What the puppet shown in the preview offers (for its settings), by path.
-  const [puppetInfo, setPuppetInfo] = useState<{ path: string; info: PuppetInfo } | null>(null);
   const [filter, setFilter] = useState<Filter>('all');
   const [query, setQuery] = useState('');
   const [selectedPath, setSelectedPath] = useState<string | null>(null);
@@ -146,9 +137,7 @@ export function AvatarManagerView() {
   useEffect(() => {
     void refreshVrmModels();
     void refreshLive2dModels();
-    void refreshInochi2dModels();
-    api.getInochi2dCatalog(currentLanguage).then(setCatalog).catch((e) => console.warn('Inochi2D-Katalog nicht lesbar:', e));
-  }, [refreshVrmModels, refreshLive2dModels, refreshInochi2dModels, currentLanguage]);
+  }, [refreshVrmModels, refreshLive2dModels]);
 
   const avatars = useMemo<ManagedAvatar[]>(() => [
     ...scannedVrms.map((vrm) => ({
@@ -173,30 +162,19 @@ export function AvatarManagerView() {
       ownPicture: !model.preview_image,
       uses: (c: CharacterProfile) => usesLive2d(c, model),
     })),
-    ...scannedInochi2ds.map((model) => ({
-      kind: 'inochi2d' as const,
-      path: model.model_path,
-      name: model.name,
-      detail: `Inochi2D · ${model.size_mb.toFixed(0)} MB${model.artist ? ` · ${model.artist}` : ''}`,
-      removable: model.removable,
-      cardValue: model.id,
-      previewImage: model.preview_image ?? model.thumbnail ?? null,
-      ownPicture: !model.preview_image,
-      uses: (c: CharacterProfile) => usesInochi2d(c, model),
-    })),
-  ], [scannedVrms, scannedLive2ds, scannedInochi2ds]);
+  ], [scannedVrms, scannedLive2ds]);
 
   const needle = query.trim().toLowerCase();
   const shown = avatars.filter(
     (a) => !hidden.includes(a.path) && (filter === 'all' || a.kind === filter) && (!needle || a.name.toLowerCase().includes(needle)),
   );
   const selected = avatars.find((a) => a.path === selectedPath && !hidden.includes(a.path)) ?? shown[0];
-  const defaults: Record<AvatarKind, string | null> = { vrm: activeVrmPath, live2d: activeLive2dPath, inochi2d: activeInochi2dPath };
+  const defaults: Record<AvatarKind, string | null> = { vrm: activeVrmPath, live2d: activeLive2dPath };
   const setDefault: Record<AvatarKind, (path: string | null) => void> = {
-    vrm: setActiveVrmPath, live2d: setActiveLive2dPath, inochi2d: setActiveInochi2dPath,
+    vrm: setActiveVrmPath, live2d: setActiveLive2dPath,
   };
   const refreshKind: Record<AvatarKind, () => Promise<void>> = {
-    vrm: refreshVrmModels, live2d: refreshLive2dModels, inochi2d: refreshInochi2dModels,
+    vrm: refreshVrmModels, live2d: refreshLive2dModels,
   };
   const isDefault = (a: ManagedAvatar) => defaults[a.kind] === a.path;
   const makeDefault = (a: ManagedAvatar) => setDefault[a.kind](a.path);
@@ -204,7 +182,7 @@ export function AvatarManagerView() {
 
   const importModel = async (kind: AvatarKind) => {
     const path =
-      kind === 'vrm' ? await importVrmFromDialog() : kind === 'live2d' ? await importLive2dFromDialog() : await importInochi2dFromDialog();
+      kind === 'vrm' ? await importVrmFromDialog() : await importLive2dFromDialog();
     if (!path) return;
     setFilter((f) => (f === 'all' || f === kind ? f : kind));
     setQuery('');
@@ -263,24 +241,6 @@ export function AvatarManagerView() {
   const modeFor = MODE_FOR[selected?.kind ?? 'vrm'];
   const [modeHint, modeSwitch] = MODE_HINTS[selected?.kind ?? 'vrm'];
 
-  /** Loads an official Inochi2D example puppet from its source and selects it. */
-  const downloadExample = async (item: Inochi2dCatalogItem) => {
-    setDownloading(item.id);
-    try {
-      const model = await api.downloadInochi2dModel(item.id);
-      await refreshInochi2dModels();
-      setCatalog(await api.getInochi2dCatalog(currentLanguage));
-      setFilter((f) => (f === 'all' || f === 'inochi2d' ? f : 'inochi2d'));
-      setSelectedPath(model.model_path);
-      toast.success(translate('avatars.inochi2dDownloaded', { name: model.name }));
-    } catch (e) {
-      toast.error(translate('avatars.inochi2dDownloadFailed', { error: errorMessage(e) }));
-    } finally {
-      setDownloading(null);
-    }
-  };
-  const missingExamples = catalog.filter((c) => !c.is_installed);
-
   return (
     <div className="flex h-full min-h-0 flex-col gap-4 overflow-y-auto p-4 md:p-6" data-avatar-manager>
       <header className="flex flex-wrap items-start justify-between gap-3">
@@ -323,39 +283,8 @@ export function AvatarManagerView() {
             <Upload className="h-4 w-4" />
             {t('avatars.importLive2d')}
           </button>
-          <button
-            type="button"
-            onClick={() => void importModel('inochi2d')}
-            className="flex items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-800/60 px-3 py-2 text-sm font-medium text-slate-200 hover:bg-slate-800"
-            title={t('avatars.importInochi2dHint')}
-            data-avatar-import="inochi2d"
-          >
-            <Upload className="h-4 w-4" />
-            {t('avatars.importInochi2d')}
-          </button>
         </div>
       </header>
-
-      {(filter === 'all' || filter === 'inochi2d') && missingExamples.length > 0 && (
-        <section className="flex flex-wrap items-center gap-2 rounded-xl border border-slate-800 bg-slate-900/40 p-3" data-inochi2d-catalog aria-label={t('avatars.inochi2dExamples')}>
-          <Feather className="h-4 w-4 text-accent-300" aria-hidden />
-          <p className="mr-auto text-xs text-slate-400">{t('avatars.inochi2dExamplesHint')}</p>
-          {missingExamples.map((item) => (
-            <button
-              key={item.id}
-              type="button"
-              disabled={downloading !== null}
-              onClick={() => void downloadExample(item)}
-              title={`${item.description} · ${item.author} · ${item.license}`}
-              className="flex items-center gap-1.5 rounded-lg border border-slate-700 px-3 py-1.5 text-xs text-slate-200 hover:bg-slate-800 disabled:opacity-50"
-              data-inochi2d-download={item.id}
-            >
-              {downloading === item.id ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Download className="h-3.5 w-3.5" />}
-              {t('avatars.inochi2dDownload', { name: item.name, size: item.size_mb.toFixed(0) })}
-            </button>
-          ))}
-        </section>
-      )}
 
       {(filter === 'all' || filter === 'vrm') && <MotionPackOffer />}
 
@@ -464,7 +393,6 @@ export function AvatarManagerView() {
                   kind={selected.kind}
                   path={selected.path}
                   captureRef={capture}
-                  onInochi2dInfo={(info) => setPuppetInfo({ path: selected.path, info })}
                   onAutoSnapshot={
                     selected.previewImage || fresh[selected.path] ? undefined : (picture) => void savePicture(selected, picture, false)
                   }
@@ -571,14 +499,6 @@ export function AvatarManagerView() {
 
               {isVroidPath(selected.path) && (
                 <VroidDetails key={`vroid:${selected.path}`} path={selected.path} />
-              )}
-
-              {selected.kind === 'inochi2d' && (
-                <Inochi2dMappingSettings
-                  key={`mapping:${selected.path}`}
-                  path={selected.path}
-                  info={puppetInfo?.path === selected.path ? puppetInfo.info : null}
-                />
               )}
 
               {/* Desktop pet: only real 3D models. */}

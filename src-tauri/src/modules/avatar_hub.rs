@@ -1,7 +1,7 @@
 //! Avatars in the hub: VRM and Live2D models from the data repository (or straight from their
 //! source), each file checked by SHA-256, and models that may only be downloaded on their own
 //! page (VRoid Hub), offered as a link. The registry ships with the app and is refreshed from
-//! the hub at start; Inochi2D puppets keep their own registry (`inochi2d.rs`).
+//! the hub at start.
 
 use crate::modules::paths::resolve_app_paths;
 use serde::{Deserialize, Serialize};

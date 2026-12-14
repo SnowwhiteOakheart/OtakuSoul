@@ -38,10 +38,10 @@ export function MissingVrmHint({ vrm }: { vrm: string }) {
     try {
       await api.downloadHubAvatar(item.id);
       await useAppStore.getState().refreshVrmModels();
-      toast.success(translate('avatars.inochi2dDownloaded', { name: item.name }));
+      toast.success(translate('avatars.modelDownloaded', { name: item.name }));
       setItem(null);
     } catch (e) {
-      toast.error(translate('avatars.inochi2dDownloadFailed', { error: errorMessage(e) }));
+      toast.error(translate('avatars.modelDownloadFailed', { error: errorMessage(e) }));
     } finally {
       setBusy(false);
     }
@@ -61,7 +61,7 @@ export function MissingVrmHint({ vrm }: { vrm: string }) {
         className="flex shrink-0 items-center gap-1.5 rounded-lg bg-accent-600 px-2.5 py-1.5 font-medium text-white hover:bg-accent-500 disabled:opacity-50"
       >
         {busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Download className="h-3.5 w-3.5" />}
-        {t('avatars.inochi2dDownload', { name: item.name, size: (item.size_bytes / 1_000_000).toFixed(0) })}
+        {t('avatars.modelDownload', { name: item.name, size: (item.size_bytes / 1_000_000).toFixed(0) })}
       </button>
     </div>
   );

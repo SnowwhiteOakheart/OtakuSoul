@@ -27,9 +27,9 @@ Nutzer mit „Du“ ansprechen. Antworten, Commits und Doku auf Deutsch.
   `otakusoul-prompt` (Golden-Prompts `tests/fixtures/rich-*.txt`, nie zur Anpassung neu erzeugen), `otakusoul-lore`,
   `otakusoul-rules5e` (5e-Regeln, auch für OtakuSoul-Android über UniFFI – Vertrag nicht brechen); die `modules/`-Dateien
   bleiben Adapter. `check:agent`/`check:rust`/`types:gen` decken sie ab.
-- Modelle grundsätzlich von der Quelle laden (SHA-256). Ausnahme: Avatare/Puppen dürfen zu 1–2 je Art mitgeliefert
+- Modelle grundsätzlich von der Quelle laden (SHA-256). Ausnahme: Avatare dürfen zu 1–2 je Art mitgeliefert
   werden, wenn Lizenz (Weitergabe erlaubt) und Größe es zulassen – mit `lizenzen.txt` im Asset-Ordner und Hinweis in
-  den READMEs (Beispiele: `assets/vrm/`, `assets/inochi2d/Aka.inx`); alle weiteren gehören als Registry-Eintrag ins
+  den READMEs (Beispiele: `assets/vrm/`, `assets/live2d/`); alle weiteren gehören als Registry-Eintrag ins
   Daten-Repo (`otakusoul-data`). Gewichte von LLM-, TTS- und Bildmodellen nie mitliefern. Nicht-kommerzielle Stimmmodelle (TTS) gesperrt, bis freigeschaltet;
   Chat-Modelle (LLM) nur ohne Login an der Quelle, eingeschränkte oder fehlende Lizenzen nur gekennzeichnet (`license_kind`,
   automatische Empfehlung nur frei lizenziert); Bildmodelle und LoRAs nur gekennzeichnet (Bilder bleiben privat in der App,
@@ -67,7 +67,7 @@ Backend `src-tauri/src/`: `lib.rs` (Plugins, Command-Registrierung), `state.rs` 
 | Daten | `memory/` (SQLite `otakusoul.db`: Gedächtnis, Chats, Abruf/FTS5, Zweige, Atlas, Vorhaben, `pet_bond`; Migrationen in `schema.rs`, aktuell v12), `memory_pipeline/` (Router/Archivar/Tagebuch/Aufräumen), `journal.rs`, `settings.rs` (`settings.json`), `paths.rs`, `secrets.rs` (Schlüsselbund), `characters/` (V2-Karten PNG/JSON, Personas, Assistent), `lorebook.rs` (Adapter für `otakusoul-lore`), `profile_backup.rs`, `device_sync.rs` (Ordner/WebDAV) |
 | Dateianhänge | `attachments.rs`; PDF-Extraktion über die dokumentierte Kompatibilitätskopie `vendor/pdf-extract` mit lopdf 0.47 ohne Font-Einbettung/ttf-parser. Bei passendem Upstream-Release wieder auf die Registry wechseln. |
 | Stage | `stage/` (Spielleiter `director.rs`, `engine.rs`, `turn/`, Szenen, NPCs, Welt, Kampf/Erkundung als Adapter zum Crate `otakusoul-rules5e`, als `stage::rules5e` re-exportiert, SRD-Daten in `presets/srd5/`), `stage_music.rs`, `story_music.rs`, `replay_export.rs` (HTML/EPUB), `webtoon.rs` |
-| Avatare | `avatar_library.rs`, `avatar_models.rs`, `avatar_motions.rs`, `motion_packs.rs`, `avatar_hub.rs`, `vroid_hub.rs` (OAuth/PKCE, verschlüsselte Modelle), `inochi2d.rs`, `live2d.rs`, `emotions.rs` |
+| Avatare | `avatar_library.rs`, `avatar_models.rs`, `avatar_motions.rs`, `motion_packs.rs`, `avatar_hub.rs`, `vroid_hub.rs` (OAuth/PKCE, verschlüsselte Modelle), `live2d.rs`, `emotions.rs` |
 | Stimme, Musik, Bild | `voice/` (Edge-TTS, TTS/STT, Filter), `kokoro.rs`, `vad.rs` (Silero), `music_gen.rs`/`songs.rs` (ACE-Step), `image_studio.rs`, `studio_files.rs`, `image_generator.rs` |
 | Begleiter & Desktop | `companion.rs` (Hormone treiben das Pet), `companion_tools.rs` + `mcp_client.rs` (Websuche, MCP; kein Code-Ausführen), `desktop_windows.rs` (Fenster-Scan, Vollbild/Sperre), `kwin_bridge.rs` (KDE Wayland), `desktop_audio.rs`, `pet_remark.rs`, `pet_weather.rs` |
 | Hub & Verbindungen | `hub/` (Registries, Chub, Pins), `hub_installed.rs`, `models_hub.rs`, `model_catalog.rs`, `contribution.rs` (Beitrag per Issue), `nsfw.rs`, `ui_locales.rs`, `content_lang.rs`, `updater.rs`, `web_server.rs` + `mobile.rs` (Handy-Web-Client) + `overlay.rs` (OBS), `logger.rs` |
@@ -82,7 +82,7 @@ Prompt-Protokoll und Token-Zahlen der Kontextanzeige ein; neue Fachoptionen dort
 Figuren-Vorschau `characters/CharacterPreviewModal.tsx` (`isStarterCharacter` = Pfad unter `presets/characters`).
 Startseite `components/HomeView.tsx` (Reiter `home`, `AppSettings.start_tab` = `home`/`chat`, E2E-Harness setzt `chat`).
 Chat-UI: `ChatView.tsx` → `MessageList.tsx` (virtualisiert, `ChatMessageItem`) + `ChatComposer.tsx` + `ChatSidebar.tsx`.
-Avatar im Chat: `avatar/AvatarCanvas.tsx` (Menü „Avatar-Darstellung“: Bild, 3D, Live2D oder Inochi2D; das Bild ist ein lebendiges Porträt `MorphingPortrait`).
+Avatar im Chat: `avatar/AvatarCanvas.tsx` (Menü „Avatar-Darstellung“: Bild, 3D oder Live2D; das Bild ist ein lebendiges Porträt `MorphingPortrait`).
 Desktop-Pet: `companion/DesktopPet.tsx`, `petBehavior.ts`, `petPhysics.ts`, Teilmodule in `companion/pet/`, Hängen/Klettern in `avatar/petHang.ts`.
 Stage: `stage/StageView.tsx` (Klang-Menü über `ui/VolumePopover`), 5e-Panels, Spielbrett, `StoryGallery.tsx`; ruhige
 Geschichten (`stage/storyKind.ts`: Alltag, Komödie, Romanze ohne 5e) ohne Werte, Rasten und Taktik-Reiter, Rückfallvorschläge
@@ -113,7 +113,7 @@ Lies bei Aufgaben in einem Subsystem **nur** die zugehörige Moduldatei (siehe a
 | [`docs/ai/chat-pipeline.md`](docs/ai/chat-pipeline.md) | Senden/Streaming, Gruppen-Chats, JSONL, Lorebooks, OpenRouter-OAuth, Regex/Quick-Replies/ST-Presets, Makros, Kontextfenster, Abbrüche, Proaktivität/Träume |
 | [`docs/ai/hardware-models-audio.md`](docs/ai/hardware-models-audio.md) | GPU/VRAM, KV-Cache, llama.cpp/sd.cpp/ACE-Step, LoRAs, Vision/`mmproj`, Onboarding, ONNX/Kokoro, lokale TTS, Edge-TTS, Stimmklonen, Barge-In, Silero VAD |
 | [`docs/ai/stage-and-5e.md`](docs/ai/stage-and-5e.md) | Stage-Rollenspiel, Musik, GM-Director, NPCs, Story-Galerie/Wizard, D&D-5e-Crate (`otakusoul-rules5e`), Spielbrett, Magie, Erkundung, HTML/EPUB-Replay, Webtoon |
-| [`docs/ai/avatars-and-inochi2d.md`](docs/ai/avatars-and-inochi2d.md) | 3D-Avatare (VRM, glTF, MMD), Eigenanimationen, Avatar-Manager, VRoid Hub, 2D-Porträts (`MorphingPortrait`), Inochi2D-WebGL2-Laufzeit, Live2D, Avatar-Berührung |
+| [`docs/ai/avatars-and-inochi2d.md`](docs/ai/avatars-and-inochi2d.md) | 3D-Avatare (VRM, glTF, MMD), Eigenanimationen, Avatar-Manager, VRoid Hub, 2D-Porträts (`MorphingPortrait`), Live2D, Avatar-Berührung |
 | [`docs/ai/memory-sqlite.md`](docs/ai/memory-sqlite.md) | Kognitives Gedächtnis, SQLite-Transaktionen & Migrationen (v4–v12), FTS5-Recall, Supersede, Vorhaben, Aufräumen, Atlas, Tagebuch, Zweige, Sync, tolerantes Router-JSON, strukturierte Ausgabe |
 | [`docs/ai/hub-nsfw-import.md`](docs/ai/hub-nsfw-import.md) | Hub-Synchronisation (`pin_latest_commits`), 18+/NSFW-Filter, `[emotion: NAME]` & Cues, Hub-Updates, Sammlungen, Charakter-Importe, Beitrag zum Hub (B4) |
 | [`docs/ai/companion-pet-overlay.md`](docs/ai/companion-pet-overlay.md) | Companion-Tools & HITL-Freigabe, Befehlspalette, Desktop-Pet (Physik, Sitz-/Gehposen, Fenster-Scan, XWayland/KWin), OBS-Streaming-Overlay |

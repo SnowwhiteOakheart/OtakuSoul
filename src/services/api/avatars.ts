@@ -11,13 +11,10 @@ import type {
   AvatarKind,
   AvatarMotion,
   EmotionResult,
-  Inochi2dCatalogItem,
-  Inochi2dMapping,
   Live2dCatalogItem,
   ModelClip,
   ModelFace,
   ModelFaceInfo,
-  ScannedInochi2d,
   ScannedLive2d,
   ScannedVrm,
 } from '../../types';
@@ -196,24 +193,4 @@ export const avatarsApi = {
     return await invoke<ScannedLive2d>('import_live2d_model', { sourcePath, entryPath: entryPath ?? null });
   },
 
-  // Inochi2D puppets (.inp/.inx), rendered by `services/inochi2d`.
-  scanInochi2dModels: async (): Promise<ScannedInochi2d[]> => await invoke<ScannedInochi2d[]>('scan_inochi2d_models'),
-
-  /** Puppets to download (registry from the data repository), descriptions in `lang`. */
-  getInochi2dCatalog: async (lang?: string): Promise<Inochi2dCatalogItem[]> =>
-    await invoke<Inochi2dCatalogItem[]>('get_inochi2d_catalog', { lang }),
-
-  /** Downloads an official example puppet (SHA-256 checked). */
-  downloadInochi2dModel: async (modelId: string): Promise<ScannedInochi2d> =>
-    await invoke<ScannedInochi2d>('download_inochi2d_model', { modelId }),
-
-  importInochi2dModel: async (sourcePath: string): Promise<ScannedInochi2d> =>
-    await invoke<ScannedInochi2d>('import_inochi2d_model', { sourcePath }),
-
-  /** Hand-made channels and emotion clips of a puppet (empty = all found by name). */
-  getInochi2dMapping: async (modelPath: string): Promise<Inochi2dMapping> =>
-    await invoke<Inochi2dMapping>('get_inochi2d_mapping', { modelPath }),
-
-  setInochi2dMapping: async (modelPath: string, mapping: Inochi2dMapping): Promise<void> =>
-    await invoke<void>('set_inochi2d_mapping', { modelPath, mapping }),
 };

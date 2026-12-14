@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Box, Check, Download, ExternalLink, Feather, Loader2, Smile, UserRound, type LucideIcon } from 'lucide-react';
+import { Box, Check, Download, ExternalLink, Loader2, Smile, UserRound, type LucideIcon } from 'lucide-react';
 import { openUrl } from '@tauri-apps/plugin-opener';
 import { api } from '../../../services/api';
 import { translate, useTranslation, type TranslationKey } from '../../../i18n';
@@ -13,11 +13,11 @@ import { MotionPackOffer } from '../../avatars/MotionPackOffer';
 import { MotionPacks } from '../../settings/MotionPacks';
 import { AccessoryShelf } from '../AccessoryShelf';
 
-type Kind = 'vrm' | 'live2d' | 'inochi2d';
-const KINDS: Kind[] = ['vrm', 'live2d', 'inochi2d'];
-const KIND_ICONS: Record<Kind, LucideIcon> = { vrm: Box, live2d: Smile, inochi2d: Feather };
+type Kind = 'vrm' | 'live2d';
+const KINDS: Kind[] = ['vrm', 'live2d'];
+const KIND_ICONS: Record<Kind, LucideIcon> = { vrm: Box, live2d: Smile };
 
-/** One card: hub avatars (VRM, Live2D) and the Inochi2D example puppets in one list. */
+/** One card: a hub avatar (VRM, Live2D). */
 interface AvatarCard {
   id: string;
   kind: Kind;
@@ -53,7 +53,7 @@ const fromHub = (a: HubAvatar): AvatarCard => ({
 });
 
 /**
- * Hub category "Avatare": free 3D (VRM), Live2D and Inochi2D figures to load straight into the
+ * Hub category "Avatare": free 3D (VRM) and Live2D figures to load straight into the
  * avatar library (checked by SHA-256), and models that may only be downloaded on their own page.
  */
 export const HubAvatarsTab = () => {
@@ -65,29 +65,8 @@ export const HubAvatarsTab = () => {
   const [busy, setBusy] = useState<string | null>(null);
 
   const fetchCards = useCallback(async (): Promise<AvatarCard[]> => {
-    const [hub, puppets] = await Promise.all([
-      api.getHubAvatars(currentLanguage).catch(() => [] as HubAvatar[]),
-      api.getInochi2dCatalog(currentLanguage).catch(() => []),
-    ]);
-    return [
-      ...(hub ?? []).map(fromHub),
-      ...(puppets ?? []).map((p): AvatarCard => ({
-        id: `inochi2d:${p.id}`,
-        kind: 'inochi2d',
-        name: p.name,
-        author: p.author,
-        license: p.license,
-        licenseUrl: '',
-        licenseNote: '',
-        sourceUrl: p.url,
-        pageUrl: '',
-        description: p.description,
-        sizeMb: p.size_mb,
-        downloadable: true,
-        installed: p.is_installed,
-        nsfw: false,
-      })),
-    ];
+    const hub = await api.getHubAvatars(currentLanguage).catch(() => [] as HubAvatar[]);
+    return (hub ?? []).map(fromHub);
   }, [currentLanguage]);
   const load = useCallback(async () => setCards(await fetchCards()), [fetchCards]);
 
@@ -105,11 +84,6 @@ export const HubAvatarsTab = () => {
 
   /** Loads the figure (again a no-op when it is there) and returns what to select. */
   const fetchFigure = async (card: AvatarCard): Promise<{ kind: Kind; path: string }> => {
-    if (card.kind === 'inochi2d') {
-      const puppet = await api.downloadInochi2dModel(card.id.slice('inochi2d:'.length));
-      await useAppStore.getState().refreshInochi2dModels();
-      return { kind: 'inochi2d', path: puppet.model_path };
-    }
     const installed = await api.downloadHubAvatar(card.id);
     const store = useAppStore.getState();
     await (card.kind === 'live2d' ? store.refreshLive2dModels() : store.refreshVrmModels());
@@ -135,7 +109,6 @@ export const HubAvatarsTab = () => {
       const { kind: figure, path } = await fetchFigure(card);
       const store = useAppStore.getState();
       if (figure === 'live2d') store.setActiveLive2dPath(path);
-      else if (figure === 'inochi2d') store.setActiveInochi2dPath(path);
       else store.setActiveVrmPath(path);
       store.setAvatarMode(figure === 'vrm' ? '3d' : figure);
       toast.success(translate('hub.avatarUsed', { name: card.name }));

@@ -37,8 +37,8 @@ export const CharacterEditorModal = ({
 }: CharacterEditorModalProps) => {
   const { t, tOptional, tPlural } = useTranslation();
   const fieldId = useId();
-  const { refreshCharacters, allLorebooks, scannedVrms, scannedLive2ds, scannedInochi2ds } = useStoreFields(
-    'refreshCharacters', 'allLorebooks', 'scannedVrms', 'scannedLive2ds', 'scannedInochi2ds',
+  const { refreshCharacters, allLorebooks, scannedVrms, scannedLive2ds } = useStoreFields(
+    'refreshCharacters', 'allLorebooks', 'scannedVrms', 'scannedLive2ds',
   );
 
   const [activeTab, setActiveTab] = useState<'basics' | 'expressions' | 'prompts' | 'greetings' | 'lorebooks' | 'i18n' | 'raw'>('basics');
@@ -55,13 +55,12 @@ export const CharacterEditorModal = ({
     (character?.card.data.extensions?.sow_live2d as string) ||
     ''
   );
-  const [inochi2dModel, setInochi2dModel] = useState<string>((character?.card.data.extensions?.custom_inochi2d as string) || '');
   // Official download pages: kept as written (also unsafe ones, so nothing typed gets lost); the
   // preview only offers https pages.
   const [modelLinks, setModelLinks] = useState<ModelLink[]>(() => {
     const raw = character?.card.data.extensions?.[MODEL_LINKS_KEY];
     return Array.isArray(raw)
-      ? raw.flatMap((entry) => (entry && typeof entry === 'object' && typeof (entry as ModelLink).page_url === 'string'
+      ? raw.flatMap((entry) => (entry && typeof entry === 'object' && typeof (entry as ModelLink).page_url === 'string' && (entry as { kind?: string }).kind !== 'inochi2d'
         ? [{ ...(entry as ModelLink), kind: MODEL_LINK_KINDS.includes((entry as ModelLink).kind) ? (entry as ModelLink).kind : 'vrm' }]
         : []))
       : [];
@@ -205,7 +204,6 @@ export const CharacterEditorModal = ({
             custom_title: title.trim() || undefined,
             custom_vrm: vrmPath,
             custom_live2d: live2dModel || undefined,
-            custom_inochi2d: inochi2dModel || undefined,
             [MODEL_LINKS_KEY]: cleanModelLinks(modelLinks),
             expressions: Object.keys(cleanedExpressionImages).length > 0
               ? cleanedExpressionImages
@@ -451,23 +449,6 @@ export const CharacterEditorModal = ({
                     {scannedLive2ds.map((l2d) => (
                       <option key={l2d.id} value={l2d.id}>
                         {l2d.name} ({l2d.id})
-                      </option>
-                    ))}
-                  </select>
-                </div>
-
-                <div className="w-full mt-2 space-y-1.5 px-2">
-                  <label className="text-xs font-semibold text-slate-400" htmlFor={`${fieldId}-inochi2d`}>{t('editor.inochi2d')}</label>
-                  <select
-                    id={`${fieldId}-inochi2d`}
-                    value={inochi2dModel}
-                    onChange={(e) => setInochi2dModel(e.target.value)}
-                    className="w-full bg-app border border-slate-700/80 rounded-lg px-2 py-1.5 text-xs text-slate-100 focus:outline-hidden focus:border-accent-500 transition-colors"
-                  >
-                    <option value="">{t('editor.noInochi2d')}</option>
-                    {scannedInochi2ds.map((m) => (
-                      <option key={m.model_path} value={m.id}>
-                        {m.name} ({m.id})
                       </option>
                     ))}
                   </select>
@@ -952,8 +933,7 @@ export const CharacterEditorModal = ({
                         custom_title: title || undefined,
                         custom_vrm: vrmPath,
                         custom_live2d: live2dModel || undefined,
-                        custom_inochi2d: inochi2dModel || undefined,
-                        [MODEL_LINKS_KEY]: cleanModelLinks(modelLinks),
+                                    [MODEL_LINKS_KEY]: cleanModelLinks(modelLinks),
                         [PET_CARD_KEY]: petEntryForCard(petEntry),
                         expressions: Object.keys(expressionImages).length > 0
                           ? expressionImages

@@ -105,7 +105,6 @@ import type { KokoroInstallResult } from './generated/KokoroInstallResult';
 import type { LayerRecommendation } from './generated/LayerRecommendation';
 import type { Live2dCatalogItem } from './generated/Live2dCatalogItem';
 import type { Live2dZipCandidate } from './generated/Live2dZipCandidate';
-import type { Inochi2dCatalogItem } from './generated/Inochi2dCatalogItem';
 import type { MusicPackInfo } from './generated/MusicPackInfo';
 import type { StageMusicTrack } from './generated/StageMusicTrack';
 import type { SceneMusicPlan } from './generated/SceneMusicPlan';
@@ -124,9 +123,6 @@ import type { StudioImage } from './generated/StudioImage';
 import type { ImageStudioRequest } from './generated/ImageStudioRequest';
 import type { ImageStudioProgress } from './generated/ImageStudioProgress';
 import type { ImageStudioModel } from './generated/ImageStudioModel';
-import type { ScannedInochi2d } from './generated/ScannedInochi2d';
-import type { Inochi2dMapping } from './generated/Inochi2dMapping';
-import type { Inochi2dChannel } from './generated/Inochi2dChannel';
 import type { LlmProviderType } from './generated/LlmProviderType';
 import type { LogEntry } from './generated/LogEntry';
 import type { MemoryBackupInfo } from './generated/MemoryBackupInfo';
@@ -273,7 +269,6 @@ export type {
   LayerRecommendation,
   Live2dCatalogItem,
   Live2dZipCandidate,
-  Inochi2dCatalogItem,
   MusicPackInfo,
   StageMusicTrack,
   SceneMusicPlan,
@@ -292,9 +287,6 @@ export type {
   ImageStudioRequest,
   ImageStudioProgress,
   ImageStudioModel,
-  ScannedInochi2d,
-  Inochi2dMapping,
-  Inochi2dChannel,
   LlmProviderType,
   LogEntry,
   MemoryBackupInfo,
@@ -407,8 +399,6 @@ export interface CharacterData {
     custom_title?: string;
     custom_avatar?: string;
     custom_live2d?: string;
-    /** Inochi2D puppet: file name (or path) of the `.inp`/`.inx`. */
-    custom_inochi2d?: string;
     custom_vrm?: string;
     custom_expressions?: Record<string, string>;
     custom_i18n?: {
@@ -966,7 +956,6 @@ export interface AppSettings {
   active_persona_id: string | null;
   active_vrm_path: string | null;
   active_live2d_path?: string | null;
-  active_inochi2d_path?: string | null;
   global_lorebooks?: string[];
   scene_tension_enabled?: boolean;
   avatar_mode?: AvatarMode;
@@ -1004,11 +993,11 @@ export interface AppSettings {
   model_profiles?: Record<string, ModelProfile>;
 }
 
-/** How the avatar is shown: 3D model, Live2D, Inochi2D puppet or picture. */
-export type AvatarMode = '3d' | 'live2d' | 'inochi2d' | '2d';
+/** How the avatar is shown: 3D model, Live2D or picture. */
+export type AvatarMode = '3d' | 'live2d' | '2d';
 
-/** Kinds of avatar models in the library: 3D (VRM, glTF, MMD), Live2D, Inochi2D. */
-export type AvatarKind = 'vrm' | 'live2d' | 'inochi2d';
+/** Kinds of avatar models in the library: 3D (VRM, glTF, MMD) and Live2D. */
+export type AvatarKind = 'vrm' | 'live2d';
 
 // Phase 14: Live2D & Emotion Classification
 export interface ScannedLive2d {
