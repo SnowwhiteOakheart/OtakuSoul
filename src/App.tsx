@@ -7,6 +7,7 @@ import { useAppStore } from './store/useAppStore';
 import { useTabHistory } from './hooks/useTabHistory';
 import { useAppStartup } from './hooks/useAppStartup';
 import { useCloseToTray } from './hooks/useCloseToTray';
+import { useWindowShown } from './hooks/useWindowShown';
 import { useSyncUpdateCheck } from './hooks/useSyncUpdateCheck';
 import { useProactiveMessages } from './hooks/useProactiveMessages';
 import { useJournal } from './hooks/useJournal';
@@ -55,6 +56,7 @@ export function App() {
   useAppStartup(!isPet);
   useTabHistory(!isPet);
   useCloseToTray(!isPet);
+  useWindowShown(!isPet);
   useProactiveMessages(!isPet);
   useJournal(!isPet);
   useDesktopPetBridge(!isPet);

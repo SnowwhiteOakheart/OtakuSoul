@@ -679,11 +679,7 @@ pub fn set_pet_shortcut(app: AppHandle, shortcut: String) -> Result<PetShortcut,
 /// "Back to OtakuSoul" from the pet's menu: also brings the main window back from the tray.
 #[tauri::command]
 pub fn show_main_window(app: AppHandle) {
-    if let Some(window) = app.get_webview_window("main") {
-        let _ = window.unminimize();
-        let _ = window.show();
-        let _ = window.set_focus();
-    }
+    crate::modules::main_window::bring_to_front(&app);
 }
 
 /// What the pet can be shown besides the whole screen.
@@ -870,7 +866,7 @@ pub async fn step_aside(app: &AppHandle) -> bool {
         // Only Windows can put it back behind the others; elsewhere it goes to the taskbar.
         Some(Before::Behind) if !cfg!(windows) => window.minimize(),
         Some(Before::Minimized) => window.minimize(),
-        Some(Before::Hidden | Before::Behind) => window.hide(),
+        Some(Before::Hidden | Before::Behind) => crate::modules::main_window::hide(&window),
     };
     if done.is_ok() {
         tokio::time::sleep(STEP_ASIDE).await;
@@ -881,11 +877,12 @@ pub async fn step_aside(app: &AppHandle) -> bool {
 /// Shows the main window again if it had been on the screen before the approval: behind the others,
 /// as before. On top it would cover what the next look is meant to show.
 pub fn step_back(app: &AppHandle, again: bool) {
-    if again
-        && let Some(window) = app.get_webview_window("main")
-        && !crate::modules::test_window::show_behind(&window)
-    {
-        let _ = window.show();
+    if again && let Some(window) = app.get_webview_window("main") {
+        if crate::modules::test_window::show_behind(&window) {
+            crate::modules::main_window::report(&window);
+        } else {
+            let _ = crate::modules::main_window::show(&window);
+        }
     }
 }
 

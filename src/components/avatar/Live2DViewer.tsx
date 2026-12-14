@@ -1,4 +1,5 @@
 import { answerSnapshots } from '../../services/avatarSnapshot';
+import { isWindowShown, onWindowShownChange } from '../../services/windowShown';
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Application, extensions, Rectangle } from 'pixi.js';
 // Lets pixi.js compile shaders without `eval`, so the CSP can forbid 'unsafe-eval'.
@@ -234,6 +235,17 @@ export const Live2DViewer: React.FC<Live2DViewerProps> = ({
       preference: 'webgl',
       resolution: window.devicePixelRatio || 1,
     });
+
+    // Nothing to draw while the window is in the tray (the ticker exists once `init` is done).
+    const stopFollowingWindow = onWindowShownChange((shown) => {
+      if (shown) app.ticker?.start();
+      else app.ticker?.stop();
+    });
+    void appReady
+      .then(() => {
+        if (!isDisposed && !isWindowShown()) app.ticker.stop();
+      })
+      .catch(() => {});
 
     let cleanupAudio: (() => void) | null = null;
     let stopSnapshots: (() => void) | null = null;
@@ -559,6 +571,7 @@ export const Live2DViewer: React.FC<Live2DViewerProps> = ({
           app.ticker.remove(updateRomanceParams);
         } catch {}
       }
+      stopFollowingWindow();
       stopSnapshots?.();
       if (petMode) petRef.current?.onStage(null);
       window.removeEventListener('resize', invalidateRect);

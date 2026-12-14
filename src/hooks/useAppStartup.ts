@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import { useAppStore } from '../store/useAppStore';
+import { isWindowShown, onWindowShownChange } from '../services/windowShown';
 
 /** Server state changes quickly while starting; VRAM only matters as a rough gauge. */
 const SERVER_POLL_MS = 3000;
@@ -24,7 +25,7 @@ export function useAppStartup(enabled: boolean) {
     // nvidia-smi is spawned per hardware probe, so poll sparingly and never while hidden.
     let isFetchingHw = false;
     const pollHardware = () => {
-      if (document.hidden || isFetchingHw) return;
+      if (document.hidden || !isWindowShown() || isFetchingHw) return;
       isFetchingHw = true;
       fetchHardware().finally(() => {
         isFetchingHw = false;
@@ -42,10 +43,14 @@ export function useAppStartup(enabled: boolean) {
       }
     };
     document.addEventListener('visibilitychange', handleVisibility);
+    const stopFollowingWindow = onWindowShownChange((shown) => {
+      if (shown) handleVisibility();
+    });
     return () => {
       clearInterval(hardwareInterval);
       clearInterval(serverInterval);
       document.removeEventListener('visibilitychange', handleVisibility);
+      stopFollowingWindow();
     };
   }, [enabled, fetchHardware, fetchServerStatus, initApp]);
 }

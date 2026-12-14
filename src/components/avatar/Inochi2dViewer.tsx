@@ -4,6 +4,7 @@ import { Film, Loader2, RefreshCw, Sparkles } from 'lucide-react';
 import { api } from '../../services/api';
 import { audioPlayer } from '../../services/audioPlayer';
 import { answerSnapshots } from '../../services/avatarSnapshot';
+import { requestShownFrame } from '../../services/windowShown';
 import {
   DEFAULT_PET_FRAMING,
   loadLive2DViewState,
@@ -125,7 +126,7 @@ export const Inochi2dViewer: React.FC<Inochi2dViewerProps> = ({ modelPath, emoti
     const canvas = canvasRef.current;
     if (!container || !canvas || !modelPath) return;
     let disposed = false;
-    let frame = 0;
+    let cancelFrame: () => void = () => {};
     const petMode = !!petRef.current;
     // Desktop pet: its gaze target (-1…1, y up), a pending hit test and a pause flag.
     const mouse = { x: 0, y: 0 };
@@ -212,14 +213,14 @@ export const Inochi2dViewer: React.FC<Inochi2dViewerProps> = ({ modelPath, emoti
       if (disposed) return;
       const frameMs = saver ? SAVER_FRAME_MS : petFrameMs;
       if (frameMs && last && now - last < frameMs) {
-        frame = requestAnimationFrame(loop);
+        cancelFrame = requestShownFrame(loop);
         return;
       }
       const dt = last ? Math.min((now - last) / 1000, 0.1) : 0;
       last = now;
       const animator = animatorRef.current;
       if (paused) {
-        frame = requestAnimationFrame(loop);
+        cancelFrame = requestShownFrame(loop);
         return;
       }
       if (animator && puppet) {
@@ -251,12 +252,12 @@ export const Inochi2dViewer: React.FC<Inochi2dViewerProps> = ({ modelPath, emoti
           onResult(hit);
         }
       }
-      frame = requestAnimationFrame(loop);
+      cancelFrame = requestShownFrame(loop);
     };
 
     const onContextLost = (e: Event) => {
       e.preventDefault();
-      cancelAnimationFrame(frame);
+      cancelFrame();
       renderer = null;
     };
     const onContextRestored = () => setGeneration((g) => g + 1);
@@ -302,7 +303,7 @@ export const Inochi2dViewer: React.FC<Inochi2dViewerProps> = ({ modelPath, emoti
           petFrameMs = frameInterval(DEFAULT_PET_FRAME_RATE);
           stopSnapshots = answerSnapshots(canvas, draw);
           setLoading(false);
-          frame = requestAnimationFrame(loop);
+          cancelFrame = requestShownFrame(loop);
           petRef.current?.onStage({
             mouse,
             probe: (x, y, onResult) => {
@@ -346,7 +347,7 @@ export const Inochi2dViewer: React.FC<Inochi2dViewerProps> = ({ modelPath, emoti
         viewRef.current = loadLive2DViewState(modelPath, 'inochi2d') ?? { ...defaultViewRef.current };
         stopSnapshots = answerSnapshots(canvas, draw);
         setLoading(false);
-        frame = requestAnimationFrame(loop);
+        cancelFrame = requestShownFrame(loop);
       } catch (err) {
         if (disposed || (err instanceof DOMException && err.name === 'AbortError')) return;
         console.error('Inochi2D-Modell konnte nicht geladen werden:', err);
@@ -417,7 +418,7 @@ export const Inochi2dViewer: React.FC<Inochi2dViewerProps> = ({ modelPath, emoti
       disposed = true;
       abort.abort();
       if (petMode) petRef.current?.onStage(null);
-      cancelAnimationFrame(frame);
+      cancelFrame();
       if (saveTimer !== null) window.clearTimeout(saveTimer);
       saveView();
       stopAudio();

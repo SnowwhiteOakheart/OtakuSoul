@@ -281,6 +281,11 @@ export const systemApi = {
     return await listen('close-to-tray-hint', () => callback());
   },
 
+  /** The main window went to the tray or the taskbar (`false`) or came back (`true`). */
+  onMainWindowShown: async (callback: (shown: boolean) => void): Promise<UnlistenFn> => {
+    return await listen<boolean>('main-window:shown', (event) => callback(event.payload));
+  },
+
   onRuntimeProgress: async (callback: (data: RuntimeProgress) => void): Promise<UnlistenFn> => {
     return await listen<RuntimeProgress>('runtime-progress', (event) => callback(event.payload));
   },

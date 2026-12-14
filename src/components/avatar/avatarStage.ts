@@ -1,4 +1,5 @@
 import { answerSnapshots } from '../../services/avatarSnapshot';
+import { requestShownFrame } from '../../services/windowShown';
 import { watchTaps, zoneInViewer, type FigureTouch } from './avatarTouch';
 import type { HangHold } from './hangTimeline';
 import { AccessoryRig, traverseFigure, type WornAccessory } from './accessoryRig';
@@ -407,7 +408,7 @@ export function createAvatarStage(container: HTMLElement, modelPath: string, opt
   };
   window.addEventListener('resize', handleResize);
 
-  let animationFrameId = 0;
+  let cancelFrame: () => void = () => {};
   let environment: THREE.Texture | null = null;
   let outline: OutlineEffect | null = null;
   let toon = false;
@@ -663,7 +664,7 @@ export function createAvatarStage(container: HTMLElement, modelPath: string, opt
       let lastTime = performance.now();
       const startTime = lastTime;
       const animate = () => {
-        animationFrameId = requestAnimationFrame(animate);
+        cancelFrame = requestShownFrame(animate);
         const now = performance.now();
         if (timedFrame === null) {
           if (paused || (typeof document !== 'undefined' && document.hidden)) {
@@ -716,7 +717,7 @@ export function createAvatarStage(container: HTMLElement, modelPath: string, opt
       accessories.dispose();
       if (saveTimer !== null) window.clearTimeout(saveTimer);
       saveViewState();
-      cancelAnimationFrame(animationFrameId);
+      cancelFrame();
       pendingProbe = null;
       tapHandler = null;
       stopTaps();

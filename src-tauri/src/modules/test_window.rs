@@ -38,6 +38,23 @@ pub fn show<R: tauri::Runtime>(window: &tauri::WebviewWindow<R>) {
     let _ = window.show();
 }
 
+/// Hides a window that `show_behind` put on the screen: the window library did not show it itself,
+/// takes it for hidden already and would leave it there.
+pub fn hide<R: tauri::Runtime>(window: &tauri::WebviewWindow<R>) {
+    #[cfg(windows)]
+    if background()
+        && let Ok(handle) = window.hwnd()
+    {
+        use windows::Win32::UI::WindowsAndMessaging::{SW_HIDE, ShowWindow};
+        // SAFETY: the handle belongs to this live window; the call only hides it.
+        unsafe {
+            let _ = ShowWindow(windows::Win32::Foundation::HWND(handle.0), SW_HIDE);
+        }
+    }
+    #[cfg(not(windows))]
+    let _ = window;
+}
+
 /// Shows a window behind all others without activating it; `false` where that is not possible
 /// (only Windows can).
 pub fn show_behind<R: tauri::Runtime>(window: &tauri::WebviewWindow<R>) -> bool {

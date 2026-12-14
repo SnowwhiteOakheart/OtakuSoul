@@ -31,6 +31,7 @@
 
 ## App-Lifecycle, Fenster, IPC & E2E-Harness
 
+- **Hauptfenster verstecken/zeigen:** nur über `modules/main_window.rs` (`hide`, `show`, `bring_to_front`). `window.hide()` allein lässt das Webview „sichtbar“ (`document.hidden` bleibt `false`, Bilder laufen weiter); das Modul meldet deshalb `main-window:shown` an die Oberfläche. Zeichenschleifen nutzen `requestShownFrame` (`services/windowShown.ts`) statt `requestAnimationFrame`. Die Seite selbst läuft im Tray weiter (Proaktivität, Pet, Handy-Seite).
 - **Beenden:** Schließen-X richtet sich nach `close_to_tray` (Standard an): beim ersten Mal Hinweis per Event `close-to-tray-hint` (`hooks/useCloseToTray.ts`), danach verstecken; aus → `exit(0)`. E2E schließt über `e2e/tools/wmclose.py` (WM_DELETE_WINDOW, erzwingt X11). „Beenden“ (Tray) bzw. Updater-Neustart lösen `RunEvent::Exit` aus → `stop_model_servers` (llama, sd, TTS, max. 8 s). Linux beendet Kindprozesse zusätzlich per `PR_SET_PDEATHSIG`; neue Kindprozesse brauchen `kill_on_drop(true)` und unter Linux `PR_SET_PDEATHSIG`.
 - **Schlüsselbund in E2E-Läufen gesperrt:** `secrets.rs` (`test_run`: `OTAKUSOUL_HOME` und `OTAKUSOUL_E2E_BACKGROUND` gesetzt) nutzt ihn dort nicht, denn er gehört dem ganzen Rechner: Ein Test würde echte Schlüssel lesen und beim Speichern eines leeren Feldes löschen.
 - **`target/e2e`:** `cargo test`/`clippy` überschreiben `target/debug/otakusoul` mit einer Version ohne eingebettetes Frontend → E2E nutzt `target/e2e`.

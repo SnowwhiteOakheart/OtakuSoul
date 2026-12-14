@@ -121,12 +121,7 @@ pub fn run() {
     } else {
         builder
             .plugin(tauri_plugin_single_instance::init(|app, _argv, _cwd| {
-                use tauri::Manager;
-                if let Some(window) = app.get_webview_window("main") {
-                    let _ = window.unminimize();
-                    let _ = window.show();
-                    let _ = window.set_focus();
-                }
+                modules::main_window::bring_to_front(app);
             }))
             .plugin(
                 tauri_plugin_window_state::Builder::default()
@@ -234,6 +229,10 @@ pub fn run() {
                 // remembers a choice, the interface asks first (tray or quit).
                 let window_clone = window.clone();
                 window.on_window_event(move |event| {
+                    // Minimized and restored arrive as a resize.
+                    if let tauri::WindowEvent::Resized(_) | tauri::WindowEvent::Focused(_) = event {
+                        modules::main_window::report(&window_clone);
+                    }
                     if let tauri::WindowEvent::CloseRequested { api, .. } = event {
                         api.prevent_close();
                         match modules::settings::close_behaviour() {
@@ -243,7 +242,7 @@ pub fn run() {
                                 let _ = window_clone.emit("close-to-tray-hint", ());
                             }
                             (true, true) => {
-                                let _ = window_clone.hide();
+                                let _ = modules::main_window::hide(&window_clone);
                             }
                         }
                     }
@@ -291,10 +290,7 @@ pub fn run() {
                                 app.exit(0);
                             }
                             "show" => {
-                                if let Some(window) = app.get_webview_window("main") {
-                                    let _ = window.show();
-                                    let _ = window.set_focus();
-                                }
+                                modules::main_window::bring_to_front(app);
                             }
                             "pet" => commands::desktop_pet::request_toggle(app),
                             "pet_come" => commands::desktop_pet::request_come(app),

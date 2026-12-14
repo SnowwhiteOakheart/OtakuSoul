@@ -168,8 +168,7 @@ pub fn log_frontend(level: String, message: String) {
 /// Hides the main window into the tray (after the first-close hint was confirmed).
 #[tauri::command]
 pub fn hide_main_window(window: tauri::WebviewWindow) -> Result<(), String> {
-    window
-        .hide()
+    crate::modules::main_window::hide(&window)
         .map_err(|e| crate::err!("backend.app.hideWindow", error = e))
 }
 
@@ -186,12 +185,8 @@ pub const NOTIFICATION_OPEN_CHAT_EVENT: &str = "notification-open-chat";
     )
 ))]
 fn open_chat_from_notification(app: &tauri::AppHandle, target: Option<serde_json::Value>) {
-    use tauri::{Emitter, Manager};
-    if let Some(window) = app.get_webview_window("main") {
-        let _ = window.unminimize();
-        let _ = window.show();
-        let _ = window.set_focus();
-    }
+    use tauri::Emitter;
+    crate::modules::main_window::bring_to_front(app);
     if let Some(target) = target {
         let _ = app.emit_to("main", NOTIFICATION_OPEN_CHAT_EVENT, target);
     }
