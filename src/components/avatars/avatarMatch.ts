@@ -14,6 +14,8 @@ export const vroidAllowedFor = (character: CharacterProfile | null): boolean =>
   !character || !isAdultMarked(character.card.data.extensions);
 
 const normalize = (path: string) => path.replace(/\\/g, '/').toLowerCase();
+/** The file a path ends in, lower case. */
+export const fileName = (path: string) => normalize(path).split('/').pop()!;
 
 /** The 3D model a character card names (empty = the default avatar). */
 export const characterVrm = (character: CharacterProfile): string =>
@@ -23,10 +25,22 @@ export const characterVrm = (character: CharacterProfile): string =>
 export const characterLive2d = (character: CharacterProfile): string =>
   (character.card.data.extensions?.custom_live2d as string) || (character.card.data.extensions?.sow_live2d as string) || '';
 
-/** Same rule as the avatar viewer: the card may hold a full path or its end. */
+/**
+ * Whether a scanned model is the one a card names: a full path, its end, or (cards from the app and
+ * the hub: `vrm/Name.vrm`) the same file name, wherever the model was saved.
+ */
+const isVrm = (own: string, path: string): boolean => {
+  const [wanted, there] = [normalize(own), normalize(path)];
+  if (!wanted) return false;
+  if (there.endsWith(wanted)) return true;
+  const relative = !wanted.startsWith('/') && !wanted.includes(':');
+  return relative && fileName(wanted) === fileName(there);
+};
+
+/** Same rule as the avatar viewer (`isVrm`). */
 export const usesVrm = (character: CharacterProfile, vrm: Pick<ScannedVrm, 'path'>): boolean => {
   const own = characterVrm(character);
-  return !!own && normalize(vrm.path).endsWith(normalize(own));
+  return isVrm(own, vrm.path);
 };
 
 export const usesLive2d = (character: CharacterProfile, model: Pick<ScannedLive2d, 'id' | 'model_path'>): boolean => {
@@ -84,7 +98,10 @@ export const resolveVrmPath = (
   activeVrmPath: string | null,
 ): string => {
   const own = character ? characterVrm(character) : '';
-  const matched = own ? scanned.find((vrm) => normalize(vrm.path).endsWith(normalize(own))) : undefined;
+  // The exact path wins over another file of the same name.
+  const matched = own
+    ? (scanned.find((vrm) => normalize(vrm.path).endsWith(normalize(own))) ?? scanned.find((vrm) => isVrm(own, vrm.path)))
+    : undefined;
   const resolvedOwn = matched ? matched.path : scanned.length === 0 ? own : '';
   const allowed = (path: string | null) => !!path && (!isVroidPath(path) || vroidAllowedFor(character));
   const fallback = allowed(activeVrmPath) ? activeVrmPath : '';

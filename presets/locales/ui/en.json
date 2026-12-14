@@ -997,6 +997,7 @@
   "avatar.inochi2dLoadFailed": "The Inochi2D puppet could not be loaded.",
   "avatar.inochi2dNoWebgl": "WebGL2 is not available – the puppet cannot be drawn without graphics acceleration.",
   "avatar.inochi2dAnimations": "Puppet animations",
+  "avatar.vrmMissing": "This character comes with the 3D model “{{name}}”, but it is not loaded yet. Until then the chat shows your default avatar.",
   "avatar.inochi2dMissing": "This character comes with the puppet “{{name}}”, but it is not loaded yet. Until then the chat shows the default puppet.",
   "avatar.quickEmotions": "Quick emotions",
   "avatar.quickNeutral": "Neutral",

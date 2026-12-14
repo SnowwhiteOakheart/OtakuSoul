@@ -203,7 +203,7 @@ export const CharacterEditorModal = ({
           return {
             ...cleanExt,
             custom_title: title.trim() || undefined,
-            custom_vrm: vrmPath || undefined,
+            custom_vrm: vrmPath,
             custom_live2d: live2dModel || undefined,
             custom_inochi2d: inochi2dModel || undefined,
             [MODEL_LINKS_KEY]: cleanModelLinks(modelLinks),
@@ -950,7 +950,7 @@ export const CharacterEditorModal = ({
                       extensions: {
                         ...(character?.card.data.extensions || {}),
                         custom_title: title || undefined,
-                        custom_vrm: vrmPath || undefined,
+                        custom_vrm: vrmPath,
                         custom_live2d: live2dModel || undefined,
                         custom_inochi2d: inochi2dModel || undefined,
                         [MODEL_LINKS_KEY]: cleanModelLinks(modelLinks),

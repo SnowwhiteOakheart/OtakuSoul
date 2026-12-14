@@ -189,6 +189,8 @@ fn load_hidden_character_ids() -> std::collections::HashSet<String> {
 }
 
 type BundledExpressionSets = HashMap<String, JsonMap<String, JsonValue>>;
+/// The 3D model each bundled card names, by its file name and its character's name.
+type BundledModels = HashMap<String, String>;
 
 pub(crate) fn resolve_expression_set(
     card_path: &Path,
@@ -276,6 +278,54 @@ fn collect_bundled_expression_sets(presets_dir: &Path) -> BundledExpressionSets 
     sets
 }
 
+/// The starter cards' 3D models, for copies the user saved before the cards had one.
+fn collect_bundled_models(characters_dir: &Path) -> BundledModels {
+    let mut models = HashMap::new();
+    let Ok(entries) = fs::read_dir(characters_dir) else {
+        return models;
+    };
+    for path in entries.flatten().map(|entry| entry.path()) {
+        if path.extension().and_then(|value| value.to_str()) != Some("json") {
+            continue;
+        }
+        let Some(card) = fs::read_to_string(&path)
+            .ok()
+            .and_then(|content| parse_character_json(&content).ok())
+        else {
+            continue;
+        };
+        let model = card.data.extensions["custom_vrm"].as_str();
+        let Some(model) = model.filter(|model| !model.is_empty()) else {
+            continue;
+        };
+        if let Some(stem) = path.file_stem().and_then(|value| value.to_str()) {
+            models.insert(normalize_identifier(stem), model.to_string());
+        }
+        models.insert(normalize_identifier(&card.data.name), model.to_string());
+    }
+    models
+}
+
+/// A starter card saved before it came with a 3D model gets it. An empty entry is the user's
+/// choice of the default avatar and stays.
+fn apply_bundled_vrm_fallback(profile: &mut CharacterProfile, models: &BundledModels) {
+    let Some(model) = models
+        .get(&normalize_identifier(&profile.id))
+        .or_else(|| models.get(&normalize_identifier(&profile.card.data.name)))
+    else {
+        return;
+    };
+    let extensions = &mut profile.card.data.extensions;
+    if !extensions.is_object() {
+        *extensions = JsonValue::Object(JsonMap::new());
+    }
+    let values = extensions.as_object_mut().expect("extensions object");
+    let chosen = |key: &str| values.get(key).is_some_and(|value| !value.is_null());
+    if !chosen("custom_vrm") && !chosen("sow_vrm") {
+        values.insert("custom_vrm".into(), model.clone().into());
+    }
+}
+
 fn apply_bundled_expression_fallback(
     profile: &mut CharacterProfile,
     bundled_sets: &BundledExpressionSets,
@@ -345,6 +395,8 @@ pub fn scan_available_characters() -> Vec<CharacterProfile> {
     let hidden = load_hidden_character_ids();
     // Adult content stays hidden (not deleted) while adult content is off.
     let adult_allowed = crate::modules::nsfw::allowed();
+    let bundled_models =
+        collect_bundled_models(&Path::new(&paths.bundled_presets_dir).join("characters"));
     let bundled_expression_sets =
         collect_bundled_expression_sets(Path::new(&paths.bundled_presets_dir));
 
@@ -423,6 +475,7 @@ pub fn scan_available_characters() -> Vec<CharacterProfile> {
                     seen_identifiers.insert(norm_id);
                     seen_identifiers.insert(norm_name);
                     apply_bundled_expression_fallback(&mut profile, &bundled_expression_sets);
+                    apply_bundled_vrm_fallback(&mut profile, &bundled_models);
                     profiles.push(profile);
                 }
             }
@@ -926,6 +979,39 @@ mod tests {
                 .unwrap_or(false)
         );
     }
+
+    #[test]
+    fn older_copies_of_starter_cards_get_their_model_but_choices_stay() {
+        let characters = Path::new(&resolve_app_paths().bundled_presets_dir).join("characters");
+        let models = collect_bundled_models(&characters);
+        let saved = |key: &str, value: JsonValue| {
+            let mut profile =
+                load_character_from_file(&characters.join("shiori_amane.json")).unwrap();
+            let extensions = profile.card.data.extensions.as_object_mut().unwrap();
+            extensions.remove("custom_vrm");
+            extensions.insert(key.into(), value);
+            apply_bundled_vrm_fallback(&mut profile, &models);
+            profile.card.data.extensions
+        };
+        assert_eq!(
+            saved("other", 1.into())["custom_vrm"],
+            "vrm/Shiori Amane.vrm"
+        );
+        assert_eq!(
+            saved("custom_vrm", "mine.vrm".into())["custom_vrm"],
+            "mine.vrm"
+        );
+        assert_eq!(saved("custom_vrm", "".into())["custom_vrm"], "");
+        assert!(saved("sow_vrm", "old.vrm".into())["custom_vrm"].is_null());
+
+        let mut stranger = load_character_from_file(&characters.join("shiori_amane.json")).unwrap();
+        stranger.id = "someone".into();
+        stranger.card.data.name = "Someone".into();
+        stranger.card.data.extensions = JsonValue::Null;
+        apply_bundled_vrm_fallback(&mut stranger, &models);
+        assert!(stranger.card.data.extensions.is_null());
+    }
+
     #[test]
     fn test_broken_user_expressions_inherit_bundled_files_without_replacing_custom_images() {
         let paths = resolve_app_paths();

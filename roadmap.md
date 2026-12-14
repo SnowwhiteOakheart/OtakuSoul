@@ -42,7 +42,7 @@ zugänglicher oder verlässlicher, und was stärkt den Kern (Pet, Gedächtnis, P
 | **B** | **Als Nächstes – baut auf Vorhandenem auf** | | | |
 | B4 | Teilen: erster echter Durchlauf über ein Issue | ★★ | S | dein GitHub-Konto, Repo-Einstellung |
 | B7 | Benachrichtigungsklick unter macOS (Windows und Linux erledigt) | ★ | M | Mac |
-| B8 | Charakter-VRMs automatisch nachziehen & aus dem Hub laden | ★★ | S | – |
+| B8 | Charakter-VRMs: Modelle für die übrigen Hub-Figuren | ★★ | S | – |
 | **C** | **Später – größere Vorhaben** | | | |
 | C8 | Desktop-Pet perfektionieren (Fenster-Interaktion bleibt Kern) | ★★★ | L | Zeit, Windows/KDE-Prüfplatz |
 | C1 | Zugriff von unterwegs (Relay), danach Handy-App | ★★★ | XL | Relay-Dienst, Sicherheitskonzept |
@@ -189,10 +189,9 @@ zugänglicher oder verlässlicher, und was stärkt den Kern (Pet, Gedächtnis, P
   (Plugin-Benachrichtigung mit `charId`/`chatId`, Klick über `on_action`/D-Bus) erledigt. Unter Linux noch einmal in einer
   echten Sitzung (GNOME, KDE, dunst) klicken. macOS: das Plugin meldet Klicks dort ebenfalls über `on_action` – mit einem
   Mac ausprobieren, sonst `UNUserNotificationCenter`-Delegate.
-- [ ] **B8 · Charakter-VRMs automatisch nachziehen & aus dem Hub laden:**
-  - *Update-Fallback für Starter-Karten (`apply_bundled_vrm_fallback` in `src-tauri/src/modules/paths.rs`, analog `apply_bundled_expression_fallback`):* Wenn ein Nutzer eine der 4 Starter-Karten (`Shiori Amane`, `Sota Minase`, `Lirwen`, `Faelion`) bereits früher lokal gespeichert hat, überschattet die lokale Kopie in `<Daten>/characters/` die neue Bundle-JSON ohne `custom_vrm`. Der Fallback ergänzt das gebündelte `custom_vrm`, solange die Karte noch kein eigenes VRM trägt.
-  - *Hub-VRM-Nachladen (`MissingVrmHint` analog `MissingPuppetHint` in `src/components/avatar/AvatarCanvas.tsx`):* Zeigt bei einer aus `otakusoul-data` geladenen Hub-Figur mit `custom_vrm`, deren Datei noch fehlt, einen 1-Klick-Ladeknopf gegen `avatars_registry.json` (bzw. optionales Mitladen beim Kartenimport).
-  - *Offene VRM-1.0-Produktion:* Die 4 übrigen gebündelten 5e-Starterfiguren (`presets/crypt-of-shadows/`: Althea Sonnwind, Lyra Sternenhain, Finn Flinkfuß, Thorin Eisenbart) sowie die priorisierte Liste aller übrigen 25+58 Hub-Figuren und der Sammlungs-Batch-Workflow stehen in `otakusoul-data/ROADMAP.md`.
+- [ ] **B8 · Charakter-VRMs – Rest:** Das Nachziehen für ältere Kopien der Starter-Karten und der Ladeknopf im Chat
+  (`MissingVrmHint`) stehen seit 14.12.2026. Offen ist die VRM-Produktion für die übrigen Hub-Figuren
+  (Liste und Batch-Workflow in `otakusoul-data/ROADMAP.md`).
 
 ## C. Später – größere Vorhaben
 

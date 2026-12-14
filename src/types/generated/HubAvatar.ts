@@ -7,7 +7,11 @@ export type HubAvatar = { id: string,
 /**
  * `vrm` or `live2d`.
  */
-kind: string, name: string, author: string, license: string, license_url: string, license_note: string, source_url: string, 
+kind: string, name: string, 
+/**
+ * The file the app opens, as character cards name it (`Seed-san.vrm`).
+ */
+entry: string, author: string, license: string, license_url: string, license_note: string, source_url: string, 
 /**
  * Page to download it by hand (only when it cannot be loaded here).
  */

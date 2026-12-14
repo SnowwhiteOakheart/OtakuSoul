@@ -1,5 +1,5 @@
 {
-  "version": 1,
+  "version": 2,
   "avatars": [
     {
       "id": "vrm-seed-san",
@@ -49,6 +49,256 @@
         "en": "Original VRM 1.0 model by Snowwhite Oakheart (VRoid Studio, CC BY 4.0).",
         "ru": "Оригинальная модель VRM 1.0 от Snowwhite Oakheart (VRoid Studio, CC BY 4.0).",
         "ja": "Snowwhite Oakheart によるオリジナル VRM 1.0 モデル (VRoid Studio、CC BY 4.0)。"
+      }
+    },
+    {
+      "id": "vrm-aoi-mizuno",
+      "kind": "vrm",
+      "name": "Aoi Mizuno",
+      "author": "Snowwhite Oakheart",
+      "license": "CC BY 4.0",
+      "license_url": "https://creativecommons.org/licenses/by/4.0/",
+      "source_url": "https://github.com/SnowwhiteOakheart/otakusoul-data/tree/main/avatars/vrm",
+      "nsfw": false,
+      "entry": "Aoi Mizuno.vrm",
+      "files": [
+        {
+          "path": "Aoi Mizuno.vrm",
+          "url": "https://raw.githubusercontent.com/SnowwhiteOakheart/otakusoul-data/main/avatars/vrm/Aoi%20Mizuno.vrm",
+          "sha256": "846600c07a66367f630acd38d725ccba4d4539dd8cd87aecdf6faba2c602a248",
+          "size_bytes": 14719836
+        }
+      ],
+      "description": {
+        "de": "Originales VRM-1.0-Modell von Aoi Mizuno in der Aobane-Schuluniform mit hellblauer Haarspange (VRoid Studio & Blender, CC BY 4.0).",
+        "en": "Original VRM 1.0 model of Aoi Mizuno in Aobane High School uniform with pale-blue hairpin (VRoid Studio & Blender, CC BY 4.0).",
+        "ru": "Оригинальная модель VRM 1.0 Аой Мидзуно в школьной форме Аобанэ со светло-голубой заколкой (VRoid Studio и Blender, CC BY 4.0).",
+        "ja": "水野葵のオリジナル VRM 1.0 モデル（青羽高校制服・水色のヘアピン付き、VRoid Studio & Blender、CC BY 4.0）。"
+      }
+    },
+    {
+      "id": "vrm-ren-takahashi",
+      "kind": "vrm",
+      "name": "Ren Takahashi",
+      "author": "Snowwhite Oakheart",
+      "license": "CC BY 4.0",
+      "license_url": "https://creativecommons.org/licenses/by/4.0/",
+      "source_url": "https://github.com/SnowwhiteOakheart/otakusoul-data/tree/main/avatars/vrm",
+      "nsfw": false,
+      "entry": "Ren Takahashi.vrm",
+      "files": [
+        {
+          "path": "Ren Takahashi.vrm",
+          "url": "https://raw.githubusercontent.com/SnowwhiteOakheart/otakusoul-data/main/avatars/vrm/Ren%20Takahashi.vrm",
+          "sha256": "ad6cfca9746b893afbf19bb17fbe8c3f51e09075b5747fef1bab40a2bbb08be4",
+          "size_bytes": 13685720
+        }
+      ],
+      "description": {
+        "de": "Originales VRM-1.0-Modell von Ren Takahashi in der Aobane-Schuluniform mit silbernem Kamera-Reverspin (VRoid Studio & Blender, CC BY 4.0).",
+        "en": "Original VRM 1.0 model of Ren Takahashi in Aobane High School uniform with silver camera lapel pin (VRoid Studio & Blender, CC BY 4.0).",
+        "ru": "Оригинальная модель VRM 1.0 Рэна Такахаси в школьной форме Аобанэ с серебряным значком-камерой на лацкане (VRoid Studio и Blender, CC BY 4.0).",
+        "ja": "高橋蓮のオリジナル VRM 1.0 モデル（青羽高校制服・銀のカメラ型ラペルピン付き、VRoid Studio & Blender、CC BY 4.0）。"
+      }
+    },
+    {
+      "id": "vrm-althea-sonnwind",
+      "kind": "vrm",
+      "name": "Althea Sonnwind",
+      "author": "Snowwhite Oakheart",
+      "license": "CC BY 4.0",
+      "license_url": "https://creativecommons.org/licenses/by/4.0/",
+      "source_url": "https://github.com/SnowwhiteOakheart/otakusoul-data/tree/main/avatars/vrm",
+      "nsfw": false,
+      "entry": "Althea Sonnwind.vrm",
+      "files": [
+        {
+          "path": "Althea Sonnwind.vrm",
+          "url": "https://raw.githubusercontent.com/SnowwhiteOakheart/otakusoul-data/main/avatars/vrm/Althea%20Sonnwind.vrm",
+          "sha256": "2e86e060ca3d73ac4a0b03631fc8b009a20eeecb9a820b1544dba8a312c8549f",
+          "size_bytes": 15764028
+        }
+      ],
+      "description": {
+        "de": "Originales VRM-1.0-Modell von Althea Sonnwind (Klerikerin der Morgensonne) im weißen Wappenrock mit goldenem Sonnen-Emblem, Schulterumhang und Sonnenamulett (VRoid Studio & Blender, CC BY 4.0).",
+        "en": "Original VRM 1.0 model of Althea Sonnwind (Cleric of the Morning Sun) in white tabard with golden sun emblem, shoulder mantle and sun amulet (VRoid Studio & Blender, CC BY 4.0).",
+        "ru": "Оригинальная модель VRM 1.0 Алтеи Зоннвинд (жрицы Утреннего Солнца) в белой накидке с золотым символом солнца, плаще и амулете (VRoid Studio и Blender, CC BY 4.0).",
+        "ja": "アルセア・ゾンヴィント（朝日のクレリック）のオリジナル VRM 1.0 モデル（金の太陽紋章入り白い陣羽織・肩マント・太陽のアミュレット付き、VRoid Studio & Blender、CC BY 4.0）。"
+      }
+    },
+    {
+      "id": "vrm-lyra-sternenhain",
+      "kind": "vrm",
+      "name": "Lyra Sternenhain",
+      "author": "Snowwhite Oakheart",
+      "license": "CC BY 4.0",
+      "license_url": "https://creativecommons.org/licenses/by/4.0/",
+      "source_url": "https://github.com/SnowwhiteOakheart/otakusoul-data/tree/main/avatars/vrm",
+      "nsfw": false,
+      "entry": "Lyra Sternenhain.vrm",
+      "files": [
+        {
+          "path": "Lyra Sternenhain.vrm",
+          "url": "https://raw.githubusercontent.com/SnowwhiteOakheart/otakusoul-data/main/avatars/vrm/Lyra%20Sternenhain.vrm",
+          "sha256": "d8c5c369d406ebb6cdc8ff7df3183f08c4a4a02476a21195256721ed5edc7216",
+          "size_bytes": 14661656
+        }
+      ],
+      "description": {
+        "de": "Originales VRM-1.0-Modell von Lyra Sternenhain (Hochelfen-Magierin) in mitternachtsblauer Sternenrobe mit Elfenohren, Saphir-Ohrhängern und Sternbrosche (VRoid Studio & Blender, CC BY 4.0).",
+        "en": "Original VRM 1.0 model of Lyra Sternenhain (High Elf Wizard) in midnight-indigo starry robe with elf ears, sapphire drop earrings and star brooch (VRoid Studio & Blender, CC BY 4.0).",
+        "ru": "Оригинальная модель VRM 1.0 Лиры Штерненхайн (высшей эльфийки-волшебницы) в полуночно-синей звёздной мантии с эльфийскими ушами, сапфировыми серьгами и звёздной брошью (VRoid Studio и Blender, CC BY 4.0).",
+        "ja": "リラ・シュテルンハイン（ハイエルフのウィザード）のオリジナル VRM 1.0 モデル（星空の紺碧ローブ・エルフ耳・サファイアのピアスと星のブローチ付き、VRoid Studio & Blender、CC BY 4.0）。"
+      }
+    },
+    {
+      "id": "vrm-finn-flinkfuss",
+      "kind": "vrm",
+      "name": "Finn Flinkfuß",
+      "author": "Snowwhite Oakheart",
+      "license": "CC BY 4.0",
+      "license_url": "https://creativecommons.org/licenses/by/4.0/",
+      "source_url": "https://github.com/SnowwhiteOakheart/otakusoul-data/tree/main/avatars/vrm",
+      "nsfw": false,
+      "entry": "Finn Flinkfuß.vrm",
+      "files": [
+        {
+          "path": "Finn Flinkfuß.vrm",
+          "url": "https://raw.githubusercontent.com/SnowwhiteOakheart/otakusoul-data/main/avatars/vrm/Finn%20Flinkfu%C3%9F.vrm",
+          "sha256": "182b611347bdb7a353c60ab5395f066e6ea1d70c1d64788b01e9e5e34f64b464",
+          "size_bytes": 15826208
+        }
+      ],
+      "description": {
+        "de": "Originales VRM-1.0-Modell von Finn Flinkfuß (Halbling-Schurke) in waldgrünem Kapuzenmantel und Schnürlederweste mit Ausrüstungsgürtel, Diebeswerkzeug-Tasche und Zwillingsdolchen (VRoid Studio & Blender, CC BY 4.0).",
+        "en": "Original VRM 1.0 model of Finn Flinkfuß (Halfling Rogue) in forest-green hooded cloak and laced leather vest with utility belt, thieves' tools pouch and twin daggers (VRoid Studio & Blender, CC BY 4.0).",
+        "ru": "Оригинальная модель VRM 1.0 Финна Флинкфусса (полурослика-плута) в лесно-зелёном плаще с капюшоном и кожаном жилете с поясом, мешочком отмычек и парными кинжалами (VRoid Studio и Blender, CC BY 4.0).",
+        "ja": "フィン・フリンクフース（ハーフリングのローグ）のオリジナル VRM 1.0 モデル（森緑のフードマント・編み上げ革ベスト・盗賊道具ポーチと双剣短剣付き、VRoid Studio & Blender、CC BY 4.0）。"
+      }
+    },
+    {
+      "id": "vrm-thorin-eisenbart",
+      "kind": "vrm",
+      "name": "Thorin Eisenbart",
+      "author": "Snowwhite Oakheart",
+      "license": "CC BY 4.0",
+      "license_url": "https://creativecommons.org/licenses/by/4.0/",
+      "source_url": "https://github.com/SnowwhiteOakheart/otakusoul-data/tree/main/avatars/vrm",
+      "nsfw": false,
+      "entry": "Thorin Eisenbart.vrm",
+      "files": [
+        {
+          "path": "Thorin Eisenbart.vrm",
+          "url": "https://raw.githubusercontent.com/SnowwhiteOakheart/otakusoul-data/main/avatars/vrm/Thorin%20Eisenbart.vrm",
+          "sha256": "edea18bc707c355b47ca0543779f4077dee51f3b201e2d9f67a41c1010356bb7",
+          "size_bytes": 14899120
+        }
+      ],
+      "description": {
+        "de": "Originales VRM-1.0-Modell von Thorin Eisenbart (Zwergenkrieger) mit geflochtenem Kupferbart, Eisen-Bronze-Nasalhelm, Schulterplatten, Gürteltaschen und doppelschneidiger Zwergenaxt auf dem Rücken (VRoid Studio & Blender, CC BY 4.0).",
+        "en": "Original VRM 1.0 model of Thorin Eisenbart (Dwarf Fighter) with braided copper beard, steel-and-bronze nasal helm, layered pauldrons, leather belt and double-headed dwarven battle-axe on his back (VRoid Studio & Blender, CC BY 4.0).",
+        "ru": "Оригинальная модель VRM 1.0 Торина Айзенбарта (дворфа-воина) с заплетённой рыжей бородой, стальным наносным шлемом с бронзой, наплечниками, поясом и двусторонней секирой за спиной (VRoid Studio и Blender, CC BY 4.0).",
+        "ja": "トーリン・アイゼンバルト（ドワーフのファイター）のオリジナル VRM 1.0 モデル（編み込みの赤髭・青銅縁の鉄兜・肩当て・革ベルト・背中の両刃戦斧付き、VRoid Studio & Blender、CC BY 4.0）。"
+      }
+    },
+    {
+      "id": "vrm-snowwhite-oakheart",
+      "kind": "vrm",
+      "name": "Snowwhite Oakheart",
+      "author": "Snowwhite Oakheart",
+      "license": "CC BY 4.0",
+      "license_url": "https://creativecommons.org/licenses/by/4.0/",
+      "source_url": "https://github.com/SnowwhiteOakheart/otakusoul-data/tree/main/avatars/vrm",
+      "nsfw": false,
+      "entry": "Snowwhite Oakheart.vrm",
+      "files": [
+        {
+          "path": "Snowwhite Oakheart.vrm",
+          "url": "https://raw.githubusercontent.com/SnowwhiteOakheart/otakusoul-data/main/avatars/vrm/Snowwhite%20Oakheart.vrm",
+          "sha256": "36b0a2760c5554c208a78a9bea21ac9a152c061393a5a0a67b97c09c6d215ed8",
+          "size_bytes": 17877924
+        }
+      ],
+      "description": {
+        "de": "Originales VRM-1.0-Modell von Snowwhite Oakheart im Himmelswächterin-Cosplay: pink-violette Wellenperücke, Sommersprossen und arkane Gesichtsbemalung, türkis-goldene Korsett-Rüstung, indigoblau-magentafarbene Federflügel, Schulterfedern und Kristallschmuck (VRoid Studio & Blender, CC BY 4.0).",
+        "en": "Original VRM 1.0 model of Snowwhite Oakheart in Sky Guardian cosplay: pink-violet wavy hair, freckles and arcane face markings, turquoise-and-gold armored corset, indigo-to-magenta feathered wings, shoulder plumes and crystal jewelry (VRoid Studio & Blender, CC BY 4.0).",
+        "ru": "Оригинальная модель VRM 1.0 Snowwhite Oakheart в косплее Небесной Стражницы: розово-сиреневые волнистые волосы, веснушки и светящиеся узоры на лице, бирюзово-золотой корсет, перьевые крылья и кристаллы (VRoid Studio и Blender, CC BY 4.0).",
+        "ja": "スノーホワイト・オークハート（天空の守護者コスプレ）のオリジナル VRM 1.0 モデル（ピンク紫のウェーブヘア・そばかすと魔導フェイスペイント・青緑と金の鎧コルセット・羽翼・結晶装飾付き、VRoid Studio & Blender、CC BY 4.0）。"
+      }
+    },
+    {
+      "id": "vrm-mira-falk",
+      "kind": "vrm",
+      "name": "Mira Falk",
+      "author": "Snowwhite Oakheart",
+      "license": "CC BY 4.0",
+      "license_url": "https://creativecommons.org/licenses/by/4.0/",
+      "source_url": "https://github.com/SnowwhiteOakheart/otakusoul-data/tree/main/avatars/vrm",
+      "nsfw": false,
+      "entry": "Mira Falk.vrm",
+      "files": [
+        {
+          "path": "Mira Falk.vrm",
+          "url": "https://raw.githubusercontent.com/SnowwhiteOakheart/otakusoul-data/main/avatars/vrm/Mira%20Falk.vrm",
+          "sha256": "1f1623a7b1fd4c85a450e0a91a2b984a2b21905626b0431487cbfc5c84a79e5a",
+          "size_bytes": 14632816
+        }
+      ],
+      "description": {
+        "de": "Originales VRM-1.0-Modell von Mira Falk (Buchhändlerin in Lindenhafen) mit dunkelrotem Bob, Sommersprossen, runder Messingbrille, weinroter Strickjacke über cremefarbener Bluse und Messing-Medaillon (VRoid Studio & Blender, CC BY 4.0).",
+        "en": "Original VRM 1.0 model of Mira Falk (Lindenhafen bookseller) with dark-red bob, freckles, round brass glasses, burgundy knit cardigan over cream blouse and brass locket (VRoid Studio & Blender, CC BY 4.0).",
+        "ru": "Оригинальная модель VRM 1.0 Миры Фальк (владелицы книжного магазина) с тёмно-рыжим каре, веснушками, круглыми латунными очками, бордовым кардиганом и медальоном (VRoid Studio и Blender, CC BY 4.0).",
+        "ja": "ミラ・ファルク（書店の店主）のオリジナル VRM 1.0 モデル（暗赤色のボブ・そばかす・丸い真鍮眼鏡・えんじ色のカーディガンとロケットペンダント付き、VRoid Studio & Blender、CC BY 4.0）。"
+      }
+    },
+    {
+      "id": "vrm-jonas-berg",
+      "kind": "vrm",
+      "name": "Jonas Berg",
+      "author": "Snowwhite Oakheart",
+      "license": "CC BY 4.0",
+      "license_url": "https://creativecommons.org/licenses/by/4.0/",
+      "source_url": "https://github.com/SnowwhiteOakheart/otakusoul-data/tree/main/avatars/vrm",
+      "nsfw": false,
+      "entry": "Jonas Berg.vrm",
+      "files": [
+        {
+          "path": "Jonas Berg.vrm",
+          "url": "https://raw.githubusercontent.com/SnowwhiteOakheart/otakusoul-data/main/avatars/vrm/Jonas%20Berg.vrm",
+          "sha256": "d6be4424ce4d146559c03baa04e8abaaaee0380e42558ae73adb29d6a7bf2bd3",
+          "size_bytes": 13536272
+        }
+      ],
+      "description": {
+        "de": "Originales VRM-1.0-Modell von Jonas Berg (Café-Inhaber) mit kastanienbraunem Haar und grauen Schläfen, Dreitagebart, olivgrünem Hemd und zimtbrauner Barista-Schürze mit Messingschnallen und Taschen (VRoid Studio & Blender, CC BY 4.0).",
+        "en": "Original VRM 1.0 model of Jonas Berg (café owner) with chestnut hair and silver temples, stubble, olive-green shirt and cinnamon barista apron with brass buckles and pockets (VRoid Studio & Blender, CC BY 4.0).",
+        "ru": "Оригинальная модель VRM 1.0 Йонаса Берга (владельца кафе) с каштановыми волосами с проседью, щетиной, оливковой рубашкой и коричневым фартуком бариста (VRoid Studio и Blender, CC BY 4.0).",
+        "ja": "ヨナス・ベルク（カフェ店主）のオリジナル VRM 1.0 モデル（こめかみに白髪混じりの栗色ヘア・無精髭・オリーブ色シャツ・真鍮バックル付きシナモン色のエプロン、VRoid Studio & Blender、CC BY 4.0）。"
+      }
+    },
+    {
+      "id": "vrm-leo-winter",
+      "kind": "vrm",
+      "name": "Leo Winter",
+      "author": "Snowwhite Oakheart",
+      "license": "CC BY 4.0",
+      "license_url": "https://creativecommons.org/licenses/by/4.0/",
+      "source_url": "https://github.com/SnowwhiteOakheart/otakusoul-data/tree/main/avatars/vrm",
+      "nsfw": false,
+      "entry": "Leo Winter.vrm",
+      "files": [
+        {
+          "path": "Leo Winter.vrm",
+          "url": "https://raw.githubusercontent.com/SnowwhiteOakheart/otakusoul-data/main/avatars/vrm/Leo%20Winter.vrm",
+          "sha256": "ee404a14f71421917636a1b04c361b54c87dd6311bca89d2be02b92ad177eb4a",
+          "size_bytes": 13214744
+        }
+      ],
+      "description": {
+        "de": "Originales VRM-1.0-Modell von Leo Winter (Illustrator) mit kurzen schwarzen 3D-Locken, gelbem Bleistift am linken Ohr, leichtem Bartschatten & Leberfleck sowie senfgelbem Überhemd über dunkelblauem Shirt (VRoid Studio & Blender, CC BY 4.0).",
+        "en": "Original VRM 1.0 model of Leo Winter (illustrator) with short black 3D curls, yellow pencil tucked over his left ear, light stubble & beauty mark and mustard overshirt over navy tee (VRoid Studio & Blender, CC BY 4.0).",
+        "ru": "Оригинальная модель VRM 1.0 Лео Винтера (иллюстратора) с короткими чёрными кудрями, жёлтым карандашом за ухом, родинкой, горчичной верхней рубашкой и тёмно-синей футболкой (VRoid Studio и Blender, CC BY 4.0).",
+        "ja": "レオ・ヴィンター（イラストレーター）のオリジナル VRM 1.0 モデル（黒のショートカール・左耳の黄色い鉛筆・ほくろ・からし色オーバーシャツと紺Tシャツ、VRoid Studio & Blender、CC BY 4.0）。"
       }
     },
     {

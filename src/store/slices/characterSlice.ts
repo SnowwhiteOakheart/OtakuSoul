@@ -162,6 +162,8 @@ export const createCharacterSlice: SliceCreator<CharacterSlice> = (set, get) => 
       kind === 'vrm' ? ['custom_vrm', 'sow_vrm'] : kind === 'live2d' ? ['custom_live2d', 'sow_live2d'] : ['custom_inochi2d', ''];
     if (legacy) delete extensions[legacy];
     if (model) extensions[key] = model;
+    // Empty, not missing: a starter card without the entry gets its bundled model again.
+    else if (kind === 'vrm') extensions[key] = '';
     else delete extensions[key];
     const updated: CharacterProfile = { ...char, card: { ...char.card, data: { ...char.card.data, extensions } } };
     const saved = await api.saveCharacterCard(updated);

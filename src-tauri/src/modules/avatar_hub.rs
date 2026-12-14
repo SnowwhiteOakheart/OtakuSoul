@@ -65,6 +65,8 @@ pub struct HubAvatar {
     /// `vrm` or `live2d`.
     pub kind: String,
     pub name: String,
+    /// The file the app opens, as character cards name it (`Seed-san.vrm`).
+    pub entry: String,
     pub author: String,
     pub license: String,
     pub license_url: String,
@@ -125,13 +127,14 @@ fn parse_registry(text: &str) -> Option<Registry> {
     (!registry.avatars.is_empty()).then_some(registry)
 }
 
-/// The registry in use: the downloaded copy if it is newer than the shipped one.
+/// The registry in use: the downloaded copy unless the shipped one is newer. The same number counts
+/// as newer too: avatars are often added without raising it.
 fn registry(data_dir: &Path) -> Registry {
     let bundled = parse_registry(BUNDLED_REGISTRY).expect("shipped avatar registry is valid");
     fs::read_to_string(data_dir.join(REGISTRY_FILE))
         .ok()
         .and_then(|text| parse_registry(&text))
-        .filter(|downloaded| downloaded.version > bundled.version)
+        .filter(|downloaded| downloaded.version >= bundled.version)
         .unwrap_or(bundled)
 }
 
@@ -189,6 +192,7 @@ fn describe(a: &RegistryAvatar, lang: &str, data_dir: &Path) -> HubAvatar {
         id: a.id.clone(),
         kind: a.kind.clone(),
         name: a.name.clone(),
+        entry: a.entry.clone(),
         author: a.author.clone(),
         license: a.license.clone(),
         license_url: a.license_url.clone(),

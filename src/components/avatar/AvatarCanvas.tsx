@@ -8,8 +8,9 @@ import { PORTRAIT_MOODS, assetAsBlobUrl, getPortraitExpressions, loadDisplayable
 import { useAppStore, useStoreFields } from '../../store/useAppStore';
 import { translate, useTranslation, type TranslationKey } from '../../i18n';
 import { DropdownMenu } from '../ui/DropdownMenu';
-import { characterInochi2d, manualEmotion, resolveInochi2dPath, resolveLive2dPath, resolveVrmPath, usesInochi2d } from '../avatars/avatarMatch';
+import { characterInochi2d, characterVrm, manualEmotion, resolveInochi2dPath, resolveLive2dPath, resolveVrmPath, usesInochi2d, usesVrm } from '../avatars/avatarMatch';
 import { MissingPuppetHint } from '../avatars/MissingPuppetHint';
+import { MissingVrmHint } from '../avatars/MissingVrmHint';
 import { AvatarSkeleton } from '../ui';
 import { audioPlayer } from '../../services/audioPlayer';
 import { FigureTouchFlash, useFigureTouch } from './FigureTouchReaction';
@@ -246,6 +247,9 @@ export const AvatarCanvas: React.FC<AvatarCanvasProps> = ({
   // longer in the list (removed in the settings) falls back to the default avatar.
   const vrmPath = resolveVrmPath(character, scannedVrms, activeVrmPath);
 
+  // The card names a model that is not here: the hub may have it.
+  const missingVrm = character && characterVrm(character) && !scannedVrms.some((vrm) => usesVrm(character, vrm)) ? characterVrm(character) : '';
+
   // 2. Resolve Live2D model path (Character override or global setting fallback)
   const live2dPath = resolveLive2dPath(character, scannedLive2ds, activeLive2dPath);
 
@@ -371,6 +375,8 @@ export const AvatarCanvas: React.FC<AvatarCanvasProps> = ({
           </button>
         )}
       </div>
+
+      {avatarMode === '3d' && missingVrm && <MissingVrmHint key={missingVrm} vrm={missingVrm} />}
 
       {/* Main Avatar Viewport */}
       {avatarMode === '3d' ? (

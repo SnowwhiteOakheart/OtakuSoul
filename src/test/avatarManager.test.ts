@@ -57,7 +57,8 @@ describe('avatar manager', () => {
 
     await useAppStore.getState().assignCharacterAvatar('mika', 'vrm', null);
     const cleared = vi.mocked(api.saveCharacterCard).mock.calls[1]![0];
-    expect(cleared.card.data.extensions).toEqual({ custom_title: 'Gast' });
+    // Empty, not missing: a starter card would otherwise get its bundled model again.
+    expect(cleared.card.data.extensions).toEqual({ custom_title: 'Gast', custom_vrm: '' });
   });
 
   it('passes a failed save to the caller', async () => {
