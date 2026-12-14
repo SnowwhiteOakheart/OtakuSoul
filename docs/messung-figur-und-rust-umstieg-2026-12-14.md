@@ -30,6 +30,11 @@ Summen aller Prozesse der App.
 **Grenzen:** Entwicklungs-Build der App, Godot als Editor-Programm statt Export, nur eine Figur und nur Stehen. Die
 GPU-Werte der beiden Karten sind nicht direkt vergleichbar.
 
+**Intel-GPU (Einzelversuch außerhalb der App, nur Godot):** Mit OpenGL lässt sich die Grafikkarte nicht wählen. Mit
+Direct3D 12 (`--rendering-method mobile --rendering-driver d3d12 --gpu-index 1`) zeichnet Godot auf der Intel-GPU und belegt
+auf der NVIDIA 0 MB, braucht aber rund 530–580 statt 420 MB RAM. Aussehen und durchsichtiges Fenster sind damit nicht
+geprüft. Es bleibt deshalb vorerst bei OpenGL.
+
 ## 2. Figur im Chat (G3-Versuch)
 
 Einzelmessung, Figurfläche 636 × 1170 Pixel, CPU als Summe über alle Prozesse.

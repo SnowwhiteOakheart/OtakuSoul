@@ -123,7 +123,8 @@ zugänglicher oder verlässlicher, und was stärkt den Kern (Pet, Gedächtnis, P
     Schalter nur, wo `tools/fetch_godot.mjs` lief.
   - Live2D als Pet (bisher zeigt das Pet nur 3D-Modelle), Cartoon-Look für GLB, geschützte VRoid-Hub-Modelle.
   - Speicher: Mit Godot braucht das Pet rund 130 MB RAM mehr als bisher und 229 MB auf der NVIDIA-Karte (Messung in
-    `docs/messung-figur-und-rust-umstieg-2026-12-14.md`). Export ohne Editor und Intel-GPU ausprobieren.
+    `docs/messung-figur-und-rust-umstieg-2026-12-14.md`). Export ohne Editor ausprobieren; Intel-GPU
+    geht mit Direct3D 12, spart den Grafikspeicher, kostet aber 100–150 MB RAM (Aussehen ungeprüft).
   - Helligkeit von GLB-Figuren auf dem echten Desktop beurteilen. Vollbild, Vordergrund und Kürzel sind auf dem unsichtbaren Desktop nicht prüfbar.
   - Linux (X11/XWayland, KWin-Brücke); reines Wayland bleibt eingeschränkt.
 - [ ] **G3 · Figur in der App.** Gemessen am 14.12.2026 (Chat, Figurfläche 636×1170 Pixel, Entwicklungs-Build):

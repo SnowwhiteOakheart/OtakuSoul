@@ -31,6 +31,9 @@ var _height := 1.6
 var _brighter := 1.0
 
 var _skeletons: Array[Skeleton3D] = []
+## Lebende Knoten des Modells nach glTF-Nummer und nach Name (nur beim Laden gebraucht).
+var _by_index := {}
+var _by_name := {}
 ## Je Skelett: Reihenfolge (Eltern zuerst), Eltern, eigene Ruhelage, Nummer im Bild (-1: folgt den Eltern).
 var _bones: Array[Dictionary] = []
 ## Unverformte Netze: [Nummer im Bild, Knoten, Ruhelage].
@@ -119,6 +122,7 @@ func _map_nodes(state: GLTFState, data: Dictionary) -> String:
 	# glTF-Knoten → Skelett und Knochen. Godots eigene Zuordnung ist nach dem Laden leer; die Namen
 	# stimmen auch nach dem Umbenennen durch das VRM-Add-on.
 	var all := state.get_nodes()
+	_find_living(state)
 	var skeletons := state.get_skeletons()
 	for skeleton_data: GLTFSkeleton in skeletons:
 		_skeletons.append(skeleton_data.get_godot_skeleton())
@@ -136,7 +140,7 @@ func _map_nodes(state: GLTFState, data: Dictionary) -> String:
 			var skeleton := _skeletons[at[0]]
 			places.append((_in_view(skeleton) * skeleton.get_bone_global_rest(at[1])).origin)
 		else:
-			var scene := state.get_scene_node(node) as Node3D
+			var scene := _living_node(state, node)
 			places.append(_in_view(scene).origin if scene else null)
 	# VRM 0.x steht nach dem Laden je nach Add-on umgedreht: beide Richtungen probieren.
 	var straight := _error(places, rest, Basis.IDENTITY)
@@ -152,7 +156,7 @@ func _map_nodes(state: GLTFState, data: Dictionary) -> String:
 	for s in _skeletons.size():
 		_bones.append(_bone_table(s, bone_of, slot_of) if _skeletons[s] else {})
 	for i in _node_count:
-		var scene := state.get_scene_node(int(nodes[i])) as Node3D
+		var scene := _living_node(state, int(nodes[i]))
 		if bone_of.has(int(nodes[i])) or scene == null or _under_skeleton(scene):
 			continue
 		_rigid.append([i, scene, _in_view(scene)])
@@ -224,14 +228,32 @@ func _under_skeleton(node: Node) -> bool:
 	return false
 
 
+## Das VRM-Add-on ersetzt beim Laden Knoten; `GLTFState.get_scene_node` zeigt danach auf gelöschte.
+## Deshalb von den lebenden Knoten aus suchen: über ihre glTF-Nummer und über den Namen.
+func _find_living(state: GLTFState) -> void:
+	_by_index.clear()
+	_by_name.clear()
+	for node: Node in [_model] + _model.find_children("*", "Node3D", true, false):
+		var index := state.get_node_index(node)
+		if index >= 0:
+			_by_index[index] = node
+		if not _by_name.has(node.name):
+			_by_name[node.name] = node
+
+
+func _living_node(state: GLTFState, node: int) -> Node3D:
+	var wanted := StringName(state.get_nodes()[node].resource_name)
+	var same: Node3D = _by_index.get(node)
+	# Ein neuer Knoten kann an der Adresse eines gelöschten liegen: dann entscheidet der Name.
+	if same and (same.name == wanted or not _by_name.has(wanted)):
+		return same
+	return _by_name.get(wanted)
+
+
 func _mesh_of(state: GLTFState, node: int) -> MeshInstance3D:
-	var wanted: GLTFNode = state.get_nodes()[node]
-	if wanted.mesh < 0:
+	if state.get_nodes()[node].mesh < 0:
 		return null
-	var scene := state.get_scene_node(node)
-	if scene is MeshInstance3D:
-		return scene
-	return _model.find_child(wanted.resource_name, true, false) as MeshInstance3D
+	return _living_node(state, node) as MeshInstance3D
 
 
 func show_frame(data: PackedFloat32Array) -> void:
