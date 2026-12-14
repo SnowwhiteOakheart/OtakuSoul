@@ -55,6 +55,9 @@ func _on_message(data: Dictionary) -> void:
 		"parts":
 			if figure:
 				figure.hide_parts(data.hidden)
+		"toon":
+			if figure:
+				figure.set_toon(data.on)
 		"wear":
 			if figure:
 				figure.wear(data.items)

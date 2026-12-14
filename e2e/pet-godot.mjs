@@ -4,7 +4,7 @@
 // Not part of `npm run e2e` (needs the Godot download); `OTAKUSOUL_FIGURE_SHOTS=<folder>` keeps pictures.
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { mkdirSync } from 'node:fs';
+import { existsSync, mkdirSync, rmSync } from 'node:fs';
 import path from 'node:path';
 import { launch, screenshotDir } from './harness.mjs';
 
@@ -29,6 +29,7 @@ const renderer = () => browser.execute(() => document.querySelector('[data-pet-r
 /** A picture of the whole figure window, and of what the webview shows over it. */
 const shoot = async (name) => {
   const file = path.join(shots, `${name}.png`);
+  rmSync(file, { force: true });
   await browser.execute(
     (target) =>
       new Promise((resolve) => {
@@ -40,6 +41,7 @@ const shoot = async (name) => {
   );
   await browser.saveScreenshot(path.join(shots, `${name}-webview.png`));
   await browser.pause(1500);
+  assert.ok(existsSync(file), `${name}: Godot hat kein Bild geliefert`);
   return file;
 };
 const petHandle = async (main) => {
@@ -69,6 +71,8 @@ try {
     const profile = characters.find((c) => c.id === settings.active_character_id) ?? characters[0];
     profile.card.data.extensions = { ...profile.card.data.extensions, custom_vrm: model.path };
     await invoke('save_character_card', { profile });
+    // The cartoon look of plain glTF figures, as chosen in the chat.
+    if (process.env.OTAKUSOUL_TOON) await browser.execute((key) => localStorage.setItem(key, 'true'), `avatarToon:${model.path}`);
     await browser.refresh();
     await browser.$('textarea[aria-label="Nachricht"]').waitForDisplayed({ timeout: 30_000 });
 

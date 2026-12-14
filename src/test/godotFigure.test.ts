@@ -141,11 +141,13 @@ describe('Godot figure', () => {
   it('sends pictures once opened, one at a time, with a number in front', async () => {
     const drawn = new GodotFigure('a.vrm', vi.fn());
     drawn.setHidden([[5, 0]]);
+    drawn.setToon(true);
     await drawn.open(figure().map);
     drawn.frame(new Float32Array([1]));
     expect(sent.frame).not.toHaveBeenCalled();
     sent.answer!({ payload: { type: 'opened' } });
     expect(sent.change).toHaveBeenCalledWith({ type: 'parts', hidden: [[5, 0]] });
+    expect(sent.change).toHaveBeenCalledWith({ type: 'toon', on: true });
     drawn.frame(new Float32Array([1]));
     drawn.frame(new Float32Array([2]));
     expect(sent.frame).toHaveBeenCalledTimes(1);

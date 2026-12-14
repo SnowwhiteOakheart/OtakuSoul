@@ -681,12 +681,14 @@ export function createAvatarStage(container: HTMLElement, modelPath: string, opt
       scene.environmentIntensity = 0.6;
     },
     setToon: (enabled) => {
+      const changed = enabled !== toon;
+      toon = enabled;
       if (!renderer) {
-        // Godot has no such look for plain glTF yet: such a figure is drawn here.
-        if (enabled) remote?.lose('toon look');
+        if (!changed) return;
+        remote?.setToon(enabled);
+        ambient.intensity = enabled ? 1.5 : 0.85;
         return;
       }
-      toon = enabled;
       if (enabled) outline ??= new OutlineEffect(renderer, { defaultThickness: 0.0035, defaultColor: [0.16, 0.11, 0.14] });
       renderer.toneMapping = enabled ? THREE.NeutralToneMapping : THREE.ACESFilmicToneMapping;
       // Toon materials take no light from the studio environment; more ambient light makes up for it.

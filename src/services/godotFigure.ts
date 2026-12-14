@@ -34,6 +34,7 @@ export class GodotFigure {
   private away = false;
   private hidden: [number, number][] = [];
   private worn: FigureAccessory[] = [];
+  private toon = false;
   /** Stands or sits on the ground: its soles are drawn right on it (no frame here to keep away from). */
   grounded = true;
 
@@ -74,6 +75,7 @@ export class GodotFigure {
     this.ready = true;
     if (this.away) this.change({ type: 'away', on: true });
     if (this.hidden.length) this.change({ type: 'parts', hidden: this.hidden });
+    if (this.toon) this.change({ type: 'toon', on: true });
     if (this.worn.length) this.change({ type: 'wear', items: this.worn });
   }
 
@@ -120,6 +122,13 @@ export class GodotFigure {
     if (JSON.stringify(hidden) === JSON.stringify(this.hidden)) return;
     this.hidden = hidden;
     if (this.ready) this.change({ type: 'parts', hidden });
+  }
+
+  /** Cel-shaded look of a plain glTF figure. */
+  setToon(on: boolean) {
+    if (on === this.toon) return;
+    this.toon = on;
+    if (this.ready) this.change({ type: 'toon', on });
   }
 
   /** The accessories in the order their places come with each picture. */

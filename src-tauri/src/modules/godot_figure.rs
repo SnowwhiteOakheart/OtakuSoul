@@ -374,7 +374,7 @@ pub fn moved(id: &str) {
 pub fn change(id: &str, mut message: Value) -> Result<(), String> {
     // `shot` writes a picture of the figure window to a file: only for test runs.
     let allowed = match message["type"].as_str() {
-        Some("parts" | "wear" | "away") => true,
+        Some("parts" | "toon" | "wear" | "away") => true,
         Some("shot") => crate::modules::test_window::background(),
         _ => false,
     };

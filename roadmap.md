@@ -121,7 +121,7 @@ zugänglicher oder verlässlicher, und was stärkt den Kern (Pet, Gedächtnis, P
   ausgeblendete Teile, Trefferprüfung, Rückfall auf die bisherige Darstellung, wenn Godot fehlt oder abstürzt. Offen:
   - Auslieferung: Export-Vorlagen (rund 1,3 GB Download), exportiertes Programm in die Installer. Bis dahin gibt es den
     Schalter nur, wo `tools/fetch_godot.mjs` lief.
-  - Live2D als Pet (bisher zeigt das Pet nur 3D-Modelle), Cartoon-Look für GLB, geschützte VRoid-Hub-Modelle.
+  - Live2D als Pet (bisher zeigt das Pet nur 3D-Modelle), geschützte VRoid-Hub-Modelle.
   - Speicher: Mit Godot braucht das Pet rund 130 MB RAM mehr als bisher und 229 MB auf der NVIDIA-Karte (Messung in
     `docs/messung-figur-und-rust-umstieg-2026-12-14.md`). Export ohne Editor ausprobieren; Intel-GPU
     geht mit Direct3D 12, spart den Grafikspeicher, kostet aber 100–150 MB RAM (Aussehen ungeprüft).

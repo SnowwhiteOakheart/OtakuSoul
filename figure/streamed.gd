@@ -4,6 +4,7 @@ extends Sprite2D
 ## sind darin schon enthalten.
 
 const Models := preload("res://models.gd")
+const Toon := preload("res://toon.gd")
 ## So viel größer als das Pet-Fenster ist die Zeichenfläche (Breite, Höhe): hängende und fallende
 ## Figuren werden nicht abgeschnitten.
 const ROOM := Vector2(3.0, 2.0)
@@ -29,6 +30,9 @@ var _model: Node3D
 var _height := 1.6
 ## glTF-Materialien spiegeln in der App ein Studio; ohne das brauchen sie mehr Licht.
 var _brighter := 1.0
+var _toon := false
+## Material → seine Fassung im Cartoon-Look.
+var _twins := {}
 
 var _skeletons: Array[Skeleton3D] = []
 ## Lebende Knoten des Modells nach glTF-Nummer und nach Name (nur beim Laden gebraucht).
@@ -334,15 +338,16 @@ func _pose(skeleton: Skeleton3D, table: Dictionary, moves: Array[Transform3D]) -
 
 
 func _light(data: PackedFloat32Array) -> void:
-	_world.ambient_light_energy = data[8] * AMBIENT_ENERGY * _brighter
-	_sun.light_energy = data[9] * KEY_ENERGY * _brighter
+	# three.js teilt das Licht durch π; beim Cartoon-Look entspricht das genau dem Vorbild.
+	_world.ambient_light_energy = data[8] * (1.0 / PI if _toon else AMBIENT_ENERGY * _brighter)
+	_sun.light_energy = data[9] * (1.0 / PI if _toon else KEY_ENERGY * _brighter)
 	for i in 2:
 		var at := 10 + i * 4
 		var light := _tints[i]
 		light.visible = data[at + 3] > 0.0
 		if light.visible:
 			light.light_color = Color(data[at], data[at + 1], data[at + 2]).linear_to_srgb()
-			light.light_energy = data[at + 3] * KEY_ENERGY
+			light.light_energy = data[at + 3] * (1.0 / PI if _toon else KEY_ENERGY)
 			# Von der Seite des Bildes, etwas von vorn und oben (wie `placeTintLights`).
 			var from := _camera.basis * Vector3(-1.0 if i == 0 else 1.0, 0.4, 0.5)
 			light.look_at_from_position(from, Vector3.ZERO)
@@ -391,7 +396,25 @@ func _show_part(entry: Array, on: bool) -> void:
 		shader.code = "shader_type spatial;\nrender_mode unshaded, shadows_disabled;\nvoid vertex() { VERTEX = vec3(0.0); }\nvoid fragment() { discard; }"
 		_nothing = ShaderMaterial.new()
 		_nothing.shader = shader
-	mesh.set_surface_override_material(surface, null if on else _nothing)
+	mesh.set_surface_override_material(surface, _look(mesh, surface) if on else _nothing)
+
+
+## Cartoon-Look an oder aus (nur glTF; VRM bringt mit MToon seinen eigenen mit).
+func set_toon(on: bool) -> void:
+	_toon = on
+	for mesh: MeshInstance3D in _meshes.values():
+		for surface in mesh.get_surface_override_material_count():
+			mesh.set_surface_override_material(surface, _look(mesh, surface))
+	hide_parts(_hidden)
+
+
+func _look(mesh: MeshInstance3D, surface: int) -> Material:
+	if not _toon:
+		return null
+	var source := mesh.mesh.surface_get_material(surface)
+	if not _twins.has(source):
+		_twins[source] = Toon.twin(source, ROOM.y)
+	return _twins[source]
 
 
 ## Zubehör am Kopf, in der Reihenfolge, in der seine Lagen mit jedem Bild kommen.
