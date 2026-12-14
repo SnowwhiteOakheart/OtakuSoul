@@ -9,8 +9,9 @@
 ## Lage in einem Satz
 
 Die App ist breiter als geprüft: Vieles ist gebaut und durch Unit- und E2E-Tests gedeckt, aber noch nie unter echten
-Bedingungen gelaufen (A1 Rest, A3, C8 unter KDE, mehrere Pet-Funktionen), und die Nutzertests (T1) fehlen. Darum gilt bis
-**0.8 („Absicherungs-Release“)**: zuerst A und V, keine neuen Funktionen außerhalb von C8.
+Bedingungen gelaufen (A1 Rest, A3, C8 unter KDE, mehrere Pet-Funktionen), und die Nutzertests (T1) fehlen.
+**0.8 hat den Schwerpunkt Desktop-Pet** (Entscheidung 14.12.2026): Die Figur wechselt vorher zu Godot (G). Daneben A und
+V, keine neuen Funktionen außerhalb von G und C8.
 
 ## So ist priorisiert
 
@@ -28,6 +29,11 @@ zugänglicher oder verlässlicher, und was stärkt den Kern (Pet, Gedächtnis, P
 | A1 | VRoid Hub mit echtem Konto testen, dann bei pixiv melden | ★★★ | S | Release-Build, VRoid-Konto |
 | A2 | Musik: Rückkehr des Chat-Modells bei `Sequential` | ★ | S | GPU mit wenig freiem VRAM |
 | A3 | Sync zwischen Geräten und Sprechblasen im Alltag prüfen | ★★ | S | zwei Geräte, Nextcloud o. Ä. |
+| **G** | **Figur mit Godot – vor 0.8.0** | | | |
+| G1 | Machbarkeit: Pet als Godot-Fenster über dem Desktop | ★★★ | M | Godot 4.8 |
+| G2 | Pet umstellen (Verhalten, Fenster, Menüs) | ★★★ | L | G1 |
+| G3 | Figur in der App: Einbettung klären und umstellen | ★★ | L | G1 |
+| G4 | Inochi2D entfernen, Formate VRM, glTF/GLB, Live2D | ★ | M | G2, G3 |
 | **V** | **Verfeinern – Einsteigersicht und Verlässlichkeit** | | | |
 | V6 | Große Dateien außerhalb des Pets zerlegen | ★ | M | – |
 | **T** | **Wartet auf Tester – erst nach deren Rückmeldung** | | | |
@@ -49,7 +55,6 @@ zugänglicher oder verlässlicher, und was stärkt den Kern (Pet, Gedächtnis, P
 | E1 | `tauri-specta` (wartet auf stabile 2.0) | – | L | – |
 | E2 | TADA 3B Deutsch (wartet auf CrispASR) | – | S | – |
 | E3 | HIP/ROCm, SYCL | – | M | AMD-/Intel-GPU, Nachfrage |
-| E4 | Fehlende Inochi2D-Funktionen | – | M | Modell, das sie nutzt |
 | E5 | Lokale Embeddings fürs Gedächtnis | – | M | Messung, dass FTS5 nicht reicht |
 | E6 | VRoid-Anmeldung über `otakusoul://`-Link | – | S | Berichte über belegten Port |
 | E9 | Linux-Abhängigkeiten ohne Wartung: wartet auf zbus-6-Plugins, keyring bzw. Tauri 3 | ★★ | M | stabile Upstream-Versionen |
@@ -102,6 +107,30 @@ zugänglicher oder verlässlicher, und was stärkt den Kern (Pet, Gedächtnis, P
   es schon). Protokoll-Test gegen eigene Nextcloud: `cargo test --lib real_webdav_server -- --ignored` (siehe
   `docs/ai/memory-sqlite.md`). Sprechblasen: passt die Satzaufteilung nach Textlänge zur echten Stimme, auch bei
   Erzählerstimme für Aktionen?
+
+## G. Figur mit Godot (vor 0.8.0)
+
+> Entscheidung 14.12.2026: Nur die Figur wechselt zu Godot, App und Oberfläche bleiben bei Tauri/React. Formate danach:
+> VRM, glTF 2.0/GLB und Live2D Cubism. Ziel: ein Pet ohne Fensterrahmen, an dem die Figur abgeschnitten wird, das
+> weiterhin mit fremden Fenstern interagiert. Bis ein Schritt abgenommen ist, bleibt die bisherige Darstellung aktiv.
+
+- [ ] **G1 · Machbarkeit Pet (Windows).** Kleines Godot-Projekt mit durchsichtigem Fenster über dem Desktop. Abnahme:
+  - Figur geht, springt und hängt ohne Abschneiden, auch über mehrere Monitore und DPI-Stufen.
+  - Klicks neben der Figur erreichen das Programm darunter; Streicheln, Ziehen und Menü treffen die Figur.
+  - Sitzen und Stehen auf Fensterkanten, Mitgehen beim Verschieben. Die Kanten liefert weiterhin Rust
+    (`modules/desktop_windows.rs`) über eine lokale Verbindung.
+  - Shiori (VRM) mit MToon, Haarphysik, Mimik und VRMA; dazu eine GLB-Figur und Hiyori (Live2D).
+  - Mehrbedarf unter dem heutigen Pet (gemessen 14.12.2026: rund 350–430 MB RAM zusätzlich).
+- [ ] **G2 · Pet umstellen.** Rust startet und beendet den Godot-Prozess. Bewegung, Physik und Darstellung wandern nach
+  Godot (`petBehavior.ts`, `petPhysics.ts`, `petHang.ts`, `pet/*`); Fenster-Scan, Gedächtnis, Gespräch und Stimme
+  bleiben in der App. Danach Linux (X11/XWayland, KWin-Brücke); reines Wayland bleibt eingeschränkt.
+- [ ] **G3 · Figur in der App.** Zwei Wege ausprobieren, dann entscheiden: Godot als Web-Export im Webview (ein Projekt für
+  beide Orte, aber fertige Web-Vorlagen können keine GDExtensions; `gd_cubism` und die Haarphysik von `godot-vrm` haben
+  keinen Web-Build) oder als natives Fenster über dem Webview (volle Funktion, verdeckt aber Bedienelemente auf der
+  Figur). Das OBS-Overlay nutzt ebenfalls three.js und braucht eine eigene Lösung.
+- [ ] **G4 · Alte Formate entfernen.** Inochi2D-Laufzeit, Importe, Hub-Katalog und Aka; Figuren mit Inochi2D-Puppe fallen
+  mit Hinweis auf ihr Porträt zurück, Nutzerdateien bleiben liegen. MMD steht nicht auf der neuen Formatliste; vor dem
+  Entfernen bestätigen. Dazu Paketgröße, Lizenzhinweise und Cubism Core für native Programme (Zustimmung wie A9).
 
 ## V. Verfeinern – Einsteigersicht und Verlässlichkeit
 
@@ -217,8 +246,6 @@ zugänglicher oder verlässlicher, und was stärkt den Kern (Pet, Gedächtnis, P
   Klon spricht mit vorgesprochenem KI-Hinweis nur den Hinweis. Neuere CrispASR-Version abwarten; alternativ den Hinweis
   als eigenen Clip vorweg erzeugen (Entscheidung des Nutzers). Englisch ist unbetroffen.
 - [ ] **E3 · Weitere Laufzeit-Backends** (HIP/ROCm, SYCL) neben CUDA, Vulkan, Metal und CPU – nur bei Nachfrage.
-- [ ] **E4 · Fehlende Inochi2D-Funktionen:** Emission/Bump-Licht, BC7-Texturen, `translate_children`, verschachtelte
-  Mesh-Gruppen – erst mit einem Modell, das sie nutzt (Aka, Midori und Nagatoro brauchen sie nicht).
 - [ ] **E5 · Lokale Embeddings fürs Gedächtnis** – nur falls FTS5 messbar nicht reicht: kleines GGUF-Embedding-Modell
   über llama-server (`--embedding`), Vektoren als BLOB in SQLite, Brute-Force-Kosinus, Fusion mit BM25 per RRF.
 - [ ] **E6 · VRoid-Anmeldung über `otakusoul://vroidhub/callback`** (`tauri-plugin-deep-link`), falls der feste Port
@@ -250,7 +277,7 @@ zugänglicher oder verlässlicher, und was stärkt den Kern (Pet, Gedächtnis, P
   Engines je Sprache eine empfohlene Stimme festlegen und in der Ersteinrichtung vorschlagen.
 - **Live2D** bleibt als Avatar-Art (Entscheidung 06.12.2026). Die Cubism Core wird seit 08.12.2026 nicht mehr
   mitgeliefert, sondern nach Zustimmung geladen (A9); offen bleibt nur, ob Live2D die App als „Expandable Application“
-  einstuft (Anfrage bei Live2D, deine Entscheidung). Neue Darstellungsfunktionen gehen zuerst an 3D und Inochi2D.
+  einstuft (Anfrage bei Live2D, deine Entscheidung). Mit G zieht es nach Godot um.
 
 ## X. Verworfen bzw. entfernt
 
