@@ -114,22 +114,19 @@ zugänglicher oder verlässlicher, und was stärkt den Kern (Pet, Gedächtnis, P
 > VRM, glTF 2.0/GLB und Live2D Cubism. Ziel: ein Pet ohne Fensterrahmen, an dem die Figur abgeschnitten wird, das
 > weiterhin mit fremden Fenstern interagiert. Bis ein Schritt abgenommen ist, bleibt die bisherige Darstellung aktiv.
 
-- [ ] **G1 · Machbarkeit Pet (Windows).** Kleines Godot-Projekt mit durchsichtigem Fenster über dem Desktop.
-  Stand 14.12.2026 (`figure/`, `npm run figure:demo`), geprüft auf einem unsichtbaren Windows-Desktop mit zwei Monitoren
-  (125 % und 100 %): Stehen, Gehen, Sitzen, Springen, Ziehen, Landen und Mitgehen auf Fenstern, Durchklicken sowie VRM 0.x/1.0,
-  GLB, VRMA und Live2D (Hiyori: Motionen, Lidschlag, Blick, Haarphysik) laufen. Mehrbedarf rund 180 MB RAM, Live2D 135 MB (Editor-Programm, kein Export).
-  **Offen:** Abnahme auf dem echten Desktop (Fokus, Vollbildspiele,
-  Taskleiste), Hängen an Kanten, Aussehen gegen die heutige Darstellung, Messung mit exportiertem Programm. Das Fenster über
-  beide Monitore belegt rund 540 MB Grafikspeicher; in G2 die Figur klein rendern. Abnahme:
-  - Figur geht, springt und hängt ohne Abschneiden, auch über mehrere Monitore und DPI-Stufen.
-  - Klicks neben der Figur erreichen das Programm darunter; Streicheln, Ziehen und Menü treffen die Figur.
-  - Sitzen und Stehen auf Fensterkanten, Mitgehen beim Verschieben. Die Kanten liefert weiterhin Rust
-    (`modules/desktop_windows.rs`) über eine lokale Verbindung.
-  - Shiori (VRM) mit MToon, Haarphysik, Mimik und VRMA; dazu eine GLB-Figur und Hiyori (Live2D).
-  - Mehrbedarf unter dem heutigen Pet (gemessen 14.12.2026: rund 350–430 MB RAM zusätzlich).
-- [ ] **G2 · Pet umstellen.** Rust startet und beendet den Godot-Prozess. Bewegung, Physik und Darstellung wandern nach
-  Godot (`petBehavior.ts`, `petPhysics.ts`, `petHang.ts`, `pet/*`); Fenster-Scan, Gedächtnis, Gespräch und Stimme
-  bleiben in der App. Danach Linux (X11/XWayland, KWin-Brücke); reines Wayland bleibt eingeschränkt.
+- [x] **G1 · Machbarkeit Pet (Windows).** Abgenommen am 14.12.2026 auf dem echten Desktop, siehe `roadmap_abgeschlossen.md`.
+- [ ] **G2 · Pet umstellen.** Geänderter Schnitt: Verhalten, Physik und Haltungen bleiben in TypeScript (rund 10.000 Zeilen mit
+  Tests), das Pet-Fenster schickt je Bild die fertige Pose, Godot zeichnet. So bleibt jede Interaktion mit Fenstern erhalten.
+  **Stufe 1 fertig (14.12.2026, Schalter „Figur ohne Rahmen“, Standard aus):** VRM 0.x/1.0 und glTF/GLB, Gast-Pet, Zubehör,
+  ausgeblendete Teile, Trefferprüfung, Rückfall auf die bisherige Darstellung, wenn Godot fehlt oder abstürzt. Offen:
+  - Abnahme auf dem echten Desktop, danach Schalter standardmäßig an.
+  - Auslieferung: Export-Vorlagen (rund 1,3 GB Download), exportiertes Programm in die Installer. Bis dahin gibt es den
+    Schalter nur, wo `tools/fetch_godot.mjs` lief.
+  - Live2D als Pet (bisher zeigt das Pet nur 3D-Modelle), Cartoon-Look für GLB, geschützte VRoid-Hub-Modelle.
+  - Speicher: Godot braucht derzeit rund 570–670 MB RAM und 430–450 MB Grafikspeicher (zwei Monitore, Editor-Programm).
+  - Trefferprüfung bei GLB in Ruhe nachmessen (die Messung lief während einer Bewegung); Zubehör wie der Heiligenschein nimmt
+    noch keine Klicks an. Vollbild, Vordergrund und Kürzel sind auf dem unsichtbaren Desktop nicht prüfbar.
+  - Linux (X11/XWayland, KWin-Brücke); reines Wayland bleibt eingeschränkt.
 - [ ] **G3 · Figur in der App.** Zwei Wege ausprobieren, dann entscheiden: Godot als Web-Export im Webview (ein Projekt für
   beide Orte, aber fertige Web-Vorlagen können keine GDExtensions; `gd_cubism` und die Haarphysik von `godot-vrm` haben
   keinen Web-Build) oder als natives Fenster über dem Webview (volle Funktion, verdeckt aber Bedienelemente auf der

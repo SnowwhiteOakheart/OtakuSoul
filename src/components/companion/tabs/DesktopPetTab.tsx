@@ -58,6 +58,10 @@ export const DesktopPetTab: React.FC = () => {
   const { toggleDesktopPet, companionState, availableCharacters } = store;
   const open = !!companionState?.overlay_active;
   const [prefs, setPrefs] = useState<PetPrefs>(loadPetPrefs);
+  const [godotInstalled, setGodotInstalled] = useState(false);
+  useEffect(() => {
+    api.petFigureAvailable().then(setGodotInstalled, () => {});
+  }, []);
   const [height, setHeight] = useState(() => loadPetPlacement().height);
 
   // Changes in the pet's own menu (and its size by Ctrl+wheel) show up here.
@@ -317,6 +321,15 @@ export const DesktopPetTab: React.FC = () => {
               disabled={!prefs.physics}
               onCheckedChange={(rideWindows) => update({ rideWindows })}
             />
+            {godotInstalled && (
+              <Toggle
+                id="pet-godot-figure"
+                label={t('pet.godotFigure')}
+                description={t('pet.godotFigureHint')}
+                checked={prefs.godotFigure}
+                onCheckedChange={(godotFigure) => update({ godotFigure })}
+              />
+            )}
             <Toggle
               id="pet-ragdoll"
               label={t('pet.ragdoll')}

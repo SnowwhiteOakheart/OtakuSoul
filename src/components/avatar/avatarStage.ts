@@ -4,6 +4,9 @@ import { watchTaps, zoneInViewer, type FigureTouch } from './avatarTouch';
 import type { HangHold } from './hangTimeline';
 import { AccessoryRig, traverseFigure, type WornAccessory } from './accessoryRig';
 import { followWornAccessories } from './wornAccessories';
+import { findFigureMap, packFrame } from './figureStream';
+import { FigureHits } from './figureHits';
+import type { GodotFigure } from '../../services/godotFigure';
 import * as THREE from 'three';
 import { OutlineEffect } from 'three/examples/jsm/effects/OutlineEffect.js';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
@@ -160,6 +163,8 @@ export interface AvatarStageOptions {
    * sets `mouse` itself (from the global pointer, also outside the window).
    */
   pet?: boolean;
+  /** Godot draws the figure: no WebGL here, every picture goes there (desktop pet). */
+  remote?: GodotFigure | null;
 }
 
 /** Desktop pet: strongest light of a desktop colour beside the window (a bright, full one). */
@@ -180,6 +185,7 @@ export const frameInterval = (fps: number) => (fps >= 60 ? 0 : 1000 / fps - 1);
 
 export function createAvatarStage(container: HTMLElement, modelPath: string, options: AvatarStageOptions = {}): AvatarStage {
   const pet = !!options.pet;
+  const remote = options.remote ?? null;
   // Idle frame interval in the app: 30 FPS (the pet has its own rate, `setFrameRate`).
   const idleFrameMs = 31;
   let paused = false;
@@ -193,26 +199,33 @@ export function createAvatarStage(container: HTMLElement, modelPath: string, opt
   const camera = new THREE.PerspectiveCamera(32, container.clientWidth / container.clientHeight, 0.1, 20.0);
   camera.position.fromArray(DEFAULT_CAMERA_POSITION);
 
-  const renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true, powerPreference: 'high-performance' });
-  // Fully transparent background (the desktop pet window shows the desktop through it).
-  renderer.setClearColor(0x000000, 0);
-  renderer.setSize(container.clientWidth, container.clientHeight);
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-  renderer.outputColorSpace = THREE.SRGBColorSpace;
-  renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.05;
-  if (pet) {
-    renderer.shadowMap.enabled = true;
-    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  const renderer = remote ? null : new THREE.WebGLRenderer({ alpha: true, antialias: true, powerPreference: 'high-performance' });
+  /** What the figure is drawn on; with Godot an empty box of the same size. */
+  const surface: HTMLElement = renderer?.domElement ?? document.createElement('div');
+  if (!renderer) surface.className = 'h-full w-full';
+  if (renderer) {
+    // Fully transparent background (the desktop pet window shows the desktop through it).
+    renderer.setClearColor(0x000000, 0);
+    renderer.setSize(container.clientWidth, container.clientHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.05;
+    if (pet) {
+      renderer.shadowMap.enabled = true;
+      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    }
   }
-  container.appendChild(renderer.domElement);
+  container.appendChild(surface);
   // Preview pictures for the avatar manager (drawn again in the same call, see avatarSnapshot).
-  const stopSnapshots = answerSnapshots(renderer.domElement, () => {
-    if (toon && outline) outline.render(scene, camera);
-    else renderer.render(scene, camera);
-  });
+  const stopSnapshots = renderer
+    ? answerSnapshots(renderer.domElement, () => {
+        if (toon && outline) outline.render(scene, camera);
+        else renderer.render(scene, camera);
+      })
+    : () => {};
 
-  const controls = new OrbitControls(camera, renderer.domElement);
+  const controls = new OrbitControls(camera, surface);
   controls.target.fromArray(DEFAULT_CAMERA_TARGET);
   controls.enableDamping = true;
   controls.dampingFactor = 0.05;
@@ -351,7 +364,8 @@ export function createAvatarStage(container: HTMLElement, modelPath: string, opt
     }
   };
   let shadowPlane: THREE.Mesh<THREE.PlaneGeometry, THREE.ShadowMaterial> | null = null;
-  if (pet) {
+  let shadowFloor: number | null = 0;
+  if (pet && !remote) {
     const shadowMat = new THREE.ShadowMaterial({
       color: 0x000000,
       opacity: 0.24,
@@ -379,6 +393,8 @@ export function createAvatarStage(container: HTMLElement, modelPath: string, opt
         node.visible = true;
       }
     });
+    const figure = remote && findFigureMap(scene);
+    if (figure) remote.setHidden(figure.map.parts.filter(({ mesh }) => !mesh.visible).map(({ node, primitive }) => [node, primitive]));
   };
 
   let cachedRect: DOMRect | null = null;
@@ -404,7 +420,7 @@ export function createAvatarStage(container: HTMLElement, modelPath: string, opt
     markActive();
     camera.aspect = container.clientWidth / container.clientHeight;
     camera.updateProjectionMatrix();
-    renderer.setSize(container.clientWidth, container.clientHeight);
+    renderer?.setSize(container.clientWidth, container.clientHeight);
   };
   window.addEventListener('resize', handleResize);
 
@@ -413,6 +429,8 @@ export function createAvatarStage(container: HTMLElement, modelPath: string, opt
   let outline: OutlineEffect | null = null;
   let toon = false;
   let timedFrame: string | null = null;
+  /** With Godot: where the figure is on screen (there is no picture here to look at). */
+  let hits: FigureHits | null = null;
   let pendingProbe: { x: number; y: number; onResult: (hit: boolean) => void } | null = null;
   const probePixel = new Uint8Array(4);
   // Right after rendering, before the frame is shown, the drawing buffer still holds it.
@@ -420,6 +438,10 @@ export function createAvatarStage(container: HTMLElement, modelPath: string, opt
     if (!pendingProbe) return;
     const { x, y, onResult } = pendingProbe;
     pendingProbe = null;
+    if (!renderer) {
+      onResult(hits?.at(x, y, container.clientWidth, container.clientHeight, camera) ?? false);
+      return;
+    }
     const gl = renderer.getContext();
     const ratio = gl.drawingBufferWidth / Math.max(1, container.clientWidth);
     const px = Math.floor(x * ratio);
@@ -454,9 +476,9 @@ export function createAvatarStage(container: HTMLElement, modelPath: string, opt
     return (1 - headPoint.y) / 2;
   };
   let tapHandler: ((touch: FigureTouch) => void) | null = null;
-  const stopTaps = watchTaps(renderer.domElement, (clientX, clientY) => {
+  const stopTaps = watchTaps(surface, (clientX, clientY) => {
     if (!tapHandler) return;
-    const rect = renderer.domElement.getBoundingClientRect();
+    const rect = surface.getBoundingClientRect();
     const x = clientX - rect.left;
     const y = clientY - rect.top;
     markActive();
@@ -517,15 +539,43 @@ export function createAvatarStage(container: HTMLElement, modelPath: string, opt
   const accessories = new AccessoryRig(() => {
     // What it wears, for tests and the inspector (no part of the figure's own meshes).
     container.dataset.accessories = accessories.wornIds().join(' ');
+    remote?.wear(accessories.wornFiles());
     reframePet();
   });
   let stopWearing: (() => void) | null = null;
+
+  /** With Godot: the posed figure, seen by the camera, in the viewer's box on screen. */
+  const sendFrame = () => {
+    const figure = remote?.wantsFrame ? findFigureMap(scene) : null;
+    if (!figure || !remote) return;
+    scene.updateMatrixWorld();
+    camera.updateMatrixWorld();
+    const ratio = window.devicePixelRatio || 1;
+    const box = container.getBoundingClientRect();
+    remote.frame(
+      packFrame(figure.map, {
+        box: { x: box.x * ratio, y: box.y * ratio, width: box.width * ratio, height: box.height * ratio },
+        size: { width: container.clientWidth * ratio, height: container.clientHeight * ratio },
+        camera,
+        shadow: shadowFloor,
+        ambient: ambient.intensity,
+        key: keyLight.intensity,
+        tints: [tintLights[0]!.light, tintLights[1]!.light],
+        accessories: accessories.wornGroups(),
+      }),
+    );
+  };
 
   const stage: AvatarStage = {
     scene,
     camera,
     mouse,
     frameModel: (headY, topY) => {
+      const figure = remote && findFigureMap(scene);
+      if (figure) {
+        hits = new FigureHits(figure.root, topY);
+        void remote.open(figure.map);
+      }
       applyHiddenParts();
       modelTop = topY;
       modelHead = headY;
@@ -577,6 +627,7 @@ export function createAvatarStage(container: HTMLElement, modelPath: string, opt
     },
     hangHold: () => hangHold,
     setShadowFloor: (y) => {
+      shadowFloor = y;
       if (!shadowPlane) return;
       shadowPlane.visible = y !== null;
       if (y !== null) shadowPlane.position.y = y + 0.001;
@@ -592,7 +643,7 @@ export function createAvatarStage(container: HTMLElement, modelPath: string, opt
       applyView(defaultView);
     },
     applyStudioEnvironment: () => {
-      if (environment) return;
+      if (environment || !renderer) return;
       const pmrem = new THREE.PMREMGenerator(renderer);
       environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
       pmrem.dispose();
@@ -600,6 +651,11 @@ export function createAvatarStage(container: HTMLElement, modelPath: string, opt
       scene.environmentIntensity = 0.6;
     },
     setToon: (enabled) => {
+      if (!renderer) {
+        // Godot has no such look for plain glTF yet: such a figure is drawn here.
+        if (enabled) remote?.lose('toon look');
+        return;
+      }
       toon = enabled;
       if (enabled) outline ??= new OutlineEffect(renderer, { defaultThickness: 0.0035, defaultColor: [0.16, 0.11, 0.14] });
       renderer.toneMapping = enabled ? THREE.NeutralToneMapping : THREE.ACESFilmicToneMapping;
@@ -616,6 +672,7 @@ export function createAvatarStage(container: HTMLElement, modelPath: string, opt
     },
     setPaused: (next) => {
       paused = next;
+      remote?.setAway(next);
       markActive();
     },
     setSaver: (next) => {
@@ -693,6 +750,12 @@ export function createAvatarStage(container: HTMLElement, modelPath: string, opt
         applyTurn(delta);
         placeTintLights();
         onFrame(delta, (now - startTime) / 1000);
+        if (!renderer) {
+          sendFrame();
+          answerProbe();
+          timedFrame = null;
+          return;
+        }
         const frameStart = timedFrame === null ? 0 : performance.now();
         if (toon && outline) outline.render(scene, camera);
         else renderer.render(scene, camera);
@@ -733,8 +796,9 @@ export function createAvatarStage(container: HTMLElement, modelPath: string, opt
         shadowPlane.material.dispose();
       }
       environment?.dispose();
-      renderer.dispose();
-      renderer.domElement.remove();
+      remote?.close();
+      renderer?.dispose();
+      surface.remove();
     },
   };
   return stage;

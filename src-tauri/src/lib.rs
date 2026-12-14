@@ -500,6 +500,11 @@ pub fn run() {
             commands::desktop_pet::pet_input_stamp,
             commands::desktop_pet::nudge_pet_window,
             commands::desktop_pet::pet_weather,
+            commands::desktop_pet::pet_figure_available,
+            commands::desktop_pet::open_pet_figure,
+            commands::desktop_pet::pet_figure_frame,
+            commands::desktop_pet::change_pet_figure,
+            commands::desktop_pet::close_pet_figure,
             commands::app::get_app_paths,
             commands::app::hide_main_window,
             commands::app::notify_chat,
@@ -724,6 +729,7 @@ pub fn run() {
         .run(|app, event| {
             if let tauri::RunEvent::Exit = event {
                 stop_model_servers(app);
+                modules::godot_figure::stop_all();
             }
         });
 }

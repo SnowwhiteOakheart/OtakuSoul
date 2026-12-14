@@ -132,7 +132,7 @@ describe('pet menu model', () => {
     weather: false,
     weatherCity: '',
     nudgeWindows: false,
-    ragdoll: false,
+    ragdoll: false, godotFigure: false,
   } satisfies PetPrefs;
   const args = (setPrefs = vi.fn()): PetMenuArgs => ({
     pet: null,
@@ -182,8 +182,8 @@ describe('pet menu model', () => {
     expect(model.actions.map((item) => item.id)).toEqual(['compose', 'talk', 'pat', 'ball', 'feed', 'timer', 'mood', 'look', 'figure', 'more']);
     const switches = model.settings.flatMap((group) => group.items.map((item) => item.id));
     for (const key of Object.keys(prefs).filter((k) => typeof prefs[k as keyof PetPrefs] === 'boolean')) {
-      // Opening at start lives in the Desktop-Pet tab only.
-      if (key !== 'openAtStart') expect(switches).toContain(key);
+      // Opening at start and who draws the figure live in the Desktop-Pet tab only.
+      if (key !== 'openAtStart' && key !== 'godotFigure') expect(switches).toContain(key);
     }
     // Without physics, riding windows and peeking cannot be chosen.
     const ride = model.settings[0]!.items.find((item) => item.id === 'rideWindows');

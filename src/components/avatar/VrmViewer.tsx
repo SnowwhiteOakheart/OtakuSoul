@@ -32,6 +32,8 @@ import { eatReach, type PetEat } from './eatTimeline';
 import { climbLift, drawn, fivePress, handWeight, heartAt, jumpCrouch, kickLift, knockPress, stretchArch, type PetHands } from './handTimeline';
 import { HangRig, isSkirtJoint } from './petHang';
 import { GaitMeter } from './gait';
+import { mapFigure, withoutTextures } from './figureStream';
+import type { GodotFigure } from '../../services/godotFigure';
 import type { Hang, Recover } from './hangTimeline';
 import { useAvatarMotions } from './useAvatarMotions';
 
@@ -58,6 +60,8 @@ export interface AvatarViewerProps {
     onLoops?: (available: Record<LoopRole, boolean>) => void;
     /** Whether this viewer can sit the figure on the ground (VRM: yes, once loaded). */
     onFloorSit?: (available: boolean) => void;
+    /** Godot draws this model: the viewer only poses it and sends every picture there. */
+    godot?: (modelPath: string) => GodotFigure;
   };
   /** State loop instead of the idle loop (desktop pet walking or sitting). */
   loop?: LoopRole | null;
@@ -260,13 +264,17 @@ export const VrmViewer = ({
     const cleanupAudio = audioPlayer.onAudioFrame((_amplitude, visemes) => {
       audioVisemes = visemes;
     });
-    const stage = createAvatarStage(container, modelPath, { pet: !!petRef.current });
+    const remote = petRef.current?.godot?.(modelPath) ?? null;
+    // Parsed without pictures for Godot: not the same model for a viewer that draws it.
+    const cacheKey = remote ? `godot:${modelPath}` : modelPath;
+    const stage = createAvatarStage(container, modelPath, { pet: !!petRef.current, remote });
     stage.setTapHandler((touch) => onTouchRef.current?.(touch));
     resetViewRef.current = stage.resetView;
     petRef.current?.onStage(stage);
 
     const loader = new GLTFLoader();
     loader.register((parser) => new VRMLoaderPlugin(parser));
+    if (remote) loader.register(withoutTextures);
 
     const loadModel = async () => {
       if (!modelPath.trim()) {
@@ -276,7 +284,7 @@ export const VrmViewer = ({
       try {
         const lap = avatarTimer(modelPath);
         // A model shown a moment ago is still parsed (avatarCache).
-        let loaded = takeAvatar<VRM>(modelPath);
+        let loaded = takeAvatar<VRM>(cacheKey);
         if (loaded) {
           lap('cache');
         } else {
@@ -292,10 +300,11 @@ export const VrmViewer = ({
             setLoading(false);
             return;
           }
+          if (remote) mapFigure(gltf);
           VRMUtils.removeUnnecessaryVertices(gltf.scene);
           VRMUtils.combineSkeletons(gltf.scene);
           VRMUtils.rotateVRM0(parsed);
-          leaseAvatar(modelPath, parsed, parsed.scene, () => {
+          leaseAvatar(cacheKey, parsed, parsed.scene, () => {
             parsed.humanoid.resetNormalizedPose();
             parsed.expressionManager?.resetValues();
             parsed.springBoneManager?.reset();

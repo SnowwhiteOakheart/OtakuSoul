@@ -2,6 +2,7 @@ import { avatarTimer } from './avatarTiming';
 import * as THREE from 'three';
 import { GLTFLoader, type GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { api } from '../../services/api';
+import { mapFigure, withoutTextures } from './figureStream';
 
 const MIME: Record<string, string> = {
   png: 'image/png',
@@ -27,14 +28,21 @@ const normalise = (uri: string) => {
  * Reads a glTF avatar: a `.glb` as it is, a `.gltf` together with the `.bin` buffers and textures it
  * names. Those are read through the app (any case of the file names, as packs come from Windows) and
  * handed to three.js as blob URLs, which also works on the dev server where WebKitGTK refuses
- * `asset://` images.
+ * `asset://` images. `posed`: only its pose is needed, Godot draws it (no pictures decoded).
  */
-export async function loadGltfAvatar(modelPath: string): Promise<GLTF> {
+export async function loadGltfAvatar(modelPath: string, posed = false): Promise<GLTF> {
+  const parse = async (data: ArrayBuffer | string, manager?: THREE.LoadingManager) => {
+    const loader = new GLTFLoader(manager);
+    if (posed) loader.register(withoutTextures);
+    const gltf = await loader.parseAsync(data, '');
+    if (posed) mapFigure(gltf);
+    return gltf;
+  };
   const lap = avatarTimer(modelPath);
   const bytes = await api.readFileBinary(modelPath);
   if (!/\.gltf$/i.test(modelPath)) {
     lap('read');
-    const gltf = await new GLTFLoader().parseAsync(bytes.buffer as ArrayBuffer, '');
+    const gltf = await parse(bytes.buffer as ArrayBuffer);
     lap('parse');
     return gltf;
   }
@@ -58,7 +66,7 @@ export async function loadGltfAvatar(modelPath: string): Promise<GLTF> {
   const manager = new THREE.LoadingManager();
   manager.setURLModifier((url) => blobs.get(normalise(url)) ?? url);
   try {
-    const gltf = await new GLTFLoader(manager).parseAsync(text, '');
+    const gltf = await parse(text, manager);
     lap('parse');
     return gltf;
   } finally {

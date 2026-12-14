@@ -1200,6 +1200,7 @@ export const DesktopPet: React.FC = () => {
         onPointerMove={onPointerMove}
         onPointerUp={onPointerUp}
         noModelLabel={t('pet.noModel')}
+        godot={prefs.godotFigure}
       />
       </div>
 

@@ -68,4 +68,9 @@ if (sdk) {
 } else {
   console.log('Ohne Cubism SDK: Live2D bleibt aus.');
 }
+// Der erste Import legt die Klassenliste der Add-ons an; ohne sie startet die App Godot nicht.
+if (process.platform === 'win32') {
+  const godot = path.join(cache, 'godot', 'Godot_v4.8-stable_win64_console.exe');
+  execFileSync(godot, ['--headless', '--path', path.join(root, 'figure'), '--import'], { stdio: 'ignore' });
+}
 console.log(`Godot: ${path.join(cache, 'godot')}\nAdd-ons: ${addons}`);

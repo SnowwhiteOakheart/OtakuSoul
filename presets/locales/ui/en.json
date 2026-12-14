@@ -4712,6 +4712,8 @@
   "pet.rideWindows": "Ride along on windows",
   "pet.ragdoll": "Ragdoll physics when falling",
   "pet.ragdollHint": "When she falls, head, arms and legs drop freely and physically before she gets up. 3D figures (VRM) only.",
+  "pet.godotFigure": "Figure without a frame (experimental)",
+  "pet.godotFigureHint": "A separate renderer draws the figure across all monitors, so she is never cut off. For VRM and glTF/GLB; MMD and protected VRoid Hub models keep the previous one.",
   "pet.hideInFullscreen": "Hide during fullscreen",
   "pet.gameHello1": "I’m watching – good luck!",
   "pet.gameHello2": "I’m here. Show them!",

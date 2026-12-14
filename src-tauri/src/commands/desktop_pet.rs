@@ -326,6 +326,7 @@ pub async fn toggle_desktop_pet(
         }
         let handle = app.clone();
         window.on_window_event(move |event| {
+            follow_figure(PET_LABEL, event);
             if let tauri::WindowEvent::Destroyed = event {
                 #[cfg(target_os = "linux")]
                 std::thread::spawn(crate::modules::kwin_bridge::stop);
@@ -411,6 +412,7 @@ pub async fn toggle_pet_guest(
     }
     let handle = app.clone();
     window.on_window_event(move |event| {
+        follow_figure(GUEST_LABEL, event);
         if let tauri::WindowEvent::Destroyed = event {
             let _ = handle.emit_to("main", "pet:guest-visibility", false);
         }
@@ -1005,4 +1007,77 @@ pub fn nudge_pet_window(app: AppHandle, id: String, dx: i32) -> bool {
 #[tauri::command]
 pub async fn pet_weather(city: String) -> Result<crate::modules::pet_weather::PetWeather, String> {
     crate::modules::pet_weather::weather(&city).await
+}
+
+/// The figure Godot draws for a pet window goes where the window goes and closes with it.
+fn follow_figure(label: &str, event: &tauri::WindowEvent) {
+    match event {
+        tauri::WindowEvent::Moved(_) => crate::modules::godot_figure::moved(label),
+        tauri::WindowEvent::Destroyed => {
+            // Ending Godot may take a moment; the window's thread does not wait for it.
+            let label = label.to_owned();
+            std::thread::spawn(move || crate::modules::godot_figure::close(&label));
+        }
+        _ => {}
+    }
+}
+
+/// Whether Godot is there to draw the pet's figure (roadmap G2).
+#[tauri::command]
+pub fn pet_figure_available() -> bool {
+    crate::modules::godot_figure::installed().is_some()
+}
+
+/// Lets Godot draw this window's figure: `figure` names the model file, its glTF nodes in frame
+/// order and their rest places. The answer comes as `pet:figure`.
+#[tauri::command]
+pub async fn open_pet_figure(
+    window: tauri::WebviewWindow,
+    figure: serde_json::Value,
+) -> Result<(), String> {
+    #[cfg(windows)]
+    let hwnd = window.hwnd().map(|h| h.0 as isize).unwrap_or_default();
+    #[cfg(not(windows))]
+    let hwnd = 0;
+    let at = window
+        .inner_position()
+        .map(|p| (p.x, p.y))
+        .unwrap_or_default();
+    let label = window.label().to_owned();
+    let app = window.app_handle().clone();
+    let forward = move |id: &str, answer: serde_json::Value| {
+        let _ = app.emit_to(id, crate::modules::godot_figure::EVENT, answer);
+    };
+    tokio::task::spawn_blocking(move || {
+        crate::modules::godot_figure::open(&label, hwnd, at, figure, forward)
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
+/// One picture of the figure (raw bytes, see `figureStream.ts`).
+#[tauri::command(async)]
+pub fn pet_figure_frame(
+    window: tauri::WebviewWindow,
+    request: tauri::ipc::Request<'_>,
+) -> Result<(), String> {
+    let tauri::ipc::InvokeBody::Raw(bytes) = request.body() else {
+        return Err("raw bytes expected".into());
+    };
+    crate::modules::godot_figure::frame(window.label(), bytes)
+}
+
+/// What the figure wears, which parts are hidden, whether it is away.
+#[tauri::command(async)]
+pub fn change_pet_figure(
+    window: tauri::WebviewWindow,
+    message: serde_json::Value,
+) -> Result<(), String> {
+    crate::modules::godot_figure::change(window.label(), message)
+}
+
+/// The window draws its figure itself again (or shows none).
+#[tauri::command(async)]
+pub fn close_pet_figure(window: tauri::WebviewWindow) {
+    crate::modules::godot_figure::close(window.label());
 }

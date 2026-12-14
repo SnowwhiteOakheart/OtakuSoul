@@ -14,17 +14,16 @@ const V1: PackedStringArray = [
 ]
 
 
-static func load_figure(path: String) -> Node3D:
+static func load_figure(path: String, state := GLTFState.new()) -> Node3D:
 	if path.get_extension().to_lower() == "vrm":
-		return _load_vrm(path)
+		return _load_vrm(path, state)
 	var document := GLTFDocument.new()
-	var state := GLTFState.new()
 	if document.append_from_file(path, state) != OK:
 		return null
 	return document.generate_scene(state) as Node3D
 
 
-static func _load_vrm(path: String) -> Node3D:
+static func _load_vrm(path: String, state: GLTFState) -> Node3D:
 	var document := GLTFDocument.new()
 	var v0: GLTFDocumentExtension = load(VRM_ROOT + V0).new()
 	var v1: Array[GLTFDocumentExtension] = []
@@ -33,7 +32,6 @@ static func _load_vrm(path: String) -> Node3D:
 		var extension: GLTFDocumentExtension = load(VRM_ROOT + file).new()
 		v1.append(extension)
 		GLTFDocument.register_gltf_document_extension(extension, true)
-	var state := GLTFState.new()
 	var options := {
 		&"vrm/head_hiding_method": 5,  # IgnoreHeadHiding
 		&"vrm/first_person_layers": 2,
