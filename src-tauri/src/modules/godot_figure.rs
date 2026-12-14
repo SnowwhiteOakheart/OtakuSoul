@@ -75,6 +75,48 @@ struct Running {
     #[cfg_attr(not(windows), allow(dead_code))]
     hwnd: isize,
     pets: BTreeMap<String, Pet>,
+    /// All monitors as `win::desktop` describes them, and where the window is now.
+    #[cfg_attr(not(windows), allow(dead_code))]
+    desktop: Value,
+    area: Area,
+}
+
+/// x, y, width and height on the desktop, physical pixels.
+type Area = [i32; 4];
+/// A single figure's window is this much wider and higher than its pet window (`ROOM` in
+/// `streamed.gd`).
+#[cfg(any(windows, test))]
+const ROOM: (i32, i32) = (3, 2);
+
+/// Where the figure window belongs: around a single pet window (a window over all monitors costs
+/// hundreds of MB), over the whole desktop for more.
+#[cfg(any(windows, test))]
+fn area_for(pets: &[Area], desktop: Area) -> Area {
+    let &[[x, y, width, height]] = pets else {
+        return desktop;
+    };
+    let wide = (width * ROOM.0).clamp(2, 4096);
+    let high = (height * ROOM.1).clamp(2, 4096);
+    [x + (width - wide) / 2, y + (height - high) / 2, wide, high]
+}
+
+impl Running {
+    /// Moves the figure window to where its figures are now.
+    fn follow(&mut self) {
+        #[cfg(windows)]
+        {
+            let pets: Vec<Area> = self
+                .pets
+                .values()
+                .filter_map(|pet| win::client_area(pet.hwnd))
+                .collect();
+            let area = area_for(&pets, win::bounds(&self.desktop));
+            if area != self.area {
+                win::place(self.hwnd, area);
+                self.area = area;
+            }
+        }
+    }
 }
 
 static RUNNING: Mutex<Option<Running>> = Mutex::new(None);
@@ -164,9 +206,6 @@ fn ensure_running(forward: impl Fn(&str, Value) + Send + 'static) -> Result<(), 
     #[cfg(windows)]
     {
         win::prepare(hwnd);
-        let desktop = win::desktop();
-        send(&out, &desktop.to_string()).map_err(|e| e.to_string())?;
-        win::cover(hwnd, &desktop, false);
     }
     tracing::info!("Figur: Godot läuft (PID {})", child.id());
     let pid = child.id();
@@ -175,10 +214,15 @@ fn ensure_running(forward: impl Fn(&str, Value) + Send + 'static) -> Result<(), 
         child,
         hwnd,
         pets: BTreeMap::new(),
+        #[cfg(windows)]
+        desktop: win::desktop(),
+        #[cfg(not(windows))]
+        desktop: Value::Null,
+        area: [0; 4],
     });
     std::thread::spawn(move || read_answers(reader, pid, forward));
     #[cfg(windows)]
-    std::thread::spawn(move || watch_windows(pid, out));
+    std::thread::spawn(move || watch_windows(pid));
     Ok(())
 }
 
@@ -218,26 +262,20 @@ fn take(pid: u32) -> Option<Running> {
 
 /// Keeps the figure window right below the pet windows and over all monitors.
 #[cfg(windows)]
-fn watch_windows(pid: u32, out: Arc<Mutex<TcpStream>>) {
-    let mut last = win::desktop();
+fn watch_windows(pid: u32) {
     loop {
         std::thread::sleep(WATCH_INTERVAL);
         let (hwnd, pets) = {
-            let running = RUNNING.lock();
-            let Some(now) = running.as_ref().filter(|r| r.child.id() == pid) else {
+            let mut running = RUNNING.lock();
+            let Some(now) = running.as_mut().filter(|r| r.child.id() == pid) else {
                 return;
             };
+            // Monitors come and go; the next picture tells Godot where its window is then.
+            now.desktop = win::desktop();
+            now.follow();
             let pets: Vec<isize> = now.pets.values().map(|p| p.hwnd).collect();
             (now.hwnd, pets)
         };
-        let desktop = win::desktop();
-        if desktop != last {
-            if send(&out, &desktop.to_string()).is_err() {
-                return;
-            }
-            win::cover(hwnd, &desktop, !pets.is_empty());
-            last = desktop;
-        }
         win::stack(&pets, hwnd);
     }
 }
@@ -268,6 +306,7 @@ pub fn open(
             at,
         },
     );
+    now.follow();
     #[cfg(windows)]
     {
         win::show(now.hwnd);
@@ -296,12 +335,14 @@ pub fn frame(id: &str, bytes: &[u8]) -> Result<(), String> {
         pet.at = at;
     }
     let (x, y) = pet.at;
+    now.follow();
+    let [left, top, ..] = now.area;
     let out = now.out.clone();
     drop(running);
     let data = base64::engine::general_purpose::STANDARD.encode(data);
     // Both sides are plain (a window label, base64): no need to build a JSON tree 60 times a second.
     let message = format!(
-        r#"{{"type":"frame","id":{},"x":{x},"y":{y},"data":"{data}"}}"#,
+        r#"{{"type":"frame","id":{},"left":{left},"top":{top},"x":{x},"y":{y},"data":"{data}"}}"#,
         json!(id)
     );
     send(&out, &message).map_err(|e| e.to_string())
@@ -319,11 +360,13 @@ pub fn moved(id: &str) {
         pet.at = at;
     }
     let (x, y) = pet.at;
+    now.follow();
+    let [left, top, ..] = now.area;
     let out = now.out.clone();
     drop(running);
     let _ = send(
         &out,
-        &json!({ "type": "at", "id": id, "x": x, "y": y }).to_string(),
+        &json!({ "type": "at", "id": id, "left": left, "top": top, "x": x, "y": y }).to_string(),
     );
 }
 
@@ -391,10 +434,11 @@ pub mod win {
     };
     use windows::Win32::UI::HiDpi::{GetDpiForMonitor, MDT_EFFECTIVE_DPI};
     use windows::Win32::UI::WindowsAndMessaging::{
-        GW_HWNDPREV, GWL_EXSTYLE, GetWindow, GetWindowLongPtrW, HWND_TOPMOST, LWA_ALPHA, SW_HIDE,
-        SW_SHOWNA, SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE, SWP_NOZORDER,
-        SetLayeredWindowAttributes, SetWindowLongPtrW, SetWindowPos, ShowWindow, WS_EX_APPWINDOW,
-        WS_EX_LAYERED, WS_EX_NOACTIVATE, WS_EX_TOOLWINDOW, WS_EX_TOPMOST, WS_EX_TRANSPARENT,
+        GW_HWNDPREV, GWL_EXSTYLE, GetClientRect, GetWindow, GetWindowLongPtrW, HWND_TOPMOST,
+        LWA_ALPHA, SW_HIDE, SW_SHOWNA, SWP_ASYNCWINDOWPOS, SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE,
+        SWP_NOZORDER, SetLayeredWindowAttributes, SetWindowLongPtrW, SetWindowPos, ShowWindow,
+        WS_EX_APPWINDOW, WS_EX_LAYERED, WS_EX_NOACTIVATE, WS_EX_TOOLWINDOW, WS_EX_TOPMOST,
+        WS_EX_TRANSPARENT,
     };
 
     fn window(hwnd: isize) -> HWND {
@@ -473,6 +517,29 @@ pub mod win {
             edge(1, true) - edge(1, false) - 1,
         ];
         json!({ "type": "desktop", "bounds": bounds, "monitors": list })
+    }
+
+    /// The rectangle around all monitors of `desktop`.
+    pub fn bounds(desktop: &Value) -> [i32; 4] {
+        [0, 1, 2, 3].map(|i| desktop["bounds"][i].as_i64().unwrap_or_default() as i32)
+    }
+
+    /// Where the window's content is, physical pixels.
+    pub fn client_area(hwnd: isize) -> Option<[i32; 4]> {
+        let (x, y) = client_origin(hwnd)?;
+        let mut size = RECT::default();
+        // SAFETY: `size` is a valid out pointer; a stale handle only makes the call fail.
+        unsafe { GetClientRect(window(hwnd), &mut size) }.ok()?;
+        (size.right > 0 && size.bottom > 0).then_some([x, y, size.right, size.bottom])
+    }
+
+    /// Moves the window without waiting for its program and without changing the order.
+    pub fn place(hwnd: isize, [x, y, width, height]: [i32; 4]) {
+        let how = SWP_NOACTIVATE | SWP_NOZORDER | SWP_ASYNCWINDOWPOS;
+        // SAFETY: a stale handle only makes this call fail.
+        unsafe {
+            let _ = SetWindowPos(window(hwnd), None, x, y, width, height, how);
+        }
     }
 
     /// Over all monitors, without changing the order of the windows.
@@ -567,6 +634,15 @@ mod tests {
         // Nothing runs: closing and moving are harmless.
         close("pet");
         moved("pet");
+    }
+
+    #[test]
+    fn one_figure_gets_a_window_around_it_more_share_the_desktop() {
+        let desktop = [0, 0, 4480, 1599];
+        let pet = [700, 300, 300, 440];
+        assert_eq!(area_for(&[pet], desktop), [400, 80, 900, 880]);
+        assert_eq!(area_for(&[pet, pet], desktop), desktop);
+        assert_eq!(area_for(&[], desktop), desktop);
     }
 
     #[test]

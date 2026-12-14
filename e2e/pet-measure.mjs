@@ -52,10 +52,12 @@ try {
   await browser.refresh();
   await browser.pause(15_000);
   await measure('ohne Pet');
-  for (const godotFigure of [false, true]) {
-    for (const frameRate of [30, 60]) {
+  // In turns, so that a busier or warmer computer hits both. A standing figure is drawn 30 times a
+  // second whatever rate is set.
+  for (const round of [1, 2, 3]) {
+    for (const godotFigure of [false, true]) {
       await browser.execute((prefs) => localStorage.setItem('otakusoul.desktopPetPrefs', JSON.stringify(prefs)), {
-        godotFigure, frameRate, idleActions: false, physics: false, pose: 'stand', chatBubbles: false,
+        godotFigure, idleActions: false, physics: false, pose: 'stand', chatBubbles: false,
       });
       await invoke('toggle_desktop_pet', { enable: true, placement: { x: 700, y: 300, width: 300, height: 440 } });
       await browser.waitUntil(async () => (await browser.getWindowHandles()).length > 1, { timeout: 30_000 });
@@ -67,7 +69,7 @@ try {
       await browser.pause(15_000);
       const drawn = await browser.execute(() => document.querySelector('[data-pet-renderer]').getAttribute('data-pet-renderer'));
       if (drawn !== (godotFigure ? 'godot' : 'webview')) throw new Error(`gezeichnet von ${drawn}`);
-      await measure(`${drawn} ${frameRate}`);
+      await measure(`${drawn} ${round}`);
       await browser.switchToWindow(main);
       await invoke('toggle_desktop_pet', { enable: false, placement: null });
       await browser.waitUntil(async () => (await browser.getWindowHandles()).length === 1, { timeout: 30_000 });

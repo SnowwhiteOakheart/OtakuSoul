@@ -3,25 +3,32 @@
 ## 1. Desktop-Pet: Webview gegen Godot
 
 Gemessen mit `node e2e/pet-measure.mjs` auf einem unsichtbaren Windows-Desktop (zwei Monitore, RTX 5090 Laptop und
-Intel-Grafik). Shiori steht, das Pet-Fenster misst 300 × 440, der Chat zeigt ein 2D-Bild. Median aus drei Läufen zu je
-acht Sekunden, Summe aller Prozesse der App. Rohwerte: [`messungen/pet-2026-12-14.json`](messungen/pet-2026-12-14.json).
+Intel-Grafik). Shiori steht mit 30 Bildern/s, das Pet-Fenster misst 300 × 440, der Chat zeigt ein 2D-Bild. Werte sind
+Summen aller Prozesse der App.
+
+**Stand nach der Verkleinerung des Godot-Fensters:** drei Runden abwechselnd, je drei Messungen zu acht Sekunden, Median
+(in Klammern kleinster und größter CPU-Wert). Rohwerte:
+[`messungen/pet-2026-12-14-kleines-fenster.json`](messungen/pet-2026-12-14-kleines-fenster.json).
 
 | Zustand | CPU (ein Kern) | RAM (privat) | GPU 3D | Grafikspeicher NVIDIA | Geteilter Grafikspeicher |
 |---|---|---|---|---|---|
-| ohne Pet | 13 % | 394 MB | 3 % | 0 MB | 109 MB |
-| Webview, 30 Bilder/s | 23 % | 829 MB | 9 % | 0 MB | 315 MB |
-| **Godot, 30 Bilder/s** | **35 %** | **1.159 MB** | **11 %** | **431 MB** | **299 MB** |
-| Webview, 60 Bilder/s | 43 % | 954 MB | 8 % | 0 MB | 446 MB |
-| **Godot, 60 Bilder/s** | **28 %** | **1.186 MB** | **11 %** | **431 MB** | **302 MB** |
+| ohne Pet | 17 % (12–23) | 405 MB | 3 % | 0 MB | 118 MB |
+| Webview | 49 % (17–56) | 837 MB | 8 % | 0 MB | 330 MB |
+| **Godot** | **32 % (29–35)** | **964 MB** | **13 %** | **229 MB** | **192 MB** |
 
-- **Speicher:** Godot kostet rund 230–330 MB RAM mehr. Der Webview-Teil wird um 220–340 MB kleiner, Godot selbst
-  braucht aber rund 550 MB.
-- **CPU:** kein klarer Sieger. Die Läufe streuen mit Godot zwischen 26 und 38 %; bei 60 Bildern lag Godot niedriger.
-- **Grafikkarte:** Der Webview zeichnet auf der Intel-GPU, Godot auf der NVIDIA. Die 431 MB fehlen dort dem Sprachmodell.
-- **Gewinn:** Er liegt in der Darstellung (kein abgeschnittener Rahmen), nicht im Verbrauch.
+**Vorher** lag das Godot-Fenster über allen Monitoren: 1.159–1.186 MB RAM und 431 MB Grafikspeicher
+([Rohwerte](messungen/pet-2026-12-14.json)). Die Zeilen „60“ in dieser ersten Datei sind Wiederholungen mit ebenfalls
+30 Bildern/s, denn eine ruhig stehende Figur wird unabhängig von der Einstellung gedrosselt.
 
-**Grenzen:** Entwicklungs-Build der App, Godot als Editor-Programm statt Export, feste Reihenfolge der Zustände, nur eine
-Figur und nur Stehen. Die GPU-Werte der beiden Karten sind nicht direkt vergleichbar.
+- **Speicher:** Godot kostet noch rund 130 MB RAM mehr (vorher 230–330 MB). Das Fenster passt jetzt um die eine Figur;
+  mit Gast-Pet liegt es weiter über allen Monitoren und kostet entsprechend mehr.
+- **CPU:** Godot läuft gleichmäßig. Der Webview schwankt zwischen den Runden stark (19, 51 und 55 % im Median), deshalb
+  ist der Vorteil nicht sicher belegt.
+- **Grafikkarte:** Der Webview zeichnet auf der Intel-GPU, Godot auf der NVIDIA. Die 229 MB fehlen dort dem Sprachmodell.
+- **Gewinn:** Er liegt vor allem in der Darstellung (kein abgeschnittener Rahmen), nicht im Speicher.
+
+**Grenzen:** Entwicklungs-Build der App, Godot als Editor-Programm statt Export, nur eine Figur und nur Stehen. Die
+GPU-Werte der beiden Karten sind nicht direkt vergleichbar.
 
 ## 2. Figur im Chat (G3-Versuch)
 
@@ -53,13 +60,13 @@ Posen- und Verhaltensschicht nicht einzeln und kannte das Problem mit der Figur 
 übernehmbar ist, wurde nicht geprüft. Alle Wochenwerte sind Schätzungen, keine Messungen.
 
 **Was er brächte** (frühere Messung, Release-Build 0.7.10 gegen Prototyp): Chat mit Bild 126–146 statt 271–307 MB RAM und
-etwa 1 statt 11–15 % CPU. Mit Figur schrumpft der Vorteil, denn Godot bringt seine rund 550 MB in jedem Fall mit.
+etwa 1 statt 11–15 % CPU. Mit Figur schrumpft der Vorteil, denn Godot bringt seine rund 465 MB in jedem Fall mit.
 
 ## 4. Empfehlung
 
 1. **Kein Komplettumstieg vor 0.8.0.** Aufwand und Risiko stehen in keinem Verhältnis zu rund 150 MB im Chat.
-2. **Zuerst Godot verkleinern:** exportiertes Programm ohne Editor, Zeichnen auf der Intel-GPU, Fenster nur so groß wie nötig.
-   Dort liegen 550 MB RAM und 431 MB Grafikspeicher.
-3. **Danach, falls gewünscht, das Pet-Verhalten nach Rust holen** (4–6 Wochen). Das Pet-Webview entfiele, gemessen rund
-   215 MB. Der Schritt ist einzeln nützlich und wäre zugleich der erste Teil eines Umstiegs.
-4. Danach neu entscheiden, mit echten Zahlen aus Schritt 2 und 3.
+2. **Godot weiter verkleinern:** exportiertes Programm ohne Editor und Zeichnen auf der Intel-GPU. Das kleinere Fenster ist
+   schon umgesetzt und sparte rund 200 MB RAM und 200 MB Grafikspeicher.
+3. **Das Pet-Verhalten nach Rust zu holen lohnt sich für den Speicher kaum** (4–6 Wochen). Das Pet-Webview kostet neben
+   Godot nur noch rund 95 MB. Sinnvoll ist der Schritt nur als bewusster erster Teil eines Umstiegs.
+4. Nach 0.8.0 neu entscheiden, mit den Zahlen aus Schritt 2.

@@ -1,6 +1,6 @@
 extends Node2D
 ## Die Figur in der App (Roadmap G2): Verhalten, Pose und Kamera kommen fertig aus dem Pet-Fenster,
-## hier wird nur gezeichnet. Das durchsichtige Fenster liegt über allen Monitoren; jede Figur
+## hier wird nur gezeichnet. Das durchsichtige Fenster legt Rust um eine Figur, bei mehreren über alle Monitore; jede Figur
 ## (Pet und Gast) zeichnet in eine eigene Fläche, die größer ist als ihr Pet-Fenster.
 
 const Link := preload("res://link.gd")
@@ -8,7 +8,6 @@ const Streamed := preload("res://streamed.gd")
 
 var link := Link.new()
 var figures := {}
-var origin := Vector2.ZERO
 
 
 func _ready() -> void:
@@ -29,14 +28,9 @@ func _on_message(data: Dictionary) -> void:
 	var id: String = data.get("id", "")
 	var figure: Streamed = figures.get(id)
 	match data.get("type"):
-		"desktop":
-			origin = Vector2(data.bounds[0], data.bounds[1])
-			for each: Streamed in figures.values():
-				each.desktop = origin
 		"open":
 			_close(id)
 			figure = Streamed.new()
-			figure.desktop = origin
 			add_child(figure)
 			var problem := figure.open(data)
 			if problem != "":
@@ -47,10 +41,12 @@ func _on_message(data: Dictionary) -> void:
 			link.send({"type": "opened", "id": id})
 		"frame":
 			if figure:
+				figure.desktop = Vector2(data.left, data.top)
 				figure.window = Vector2(data.x, data.y)
 				figure.show_frame(Marshalls.base64_to_raw(data.data).to_float32_array())
 		"at":
 			if figure:
+				figure.desktop = Vector2(data.left, data.top)
 				figure.window = Vector2(data.x, data.y)
 				figure.place()
 		"away":

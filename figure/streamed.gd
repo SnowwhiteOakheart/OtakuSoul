@@ -14,7 +14,7 @@ const NO_SHADOW := -1e5
 const KEY_ENERGY := 0.92 / 1.2
 const AMBIENT_ENERGY := 0.5 / 0.85
 
-## Linke obere Ecke aller Monitore und des Pet-Fensters, physische Pixel.
+## Linke obere Ecke dieses Fensters und des Pet-Fensters auf dem Desktop, physische Pixel.
 var desktop := Vector2.ZERO
 var window := Vector2.ZERO
 var _box := Rect2()
