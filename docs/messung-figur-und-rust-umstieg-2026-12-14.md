@@ -1,0 +1,65 @@
+# Messung der Figur und Aufwand eines reinen Rust-Umstiegs (14.12.2026)
+
+## 1. Desktop-Pet: Webview gegen Godot
+
+Gemessen mit `node e2e/pet-measure.mjs` auf einem unsichtbaren Windows-Desktop (zwei Monitore, RTX 5090 Laptop und
+Intel-Grafik). Shiori steht, das Pet-Fenster misst 300 × 440, der Chat zeigt ein 2D-Bild. Median aus drei Läufen zu je
+acht Sekunden, Summe aller Prozesse der App. Rohwerte: [`messungen/pet-2026-12-14.json`](messungen/pet-2026-12-14.json).
+
+| Zustand | CPU (ein Kern) | RAM (privat) | GPU 3D | Grafikspeicher NVIDIA | Geteilter Grafikspeicher |
+|---|---|---|---|---|---|
+| ohne Pet | 13 % | 394 MB | 3 % | 0 MB | 109 MB |
+| Webview, 30 Bilder/s | 23 % | 829 MB | 9 % | 0 MB | 315 MB |
+| **Godot, 30 Bilder/s** | **35 %** | **1.159 MB** | **11 %** | **431 MB** | **299 MB** |
+| Webview, 60 Bilder/s | 43 % | 954 MB | 8 % | 0 MB | 446 MB |
+| **Godot, 60 Bilder/s** | **28 %** | **1.186 MB** | **11 %** | **431 MB** | **302 MB** |
+
+- **Speicher:** Godot kostet rund 230–330 MB RAM mehr. Der Webview-Teil wird um 220–340 MB kleiner, Godot selbst
+  braucht aber rund 550 MB.
+- **CPU:** kein klarer Sieger. Die Läufe streuen mit Godot zwischen 26 und 38 %; bei 60 Bildern lag Godot niedriger.
+- **Grafikkarte:** Der Webview zeichnet auf der Intel-GPU, Godot auf der NVIDIA. Die 431 MB fehlen dort dem Sprachmodell.
+- **Gewinn:** Er liegt in der Darstellung (kein abgeschnittener Rahmen), nicht im Verbrauch.
+
+**Grenzen:** Entwicklungs-Build der App, Godot als Editor-Programm statt Export, feste Reihenfolge der Zustände, nur eine
+Figur und nur Stehen. Die GPU-Werte der beiden Karten sind nicht direkt vergleichbar.
+
+## 2. Figur im Chat (G3-Versuch)
+
+Einzelmessung, Figurfläche 636 × 1170 Pixel, CPU als Summe über alle Prozesse.
+
+| Darstellung | Bilder/s | CPU | Zusätzlicher Prozess |
+|---|---|---|---|
+| three.js (heute) | nicht gezählt, gedrosselt auf ~30 | 17 % | – |
+| three.js ohne Film-Look | nicht gezählt, gedrosselt auf ~30 | 19 % | – |
+| Godot, Bild zurück in die App | 15 (45 ms je Bild) | 75 % | 545 MB |
+
+## 3. Was der Pet-Umbau über einen Umstieg auf reines Rust verrät
+
+Der Umbau war klein (36 Dateien, rund 2.100 neue Zeilen), **weil** das Verhalten im Webview blieb. Godot ersetzt nur das
+Zeichnen. Genau der Teil, den ein reiner Rust-Umstieg zusätzlich verlangt, wurde nicht angefasst.
+
+| Teil | Umfang heute | Was der Umbau gezeigt hat | Schätzung |
+|---|---|---|---|
+| Backend | 82.000 Zeilen Rust, 14.000 in Crates | bleibt; über 400 Tauri-Befehle werden zu direkten Aufrufen | 2–3 Wochen |
+| Figur zeichnen (Pet) | 1.300 Zeilen GDScript, 600 Rust | **erledigt und übernehmbar**, auch Fenster, Klicks, Treffer | wenige Tage |
+| Pet-Verhalten, Posen, Federn, Mimik | 13.000 Zeilen `companion/`, 9.700 `avatar/` (mit Oberfläche) | muss nach Rust; Haarphysik kann Godot übernehmen | 4–6 Wochen |
+| Figur im Chatfenster | – | Rückbild zu langsam; braucht gemeinsame GPU-Textur oder eigenen wgpu-Renderer | 2–4 Wochen, hohes Risiko |
+| Oberfläche | rund 67.000 übrige Zeilen TypeScript | nicht berührt | 6–12 Wochen |
+| Tests, Updater, Tray, Dialoge, OBS-Overlay, Web-Client | 18.000 Zeilen Vitest, 155 E2E-Skripte | E2E hängt am Webview und müsste neu entstehen | 3–4 Wochen |
+
+**Summe: grob 4–7 Monate** bei Arbeit nacheinander. Die zweite Schätzung (2–5 Monate) war zu günstig: Sie rechnete die
+Posen- und Verhaltensschicht nicht einzeln und kannte das Problem mit der Figur im Chatfenster nicht. Der Prototyp auf
+`codex/native-rust-gui` (Iced, gut 30.000 neue Zeilen) kann den Posten Oberfläche verkürzen; wie viel davon
+übernehmbar ist, wurde nicht geprüft. Alle Wochenwerte sind Schätzungen, keine Messungen.
+
+**Was er brächte** (frühere Messung, Release-Build 0.7.10 gegen Prototyp): Chat mit Bild 126–146 statt 271–307 MB RAM und
+etwa 1 statt 11–15 % CPU. Mit Figur schrumpft der Vorteil, denn Godot bringt seine rund 550 MB in jedem Fall mit.
+
+## 4. Empfehlung
+
+1. **Kein Komplettumstieg vor 0.8.0.** Aufwand und Risiko stehen in keinem Verhältnis zu rund 150 MB im Chat.
+2. **Zuerst Godot verkleinern:** exportiertes Programm ohne Editor, Zeichnen auf der Intel-GPU, Fenster nur so groß wie nötig.
+   Dort liegen 550 MB RAM und 431 MB Grafikspeicher.
+3. **Danach, falls gewünscht, das Pet-Verhalten nach Rust holen** (4–6 Wochen). Das Pet-Webview entfiele, gemessen rund
+   215 MB. Der Schritt ist einzeln nützlich und wäre zugleich der erste Teil eines Umstiegs.
+4. Danach neu entscheiden, mit echten Zahlen aus Schritt 2 und 3.
