@@ -81,7 +81,7 @@ func open(data: Dictionary) -> String:
 	if _model == null:
 		return "model not readable"
 	if not data.path.to_lower().ends_with(".vrm"):
-		_brighter = 1.4
+		_brighter = 1.15
 	_shrink(state)
 	_view.add_child(_model)
 	# Die Pose kommt fertig an: nichts im Modell darf sie selbst bewegen.

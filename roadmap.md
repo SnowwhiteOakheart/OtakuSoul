@@ -124,8 +124,7 @@ zugänglicher oder verlässlicher, und was stärkt den Kern (Pet, Gedächtnis, P
     Schalter nur, wo `tools/fetch_godot.mjs` lief.
   - Live2D als Pet (bisher zeigt das Pet nur 3D-Modelle), Cartoon-Look für GLB, geschützte VRoid-Hub-Modelle.
   - Speicher: Godot braucht derzeit rund 570–670 MB RAM und 430–450 MB Grafikspeicher (zwei Monitore, Editor-Programm).
-  - Trefferprüfung bei GLB in Ruhe nachmessen (die Messung lief während einer Bewegung); Zubehör wie der Heiligenschein nimmt
-    noch keine Klicks an. Vollbild, Vordergrund und Kürzel sind auf dem unsichtbaren Desktop nicht prüfbar.
+  - Zubehör wie der Heiligenschein nimmt noch keine Klicks an; Helligkeit von GLB-Figuren auf dem echten Desktop beurteilen. Vollbild, Vordergrund und Kürzel sind auf dem unsichtbaren Desktop nicht prüfbar.
   - Linux (X11/XWayland, KWin-Brücke); reines Wayland bleibt eingeschränkt.
 - [ ] **G3 · Figur in der App.** Zwei Wege ausprobieren, dann entscheiden: Godot als Web-Export im Webview (ein Projekt für
   beide Orte, aber fertige Web-Vorlagen können keine GDExtensions; `gd_cubism` und die Haarphysik von `godot-vrm` haben
