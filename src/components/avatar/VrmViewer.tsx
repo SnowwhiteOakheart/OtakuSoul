@@ -267,7 +267,7 @@ export const VrmViewer = ({
     const remote = petRef.current?.godot?.(modelPath) ?? null;
     // Parsed without pictures for Godot: not the same model for a viewer that draws it.
     const cacheKey = remote ? `godot:${modelPath}` : modelPath;
-    const stage = createAvatarStage(container, modelPath, { pet: !!petRef.current, remote });
+    const stage = createAvatarStage(container, modelPath, { pet: !!petRef.current, remote, ownColors: true });
     stage.setTapHandler((touch) => onTouchRef.current?.(touch));
     resetViewRef.current = stage.resetView;
     petRef.current?.onStage(stage);

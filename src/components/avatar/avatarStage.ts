@@ -165,6 +165,8 @@ export interface AvatarStageOptions {
   pet?: boolean;
   /** Godot draws the figure: no WebGL here, every picture goes there (desktop pet). */
   remote?: GodotFigure | null;
+  /** The materials bring their finished colours (MToon): no film look over them, as in Godot. */
+  ownColors?: boolean;
 }
 
 /** Desktop pet: strongest light of a desktop colour beside the window (a bright, full one). */
@@ -213,7 +215,7 @@ export function createAvatarStage(container: HTMLElement, modelPath: string, opt
     renderer.setSize(container.clientWidth, container.clientHeight);
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     renderer.outputColorSpace = THREE.SRGBColorSpace;
-    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMapping = options.ownColors ? THREE.NoToneMapping : THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.05;
     if (pet) {
       renderer.shadowMap.enabled = true;

@@ -125,10 +125,17 @@ zugänglicher oder verlässlicher, und was stärkt den Kern (Pet, Gedächtnis, P
   - Speicher: Godot braucht derzeit rund 570–670 MB RAM und 430–450 MB Grafikspeicher (zwei Monitore, Editor-Programm).
   - Helligkeit von GLB-Figuren auf dem echten Desktop beurteilen. Vollbild, Vordergrund und Kürzel sind auf dem unsichtbaren Desktop nicht prüfbar.
   - Linux (X11/XWayland, KWin-Brücke); reines Wayland bleibt eingeschränkt.
-- [ ] **G3 · Figur in der App.** Zwei Wege ausprobieren, dann entscheiden: Godot als Web-Export im Webview (ein Projekt für
-  beide Orte, aber fertige Web-Vorlagen können keine GDExtensions; `gd_cubism` und die Haarphysik von `godot-vrm` haben
-  keinen Web-Build) oder als natives Fenster über dem Webview (volle Funktion, verdeckt aber Bedienelemente auf der
-  Figur). Das OBS-Overlay nutzt ebenfalls three.js und braucht eine eigene Lösung.
+- [ ] **G3 · Figur in der App.** Gemessen am 14.12.2026 (Chat, Figurfläche 636×1170 Pixel, Entwicklungs-Build):
+  - *Heutige Darstellung (three.js):* rund 17 % eines CPU-Kerns.
+  - *Godot zeichnet unsichtbar und schickt das Bild zurück:* Menüs bleiben über der Figur, aber nur 15 Bilder/s (45 ms je Bild),
+    rund 75 % eines Kerns und 545 MB für Godot. Versuch liegt auf dem lokalen Branch `versuch/g3-godot-rueckbild`.
+  - *Natives Fenster:* nicht gebaut. Über dem Webview verdeckt es Menüs und Dialoge; darunter braucht es ein durchsichtiges
+    Hauptfenster, und beim Verschieben läuft die Figur ein bis zwei Bilder hinterher.
+  - *Web-Export:* nicht gebaut, braucht die Export-Vorlagen; wäre wieder WebGL im selben Webview.
+
+  Der sichtbare Unterschied kam vor allem vom Film-Look (ACES) der alten Darstellung. Er ist für VRM abgeschaltet, die Farben
+  entsprechen jetzt Godot. **Empfehlung:** In der App bei three.js bleiben; Pose, Physik und Mimik sind ohnehin derselbe
+  Code wie beim Pet. **Entscheidung des Nutzers offen.**
 - [ ] **G4 · Alte Formate entfernen.** Inochi2D-Laufzeit, Importe, Hub-Katalog und Aka; Figuren mit Inochi2D-Puppe fallen
   mit Hinweis auf ihr Porträt zurück, Nutzerdateien bleiben liegen. MMD steht nicht auf der neuen Formatliste; vor dem
   Entfernen bestätigen. Dazu Paketgröße, Lizenzhinweise und Cubism Core für native Programme (Zustimmung wie A9).
