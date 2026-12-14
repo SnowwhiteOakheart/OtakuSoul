@@ -4217,6 +4217,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "otakusoul-figure-native"
+version = "0.1.0"
+dependencies = [
+ "windows",
+]
+
+[[package]]
 name = "otakusoul-lore"
 version = "0.1.0"
 dependencies = [

@@ -26,6 +26,7 @@
 | **Alle Prüfungen** | `npm run check` | Führt Oxlint, TypeScript TypeCheck, Vitest, Rustfmt, Clippy und Cargo Test aus |
 | **Agenten-Check (kompakt)** | `npm run check:agent [-- --fast\|--web\|--rust\|--json\|--keep-going]` | Kompakte Einzeiler je Schritt; gibt bei Fehlern nur Diagnose statt Voll-Log aus |
 | **Schneller Pre-Check** | `npm run check:fast` | Nur `docs:check`, Oxlint, `tsc --noEmit` und `cargo check --message-format=short` |
+| **Godot-Figur ansehen** | `npm run figure:demo` | Machbarkeit zu Roadmap G (nur Windows); vorher einmal `node tools/fetch_godot.mjs [Cubism-SDK.zip]`, siehe `docs/ai/companion-pet-overlay.md` |
 | **Doku-Links prüfen** | `npm run docs:check` | Prüft Verweise in `AI.md` & `ARCHITECTURE_INDEX.md` auf `docs/ai/*.md` |
 | **Übersetzungen prüfen** | `npm run i18n:check [-- datei.json]` | Fehlende/unbekannte Schlüssel, Platzhalter gegen `de.json` |
 | **Feste Oberflächentexte** | `npm run ui:literals` | Wörter in JSX-Text und `title`/`placeholder`/`aria-label`/`alt` ohne `t()`; Teil von `check:web`/`check:agent`, Ausnahmen (Einheiten, Produktnamen) in `tools/ui_literals_check.mjs` |

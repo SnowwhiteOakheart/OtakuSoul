@@ -2,6 +2,13 @@
 
 > Teilmodul von [`AI.md`](../../AI.md) (Index: [`ARCHITECTURE_INDEX.md`](../../ARCHITECTURE_INDEX.md)).
 
+## Godot-Figur (Roadmap G, noch nicht in der App)
+
+- **Aufbau:** `figure/` ist das Godot-Projekt (`main.gd` Fenster und Zeiger, `body.gd` Physik, `figure.gd` Darstellung, `models.gd` Laden zur Laufzeit, `link.gd` Verbindung). `node tools/fetch_godot.mjs [Cubism-SDK.zip]` lädt Godot und Add-ons (beides nicht versioniert), `npm run figure:demo` zeigt die Figur. Rust startet sie (`src-tauri/examples/figure_bridge.rs`) und schickt JSON-Zeilen über Loopback mit Einmal-Schlüssel: Monitore, Fensterkanten aus `desktop_windows::scan`, Zeiger. Reißt die Verbindung ab, beendet sich die Figur.
+- **Das Fenster gehört Rust:** Godots `mouse_passthrough` wirkt nur innerhalb des eigenen Prozesses (`HTTRANSPARENT`) und blockiert sonst den ganzen Desktop. Durchklicken geht über `WS_EX_TRANSPARENT | WS_EX_LAYERED`; die Figur meldet `hover`, Rust schaltet um. `WS_EX_NOACTIVATE`/`TOOLWINDOW` halten sie aus Fokus, Taskleiste und dem eigenen Fenster-Scan heraus.
+- **DPI:** Godot 4.8 kennt nur eine Skalierung für alle Monitore. Die Erweiterung `figure/native` setzt „je Monitor“, bevor das erste Fenster entsteht. Koordinaten kommen immer physisch aus Rust, nie aus `DisplayServer.screen_*` (dort ist die linke obere Ecke aller Monitore der Nullpunkt).
+- **Modelle:** Zur Laufzeit ruft Godot die Importschritte der VRM-Erweiterungen selbst auf; die Handaufrufe aus `import_vrm.gd` liefen doppelt. `.vrma` ohne Figur lädt das Add-on nicht, das übernimmt `models.gd`. VRM 0.x schaut nach -Z und wird gedreht.
+
 ## Begleiter (Companion) & Befehlspalette
 
 - **Companion-Zustand:** Die Hormone (`Neurohormones`, `apply_hormone_interaction`) bleiben, weil sie das Pet antreiben (`driveRef` in `DesktopPet.tsx`, Berührungen, Werte in `PetStatusCard`); Monitor-Reiter mit Schiebern, Gedanken-Notizblock und globale Ziele sind entfallen (B12). Erinnerungen mit Fälligkeit sind die Vorhaben der Figur (`memory/intentions.rs`); alte `companion/scratchpad.json`/`goals.json` bleiben unangetastet liegen.
