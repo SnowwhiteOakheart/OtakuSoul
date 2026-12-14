@@ -9,6 +9,11 @@ use std::io::{BufRead, BufReader, Write};
 use std::net::TcpListener;
 use std::time::Duration;
 
+/// One message per write: two threads write here, pieces of their lines must not mix.
+fn send(mut to: &std::net::TcpStream, message: &serde_json::Value) -> std::io::Result<()> {
+    to.write_all(format!("{message}\n").as_bytes())
+}
+
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     let mut args = std::env::args_os().skip(1);
     let (Some(godot), Some(project)) = (args.next(), args.next()) else {
@@ -44,7 +49,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     {
         win::prepare(hwnd);
         let desktop = win::desktop();
-        writeln!(&stream, "{desktop}")?;
+        send(&stream, &desktop)?;
         win::cover(hwnd, &desktop);
     }
     std::thread::spawn(move || {
@@ -61,14 +66,14 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let mut typed = stream.try_clone()?;
     std::thread::spawn(move || {
         for line in std::io::stdin().lock().lines().map_while(Result::ok) {
-            if writeln!(typed, "{line}").is_err() {
+            if typed.write_all(format!("{line}\n").as_bytes()).is_err() {
                 break;
             }
         }
         // The test is over: closing the connection ends the figure.
         let _ = typed.shutdown(std::net::Shutdown::Both);
     });
-    let mut out = stream;
+    let out = stream;
     let mut last = None;
     #[cfg(windows)]
     let mut pointer = None;
@@ -76,7 +81,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         let platforms = scan(0);
         if last.as_ref() != Some(&platforms) {
             let message = serde_json::json!({ "type": "platforms", "list": platforms });
-            if writeln!(out, "{message}").is_err() {
+            if send(&out, &message).is_err() {
                 break;
             }
             last = Some(platforms);
@@ -86,7 +91,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             && pointer != Some(now)
         {
             let message = serde_json::json!({ "type": "pointer", "x": now.0, "y": now.1 });
-            if writeln!(out, "{message}").is_err() {
+            if send(&out, &message).is_err() {
                 break;
             }
             pointer = Some(now);
