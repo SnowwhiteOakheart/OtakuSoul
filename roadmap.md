@@ -1,6 +1,6 @@
 # 🗺️ OtakuSoul – Roadmap (offen)
 
-> Stand: 06.12.2026 (nach 0.7.9, komplett überarbeitet nach einer Durchsicht von Code, Oberfläche und Screenshots).
+> Stand: 15.12.2026 (0.8.0 vorbereitet; zuletzt komplett überarbeitet am 06.12.2026).
 > Diese Datei ist die **einzige** Liste offener Punkte; `roadmap_abgeschlossen.md` (nur lokal, nicht im Repository)
 > enthält alles Erledigte. Die offenen Punkte der lokalen `Roadmap_DesktopPet.md` stehen jetzt unter C8.
 > Offene Punkte sind Vorschläge, keine zugesagten Features. Erledigtes wird abgehakt und beim nächsten Aufräumen
@@ -8,10 +8,9 @@
 
 ## Lage in einem Satz
 
-Die App ist breiter als geprüft: Vieles ist gebaut und durch Unit- und E2E-Tests gedeckt, aber noch nie unter echten
-Bedingungen gelaufen (A1 Rest, A3, C8 unter KDE, mehrere Pet-Funktionen), und die Nutzertests (T1) fehlen.
-**0.8 hat den Schwerpunkt Desktop-Pet** (Entscheidung 14.12.2026). Die Figur bleibt bei three.js, Schwerpunkt der Formate
-ist VRM (Entscheidung 15.12.2026, siehe G). Daneben A und V, keine neuen Funktionen außerhalb von G und C8.
+**0.8.0 ist vorbereitet** (15.12.2026, Schwerpunkt Desktop-Pet). Die Figur bleibt bei three.js; Formate sind VRM
+(Schwerpunkt), GLB/glTF, MMD und Live2D. Nach dem Release: bei pixiv melden (A1), Nutzertests (T1). Weiterhin nicht unter
+echten Bedingungen geprüft: Sync zwischen Geräten (A3, bewusst offen), C8 unter KDE und mehrere neue Pet-Funktionen.
 
 ## So ist priorisiert
 
@@ -25,17 +24,13 @@ zugänglicher oder verlässlicher, und was stärkt den Kern (Pet, Gedächtnis, P
 
 | # | Punkt | Nutzen | Aufwand | Braucht |
 |---|---|---|---|---|
-| **A** | **Absichern – Ausgeliefertes unter echten Bedingungen prüfen (0.8)** | | | |
-| A1 | VRoid Hub mit echtem Konto testen, dann bei pixiv melden | ★★★ | S | Release-Build, VRoid-Konto |
-| A2 | Musik: Rückkehr des Chat-Modells bei `Sequential` | ★ | S | GPU mit wenig freiem VRAM |
-| A3 | Sync zwischen Geräten und Sprechblasen im Alltag prüfen | ★★ | S | zwei Geräte, Nextcloud o. Ä. |
-| **G** | **Figur und Formate – vor 0.8.0** | | | |
-| G5 | Pet nicht abschneiden: Rest nach dem Loslassen beurteilen | ★ | S | echter Desktop |
-| G4 | Rest: Website zum Release, MMD klären | ★ | S | – |
+| **A** | **Absichern – nach dem 0.8-Release** | | | |
+| A1 | VRoid Hub: App bei pixiv melden | ★★★ | S | veröffentlichtes 0.8.0 |
+| A3 | Sync zwischen Geräten unter echten Bedingungen prüfen | ★★ | S | zwei Geräte, Nextcloud o. Ä. |
 | **V** | **Verfeinern – Einsteigersicht und Verlässlichkeit** | | | |
 | V6 | Große Dateien außerhalb des Pets zerlegen | ★ | M | – |
 | **T** | **Wartet auf Tester – erst nach deren Rückmeldung** | | | |
-| T1 | Nutzertests mit 2–3 Einsteigern | ★★★ | S | Testpersonen |
+| T1 | Nutzertests mit 2–3 Einsteigern (nach 0.8) | ★★★ | S | Testpersonen |
 | T3 | Hauptnavigation bündeln (11 → ~7 Bereiche) | ★★ | M | Befunde aus T1 |
 | **B** | **Als Nächstes – baut auf Vorhandenem auf** | | | |
 | B4 | Teilen: erster echter Durchlauf über ein Issue | ★★ | S | dein GitHub-Konto, Repo-Einstellung |
@@ -84,42 +79,19 @@ zugänglicher oder verlässlicher, und was stärkt den Kern (Pet, Gedächtnis, P
 
 ---
 
-## A. Absichern – Ausgeliefertes unter echten Bedingungen prüfen (0.8)
+## A. Absichern – nach dem 0.8-Release
 
-> Diese Funktionen sind seit 0.7.2–0.7.9 enthalten, aber noch nicht unter echten Bedingungen geprüft. Ein Fehler hier
-> trifft sofort Nutzer, deshalb zuerst. Mit A und T1 ist 0.8 fertig (V5 erledigt 08.12.2026). (A4 ist jetzt T1, A6 war „Kleine Altlasten“ und ist erledigt; V1–V4 erledigt 06.12.2026;
-> A5 als E12 geparkt.)
+> Für 0.8 entschieden am 15.12.2026: VRoid Hub ist mit echtem Konto geprüft, A2 (Rückkehr des Chat-Modells nach der
+> Musik) per GPU-Test bestätigt, die Sprechblasen passen, G4/G5 sind erledigt. Sync bleibt bewusst ungeprüft.
 
-- [ ] **A1 · VRoid Hub mit echtem Konto testen, dann bei pixiv melden.** Nur mit Secret möglich
-  (`VROID_CLIENT_SECRET=… npm run tauri:linux` oder Release-Build): Anmeldung, Liste, Hinzufügen, Laden im Chat und im
-  Desktop-Pet, Token-Erneuerung, Abmelden. Danach bei pixiv melden (Prüfung zur „Certified App“,
+- [ ] **A1 · VRoid Hub bei pixiv melden** – nach der Veröffentlichung von 0.8.0 (Prüfung zur „Certified App“,
   <https://developer.vroid.com/en/api/recognize.html>); bis dahin liefert VRoid Hub nur eigene und zum Download
   freigegebene Modelle, mit Ratenlimit je App. Rahmen und Pflichten: siehe [Referenz: VRoid Hub](#referenz-vroid-hub).
-  Stand 11.12.2026: Anmeldung mit echtem Konto im Release-Build klappt; Liste, Laden im Chat/Pet, Token-Erneuerung und
-  Abmelden einmal bewusst durchgehen, dann melden.
-- [ ] **A2 · Musik – letzter Rest.** Klang, Überblenden und Nachladen in einer frischen Installation (leeres Profil)
-  vom Nutzer geprüft (11.12.2026). Offen nur noch: Rückkehr des Chat-Modells bei Plan `Sequential` (tritt nur mit wenig freiem VRAM auf).
-- [ ] **A3 · Sync zwischen Geräten und Sprechblasen im Alltag prüfen.** Sync: zwei Geräte gegen Nextcloud und einen
-  geteilten Ordner, Hinweis beim Start, Wiederherstellen mit Sicherheitskopie – dabei prüfen, ob vor dem Wiederherstellen
-  eine kurze Vorschau fehlt (was ersetzt wird: Chats, Nachrichten, Erinnerungen seit dem Stand; die Sicherheitskopie gibt
-  es schon). Protokoll-Test gegen eigene Nextcloud: `cargo test --lib real_webdav_server -- --ignored` (siehe
-  `docs/ai/memory-sqlite.md`). Sprechblasen: passt die Satzaufteilung nach Textlänge zur echten Stimme, auch bei
-  Erzählerstimme für Aktionen?
-
-## G. Figur und Formate (vor 0.8.0)
-
-> Entscheidung 15.12.2026: Die Figur bleibt bei three.js. Der Godot-Versuch (G1–G3, 14.12.2026) brachte dem Pet keinen
-> messbaren Vorteil, kostete aber 229 MB Grafikspeicher auf der NVIDIA, einen zweiten Prozess und eine zweite Darstellung.
-> Er liegt vollständig auf dem Branch `archiv/godot-figur`, Zahlen in `docs/messung-figur-und-rust-umstieg-2026-12-14.md`.
-> Formate: Schwerpunkt VRM (mit VRoid Studio für Nutzer am leichtesten zu erstellen), daneben glTF/GLB und Live2D Cubism.
-> Inochi2D ist entfernt.
-
-- [ ] **G5 · Pet nicht abschneiden – Rest.** Geprüft am 15.12.2026: Beim Hängen wird das Fenster schon doppelt so breit und
-  bleibt es bis nach dem Aufstehen; die Breite reicht. Abgeschnitten wurde der Körper unten, weil nach dem Fallen nur Gelenke
-  auf dem Boden lagen (behoben: Rumpf und Gliedmaßen zählen mit ihrer Dicke). Offen: Im ersten Moment nach dem Loslassen an
-  der Hüfte (rund 0,3 s) ragt die Figur noch über den unteren Rand; auf dem echten Desktop beurteilen.
-- [ ] **G4 · Alte Formate – Rest:** Website (`docs/index.html`, `docs/de/index.html`) zum 0.8.0-Release anpassen, vorher
-  beschreibt sie 0.7.10. MMD steht nicht auf der Formatliste; vor dem Entfernen bestätigen.
+- [ ] **A3 · Sync zwischen Geräten prüfen** (bewusst nicht vor 0.8, kein zweites Gerät): zwei Geräte gegen Nextcloud und
+  einen geteilten Ordner, Hinweis beim Start, Wiederherstellen mit Sicherheitskopie – dabei prüfen, ob vor dem
+  Wiederherstellen eine kurze Vorschau fehlt (was ersetzt wird: Chats, Nachrichten, Erinnerungen seit dem Stand).
+  Protokoll-Test gegen eigene Nextcloud: `cargo test --lib real_webdav_server -- --ignored` (siehe
+  `docs/ai/memory-sqlite.md`).
 
 ## V. Verfeinern – Einsteigersicht und Verlässlichkeit
 
@@ -140,7 +112,7 @@ zugänglicher oder verlässlicher, und was stärkt den Kern (Pet, Gedächtnis, P
 > Punkte in A/V eintragen. Ohne signierte Installer (E12) gehört die Warnung beim ersten Start zur Aufgabe 1:
 > vorher kurz erklären, sonst misst T1 nur die Warnung.
 
-- [ ] **T1 · Nutzertests mit 2–3 Einsteigern** anhand einer Aufgabenliste; Befunde hier als neue Punkte eintragen.
+- [ ] **T1 · Nutzertests mit 2–3 Einsteigern** (nach dem 0.8-Release) anhand einer Aufgabenliste; Befunde hier als neue Punkte eintragen.
   Ohne Hilfe vorlesen, beobachten, wo gezögert wird, Zeit pro Aufgabe notieren:
   1. „Richte die App so ein, dass eine Figur dir antworten kann.“
   2. „Unterhalte dich mit einer Figur, die dir gefällt, und lass eine Antwort neu schreiben.“
