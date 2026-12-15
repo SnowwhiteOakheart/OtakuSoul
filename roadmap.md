@@ -36,6 +36,7 @@ zugänglicher oder verlässlicher, und was stärkt den Kern (Pet, Gedächtnis, P
 | B4 | Teilen: erster echter Durchlauf über ein Issue | ★★ | S | dein GitHub-Konto, Repo-Einstellung |
 | B7 | Benachrichtigungsklick unter macOS (Windows und Linux erledigt) | ★ | M | Mac |
 | B8 | Charakter-VRMs: Modelle für die übrigen Hub-Figuren | ★★ | S | – |
+| B17 | Brett- und Minispiele mit den Figuren, später offen für den Hub | ★★ | M → L | – |
 | **C** | **Später – größere Vorhaben** | | | |
 | C8 | Desktop-Pet perfektionieren (Fenster-Interaktion bleibt Kern) | ★★★ | L | Zeit, Windows/KDE-Prüfplatz |
 | C1 | Zugriff von unterwegs (Relay), danach Handy-App | ★★★ | XL | Relay-Dienst, Sicherheitskonzept |
@@ -145,6 +146,19 @@ zugänglicher oder verlässlicher, und was stärkt den Kern (Pet, Gedächtnis, P
 - [ ] **B8 · Charakter-VRMs – Rest:** Das Nachziehen für ältere Kopien der Starter-Karten und der Ladeknopf im Chat
   (`MissingVrmHint`) stehen seit 14.12.2026. Offen ist die VRM-Produktion für die übrigen Hub-Figuren
   (Liste und Batch-Workflow in `otakusoul-data/ROADMAP.md`).
+- [ ] **B17 · Brett- und Minispiele mit den Figuren** (Idee 15.12.2026, nach 0.8): Vier gewinnt und Ähnliches mit einer
+  oder mehreren Figuren spielen, auch mit dem Desktop-Pet neben dem Spielfeld. Grundsatz: **Die Züge macht eine kleine
+  Spiel-KI** (etwa Minimax, Stärke nach dem Wesen der Figur), das LLM kommentiert nur (Wesen, Gedächtnis, Necken,
+  Freude über einen Sieg), denn LLMs halten Regeln nicht verlässlich ein. Vorbild ist die Aufteilung der 5e-Engine:
+  Regeln im Code, Erzählung vom Modell.
+  - **Stufe 1 (M):** zwei bis drei eingebaute Spiele (z. B. Vier gewinnt, Schiffe versenken, Mühle) mit Kommentaren der
+    Figur, in Chat oder Gruppenchat und am Pet.
+  - **Stufe 2 (L):** offene Schnittstelle, damit andere eigene Spiele bauen und über den Hub teilen. Hub-Spiele sind
+    fremder Code: Sie laufen in der QuickJS-Sandbox der JavaScript-Regeln (`services/scriptSandbox/`, Speicher- und
+    Zeitgrenze, kein Zugriff auf die App). Die Schnittstelle bleibt schmal: Zustand, erlaubte Züge, Zug ausführen,
+    Gewinner, Text an die Figur. Dargestellt wird über ein einfaches Schema aus Raster und Spielsteinen statt über
+    eigenes HTML, damit nicht jeder Beitrag einzeln auf Sicherheit geprüft werden muss. Eingereicht wird über den
+    Beitragsweg von B4. Erst nach Stufe 1 festlegen, sonst ist die Schnittstelle falsch geschnitten.
 
 ## C. Später – größere Vorhaben
 
