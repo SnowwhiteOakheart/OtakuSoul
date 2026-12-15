@@ -151,8 +151,16 @@ zugänglicher oder verlässlicher, und was stärkt den Kern (Pet, Gedächtnis, P
   Spiel-KI** (etwa Minimax, Stärke nach dem Wesen der Figur), das LLM kommentiert nur (Wesen, Gedächtnis, Necken,
   Freude über einen Sieg), denn LLMs halten Regeln nicht verlässlich ein. Vorbild ist die Aufteilung der 5e-Engine:
   Regeln im Code, Erzählung vom Modell.
-  - **Stufe 1 (M):** zwei bis drei eingebaute Spiele (z. B. Vier gewinnt, Schiffe versenken, Mühle) mit Kommentaren der
-    Figur, in Chat oder Gruppenchat und am Pet.
+  - **Aufteilung:** Regeln, Spielfeld, Gewinner und die Züge der Figur sind reiner Code (deterministisch, testbar). Das
+    Wesen stellt nur Regler der Spiel-KI ein (Stärke, Risiko, Bluff). Das LLM kommentiert, neckt und erinnert sich an
+    frühere Partien; Gesten, Gesicht, Sprechblase und Stimme am Avatar. Ohne laufendes Modell kommentiert die Figur mit
+    Vorlagensätzen, die Spiele bleiben spielbar. Bei Mäxchen entscheidet der Code, ob gelogen wird, das LLM formuliert
+    die Ansage; bei Wer bin ich und Wortketten prüft der Code Lösung bzw. Wortliste.
+  - **Stufe 1 (M):** Vier gewinnt (legt die Schnittstelle fest), Schiffe versenken (verdeckte Information), Mäxchen
+    (mehrere Figuren, Würfel, Bluff). Am Pet Schere-Stein-Papier mit Handgesten (merkt sich Deine Muster).
+  - **Danach eingebaut, je nach Anklang:** zu zweit Mühle, Dame, Reversi, Gomoku; in der Gruppe Würfelspiele nach Art von
+    Kniffel, Wer bin ich / 20 Fragen, Wortketten / Stadt-Land-Fluss, ein Laufspiel für bis zu vier; am Pet Hütchenspiel
+    und Verstecken hinter Fenstern. Kein Schach (Aufwand, Erwartungen, Lizenz fremder Engines).
   - **Stufe 2 (L):** offene Schnittstelle, damit andere eigene Spiele bauen und über den Hub teilen. Hub-Spiele sind
     fremder Code: Sie laufen in der QuickJS-Sandbox der JavaScript-Regeln (`services/scriptSandbox/`, Speicher- und
     Zeitgrenze, kein Zugriff auf die App). Die Schnittstelle bleibt schmal: Zustand, erlaubte Züge, Zug ausführen,
