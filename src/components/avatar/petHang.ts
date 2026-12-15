@@ -75,6 +75,7 @@ const SKIRT = /skirt|スカート|dress|apron|coat|cloth/i;
 
 const DOWN = new THREE.Vector3(0, -1, 0);
 const UP = new THREE.Vector3(0, 1, 0);
+const TURN = new THREE.Quaternion();
 const AXIS_X = new THREE.Vector3(1, 0, 0);
 
 /** Bones the ragdoll turns; getting up blends in from their last turns over `DOLL_BLEND_S`. */
@@ -355,25 +356,36 @@ export class HangRig {
     return out.multiplyScalar(along / Math.max(1e-6, ray.dot(normal))).add(origin);
   }
 
-  /** The lowest point of the body (world y): soles, head top, hands, knees, hips. */
+  /**
+   * The lowest point of the body (world y). Each part counts as a ball around its bone, so the
+   * back, the chest and the thighs rest on the floor too, not only the joints (lying on its back
+   * the body otherwise sank below the window edge).
+   */
   private lowest() {
-    const up = this.a.copy(UP).applyQuaternion(this.turn);
     let lowest = Infinity;
-    const at = (name: VRMHumanBoneName, along = 0) => {
+    const at = (name: VRMHumanBoneName, radius: number, up = 0) => {
       const node = this.bone(name);
       if (!node) return;
-      const y = node.getWorldPosition(this.b).addScaledVector(up, along).y;
+      const point = node.getWorldPosition(this.b);
+      // Along the bone's own up (the head's middle lies above the head bone).
+      if (up) point.addScaledVector(this.a.copy(UP).applyQuaternion(node.getWorldQuaternion(TURN)), up * this.height);
+      const y = point.y - radius * this.height;
       if (y < lowest) lowest = y;
     };
-    at('head', 0.12 * this.height);
-    at('head', -0.06 * this.height);
-    at('hips', -0.05 * this.height);
+    at('head', 0.075, 0.06);
+    at('neck', 0.035);
+    at('hips', 0.07);
+    at('spine', 0.07);
+    at('chest', 0.07);
+    at('upperChest', 0.065);
     for (const side of ['left', 'right'] as const) {
-      at(`${side}Hand`);
-      at(`${side}UpperArm`);
-      at(`${side}LowerArm`);
-      at(`${side}LowerLeg`);
-      at(`${side}Foot`, -0.04 * this.height);
+      at(`${side}UpperArm`, 0.03);
+      at(`${side}LowerArm`, 0.025);
+      at(`${side}Hand`, 0.025);
+      at(`${side}UpperLeg`, 0.05);
+      at(`${side}LowerLeg`, 0.035);
+      at(`${side}Foot`, 0.045);
+      at(`${side}Toes`, 0.02);
     }
     return lowest === Infinity ? 0 : lowest;
   }

@@ -30,7 +30,7 @@ zugänglicher oder verlässlicher, und was stärkt den Kern (Pet, Gedächtnis, P
 | A2 | Musik: Rückkehr des Chat-Modells bei `Sequential` | ★ | S | GPU mit wenig freiem VRAM |
 | A3 | Sync zwischen Geräten und Sprechblasen im Alltag prüfen | ★★ | S | zwei Geräte, Nextcloud o. Ä. |
 | **G** | **Figur und Formate – vor 0.8.0** | | | |
-| G5 | Pet nicht mehr am Fensterrand abschneiden (größere Zeichenfläche) | ★★ | M | – |
+| G5 | Pet nicht abschneiden: Rest nach dem Loslassen beurteilen | ★ | S | echter Desktop |
 | G4 | Rest: Website zum Release, MMD klären | ★ | S | – |
 | **V** | **Verfeinern – Einsteigersicht und Verlässlichkeit** | | | |
 | V6 | Große Dateien außerhalb des Pets zerlegen | ★ | M | – |
@@ -114,10 +114,10 @@ zugänglicher oder verlässlicher, und was stärkt den Kern (Pet, Gedächtnis, P
 > Formate: Schwerpunkt VRM (mit VRoid Studio für Nutzer am leichtesten zu erstellen), daneben glTF/GLB und Live2D Cubism.
 > Inochi2D ist entfernt.
 
-- [ ] **G5 · Pet nicht abschneiden.** Hängende und schwingende Figuren werden am Rand des Pet-Fensters abgeschnitten. Idee:
-  durchsichtige Zeichenfläche dreimal so breit und doppelt so hoch, die Figur im Kasten in der Mitte (Gegenprobe kostete
-  etwas GPU-Last, keinen belegbaren RAM und keinen NVIDIA-Speicher). Dafür Physik, Fensterkanten, Klick-Durchlass, Blasen und Menüs auf den Kasten
-  umrechnen.
+- [ ] **G5 · Pet nicht abschneiden – Rest.** Geprüft am 15.12.2026: Beim Hängen wird das Fenster schon doppelt so breit und
+  bleibt es bis nach dem Aufstehen; die Breite reicht. Abgeschnitten wurde der Körper unten, weil nach dem Fallen nur Gelenke
+  auf dem Boden lagen (behoben: Rumpf und Gliedmaßen zählen mit ihrer Dicke). Offen: Im ersten Moment nach dem Loslassen an
+  der Hüfte (rund 0,3 s) ragt die Figur noch über den unteren Rand; auf dem echten Desktop beurteilen.
 - [ ] **G4 · Alte Formate – Rest:** Website (`docs/index.html`, `docs/de/index.html`) zum 0.8.0-Release anpassen, vorher
   beschreibt sie 0.7.10. MMD steht nicht auf der Formatliste; vor dem Entfernen bestätigen.
 
