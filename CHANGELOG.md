@@ -1,5 +1,11 @@
 # Changelog
 
+## [Unveröffentlicht]
+
+### Neu
+
+- Minispiele mit Deinen Figuren: Im Chat startest Du über „+“ → „Spielen“ eine Partie Vier gewinnt gegen die Figur. Wie stark sie spielt, hängt von ihrem Wesen ab (oder Du stellst Leicht bzw. Stark ein); sie kommentiert Drohungen, Abwehr und Siege, merkt sich die Bilanz und zeigt ihre Laune am Avatar. Kommentare kommen aus festen Sätzen oder auf Wunsch vom Chat-Modell. Das Spiel landet nicht im Chatverlauf.
+
 ## [0.8.1]
 
 ### Geändert

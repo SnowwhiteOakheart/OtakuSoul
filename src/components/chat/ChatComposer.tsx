@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Clapperboard, Ear, FileText, Lightbulb, Loader2, Paperclip, PenLine, Plus, Send, Square, X } from 'lucide-react';
+import { Clapperboard, Ear, FileText, Gamepad2, Lightbulb, Loader2, Paperclip, PenLine, Plus, Send, Square, X } from 'lucide-react';
 import { DropdownMenu } from '../ui/DropdownMenu';
 import { useAppStore, useStoreFields } from '../../store/useAppStore';
 import { errorFix } from '../../utils/errorFixes';
@@ -17,6 +17,7 @@ import { DEFAULT_CHAT_STYLE } from '../../utils/settingDefaults';
 import { GROUP_AUTO_MAX_REPLIES, GROUP_AUTO_PAUSE_MS, chatSpeakers, presentedAs, repliesSinceUser } from '../../utils/groupChat';
 import { fillQuickReply, usesInput } from '../../utils/quickReplies';
 import type { QuickReply } from '../../types/generated/QuickReply';
+import { useGameStore } from '../../games/gameStore';
 
 /**
  * Message input with send/abort, voice controls and the context meter. Owns the draft so
@@ -261,6 +262,14 @@ export const ChatComposer: React.FC = () => {
               { id: 'attach', label: t('chat.attach'), icon: Paperclip, hint: t('chat.attachHint'), disabled: files.length >= MAX_FILES, onSelect: () => fileInput.current?.click() },
               { id: 'reply-ideas', label: t('chat.replyIdeas'), icon: Lightbulb, hint: t('chat.replyIdeasHint'), disabled: !activeChatId || isChatLoading || !!chatLoadError || isGenerating || helpKind !== null, onSelect: () => void askForIdeas() },
               { id: 'write-for-me', label: t('chat.writeForMe'), icon: PenLine, hint: t('chat.writeForMeHint'), disabled: !activeChatId || isChatLoading || !!chatLoadError || isGenerating || helpKind !== null, onSelect: () => void writeForMe() },
+              {
+                id: 'game',
+                label: t('games.play'),
+                icon: Gamepad2,
+                hint: t('games.playHint'),
+                disabled: !activeChatId || isChatLoading || !!chatLoadError,
+                onSelect: () => activeChatId && useGameStore.getState().openGame(activeChatId),
+              },
               {
                 id: 'direction',
                 label: t('chat.directionLabel'),

@@ -1,6 +1,7 @@
 import { invoke } from '@tauri-apps/api/core';
 import type { PetGuestChatRequest } from '../../types/generated/PetGuestChatRequest';
 import type { PetRemarkRequest } from '../../types/generated/PetRemarkRequest';
+import type { GameRemarkRequest } from '../../types/generated/GameRemarkRequest';
 import type { PetAmbient, PetWeather } from '../desktopPet';
 import type {
   CompanionPlugin,
@@ -136,6 +137,11 @@ export const companionApi = {
   /** One short line of the character about what just happened to the pet; nothing goes into the chat. */
   petRemark: async (request: PetRemarkRequest): Promise<string> => {
     return await invoke<string>('pet_remark', { request });
+  },
+
+  /** One short line of the character about a mini-game move; nothing goes into the chat. */
+  gameRemark: async (request: GameRemarkRequest): Promise<string> => {
+    return await invoke<string>('game_remark', { request });
   },
 
   /** The guest pet's answer to what the user said to it (one bubble; no chat is touched). */

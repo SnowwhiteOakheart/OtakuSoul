@@ -145,6 +145,9 @@ export function startMockLlm() {
       // The guest pet's own talk: `stats.guestReply` answers it.
       const isGuestTalk = system.includes('[DESKTOP PET — GUEST TALK]');
       if (isGuestTalk) (stats.guestTalks ??= []).push(request.messages ?? []);
+      // Mini-game comments (B17): `stats.gameRemark` answers them.
+      const isGameRemark = system.includes('[MINI-GAME — REMARK]');
+      if (isGameRemark) (stats.gameRemarks ??= []).push(system);
       if (isChat) {
         stats.chat += 1;
         stats.lastChatSystemPrompt = system;
@@ -281,6 +284,8 @@ export function startMockLlm() {
                 ? '1girl, shrine gate, night, lanterns'
               : isGuestTalk
                 ? stats.guestReply ?? '*winkt* Schön, dich zu sehen!'
+              : isGameRemark
+                ? stats.gameRemark ?? 'Na warte, gleich hab ich dich!'
               : (isChat && stats.chatReply) || (toolReply(request.messages ?? []) ?? REPLY);
       for (const [matches, flag, cancelled] of [
         [isRouting, 'stallRouting', 'cancelledRouting'],

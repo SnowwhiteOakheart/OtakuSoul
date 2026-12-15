@@ -940,6 +940,15 @@ pub async fn pet_remark(
     crate::modules::pet_remark::remark_seeing(&state.inference_client, request, Some(screen)).await
 }
 
+/// One short line of the character about a mini-game move; nothing is stored, no chat touched.
+#[tauri::command]
+pub async fn game_remark(
+    state: tauri::State<'_, crate::state::AppState>,
+    request: crate::modules::game_remark::GameRemarkRequest,
+) -> Result<String, String> {
+    crate::modules::game_remark::remark(&state.inference_client, request).await
+}
+
 /// The guest pet answers what the user said to it (one bubble; nothing stored, no chat touched).
 #[tauri::command]
 pub async fn pet_guest_chat(
