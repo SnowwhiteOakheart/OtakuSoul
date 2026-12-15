@@ -1260,7 +1260,6 @@ export const DesktopPet: React.FC = () => {
           characterId={pet.characterId}
           characterName={pet.characterName ?? ''}
           nature={nature}
-          showHand={(glyph) => say(glyph, BUBBLE_MS)}
           playGesture={playLocalGesture}
           onClose={() => setRpsOpen(false)}
           t={t}

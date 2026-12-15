@@ -10,14 +10,13 @@ beforeEach(() => localStorage.clear());
 
 describe('PetRpsPanel', () => {
   it('plays a round: the pet shows its hand, gestures and keeps score and your habits', () => {
-    const showHand = vi.fn();
     const playGesture = vi.fn();
     render(
-      <PetRpsPanel characterId="ayu" characterName="Ayu" nature="curious" showHand={showHand} playGesture={playGesture} onClose={vi.fn()} t={translate} />,
+      <PetRpsPanel characterId="ayu" characterName="Ayu" nature="curious" playGesture={playGesture} onClose={vi.fn()} t={translate} />,
     );
     expect(screen.getByText('Schere, Stein, Papier – was nimmst du?')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Stein' }));
-    expect(showHand).toHaveBeenCalledWith(expect.stringMatching(/✊|✋|✌️/));
+    expect(document.querySelector('[data-pet-rps-round]')?.getAttribute('data-pet-rps-round')).toMatch(/^rock:(rock|paper|scissors)$/);
     expect(['happy', 'sad', 'surprised']).toContain(playGesture.mock.calls[0]![0]);
     expect(loadHands('ayu')).toEqual(['rock']);
     const record = loadRecord('rps', 'ayu');

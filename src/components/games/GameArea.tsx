@@ -1,4 +1,7 @@
-import { CircleDot, Dices, Ship, X, type LucideIcon } from 'lucide-react';
+import { X } from 'lucide-react';
+import connectFourCover from '../../assets/games/cover-connect-four.webp';
+import battleshipCover from '../../assets/games/cover-battleship.webp';
+import maexchenCover from '../../assets/games/cover-maexchen.webp';
 import { useStoreFields } from '../../store/useAppStore';
 import { useTranslation } from '../../i18n';
 import type { TranslationKey } from '../../i18n/types';
@@ -8,10 +11,10 @@ import { ConnectFourCard } from './ConnectFourCard';
 import { BattleshipCard } from './BattleshipCard';
 import { MaexchenCard } from './MaexchenCard';
 
-const GAMES: Record<GameId, { icon: LucideIcon; title: TranslationKey; hint: TranslationKey }> = {
-  connectFour: { icon: CircleDot, title: 'games.connectFour.name', hint: 'games.connectFour.hint' },
-  battleship: { icon: Ship, title: 'games.battleship.name', hint: 'games.battleship.hint' },
-  maexchen: { icon: Dices, title: 'games.maexchen.name', hint: 'games.maexchen.hint' },
+const GAMES: Record<GameId, { cover: string; title: TranslationKey; hint: TranslationKey }> = {
+  connectFour: { cover: connectFourCover, title: 'games.connectFour.name', hint: 'games.connectFour.hint' },
+  battleship: { cover: battleshipCover, title: 'games.battleship.name', hint: 'games.battleship.hint' },
+  maexchen: { cover: maexchenCover, title: 'games.maexchen.name', hint: 'games.maexchen.hint' },
 };
 
 /**
@@ -53,16 +56,18 @@ function GamePicker({ onPick, onClose }: { onPick: (game: GameId) => void; onClo
       </div>
       <div className="mt-2 grid gap-2 sm:grid-cols-3">
         {GAME_IDS.map((id) => {
-          const { icon: Icon, title, hint } = GAMES[id];
+          const { cover, title, hint } = GAMES[id];
           return (
             <button
               key={id}
               type="button"
               onClick={() => onPick(id)}
               data-game-pick={id}
-              className="flex items-start gap-2.5 rounded-xl border border-slate-700/70 bg-slate-800/50 p-3 text-left hover:border-accent-500/60 hover:bg-slate-800"
+              aria-label={t(title)}
+              title={t(hint)}
+              className="flex items-center gap-3 rounded-xl border border-slate-700/70 bg-slate-800/50 p-2 text-left hover:border-accent-500/60 hover:bg-slate-800"
             >
-              <Icon className="mt-0.5 h-5 w-5 shrink-0 text-accent-300" aria-hidden />
+              <img src={cover} alt="" className="h-16 w-16 shrink-0 rounded-lg" draggable={false} />
               <span>
                 <span className="block text-sm font-medium text-slate-100">{t(title)}</span>
                 <span className="block text-xs text-slate-400">{t(hint)}</span>

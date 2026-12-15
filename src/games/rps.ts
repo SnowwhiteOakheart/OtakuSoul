@@ -8,7 +8,6 @@ import type { PlayStyle } from './types';
  */
 export type Hand = 'rock' | 'paper' | 'scissors';
 export const HANDS: Hand[] = ['rock', 'paper', 'scissors'];
-export const HAND_GLYPH: Record<Hand, string> = { rock: '✊', paper: '✋', scissors: '✌️' };
 const BEATS: Record<Hand, Hand> = { rock: 'scissors', paper: 'rock', scissors: 'paper' };
 const BEATEN_BY: Record<Hand, Hand> = { rock: 'paper', paper: 'scissors', scissors: 'rock' };
 
