@@ -344,7 +344,7 @@ npm run tauri dev          # Entwicklung mit Hot Reload (Linux: npm run tauri:li
 npm run tauri build        # installierbares Paket für dein System
 ```
 
-Qualitätsprüfungen (GitHub Actions prüft jeden Push unter Linux; die End-to-End-Suite läuft nur lokal):
+Qualitätsprüfungen (es gibt kein CI für die Prüfungen – alles läuft lokal; GitHub Actions baut nur die Release-Pakete):
 
 ```bash
 npm run check      # oxlint, tsc, vitest, cargo fmt, clippy, cargo test
