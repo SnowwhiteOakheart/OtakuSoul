@@ -1,6 +1,6 @@
 # Changelog
 
-## [Unveröffentlicht]
+## [0.8.0]
 
 ### Neu
 
@@ -18,12 +18,23 @@
 - Gast-Pet kann von selbst aus dem offenen Gruppenchat kommen und geht wieder mit ihm.
 - Gast-Pet: Das kurze Gespräch bleibt auf Wunsch als eigener Chat der Gast-Figur erhalten.
 - Figur als Komplettpaket weitergeben: Im Charakter-Archiv speicherst Du Karte, Lorebooks und Stimme in einer Datei (`.otakusoul`), dazu den 3D-Avatar, wenn seine Lizenz das erlaubt. Freunde lesen sie über „Importieren“ ein. Schlüssel, geklonte Stimmen und VRoid-Hub-Modelle bleiben bei Dir.
+- Die vier Einsteigerfiguren (Shiori Amane, Sota Minase, Lirwen, Faelion) bringen eigene VRM-1.0-Avatare mit. Figuren aus dem Hub ohne eigenes Modell holen es per Knopf im Chat nach; ältere Kopien der Einsteigerkarten erben es.
+
+### Geändert
+
+- VRM-Figuren zeigen ihre Farben so, wie das Modell sie mitbringt (ohne Film-Look darüber).
+
+### Entfernt
+
+- Inochi2D-Avatare samt Laufzeit und Beispielpuppe. Wer sie benutzt hat, sieht wieder das Porträt und einmalig einen Hinweis; die Dateien bleiben liegen. VRM, GLB/glTF, MMD und Live2D bleiben.
 
 ### Behoben
 
 - Mitgelieferte Figuren behalten beim Bearbeiten ihre Chats, ihr Gedächtnis und die Bindung zum Desktop-Pet.
 - Bildschirmfoto eines bestimmten Fensters: Ist das Fenster nicht zu finden, gibt es eine Meldung statt eines Bildes vom ganzen Bildschirm.
 - Desktop-Pet: Die Statuskarte zeigt wieder die Uhrzeit, zu der Du meist kommst, statt des Platzhalters.
+- Die 3D-Figur im Hauptfenster zeichnet nicht mehr weiter, solange die App im Tray liegt.
+- Desktop-Pet: Nach dem Fallen sinkt die liegende Figur nicht mehr unter den Fensterrand.
 
 ## [0.7.10]
 
