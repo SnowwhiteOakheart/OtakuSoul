@@ -7,6 +7,8 @@ import { CUPS, applySwap, planShuffle, type ShellsPlan } from '../../../games/sh
 import { addToRecord, loadRecord } from '../../../games/gamePrefs';
 import { playStyle } from '../../../games/playStyle';
 import type { Nature } from './petTemperament';
+import cupImage from '../../../assets/games/shells-cup.webp';
+import ballImage from '../../../assets/games/shells-ball.webp';
 
 const GAME = 'shells';
 const START = [0, 1, 2];
@@ -103,12 +105,14 @@ export const PetShellsPanel: React.FC<PetShellsPanelProps> = ({ characterId, cha
             className="absolute top-0 flex h-14 w-1/3 flex-col items-center justify-end disabled:cursor-default"
             style={{ left: `${(slots[cup]! * 100) / CUPS}%`, transition: `left ${duration}ms ease-in-out` }}
           >
-            {cup === ball && lifted(cup) && <span className="absolute bottom-0 z-10 h-3 w-3 rounded-full bg-amber-300 shadow" data-pet-shells-ball aria-hidden />}
-            <span
-              className={`block h-8 w-9 rounded-t-[50%] border border-rose-200/70 bg-gradient-to-b from-rose-400 to-rose-600 transition-transform duration-200 ${
-                lifted(cup) ? '-translate-y-5' : ''
-              } ${phase.kind === 'reveal' && cup === phase.picked ? 'ring-2 ring-accent-300' : ''}`}
-              aria-hidden
+            {cup === ball && lifted(cup) && <img src={ballImage} alt="" className="absolute bottom-0 z-10 h-3.5 w-3.5" data-pet-shells-ball draggable={false} />}
+            <img
+              src={cupImage}
+              alt=""
+              draggable={false}
+              className={`block h-10 w-auto transition-transform duration-200 ${lifted(cup) ? '-translate-y-6' : ''} ${
+                phase.kind === 'reveal' && cup === phase.picked ? 'drop-shadow-[0_0_6px_rgb(216_180_254)]' : ''
+              }`}
             />
           </button>
         ))}

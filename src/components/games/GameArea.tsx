@@ -2,6 +2,12 @@ import { Gamepad2, X } from 'lucide-react';
 import connectFourCover from '../../assets/games/cover-connect-four.webp';
 import battleshipCover from '../../assets/games/cover-battleship.webp';
 import maexchenCover from '../../assets/games/cover-maexchen.webp';
+import reversiCover from '../../assets/games/cover-reversi.webp';
+import gomokuCover from '../../assets/games/cover-gomoku.webp';
+import muehleCover from '../../assets/games/cover-muehle.webp';
+import dameCover from '../../assets/games/cover-dame.webp';
+import diceCover from '../../assets/games/cover-dice.webp';
+import raceCover from '../../assets/games/cover-race.webp';
 import { useStoreFields } from '../../store/useAppStore';
 import { useTranslation } from '../../i18n';
 import type { TranslationKey } from '../../i18n/types';
@@ -22,12 +28,12 @@ const GAMES: Record<GameId, { cover?: string; title: TranslationKey; hint: Trans
   connectFour: { cover: connectFourCover, title: 'games.connectFour.name', hint: 'games.connectFour.hint' },
   battleship: { cover: battleshipCover, title: 'games.battleship.name', hint: 'games.battleship.hint' },
   maexchen: { cover: maexchenCover, title: 'games.maexchen.name', hint: 'games.maexchen.hint' },
-  dice: { title: 'games.dice.name', hint: 'games.dice.hint' },
-  race: { title: 'games.race.name', hint: 'games.race.hint' },
-  reversi: { title: 'games.reversi.name', hint: 'games.reversi.hint' },
-  gomoku: { title: 'games.gomoku.name', hint: 'games.gomoku.hint' },
-  muehle: { title: 'games.muehle.name', hint: 'games.muehle.hint' },
-  dame: { title: 'games.dame.name', hint: 'games.dame.hint' },
+  dice: { cover: diceCover, title: 'games.dice.name', hint: 'games.dice.hint' },
+  race: { cover: raceCover, title: 'games.race.name', hint: 'games.race.hint' },
+  reversi: { cover: reversiCover, title: 'games.reversi.name', hint: 'games.reversi.hint' },
+  gomoku: { cover: gomokuCover, title: 'games.gomoku.name', hint: 'games.gomoku.hint' },
+  muehle: { cover: muehleCover, title: 'games.muehle.name', hint: 'games.muehle.hint' },
+  dame: { cover: dameCover, title: 'games.dame.name', hint: 'games.dame.hint' },
 };
 /** Most characters a group game takes (besides the user). */
 const MAX_CHARACTERS: Partial<Record<GameId, number>> = { dice: 4, race: 3 };

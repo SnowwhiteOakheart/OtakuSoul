@@ -166,8 +166,7 @@ zugänglicher oder verlässlicher, und was stärkt den Kern (Pet, Gedächtnis, P
     `search.ts`), Fünf Würfel und Wettlauf (Gruppe), Hütchenspiel am Pet. Englische Namen ohne Markennamen. Bewusst
     noch offen: Wer bin ich / 20 Fragen und Wortketten / Stadt-Land-Fluss (brauchen Wortlisten in vier Sprachen mit
     geklärter Lizenz, sonst ginge der Grundsatz „spielbar ohne Modell“ verloren), Verstecken hinter Fenstern
-    (Fensterphysik des Pets, headless nicht prüfbar). Kacheln der neuen Spiele: Bilder vom Grafikagenten ausstehend
-    (bis dahin Gamepad-Symbol).
+    (Fensterphysik des Pets, headless nicht prüfbar). Kacheln und Becher/Kugel des Hütchenspiels eingebaut.
   - **Stufe 1 (M):** Vier gewinnt (legt die Schnittstelle fest), Schiffe versenken (verdeckte Information), Mäxchen
     (mehrere Figuren, Würfel, Bluff). Am Pet Schere-Stein-Papier mit Handgesten (merkt sich Deine Muster).
   - **Danach eingebaut, je nach Anklang:** zu zweit Mühle, Dame, Reversi, Gomoku; in der Gruppe Würfelspiele nach Art von
