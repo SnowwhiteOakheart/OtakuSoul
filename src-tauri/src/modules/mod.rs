@@ -66,6 +66,7 @@ pub mod settings;
 pub mod songs;
 pub mod stage;
 pub mod stage_music;
+pub mod stale_servers;
 pub mod story_music;
 pub mod studio_files;
 #[cfg(test)]

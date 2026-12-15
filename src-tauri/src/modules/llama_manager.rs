@@ -691,6 +691,27 @@ impl LlamaServerManager {
             binary_path, config.port, model_path
         );
 
+        // A server of an earlier app session that was killed or crashed still holds the port:
+        // end it (only an orphan of this app, see `stale_servers`).
+        let runtimes_dir =
+            PathBuf::from(crate::modules::paths::resolve_app_paths().data_dir).join("runtimes");
+        let reaped = crate::modules::stale_servers::reap(
+            config.port,
+            Path::new(&binary_path),
+            Some(runtimes_dir),
+        )
+        .await;
+        if !reaped.is_empty() {
+            self.logs.lock().await.push_back(format!(
+                "Verwaisten llama-server einer früheren Sitzung beendet (PID {})",
+                reaped
+                    .iter()
+                    .map(u32::to_string)
+                    .collect::<Vec<_>>()
+                    .join(", ")
+            ));
+        }
+
         // Report a port conflict without terminating a process owned by another app.
         let port_probe = tokio::net::TcpListener::bind(("127.0.0.1", config.port))
             .await
