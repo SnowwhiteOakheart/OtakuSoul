@@ -20,14 +20,30 @@ pub enum GameKind {
     Battleship,
     /// The dice bluffing game "Mäxchen" (Mia).
     Maexchen,
+    Reversi,
+    Gomoku,
+    /// Nine men's morris ("Mühle").
+    Muehle,
+    /// Draughts ("Dame").
+    Dame,
+    /// A five-dice scoring game with a score card.
+    Dice,
+    /// A race board game for up to four.
+    Race,
 }
 
 impl GameKind {
     fn name(self) -> &'static str {
         match self {
-            Self::ConnectFour => "Connect Four",
-            Self::Battleship => "Battleship",
+            Self::ConnectFour => "Four in a Row",
+            Self::Battleship => "Sea Battle (hidden fleets)",
             Self::Maexchen => "Mia (Mäxchen), a dice bluffing game",
+            Self::Reversi => "Reversi",
+            Self::Gomoku => "Gomoku (five in a row)",
+            Self::Muehle => "Nine Men's Morris (Mühle)",
+            Self::Dame => "Draughts (Dame)",
+            Self::Dice => "a five-dice scoring game",
+            Self::Race => "a race board game",
         }
     }
 }
@@ -58,6 +74,8 @@ pub enum GameMoment {
     Honest,
     /// Mäxchen: the mover called "Mäxchen", the highest roll.
     Maexchen,
+    /// A strong move: a capture, a mill, a corner, a great roll, knocking a piece back.
+    Strong,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, TS)]
@@ -123,6 +141,9 @@ fn what_happened(req: &GameRemarkRequest) -> String {
         GameMoment::Caught => format!("{mover} doubted {other_s} call and caught a bluff"),
         GameMoment::Honest => {
             format!("{other} doubted {mover_s} call, but it was true; {other} loses a life")
+        }
+        GameMoment::Strong => {
+            format!("{mover} just made a strong move (a capture or a great roll) against {other}")
         }
         GameMoment::Maexchen => {
             format!(
@@ -235,7 +256,7 @@ mod tests {
     #[test]
     fn the_prompt_names_game_moment_and_character() {
         let text = instructions(&request(GameMoment::Threat, false));
-        assert!(text.contains("playing Connect Four with Kai"), "{text}");
+        assert!(text.contains("playing Four in a Row with Kai"), "{text}");
         assert!(
             text.contains("Kai just made a move that threatens"),
             "{text}"

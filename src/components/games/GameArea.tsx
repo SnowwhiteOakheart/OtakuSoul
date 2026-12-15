@@ -1,4 +1,4 @@
-import { X } from 'lucide-react';
+import { Gamepad2, X } from 'lucide-react';
 import connectFourCover from '../../assets/games/cover-connect-four.webp';
 import battleshipCover from '../../assets/games/cover-battleship.webp';
 import maexchenCover from '../../assets/games/cover-maexchen.webp';
@@ -10,17 +10,33 @@ import { GAME_IDS, useGameStore, type GameId } from '../../games/gameStore';
 import { ConnectFourCard } from './ConnectFourCard';
 import { BattleshipCard } from './BattleshipCard';
 import { MaexchenCard } from './MaexchenCard';
+import { ReversiCard } from './ReversiCard';
+import { GomokuCard } from './GomokuCard';
+import { MuehleCard } from './MuehleCard';
+import { DameCard } from './DameCard';
+import { DiceCard } from './DiceCard';
+import { RaceCard } from './RaceCard';
 
-const GAMES: Record<GameId, { cover: string; title: TranslationKey; hint: TranslationKey }> = {
+/** The picker's tiles; a game without its own picture shows a gamepad. */
+const GAMES: Record<GameId, { cover?: string; title: TranslationKey; hint: TranslationKey }> = {
   connectFour: { cover: connectFourCover, title: 'games.connectFour.name', hint: 'games.connectFour.hint' },
   battleship: { cover: battleshipCover, title: 'games.battleship.name', hint: 'games.battleship.hint' },
   maexchen: { cover: maexchenCover, title: 'games.maexchen.name', hint: 'games.maexchen.hint' },
+  dice: { title: 'games.dice.name', hint: 'games.dice.hint' },
+  race: { title: 'games.race.name', hint: 'games.race.hint' },
+  reversi: { title: 'games.reversi.name', hint: 'games.reversi.hint' },
+  gomoku: { title: 'games.gomoku.name', hint: 'games.gomoku.hint' },
+  muehle: { title: 'games.muehle.name', hint: 'games.muehle.hint' },
+  dame: { title: 'games.dame.name', hint: 'games.dame.hint' },
 };
+/** Most characters a group game takes (besides the user). */
+const MAX_CHARACTERS: Partial<Record<GameId, number>> = { dice: 4, race: 3 };
 
 /**
  * The mini-game above the chat's messages (B17): the picker first, then the chosen game. Only in
  * the chat it was opened in; switching chats or characters starts over. Two-player games are
- * played against the chat's own character, Mäxchen with everyone in the chat.
+ * played against the chat's own character, the group games (Mäxchen, dice, race) with everyone in
+ * the chat (the race with up to three characters, the dice with up to four).
  */
 export function GameArea() {
   const { activeChatId, activeCharacter, chatSessions, availableCharacters } = useStoreFields(
@@ -35,13 +51,19 @@ export function GameArea() {
   if (game === 'connectFour') return <ConnectFourCard key={key} character={activeCharacter} onClose={closeGame} />;
   if (game === 'battleship') return <BattleshipCard key={key} character={activeCharacter} onClose={closeGame} />;
   if (game === 'maexchen') return <MaexchenCard key={`${key}:${idsKey}`} characters={players} onClose={closeGame} />;
+  if (game === 'reversi') return <ReversiCard key={key} character={activeCharacter} onClose={closeGame} />;
+  if (game === 'gomoku') return <GomokuCard key={key} character={activeCharacter} onClose={closeGame} />;
+  if (game === 'muehle') return <MuehleCard key={key} character={activeCharacter} onClose={closeGame} />;
+  if (game === 'dame') return <DameCard key={key} character={activeCharacter} onClose={closeGame} />;
+  if (game === 'dice') return <DiceCard key={`${key}:${idsKey}`} characters={players.slice(0, MAX_CHARACTERS.dice)} onClose={closeGame} />;
+  if (game === 'race') return <RaceCard key={`${key}:${idsKey}`} characters={players.slice(0, MAX_CHARACTERS.race)} onClose={closeGame} />;
   return <GamePicker onPick={(id) => openGame(activeChatId, id)} onClose={closeGame} />;
 }
 
 function GamePicker({ onPick, onClose }: { onPick: (game: GameId) => void; onClose: () => void }) {
   const { t } = useTranslation();
   return (
-    <section className="shrink-0 border-b border-slate-800 bg-slate-900/70 px-4 py-3" data-game-picker aria-label={t('games.pick')}>
+    <section className="max-h-[60vh] shrink-0 overflow-y-auto border-b border-slate-800 bg-slate-900/70 px-4 py-3" data-game-picker aria-label={t('games.pick')}>
       <div className="flex items-center gap-3">
         <h2 className="mr-auto text-sm font-semibold text-slate-100">{t('games.pick')}</h2>
         <button
@@ -54,7 +76,7 @@ function GamePicker({ onPick, onClose }: { onPick: (game: GameId) => void; onClo
           <X className="h-4 w-4" />
         </button>
       </div>
-      <div className="mt-2 grid gap-2 sm:grid-cols-3">
+      <div className="mt-2 grid grid-cols-[repeat(auto-fill,minmax(14rem,1fr))] gap-2">
         {GAME_IDS.map((id) => {
           const { cover, title, hint } = GAMES[id];
           return (
@@ -67,7 +89,13 @@ function GamePicker({ onPick, onClose }: { onPick: (game: GameId) => void; onClo
               title={t(hint)}
               className="flex items-center gap-3 rounded-xl border border-slate-700/70 bg-slate-800/50 p-2 text-left hover:border-accent-500/60 hover:bg-slate-800"
             >
-              <img src={cover} alt="" className="h-16 w-16 shrink-0 rounded-lg" draggable={false} />
+              {cover ? (
+                <img src={cover} alt="" className="h-14 w-14 shrink-0 rounded-lg" draggable={false} />
+              ) : (
+                <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-lg bg-accent-900/40" aria-hidden>
+                  <Gamepad2 className="h-6 w-6 text-accent-300" />
+                </span>
+              )}
               <span>
                 <span className="block text-sm font-medium text-slate-100">{t(title)}</span>
                 <span className="block text-xs text-slate-400">{t(hint)}</span>

@@ -128,6 +128,8 @@ export interface PetMenuArgs {
   pat: () => void;
   /** Rock-paper-scissors (not for the guest). */
   playRps?: () => void;
+  /** The shell game at the pet. */
+  playShells?: () => void;
   parts: string[];
   hiddenParts: string[];
   togglePart: (name: string) => void;
@@ -212,6 +214,7 @@ export function buildPetMenu(a: PetMenuArgs): PetMenuModel {
       action: a.toggleBall,
     },
     ...(a.playRps ? [{ id: 'rps', label: t('pet.rps'), glyph: '✌️', action: a.playRps }] : []),
+    ...(a.playShells ? [{ id: 'shells', label: t('pet.shells'), glyph: '🥤', action: a.playShells }] : []),
     {
       id: 'feed',
       label: t('pet.feed'),

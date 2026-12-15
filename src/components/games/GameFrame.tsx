@@ -33,8 +33,9 @@ interface GameFrameProps {
 /** The card around every mini-game above the chat's messages: header, board, comment, settings. */
 export function GameFrame({ game, title, record, onClose, board, status, remark, onAgain, prefs, updatePrefs }: GameFrameProps) {
   const { t } = useTranslation();
+  // A cap on the height: big boards scroll inside the card, the messages and the input stay.
   return (
-    <section className="shrink-0 border-b border-slate-800 bg-slate-900/70 px-4 py-3" data-game={game} aria-label={title}>
+    <section className="max-h-[60vh] shrink-0 overflow-y-auto border-b border-slate-800 bg-slate-900/70 px-4 py-3" data-game={game} aria-label={title}>
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
         <h2 className="mr-auto text-sm font-semibold text-slate-100">{title}</h2>
         {record && (

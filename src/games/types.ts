@@ -38,8 +38,11 @@ export interface GameDef<State, Move> {
   id: string;
   minPlayers: number;
   maxPlayers: number;
-  /** A new game; `random` (returns [0, 1)) for games that deal, shuffle or place. */
-  init(players: number, random?: () => number): State;
+  /**
+   * A new game; `random` (returns [0, 1)) for games that deal, shuffle or place; `starter` the
+   * player who begins (group games pass it on from round to round; default 0).
+   */
+  init(players: number, random?: () => number, starter?: number): State;
   /** Whose turn it is (player index). */
   current(state: State): number;
   legalMoves(state: State): Move[];

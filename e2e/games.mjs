@@ -1,5 +1,5 @@
 // Mini-games (B17) in the real app: "Spielen" in the composer menu opens the picker above the
-// messages. Connect Four: the character answers a move with its own piece and a fixed line, and
+// messages. Four in a row: the character answers a move with its own piece and a fixed line, and
 // with "Kommentare mit KI" its line comes from the model. Battleship: a shot is answered by the
 // character's shot. Mäxchen: roll, call, the character reacts. None of it goes into the chat.
 import assert from 'node:assert/strict';
@@ -63,7 +63,7 @@ try {
     timeoutMsg: 'KI-Kommentar erscheint nicht',
   });
   const prompt = mock.stats.gameRemarks.at(-1);
-  assert.ok(prompt.includes('playing Connect Four'), `Prompt ohne Spiel: ${prompt.slice(0, 300)}`);
+  assert.ok(prompt.includes('playing Four in a Row'), `Prompt ohne Spiel: ${prompt.slice(0, 300)}`);
   assert.ok(prompt.includes('Deutsch'), 'Antwortsprache fehlt im Prompt');
 
   // Battleship: AI comments off again (fixed lines), a shot is answered by the character's shot.
@@ -98,11 +98,66 @@ try {
   await browser.saveScreenshot(path.join(screenshotDir, '131-maexchen.png'));
   assert.equal(mock.stats.gameRemarks.length, remarksBefore, 'ohne KI-Kommentare wurde das Modell gefragt');
 
+  // The board games: a move of the user, the character's answer, a screenshot each.
+  const domCount = (selector) => browser.execute((sel) => document.querySelectorAll(sel).length, selector);
+  const clickFirst = (selector) =>
+    browser.execute((sel) => {
+      const button = [...document.querySelectorAll(sel)].find((b) => !b.disabled);
+      button?.click();
+      return !!button;
+    }, selector);
+  const board = async (id, shot, move, answered, what) => {
+    await jsClick(await browser.$('button[aria-label="Spiel schließen"]'));
+    await openGame(id);
+    const card = await browser.$(`[data-game="${id}"]`);
+    await card.waitForDisplayed({ timeout: 10_000, timeoutMsg: `${what} erscheint nicht` });
+    await move();
+    await browser.waitUntil(answered, { timeout: 15_000, timeoutMsg: `${what}: Figur antwortet nicht` });
+    await card.scrollIntoView();
+    await browser.saveScreenshot(path.join(screenshotDir, shot));
+  };
+  await board('reversi', '133-reversi.png', () => clickFirst('[data-reversi-cell="allowed"]'), async () => (await domCount('[data-reversi-cell="character"]')) >= 2 && (await domCount('[data-reversi-cell="allowed"]')) > 0, 'Reversi');
+  await board('gomoku', '134-gomoku.png', () => clickFirst('[data-cell="112"]'), async () => (await domCount('[data-gomoku-cell="character"]')) === 1, 'Gomoku');
+  await board('muehle', '135-muehle.png', () => clickFirst('[data-muehle-point="4"]'), async () => (await domCount('[data-muehle-owner="character"]')) === 1, 'Mühle');
+  await board(
+    'dame',
+    '136-dame.png',
+    async () => {
+      await clickFirst('[data-dame-piece="you"]');
+      await clickFirst('[data-dame-piece="empty"]');
+    },
+    async () => (await domCount('[data-dame-piece="you"]:not(:disabled)')) > 0,
+    'Dame',
+  );
+  await board(
+    'dice',
+    '137-fuenf-wuerfel.png',
+    async () => {
+      await clickFirst('[data-dice-roll]');
+      await clickFirst('[data-dice-box="chance"]');
+    },
+    async () => (await domCount('[data-dice-roll]:not(:disabled)')) === 1,
+    'Fünf Würfel',
+  );
+  await board(
+    'race',
+    '138-wettlauf.png',
+    async () => {
+      for (let i = 0; i < 20 && (await domCount('[data-race-roll-button]')); i++) {
+        await clickFirst('[data-race-roll-button]');
+        if (!(await clickFirst('[data-race-piece]'))) await clickFirst('[data-race-pass]');
+      }
+    },
+    async () => (await domCount('[data-race-roll-button]')) === 1,
+    'Wettlauf',
+  );
+  assert.equal(mock.stats.gameRemarks.length, remarksBefore, 'ohne KI-Kommentare wurde das Modell gefragt');
+
   // Nothing of the games went into the chat.
   const [session] = await invoke('list_chat_sessions', { characterId: settings.active_character_id });
   const stored = await invoke('get_chat_messages', { chatId: session.id });
   assert.equal(stored.length, before, `Spiel hat Nachrichten im Chat hinterlassen: ${JSON.stringify(stored.map((m) => [m.role, m.content.slice(0, 60)]))}`);
-  console.log('Vier gewinnt: Spielfeld im Chat, Figur zieht und kommentiert (fest und per KI), Chat unberührt.');
+  console.log('Minispiele: Auswahl, Vier gewinnt (feste und KI-Kommentare), Schiffe versenken, Mäxchen, Reversi, Gomoku, Mühle, Dame, Fünf Würfel und Wettlauf im Chat; Chat unberührt.');
 } finally {
   await close();
 }

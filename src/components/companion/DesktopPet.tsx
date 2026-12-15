@@ -107,6 +107,7 @@ import {
 } from './pet/petConstants';
 import { PetComposeForm } from './pet/PetComposeForm';
 import { PetRpsPanel } from './pet/PetRpsPanel';
+import { PetShellsPanel } from './pet/PetShellsPanel';
 import { PetStatusCard } from './pet/PetStatusCard';
 import { openPetContextMenu } from './pet/PetMenu';
 import { buildPetMenu, type PetMenuArgs, type PetMenuItem } from './pet/petMenuModel';
@@ -174,7 +175,8 @@ export const DesktopPet: React.FC = () => {
   /** Quick chat: a small input on the pet that writes into the active chat. */
   const [composeOpen, setComposeOpen] = useState(false);
   /** Rock-paper-scissors panel (B17). */
-  const [rpsOpen, setRpsOpen] = useState(false);
+  /** The little game open at the pet, if any. */
+  const [petGame, setPetGame] = useState<'rps' | 'shells' | null>(null);
   /** Talking by microphone (state from the main window, which listens). */
   const [talk, setTalk] = useState<PetTalkState>('off');
   const talking = talk !== 'off' && talk !== 'error' && !IS_GUEST_PET;
@@ -893,15 +895,15 @@ export const DesktopPet: React.FC = () => {
     void api.showMainWindow().catch(() => {});
   };
 
-  const openRps = () => {
+  const openPetGame = (game: 'rps' | 'shells') => {
     setStatusOpen(false);
     setComposeOpen(false);
-    setRpsOpen(true);
+    setPetGame(game);
   };
 
   const openCompose = () => {
     setStatusOpen(false);
-    setRpsOpen(false);
+    setPetGame(null);
     setComposeOpen(true);
     // The pet window opens without focus; typing needs it.
     void getCurrentWindow().setFocus().catch(() => {});
@@ -1111,7 +1113,7 @@ export const DesktopPet: React.FC = () => {
     talking,
     toggleTalk: () => afterMenu(() => void emitTo('main', PET_TALK_EVENT, !talking).catch(() => {})),
     pat: () => afterMenu(() => void pat()),
-    ...(IS_GUEST_PET || !pet ? {} : { playRps: () => afterMenu(openRps) }),
+    ...(IS_GUEST_PET || !pet ? {} : { playRps: () => afterMenu(() => openPetGame('rps')), playShells: () => afterMenu(() => openPetGame('shells')) }),
     parts: menuContext.parts,
     hiddenParts,
     togglePart: (name) => togglePart(name),
@@ -1217,7 +1219,7 @@ export const DesktopPet: React.FC = () => {
       <PetFootprints prints={prints} feetShare={1 - PET_FEET_SHARE - framing.lift} />
       <PetFoodLayer meal={hang ? null : meal} feedView={feedView} />
 
-      {shownBubble && !statusOpen && !composeOpen && !rpsOpen && !overlay && (
+      {shownBubble && !statusOpen && !composeOpen && !petGame && !overlay && (
         <PetBubble
           text={shownBubble}
           ms={bubble && shownBubble === spoken.text ? bubble.ms : 0}
@@ -1255,13 +1257,23 @@ export const DesktopPet: React.FC = () => {
         />
       )}
 
-      {rpsOpen && !overlay && pet && (
+      {petGame === 'rps' && !overlay && pet && (
         <PetRpsPanel
           characterId={pet.characterId}
           characterName={pet.characterName ?? ''}
           nature={nature}
           playGesture={playLocalGesture}
-          onClose={() => setRpsOpen(false)}
+          onClose={() => setPetGame(null)}
+          t={t}
+        />
+      )}
+      {petGame === 'shells' && !overlay && pet && (
+        <PetShellsPanel
+          characterId={pet.characterId}
+          characterName={pet.characterName ?? ''}
+          nature={nature}
+          playGesture={playLocalGesture}
+          onClose={() => setPetGame(null)}
           t={t}
         />
       )}

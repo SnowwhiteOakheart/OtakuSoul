@@ -17,33 +17,55 @@ try {
   await browser.switchToWindow(pet);
   await browser.$('[data-motions]').waitForExist({ timeout: 60_000, timeoutMsg: 'Pet zeigt kein 3D-Modell' });
 
-  await browser.execute(() => {
-    document.querySelector('canvas').dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: 150, clientY: 250 }));
-  });
-  await browser.waitUntil(
-    () =>
-      browser.execute(() => {
-        const item = [...document.querySelectorAll('[data-pet-solid][aria-label]')].find((el) => el.getAttribute('aria-label') === 'Schere, Stein, Papier');
-        item?.dispatchEvent(new MouseEvent('click', { bubbles: true }));
-        return !!item;
-      }),
-    { timeout: 10_000, timeoutMsg: '„Schere, Stein, Papier“ fehlt im Ring' },
-  );
+  // Open the ring (again, until it is there) and pick a game.
+  const fromRing = (label) =>
+    browser.waitUntil(
+      () =>
+        browser.execute((wanted) => {
+          if (!document.querySelector('[data-pet-solid][aria-label]')) {
+            document.querySelector('canvas')?.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: 150, clientY: 250 }));
+            return false;
+          }
+          const item = [...document.querySelectorAll('[data-pet-solid][aria-label]')].find((el) => el.getAttribute('aria-label') === wanted);
+          item?.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+          return !!item;
+        }, label),
+      { timeout: 20_000, interval: 500, timeoutMsg: `„${label}“ fehlt im Ring` },
+    );
+  await fromRing('Schere, Stein, Papier');
   const panel = await browser.$('[data-pet-rps]');
   await panel.waitForDisplayed({ timeout: 10_000, timeoutMsg: 'Spielfeld am Pet fehlt' });
 
+  const score = () => browser.execute(() => document.querySelector('[data-pet-rps-score]')?.textContent ?? '');
   for (const hand of ['rock', 'paper', 'rock']) {
+    const before = await score();
     await browser.execute((h) => document.querySelector(`[data-pet-rps-hand="${h}"]`).click(), hand);
-    await browser.pause(400);
+    await browser.waitUntil(async () => (await score()) !== before, { timeout: 5000, timeoutMsg: 'Runde zählt nicht' });
   }
   assert.doesNotMatch(await browser.$('[data-pet-rps-line]').getText(), /was nimmst du/, 'Pet antwortet nicht');
-  const score = await browser.$('[data-pet-rps-score]').getText();
-  const numbers = score.match(/\d+/g).map(Number);
-  assert.equal(numbers.reduce((a, b) => a + b, 0), 3, `Spielstand: ${score}`);
+  const final = await score();
+  const numbers = final.match(/\d+/g).map(Number);
+  assert.equal(numbers.reduce((a, b) => a + b, 0), 3, `Spielstand: ${final}`);
   const kept = await browser.execute(() => JSON.parse(localStorage.getItem('otakusoul.rpsHistory') ?? '{}'));
   assert.deepEqual(Object.values(kept)[0], ['rock', 'paper', 'rock']);
   await browser.saveScreenshot(path.join(screenshotDir, '132-pet-schere-stein-papier.png'));
-  console.log('Pet: Schere, Stein, Papier aus dem Ring, Hand neben dem Kopf, Spielstand und Gewohnheiten gespeichert.');
+
+  // The shell game: close, open it from the ring, shuffle, guess.
+  await browser.execute(() => document.querySelector('[data-pet-rps] button[aria-label]')?.click());
+  await panel.waitForExist({ reverse: true, timeout: 5000 });
+  await fromRing('Hütchenspiel');
+  const shells = await browser.$('[data-pet-shells]');
+  await shells.waitForDisplayed({ timeout: 10_000, timeoutMsg: 'Hütchenspiel fehlt' });
+  await browser.execute(() => document.querySelector('[data-pet-shells-start]').click());
+  await browser.waitUntil(() => browser.execute(() => document.querySelector('[data-pet-shells]')?.getAttribute('data-pet-shells-phase') === 'guess'), {
+    timeout: 15_000,
+    timeoutMsg: 'Becher werden nicht gemischt',
+  });
+  await browser.execute(() => document.querySelector('[data-pet-shells-cup="1"]').click());
+  await browser.$('[data-pet-shells-ball]').waitForExist({ timeout: 5000, timeoutMsg: 'Kugel wird nicht gezeigt' });
+  assert.match(await browser.$('[data-pet-shells-score]').getText(), /1/);
+  await browser.saveScreenshot(path.join(screenshotDir, '139-pet-huetchenspiel.png'));
+  console.log('Pet: Schere, Stein, Papier und Hütchenspiel aus dem Ring, Spielstand und Gewohnheiten gespeichert.');
 } finally {
   await close();
 }
