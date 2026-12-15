@@ -13,7 +13,7 @@ mod tts;
 mod whisper_models;
 
 pub use config::{
-    NARRATOR_VOICE_ID, load_character_voice_config, narrator_default_config,
+    DEFAULT_VOICE_ID, NARRATOR_VOICE_ID, load_character_voice_config, narrator_default_config,
     save_character_voice_config, saved_character_voice_config,
 };
 pub use edge::{list_edge_tts_voices, synthesize_edge_tts};
@@ -28,7 +28,7 @@ pub use tts::{
 };
 
 #[cfg(test)]
-use config::{load_voice_config_from_path, save_voice_config_to_path};
+use config::{load_voice_config_from_path, save_voice_config_to_path, voice_source};
 #[cfg(test)]
 use edge::{
     build_edge_tts_request, clock_skew_from_date, edge_tts_websocket_url, generate_edge_sec_ms_gec,

@@ -4,7 +4,7 @@ import { RvcTab } from './RvcTab';
 import { SttTab } from './SttTab';
 import { OptionHint } from '../settings/OptionHint';
 import { open } from '@tauri-apps/plugin-dialog';
-import { Download, FolderOpen, Headphones, Mic, Play, Save, SlidersHorizontal, Wand2, X } from 'lucide-react';
+import { Download, FolderOpen, Headphones, Mic, Play, Save, SlidersHorizontal, Users, Wand2, X } from 'lucide-react';
 import { VoiceEffectsPanel } from './VoiceEffectsPanel';
 import { useAppStore, useStoreFields } from '../../store/useAppStore';
 import { api } from '../../services/api';
@@ -13,7 +13,7 @@ import { audioPlayer, gainFromVoiceVolume } from '../../services/audioPlayer';
 import { ModalOverlay } from '../ui/ModalOverlay';
 import { LocalTtsSettings } from './LocalTtsSettings';
 import { VoiceGallery } from './VoiceGallery';
-import { loadCharacterVoiceConfig } from '../../services/characterVoice';
+import { DEFAULT_VOICE_ID, asDefaultVoice, loadCharacterVoiceConfig } from '../../services/characterVoice';
 import { languageCode } from '../../utils/cardI18n';
 import { translate, useTranslation } from '../../i18n';
 import { errorMessage } from '../../utils/errors';
@@ -286,6 +286,19 @@ export function CharacterVoiceModal({ onClose, target, embedded = false, autoSav
       setIsInstallingKokoro(false);
     }
   };
+
+  // Saves this voice also as the default for every character without a voice of its own.
+  const saveAsDefault = async () => {
+    setError('');
+    try {
+      await saveVoiceConfigForCharacter(DEFAULT_VOICE_ID, asDefaultVoice(draft));
+      toast.success(t('voiceCfg.defaultSaved'));
+    } catch (reason) {
+      setError(errorMessage(reason));
+    }
+  };
+  const voiceId = target?.id ?? activeCharacter?.id;
+  const canBeDefault = !!voiceId && voiceId !== STAGE_NARRATOR_VOICE_ID && voiceId !== DEFAULT_VOICE_ID;
 
   const handleSave = async () => {
     const id = target?.id ?? activeCharacter?.id;
@@ -617,7 +630,18 @@ export function CharacterVoiceModal({ onClose, target, embedded = false, autoSav
           <button onClick={() => void handleTest()} disabled={draft.engine === 'disabled' || isTesting} className="flex items-center gap-2 px-4 py-2 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-lg disabled:opacity-50">
             <Play className="w-4 h-4" />{isTesting ? t('voiceCfg.testing') : t('voiceCfg.test')}
           </button>
-          <div className="flex gap-3">
+          <div className="flex flex-wrap justify-end gap-3">
+            {canBeDefault && (
+              <button
+                type="button"
+                onClick={() => void saveAsDefault()}
+                title={t('voiceCfg.saveAsDefaultHint')}
+                data-voice-save-default
+                className="flex items-center gap-2 px-4 py-2 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-lg"
+              >
+                <Users className="w-4 h-4" />{t('voiceCfg.saveAsDefault')}
+              </button>
+            )}
             {!embedded && <button onClick={onClose} className="px-4 py-2 hover:bg-slate-800 text-slate-300 rounded-lg">{t('common.cancel')}</button>}
             {!autoSave && (
               <button onClick={() => void handleSave()} className="flex items-center gap-2 px-4 py-2 bg-accent-600 hover:bg-accent-500 text-white rounded-lg shadow-lg shadow-accent-500/20"><Save className="w-4 h-4" />{t('voiceCfg.save')}</button>

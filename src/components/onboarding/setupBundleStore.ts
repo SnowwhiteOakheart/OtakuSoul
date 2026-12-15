@@ -4,7 +4,7 @@ import { useAppStore } from '../../store/useAppStore';
 import { errorMessage } from '../../utils/errors';
 import { DEFAULT_IMG_CONFIG } from '../settings/sections/ImageSettings';
 import { downloadStarter } from './OnboardingParts';
-import { withCardVoice } from '../../services/characterVoice';
+import { DEFAULT_VOICE_ID, asDefaultVoice, withCardVoice } from '../../services/characterVoice';
 import { ensureRuntime } from '../../services/runtimeSetup';
 import { DEFAULT_VOICE_DESCRIPTION } from '../../utils/setupBundle';
 import type { StarterModel, TtsModelInfo, ImageModelInfo } from '../../types';
@@ -156,12 +156,15 @@ export async function applyPendingVoice() {
   const base = withCardVoice(app.activeVoiceConfig ?? (await api.getCharacterVoiceConfig(character.id)), character);
   // VoiceDesign speaks with the description of the card (or the character's own one).
   const design = pendingVoice.voiceId === '';
-  await app.saveVoiceConfigForCharacter(character.id, {
+  const voice = {
     ...base,
-    engine: 'local',
+    engine: 'local' as const,
     local_model_id: pendingVoice.modelId,
     voice_id: pendingVoice.voiceId,
     openai_instructions: design ? base.openai_instructions?.trim() || DEFAULT_VOICE_DESCRIPTION : base.openai_instructions,
-  });
+  };
+  await app.saveVoiceConfigForCharacter(character.id, voice);
+  // Every other character speaks with the downloaded voice, too (not with Edge-TTS).
+  await app.saveVoiceConfigForCharacter(DEFAULT_VOICE_ID, asDefaultVoice(voice));
   useSetupBundle.setState({ pendingVoice: null });
 }

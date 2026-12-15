@@ -34,6 +34,10 @@ fn get_voice_config_path(char_id: &str) -> PathBuf {
 /// (`narrator_for_actions`; frontend `services/narratorVoice.ts`).
 pub const NARRATOR_VOICE_ID: &str = "stage_narrator";
 
+/// The default voice: every character without a saved voice of its own speaks with it (set in
+/// the voice dialog with "Als Standard für alle Figuren"); without it, `VoiceConfig::default()`.
+pub const DEFAULT_VOICE_ID: &str = "default_voice";
+
 /// The narrator's voice until the user saves one: a calm male storyteller that differs from the
 /// characters' default (a female voice). Works without any model (Edge-TTS in the reply
 /// language) and brings a description for VoiceDesign/OpenAI and a style for voices with style
@@ -59,6 +63,16 @@ pub fn narrator_default_config(language: &str) -> VoiceConfig {
     }
 }
 
+/// Whose saved voice a character speaks with: its own, else the default voice if one is saved.
+/// The narrator keeps its own default (a narrator's voice, not a character's).
+pub(super) fn voice_source(char_id: &str, saved: impl Fn(&str) -> bool) -> &str {
+    if char_id != NARRATOR_VOICE_ID && !saved(char_id) && saved(DEFAULT_VOICE_ID) {
+        DEFAULT_VOICE_ID
+    } else {
+        char_id
+    }
+}
+
 pub fn load_character_voice_config(char_id: &str) -> VoiceConfig {
     let path = get_voice_config_path(char_id);
     let mut config = if char_id == NARRATOR_VOICE_ID && !path.exists() {
@@ -66,6 +80,14 @@ pub fn load_character_voice_config(char_id: &str) -> VoiceConfig {
             &crate::modules::content_lang::ContentLang::reply_language_name(),
         );
         narrator_default_config(&language)
+    } else if voice_source(char_id, |id| get_voice_config_path(id).exists()) == DEFAULT_VOICE_ID
+        && char_id != DEFAULT_VOICE_ID
+    {
+        // No voice of its own: the default voice (with its own stored secrets).
+        return VoiceConfig {
+            inherited: Some(true),
+            ..load_character_voice_config(DEFAULT_VOICE_ID)
+        };
     } else {
         load_voice_config_from_path(&path)
     };
@@ -118,6 +140,8 @@ pub fn save_character_voice_config(char_id: &str, config: &VoiceConfig) -> Resul
     let path = get_voice_config_path(char_id);
     let prefix = voice_secret_prefix(&path);
     let mut on_disk = config.clone();
+    // Saved for this character, it is its own voice now.
+    on_disk.inherited = None;
     for (name, value) in voice_secret_fields(&mut on_disk) {
         crate::modules::secrets::externalize(&format!("{}/{}", prefix, name), value);
     }

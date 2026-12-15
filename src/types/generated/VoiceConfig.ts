@@ -28,4 +28,9 @@ local_style: string,
 /**
  * Such a voice also takes on the feeling of each sentence (`emotions::speaking_style`).
  */
-local_emotion: boolean, };
+local_emotion: boolean, 
+/**
+ * Loaded from the default voice (the character has none of its own): the card's voice
+ * description then wins over the default's neutral one. Never written to disk.
+ */
+inherited?: boolean, };

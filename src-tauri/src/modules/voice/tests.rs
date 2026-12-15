@@ -21,6 +21,32 @@ fn the_narrator_has_its_own_default_voice() {
 }
 
 #[test]
+fn characters_without_a_voice_take_the_default_voice() {
+    let saved = |ids: &'static [&'static str]| move |id: &str| ids.contains(&id);
+    // Nothing saved: the character's own (built-in) default.
+    assert_eq!(voice_source("ayu", saved(&[])), "ayu");
+    // A default voice is saved: characters without their own use it.
+    assert_eq!(
+        voice_source("ayu", saved(&[DEFAULT_VOICE_ID])),
+        DEFAULT_VOICE_ID
+    );
+    // A voice of its own wins.
+    assert_eq!(
+        voice_source("ayu", saved(&["ayu", DEFAULT_VOICE_ID])),
+        "ayu"
+    );
+    // The narrator keeps its narrator voice.
+    assert_eq!(
+        voice_source(NARRATOR_VOICE_ID, saved(&[DEFAULT_VOICE_ID])),
+        NARRATOR_VOICE_ID
+    );
+    assert_eq!(
+        voice_source(DEFAULT_VOICE_ID, saved(&[DEFAULT_VOICE_ID])),
+        DEFAULT_VOICE_ID
+    );
+}
+
+#[test]
 fn a_style_voice_speaks_with_the_feeling_of_the_line() {
     let config = VoiceConfig {
         engine: TtsEngine::Local,

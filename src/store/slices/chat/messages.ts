@@ -6,7 +6,7 @@ import { trackTask } from '../taskSlice';
 import { reportFailure } from '../../reportFailure';
 import { toast } from '../../../components/ui/feedback';
 import { STAGE_NARRATOR_VOICE_ID, forgetNarratorVoice } from '../../../services/narratorVoice';
-import { loadCharacterVoiceConfig } from '../../../services/characterVoice';
+import { DEFAULT_VOICE_ID, loadCharacterVoiceConfig } from '../../../services/characterVoice';
 import type { ChatMessage, StoredChatMessage } from '../../../types';
 import {
   SUMMARY_BATCH,
@@ -216,6 +216,13 @@ export function createChatMessagesSlice(rt: ChatRuntime, set: ChatSet, get: Chat
       try {
         await api.saveCharacterVoiceConfig(charId, config);
         if (charId === STAGE_NARRATOR_VOICE_ID) forgetNarratorVoice();
+        if (charId === DEFAULT_VOICE_ID) {
+          // Every character without a voice of its own now speaks with the new default.
+          set({ speakerVoices: {} });
+          const active = get().activeCharacter;
+          if (active) await get().loadVoiceConfigForCharacter(active.id);
+          return;
+        }
         if (get().activeCharacter?.id === charId) {
           set({ activeVoiceConfig: config });
         }

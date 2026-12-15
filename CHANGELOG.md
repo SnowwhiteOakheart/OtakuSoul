@@ -8,6 +8,7 @@
 - Weitere Spiele im Chat: Reversi, Gomoku, Mühle und Dame gegen die Figur, dazu Fünf Würfel (bis zu fünf Spielende) und der Wettlauf (bis zu vier) mit allen Figuren im Chat. Die Figuren rechnen ihre Züge selbst, wie gut, hängt von ihrem Wesen ab. Große Spielfelder passen sich in die Höhe ein, ohne Nachrichten und Eingabe zu verdrängen.
 - Schere, Stein, Papier mit dem Desktop-Pet (Ringmenü): Das Pet zeigt seine Hand neben dem Kopf, freut sich oder schmollt und merkt sich Deine Gewohnheiten, je nach Wesen spielt es gezielt dagegen.
 - Eigener Menüpunkt „Spiele“ in der Seitenleiste: alle Spiele auf einen Blick, ein Klick öffnet das Spiel im aktuellen Chat.
+- Standard-Stimme für alle Figuren: Im Stimmdialog übernimmt „Als Standard für alle“ Sprachausgabe, Spracherkennung und Effekte für jede Figur ohne eigene Stimme (bisher fiel sie auf Edge-TTS zurück). Die Stimmbeschreibung kommt weiter von der jeweiligen Karte. Auch die im Einrichtungsassistenten geladene Stimme gilt jetzt für alle Figuren.
 - Bleibt nach einem Absturz oder harten Beenden ein lokaler llama-server zurück, beendet die App ihn beim nächsten Start selbst, statt mit „Port … ist nicht verfügbar“ abzubrechen. Fremde Programme bleiben unberührt.
 - Hütchenspiel mit dem Desktop-Pet: Es mischt drei Becher, je nach Wesen schneller und öfter, und Du suchst die Kugel.
 

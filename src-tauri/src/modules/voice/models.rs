@@ -200,6 +200,11 @@ pub struct VoiceConfig {
     /// Such a voice also takes on the feeling of each sentence (`emotions::speaking_style`).
     #[serde(default = "default_local_emotion")]
     pub local_emotion: bool,
+    /// Loaded from the default voice (the character has none of its own): the card's voice
+    /// description then wins over the default's neutral one. Never written to disk.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub inherited: Option<bool>,
 }
 
 fn default_local_emotion() -> bool {
@@ -277,6 +282,7 @@ impl Default for VoiceConfig {
             narrator_for_actions: false,
             local_style: String::new(),
             local_emotion: true,
+            inherited: None,
         }
     }
 }

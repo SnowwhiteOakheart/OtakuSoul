@@ -138,8 +138,10 @@ describe('loading everything', () => {
     const save = vi.spyOn(useAppStore.getState(), 'saveVoiceConfigForCharacter').mockResolvedValue();
     await applyPendingVoice();
     expect(save).toHaveBeenCalledWith('shiori', expect.objectContaining({ engine: 'local', local_model_id: 'kokoro-de', voice_id: 'preset:bernd', rate: '+0%' }));
+    // The other characters get it as their default voice (with a neutral description).
+    expect(save).toHaveBeenCalledWith('default_voice', expect.objectContaining({ engine: 'local', local_model_id: 'kokoro-de', voice_id: 'preset:bernd', local_style: '' }));
     await applyPendingVoice();
-    expect(save).toHaveBeenCalledTimes(1);
+    expect(save).toHaveBeenCalledTimes(2);
   });
 
   it('lets VoiceDesign speak with the voice the card describes, else a neutral one', async () => {
@@ -148,12 +150,12 @@ describe('loading everything', () => {
     useSetupBundle.setState({ pendingVoice: { modelId: 'qwen3-tts-1.7b-voicedesign', voiceId: '' } });
     useAppStore.setState({ activeCharacter: card('A bright, cheerful young woman, quick pace.'), activeVoiceConfig: { engine: 'edge', voice_id: 'x', openai_instructions: '' } as never });
     await applyPendingVoice();
-    expect(save).toHaveBeenLastCalledWith('c', expect.objectContaining({
+    expect(save).toHaveBeenCalledWith('c', expect.objectContaining({
       engine: 'local', local_model_id: 'qwen3-tts-1.7b-voicedesign', voice_id: '', openai_instructions: 'A bright, cheerful young woman, quick pace.',
     }));
     useSetupBundle.setState({ pendingVoice: { modelId: 'qwen3-tts-1.7b-voicedesign', voiceId: '' } });
     useAppStore.setState({ activeCharacter: card(), activeVoiceConfig: { engine: 'edge', voice_id: 'x', openai_instructions: '' } as never });
     await applyPendingVoice();
-    expect(save).toHaveBeenLastCalledWith('c', expect.objectContaining({ openai_instructions: DEFAULT_VOICE_DESCRIPTION }));
+    expect(save).toHaveBeenCalledWith('c', expect.objectContaining({ openai_instructions: DEFAULT_VOICE_DESCRIPTION }));
   });
 });

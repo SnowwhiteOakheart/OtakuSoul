@@ -3,6 +3,7 @@ import { useStoreFields } from '../../../store/useAppStore';
 import { useTranslation } from '../../../i18n';
 import { CharacterVoiceModal } from '../../voice/CharacterVoiceModal';
 import { STAGE_NARRATOR_VOICE_ID } from '../../../services/stageVoice';
+import { DEFAULT_VOICE_ID } from '../../../services/characterVoice';
 
 /**
  * Speech in one place: voice output, speech recognition and RVC per character and for the
@@ -15,7 +16,8 @@ export const VoiceSettings = () => {
 
   const narrator = { id: STAGE_NARRATOR_VOICE_ID, name: t('stage.narratorVoice') };
   const characters = availableCharacters.map((c) => ({ id: c.id, name: c.card.data.name }));
-  const target = [...characters, narrator].find((entry) => entry.id === targetId) ?? narrator;
+  const fallback = { id: DEFAULT_VOICE_ID, name: t('settings.voiceDefault') };
+  const target = [...characters, narrator, fallback].find((entry) => entry.id === targetId) ?? narrator;
 
   return (
     <div className="space-y-4">
@@ -36,9 +38,11 @@ export const VoiceSettings = () => {
               </option>
             ))}
             <option value={narrator.id}>{narrator.name}</option>
+            <option value={fallback.id}>{fallback.name}</option>
           </select>
         </label>
       </div>
+      {target.id === DEFAULT_VOICE_ID && <p className="text-xs text-slate-400">{t('settings.voiceDefaultHint')}</p>}
       {/* Remounts per target so a draft never carries over to another voice. */}
       <CharacterVoiceModal key={target.id} target={target} embedded />
     </div>

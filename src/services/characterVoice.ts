@@ -1,8 +1,22 @@
 import { api } from './api';
 import type { CharacterProfile, VoiceConfig } from '../types';
+import { DEFAULT_VOICE_DESCRIPTION } from '../utils/setupBundle';
 
 /** Card extension with the character's voice: `{ "description": "A calm, warm young voice …" }`. */
 export const CARD_VOICE_KEY = 'otakusoul_voice';
+
+/** The default voice: characters without a saved voice of their own speak with it (backend `DEFAULT_VOICE_ID`). */
+export const DEFAULT_VOICE_ID = 'default_voice';
+
+/**
+ * A character's voice as the default for all: without what belongs to that one character (its
+ * voice description and speaking style). A neutral description stays for cards without one
+ * (VoiceDesign needs a description); a card's own description wins when loaded (`inherited`).
+ */
+export function asDefaultVoice(config: VoiceConfig): VoiceConfig {
+  const { inherited: _inherited, ...rest } = config;
+  return { ...rest, openai_instructions: DEFAULT_VOICE_DESCRIPTION, local_style: '' };
+}
 
 /** The voice description the character card brings along (English, for VoiceDesign / OpenAI TTS). */
 export function cardVoiceDescription(character?: CharacterProfile | null): string {
@@ -13,7 +27,8 @@ export function cardVoiceDescription(character?: CharacterProfile | null): strin
 
 /** A voice setting without its own description takes the one from the character card. */
 export function withCardVoice(config: VoiceConfig, character?: CharacterProfile | null): VoiceConfig {
-  if (config.openai_instructions?.trim()) return config;
+  // The default voice's neutral description gives way to the card's own.
+  if (config.openai_instructions?.trim() && !config.inherited) return config;
   const description = cardVoiceDescription(character);
   return description ? { ...config, openai_instructions: description } : config;
 }
