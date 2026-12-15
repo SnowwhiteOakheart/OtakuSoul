@@ -1,8 +1,6 @@
-import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Suspense } from 'react';
 import type React from 'react';
 import { VrmViewer } from '../../avatar/VrmViewer';
-import { api } from '../../../services/api';
-import { GodotFigure } from '../../../services/godotFigure';
 import type { PetFigure } from '../../avatar/avatarStage';
 import { PET_FEET_SHARE } from '../../../services/avatarViewState';
 import { type PetState } from '../../../services/desktopPet';
@@ -52,12 +50,7 @@ interface PetFigureCanvasProps {
   onPointerMove: (e: React.PointerEvent) => void;
   onPointerUp: (e: React.PointerEvent) => void;
   noModelLabel: string;
-  /** Let Godot draw the figure where it can (`PetPrefs.godotFigure`). */
-  godot?: boolean;
 }
-
-/** Protected VRoid Hub models exist decrypted only in memory, MMD only in the viewer here. */
-const godotCanShow = (path: string) => !path.startsWith('vroid:') && !isMmdModel(path);
 
 export const PetFigureCanvas: React.FC<PetFigureCanvasProps> = ({
   pet,
@@ -83,38 +76,7 @@ export const PetFigureCanvas: React.FC<PetFigureCanvasProps> = ({
   onPointerMove,
   onPointerUp,
   noModelLabel,
-  godot = false,
 }) => {
-  // Null: not known yet (the model is not loaded twice for it).
-  const [installed, setInstalled] = useState<boolean | null>(null);
-  const [failed, setFailed] = useState<{ path: string; reason: string } | null>(null);
-  useEffect(() => {
-    if (!godot) return;
-    let current = true;
-    api.petFigureAvailable().then(
-      (there) => current && setInstalled(there),
-      () => current && setInstalled(false),
-    );
-    return () => {
-      current = false;
-    };
-  }, [godot]);
-  const wanted = godot && !!modelPath && godotCanShow(modelPath) && failed?.path !== modelPath;
-  const deciding = wanted && installed === null;
-  const remote = wanted && installed === true;
-  const drawnRef = useRef<GodotFigure | null>(null);
-  const makeFigure = useCallback((path: string) => {
-    const figure = new GodotFigure(path, (reason) => setFailed({ path, reason }));
-    drawnRef.current = figure;
-    return figure;
-  }, []);
-  const link = useMemo(() => (remote ? { ...petLink, godot: makeFigure } : petLink), [remote, petLink, makeFigure]);
-  const viewerKey = remote ? `godot:${modelPath}` : modelPath;
-  // On a window's edge and hanging, the figure is placed at that edge instead.
-  const grounded = seat !== 'edge' && loop !== 'sit' && !hang;
-  useEffect(() => {
-    if (drawnRef.current) drawnRef.current.grounded = grounded;
-  }, [grounded, viewerKey]);
   const viewerProps = {
     modelPath,
     // Only VRM models have a blush; glTF and MMD show their relaxed face instead.
@@ -126,7 +88,7 @@ export const PetFigureCanvas: React.FC<PetFigureCanvasProps> = ({
     isSpeaking,
     motions: pet?.motions ?? [],
     gesture,
-    pet: link,
+    pet: petLink,
     loop,
     seat,
     seatPose,
@@ -136,8 +98,7 @@ export const PetFigureCanvas: React.FC<PetFigureCanvasProps> = ({
 
   return (
     <>
-      {/* Godot draws the shadow itself, behind the figure. */}
-      {pet && modelPath && !remote && (
+      {pet && modelPath && (
         <div
           aria-hidden
           data-pet-shadow
@@ -152,8 +113,6 @@ export const PetFigureCanvas: React.FC<PetFigureCanvasProps> = ({
       )}
       <div
         ref={figureRef}
-        data-pet-renderer={remote ? 'godot' : 'webview'}
-        data-pet-renderer-lost={godot && failed?.path === modelPath ? failed.reason : undefined}
         className={`absolute inset-0 ${hop ? 'pet-hop' : ''}`}
         // A sit motion is drawn lower; it sinks and rises over about as long as the pose takes.
         style={{
@@ -164,14 +123,14 @@ export const PetFigureCanvas: React.FC<PetFigureCanvasProps> = ({
         onPointerMove={onPointerMove}
         onPointerUp={onPointerUp}
       >
-        {deciding ? null : pet && modelPath ? (
+        {pet && modelPath ? (
           <Suspense fallback={null}>
             {isMmdModel(modelPath) ? (
               <MmdViewer key={modelPath} {...viewerProps} />
             ) : isGltfModel(modelPath) ? (
-              <GltfViewer key={viewerKey} {...viewerProps} />
+              <GltfViewer key={modelPath} {...viewerProps} />
             ) : (
-              <VrmViewer key={viewerKey} {...viewerProps} eat={eat} hands={hands} />
+              <VrmViewer key={modelPath} {...viewerProps} eat={eat} hands={hands} />
             )}
           </Suspense>
         ) : pet ? (

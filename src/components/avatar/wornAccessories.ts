@@ -42,12 +42,12 @@ export async function wearAccessories(stage: Wearer | null, modelPath: string, i
   const read = await Promise.all(
     worn.map((item) =>
       bytesOf(item.path!).then(
-        (bytes) => ({ id: item.id, bytes, path: item.path! }),
+        (bytes) => ({ id: item.id, bytes }),
         () => null,
       ),
     ),
   );
-  const items = read.filter((item) => item !== null);
+  const items = read.filter((item): item is WornAccessory => item !== null);
   if (call !== wearing.get(stage)) return items.map((item) => item.id);
   stage.setAccessories(items);
   return items.map((item) => item.id);

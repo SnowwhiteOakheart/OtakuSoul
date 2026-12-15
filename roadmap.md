@@ -10,8 +10,8 @@
 
 Die App ist breiter als geprüft: Vieles ist gebaut und durch Unit- und E2E-Tests gedeckt, aber noch nie unter echten
 Bedingungen gelaufen (A1 Rest, A3, C8 unter KDE, mehrere Pet-Funktionen), und die Nutzertests (T1) fehlen.
-**0.8 hat den Schwerpunkt Desktop-Pet** (Entscheidung 14.12.2026): Die Figur wechselt vorher zu Godot (G). Daneben A und
-V, keine neuen Funktionen außerhalb von G und C8.
+**0.8 hat den Schwerpunkt Desktop-Pet** (Entscheidung 14.12.2026). Die Figur bleibt bei three.js, Schwerpunkt der Formate
+ist VRM (Entscheidung 15.12.2026, siehe G). Daneben A und V, keine neuen Funktionen außerhalb von G und C8.
 
 ## So ist priorisiert
 
@@ -29,11 +29,9 @@ zugänglicher oder verlässlicher, und was stärkt den Kern (Pet, Gedächtnis, P
 | A1 | VRoid Hub mit echtem Konto testen, dann bei pixiv melden | ★★★ | S | Release-Build, VRoid-Konto |
 | A2 | Musik: Rückkehr des Chat-Modells bei `Sequential` | ★ | S | GPU mit wenig freiem VRAM |
 | A3 | Sync zwischen Geräten und Sprechblasen im Alltag prüfen | ★★ | S | zwei Geräte, Nextcloud o. Ä. |
-| **G** | **Figur mit Godot – vor 0.8.0** | | | |
-| G1 | Machbarkeit: Pet als Godot-Fenster über dem Desktop | ★★★ | M | Godot 4.8 |
-| G2 | Pet umstellen (Verhalten, Fenster, Menüs) | ★★★ | L | G1 |
-| G3 | Figur in der App: Einbettung klären und umstellen | ★★ | L | G1 |
-| G4 | Rest: Website zum Release, MMD klären, Cubism Core nativ | ★ | S | G2, G3 |
+| **G** | **Figur und Formate – vor 0.8.0** | | | |
+| G5 | Pet nicht mehr am Fensterrand abschneiden (größere Zeichenfläche) | ★★ | M | – |
+| G4 | Rest: Website zum Release, MMD klären | ★ | S | – |
 | **V** | **Verfeinern – Einsteigersicht und Verlässlichkeit** | | | |
 | V6 | Große Dateien außerhalb des Pets zerlegen | ★ | M | – |
 | **T** | **Wartet auf Tester – erst nach deren Rückmeldung** | | | |
@@ -108,39 +106,20 @@ zugänglicher oder verlässlicher, und was stärkt den Kern (Pet, Gedächtnis, P
   `docs/ai/memory-sqlite.md`). Sprechblasen: passt die Satzaufteilung nach Textlänge zur echten Stimme, auch bei
   Erzählerstimme für Aktionen?
 
-## G. Figur mit Godot (vor 0.8.0)
+## G. Figur und Formate (vor 0.8.0)
 
-> Entscheidung 14.12.2026: Nur die Figur wechselt zu Godot, App und Oberfläche bleiben bei Tauri/React. Formate danach:
-> VRM, glTF 2.0/GLB und Live2D Cubism. Ziel: ein Pet ohne Fensterrahmen, an dem die Figur abgeschnitten wird, das
-> weiterhin mit fremden Fenstern interagiert. Bis ein Schritt abgenommen ist, bleibt die bisherige Darstellung aktiv.
+> Entscheidung 15.12.2026: Die Figur bleibt bei three.js. Der Godot-Versuch (G1–G3, 14.12.2026) brachte dem Pet keinen
+> messbaren Vorteil, kostete aber 229 MB Grafikspeicher auf der NVIDIA, einen zweiten Prozess und eine zweite Darstellung.
+> Er liegt vollständig auf dem Branch `archiv/godot-figur`, Zahlen in `docs/messung-figur-und-rust-umstieg-2026-12-14.md`.
+> Formate: Schwerpunkt VRM (mit VRoid Studio für Nutzer am leichtesten zu erstellen), daneben glTF/GLB und Live2D Cubism.
+> Inochi2D ist entfernt.
 
-- [x] **G1 · Machbarkeit Pet (Windows).** Abgenommen am 14.12.2026 auf dem echten Desktop, siehe `roadmap_abgeschlossen.md`.
-- [ ] **G2 · Pet umstellen.** Geänderter Schnitt: Verhalten, Physik und Haltungen bleiben in TypeScript (rund 10.000 Zeilen mit
-  Tests), das Pet-Fenster schickt je Bild die fertige Pose, Godot zeichnet. So bleibt jede Interaktion mit Fenstern erhalten.
-  **Stufe 1 fertig (14.12.2026, Schalter „Figur ohne Rahmen“; am selben Tag auf dem echten Desktop abgenommen, seither Standard):** VRM 0.x/1.0 und glTF/GLB, Gast-Pet, Zubehör,
-  ausgeblendete Teile, Trefferprüfung, Rückfall auf die bisherige Darstellung, wenn Godot fehlt oder abstürzt. Offen:
-  - Auslieferung: Export-Vorlagen (rund 1,3 GB Download), exportiertes Programm in die Installer. Bis dahin gibt es den
-    Schalter nur, wo `tools/fetch_godot.mjs` lief.
-  - Live2D als Pet (bisher zeigt das Pet nur 3D-Modelle), geschützte VRoid-Hub-Modelle.
-  - Speicher: Mit Godot braucht das Pet rund 130 MB RAM mehr als bisher und 229 MB auf der NVIDIA-Karte (Messung in
-    `docs/messung-figur-und-rust-umstieg-2026-12-14.md`). Export ohne Editor ausprobieren; Intel-GPU
-    geht mit Direct3D 12, spart den Grafikspeicher, kostet aber 100–150 MB RAM (Aussehen ungeprüft).
-  - Helligkeit von GLB-Figuren auf dem echten Desktop beurteilen. Vollbild, Vordergrund und Kürzel sind auf dem unsichtbaren Desktop nicht prüfbar.
-  - Linux (X11/XWayland, KWin-Brücke); reines Wayland bleibt eingeschränkt.
-- [ ] **G3 · Figur in der App.** Gemessen am 14.12.2026 (Chat, Figurfläche 636×1170 Pixel, Entwicklungs-Build):
-  - *Heutige Darstellung (three.js):* rund 17 % eines CPU-Kerns.
-  - *Godot zeichnet unsichtbar und schickt das Bild zurück:* Menüs bleiben über der Figur, aber nur 15 Bilder/s (45 ms je Bild),
-    rund 75 % eines Kerns und 545 MB für Godot. Versuch liegt auf dem lokalen Branch `versuch/g3-godot-rueckbild`.
-  - *Natives Fenster:* nicht gebaut. Über dem Webview verdeckt es Menüs und Dialoge; darunter braucht es ein durchsichtiges
-    Hauptfenster, und beim Verschieben läuft die Figur ein bis zwei Bilder hinterher.
-  - *Web-Export:* nicht gebaut, braucht die Export-Vorlagen; wäre wieder WebGL im selben Webview.
-
-  Der sichtbare Unterschied kam vor allem vom Film-Look (ACES) der alten Darstellung. Er ist für VRM abgeschaltet, die Farben
-  entsprechen jetzt Godot. **Empfehlung:** In der App bei three.js bleiben; Pose, Physik und Mimik sind ohnehin derselbe
-  Code wie beim Pet. **Entscheidung des Nutzers offen.**
-- [ ] **G4 · Alte Formate entfernen – Rest:** Inochi2D ist seit 14.12.2026 entfernt. Offen: Website (`docs/index.html`,
-  `docs/de/index.html`) zum 0.8.0-Release anpassen, vorher beschreibt sie 0.7.10. MMD steht nicht auf der neuen
-  Formatliste; vor dem Entfernen bestätigen. Dazu Cubism Core für native Programme (Zustimmung wie A9).
+- [ ] **G5 · Pet nicht abschneiden.** Hängende und schwingende Figuren werden am Rand des Pet-Fensters abgeschnitten. Idee:
+  durchsichtige Zeichenfläche dreimal so breit und doppelt so hoch, die Figur im Kasten in der Mitte (Gegenprobe kostete
+  rund 50 MB RAM, keinen NVIDIA-Speicher). Dafür Physik, Fensterkanten, Klick-Durchlass, Blasen und Menüs auf den Kasten
+  umrechnen.
+- [ ] **G4 · Alte Formate – Rest:** Website (`docs/index.html`, `docs/de/index.html`) zum 0.8.0-Release anpassen, vorher
+  beschreibt sie 0.7.10. MMD steht nicht auf der Formatliste; vor dem Entfernen bestätigen.
 
 ## V. Verfeinern – Einsteigersicht und Verlässlichkeit
 
@@ -286,7 +265,7 @@ zugänglicher oder verlässlicher, und was stärkt den Kern (Pet, Gedächtnis, P
   Engines je Sprache eine empfohlene Stimme festlegen und in der Ersteinrichtung vorschlagen.
 - **Live2D** bleibt als Avatar-Art (Entscheidung 06.12.2026). Die Cubism Core wird seit 08.12.2026 nicht mehr
   mitgeliefert, sondern nach Zustimmung geladen (A9); offen bleibt nur, ob Live2D die App als „Expandable Application“
-  einstuft (Anfrage bei Live2D, deine Entscheidung). Mit G zieht es nach Godot um.
+  einstuft (Anfrage bei Live2D, deine Entscheidung).
 
 ## X. Verworfen bzw. entfernt
 

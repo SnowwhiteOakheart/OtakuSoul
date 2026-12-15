@@ -201,10 +201,7 @@ export const GltfViewer = ({
     const cleanupAudio = audioPlayer.onAudioFrame((_amplitude, visemes) => {
       audioVisemes = visemes;
     });
-    const remote = petRef.current?.godot?.(modelPath) ?? null;
-    // Parsed without pictures for Godot: not the same model for a viewer that draws it.
-    const cacheKey = remote ? `godot:${modelPath}` : modelPath;
-    const stage = createAvatarStage(container, modelPath, { pet: !!petRef.current, remote });
+    const stage = createAvatarStage(container, modelPath, { pet: !!petRef.current });
     stage.setTapHandler((touch) => onTouchRef.current?.(touch));
     petRef.current?.onStage(stage);
     stage.applyStudioEnvironment();
@@ -221,10 +218,10 @@ export const GltfViewer = ({
     const load = async () => {
       try {
         // A model shown a moment ago is still parsed (avatarCache).
-        let gltf = takeAvatar<GLTF>(cacheKey);
+        let gltf = takeAvatar<GLTF>(modelPath);
         const fromCache = !!gltf;
         if (!gltf) {
-          const parsed = await loadGltfAvatar(modelPath, !!remote);
+          const parsed = await loadGltfAvatar(modelPath);
           // Models copied into the folder by hand skip the import check: no skeleton, no avatar.
           let rigged = false;
           parsed.scene.traverse((node) => {
@@ -236,7 +233,7 @@ export const GltfViewer = ({
             setLoading(false);
             return;
           }
-          leaseAvatar(cacheKey, parsed, parsed.scene, () => applyToonLook(parsed.scene, false));
+          leaseAvatar(modelPath, parsed, parsed.scene, () => applyToonLook(parsed.scene, false));
           gltf = parsed;
         }
         held = gltf;

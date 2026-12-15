@@ -5,8 +5,6 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 export interface WornAccessory {
   id: string;
   bytes: ArrayBuffer;
-  /** Its file, for the figure Godot draws. */
-  path?: string;
 }
 
 /** Marks the root of a worn accessory: it belongs to no model part (hiding parts skips it). */
@@ -131,17 +129,6 @@ export class AccessoryRig {
     if (!this.head || this.worn.size === 0) return 0;
     const highest = Math.max(...this.tops.values());
     return Math.max(0, this.headY + highest * this.unit - this.topY);
-  }
-
-  /** The worn accessories as they sit on the head. */
-  wornGroups(): THREE.Group[] {
-    return this.head ? [...this.worn.values()] : [];
-  }
-
-  /** The files worn now, in the order of `wornGroups`. */
-  wornFiles(): { id: string; path: string }[] {
-    if (!this.head) return [];
-    return [...this.worn.keys()].map((id) => ({ id, path: this.wanted.find((item) => item.id === id)?.path ?? '' }));
   }
 
   /** The ids worn now. */

@@ -153,30 +153,6 @@ export const companionApi = {
     return await invoke<number | null>('pet_input_stamp');
   },
 
-  /** Whether Godot is set up to draw the pet's figure. */
-  petFigureAvailable: async (): Promise<boolean> => {
-    return await invoke<boolean>('pet_figure_available');
-  },
-
-  /** Lets Godot draw this window's figure; the answer comes as `pet:figure`. */
-  openPetFigure: async (figure: { path: string; nodes: number[]; rest: number[]; morphs: number[][] }): Promise<void> => {
-    await invoke('open_pet_figure', { figure });
-  },
-
-  /** One picture of the figure (see `figureStream.ts`). */
-  sendPetFigureFrame: async (bytes: Uint8Array): Promise<void> => {
-    await invoke('pet_figure_frame', bytes);
-  },
-
-  /** What the Godot figure wears, which parts are hidden, whether it is away. */
-  changePetFigure: async (message: Record<string, unknown>): Promise<void> => {
-    await invoke('change_pet_figure', { message });
-  },
-
-  closePetFigure: async (): Promise<void> => {
-    await invoke('close_pet_figure');
-  },
-
   /** Moves the window the pet stands on (platform id) `dx` physical px sideways; whether it moved. */
   nudgePetWindow: async (id: string, dx: number): Promise<boolean> => {
     return await invoke<boolean>('nudge_pet_window', { id, dx });

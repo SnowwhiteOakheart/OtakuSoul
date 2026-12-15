@@ -1,6 +1,0 @@
-[configuration]
-entry_symbol = "otakusoul_figure_init"
-compatibility_minimum = "4.8"
-
-[libraries]
-windows.x86_64 = "res://addons/native/otakusoul_figure_native.dll"

@@ -1,0 +1,815 @@
+[
+ {
+  "state": "ohne Pet",
+  "run": 0,
+  "otakusoul": {
+   "cpu": 0.2,
+   "ram": 43,
+   "gpu": 0,
+   "vram": 0.3,
+   "shared": 0.3
+  },
+  "total": {
+   "cpu": 6,
+   "ram": 421.7,
+   "gpu": 3,
+   "vram": 0.3,
+   "shared": 117.3
+  },
+  "msedgewebview2": {
+   "cpu": 5.8,
+   "ram": 378.7,
+   "gpu": 3,
+   "vram": 0,
+   "shared": 117
+  }
+ },
+ {
+  "state": "ohne Pet",
+  "run": 1,
+  "otakusoul": {
+   "cpu": 0.4,
+   "ram": 43.1,
+   "gpu": 0,
+   "vram": 0.3,
+   "shared": 0.3
+  },
+  "total": {
+   "cpu": 7.2,
+   "ram": 384.3,
+   "gpu": 2.9,
+   "vram": 0.3,
+   "shared": 117.3
+  },
+  "msedgewebview2": {
+   "cpu": 6.8,
+   "ram": 341.2,
+   "gpu": 2.9,
+   "vram": 0,
+   "shared": 117
+  }
+ },
+ {
+  "state": "ohne Pet",
+  "run": 2,
+  "otakusoul": {
+   "cpu": 0.4,
+   "ram": 43.7,
+   "gpu": 0,
+   "vram": 0.3,
+   "shared": 0.3
+  },
+  "total": {
+   "cpu": 8.5,
+   "ram": 386.7,
+   "gpu": 2.9,
+   "vram": 0.3,
+   "shared": 117.3
+  },
+  "msedgewebview2": {
+   "cpu": 8.1,
+   "ram": 343,
+   "gpu": 2.9,
+   "vram": 0,
+   "shared": 117
+  }
+ },
+ {
+  "state": "webview 1",
+  "run": 0,
+  "otakusoul": {
+   "cpu": 3,
+   "ram": 44.9,
+   "gpu": 0,
+   "vram": 0.3,
+   "shared": 0.3
+  },
+  "total": {
+   "cpu": 18.6,
+   "ram": 855.5,
+   "gpu": 9.8,
+   "vram": 0.3,
+   "shared": 352.8
+  },
+  "msedgewebview2": {
+   "cpu": 15.6,
+   "ram": 810.6,
+   "gpu": 9.8,
+   "vram": 0,
+   "shared": 352.5
+  }
+ },
+ {
+  "state": "webview 1",
+  "run": 1,
+  "otakusoul": {
+   "cpu": 3.6,
+   "ram": 44,
+   "gpu": 0,
+   "vram": 0.3,
+   "shared": 0.3
+  },
+  "total": {
+   "cpu": 21.6,
+   "ram": 855.3,
+   "gpu": 8.9,
+   "vram": 0.3,
+   "shared": 352.8
+  },
+  "msedgewebview2": {
+   "cpu": 18,
+   "ram": 811.3,
+   "gpu": 8.9,
+   "vram": 0,
+   "shared": 352.5
+  }
+ },
+ {
+  "state": "webview 1",
+  "run": 2,
+  "otakusoul": {
+   "cpu": 5.1,
+   "ram": 45,
+   "gpu": 0,
+   "vram": 0.3,
+   "shared": 0.3
+  },
+  "total": {
+   "cpu": 23,
+   "ram": 857.5,
+   "gpu": 9.5,
+   "vram": 0.3,
+   "shared": 352.8
+  },
+  "msedgewebview2": {
+   "cpu": 17.9,
+   "ram": 812.5,
+   "gpu": 9.5,
+   "vram": 0,
+   "shared": 352.5
+  }
+ },
+ {
+  "state": "webview gross 1",
+  "run": 0,
+  "otakusoul": {
+   "cpu": 4.7,
+   "ram": 49.4,
+   "gpu": 0,
+   "vram": 0.3,
+   "shared": 0.3
+  },
+  "total": {
+   "cpu": 18.7,
+   "ram": 860.7,
+   "gpu": 13.3,
+   "vram": 0.3,
+   "shared": 404.9
+  },
+  "msedgewebview2": {
+   "cpu": 14,
+   "ram": 811.3,
+   "gpu": 13.3,
+   "vram": 0,
+   "shared": 404.6
+  }
+ },
+ {
+  "state": "webview gross 1",
+  "run": 1,
+  "otakusoul": {
+   "cpu": 3.8,
+   "ram": 49.1,
+   "gpu": 0,
+   "vram": 0.3,
+   "shared": 0.3
+  },
+  "total": {
+   "cpu": 20,
+   "ram": 862,
+   "gpu": 11.8,
+   "vram": 0.3,
+   "shared": 404.9
+  },
+  "msedgewebview2": {
+   "cpu": 16.2,
+   "ram": 812.9,
+   "gpu": 11.8,
+   "vram": 0,
+   "shared": 404.6
+  }
+ },
+ {
+  "state": "webview gross 1",
+  "run": 2,
+  "otakusoul": {
+   "cpu": 0.8,
+   "ram": 49,
+   "gpu": 0,
+   "vram": 0.3,
+   "shared": 0.3
+  },
+  "total": {
+   "cpu": 5.2,
+   "ram": 862,
+   "gpu": 3,
+   "vram": 0.3,
+   "shared": 404.9
+  },
+  "msedgewebview2": {
+   "cpu": 4.4,
+   "ram": 813,
+   "gpu": 3,
+   "vram": 0,
+   "shared": 404.6
+  }
+ },
+ {
+  "state": "godot 1",
+  "run": 0,
+  "otakusoul": {
+   "cpu": 6.9,
+   "ram": 48.8,
+   "gpu": 0,
+   "vram": 0.3,
+   "shared": 0.3
+  },
+  "total": {
+   "cpu": 30.2,
+   "ram": 993.1,
+   "gpu": 10.8,
+   "vram": 228.8,
+   "shared": 220.6
+  },
+  "msedgewebview2": {
+   "cpu": 17.1,
+   "ram": 477,
+   "gpu": 3,
+   "vram": 0,
+   "shared": 187.7
+  },
+  "godot": {
+   "cpu": 6.2,
+   "ram": 467.3,
+   "gpu": 7.8,
+   "vram": 228.5,
+   "shared": 32.6
+  }
+ },
+ {
+  "state": "godot 1",
+  "run": 1,
+  "otakusoul": {
+   "cpu": 7.3,
+   "ram": 46.9,
+   "gpu": 0,
+   "vram": 0.3,
+   "shared": 0.3
+  },
+  "total": {
+   "cpu": 24.9,
+   "ram": 969.1,
+   "gpu": 9.9,
+   "vram": 228.8,
+   "shared": 220.6
+  },
+  "msedgewebview2": {
+   "cpu": 12.2,
+   "ram": 477.9,
+   "gpu": 3,
+   "vram": 0,
+   "shared": 187.7
+  },
+  "godot": {
+   "cpu": 5.4,
+   "ram": 444.3,
+   "gpu": 6.9,
+   "vram": 228.5,
+   "shared": 32.6
+  }
+ },
+ {
+  "state": "godot 1",
+  "run": 2,
+  "otakusoul": {
+   "cpu": 5.1,
+   "ram": 45.8,
+   "gpu": 0,
+   "vram": 0.3,
+   "shared": 0.3
+  },
+  "total": {
+   "cpu": 26.1,
+   "ram": 968.2,
+   "gpu": 9.7,
+   "vram": 228.8,
+   "shared": 220.6
+  },
+  "msedgewebview2": {
+   "cpu": 14.3,
+   "ram": 478.1,
+   "gpu": 3,
+   "vram": 0,
+   "shared": 187.7
+  },
+  "godot": {
+   "cpu": 6.7,
+   "ram": 444.3,
+   "gpu": 6.7,
+   "vram": 228.5,
+   "shared": 32.6
+  }
+ },
+ {
+  "state": "webview 2",
+  "run": 0,
+  "otakusoul": {
+   "cpu": 2.1,
+   "ram": 46.2,
+   "gpu": 0,
+   "vram": 0.3,
+   "shared": 0.3
+  },
+  "total": {
+   "cpu": 25.3,
+   "ram": 974.4,
+   "gpu": 9.5,
+   "vram": 0.3,
+   "shared": 474.6
+  },
+  "msedgewebview2": {
+   "cpu": 23.2,
+   "ram": 928.2,
+   "gpu": 9.5,
+   "vram": 0,
+   "shared": 474.3
+  }
+ },
+ {
+  "state": "webview 2",
+  "run": 1,
+  "otakusoul": {
+   "cpu": 4.7,
+   "ram": 49.5,
+   "gpu": 0,
+   "vram": 0.3,
+   "shared": 0.3
+  },
+  "total": {
+   "cpu": 27.7,
+   "ram": 981.3,
+   "gpu": 10.3,
+   "vram": 0.3,
+   "shared": 476.8
+  },
+  "msedgewebview2": {
+   "cpu": 23,
+   "ram": 931.8,
+   "gpu": 10.3,
+   "vram": 0,
+   "shared": 476.5
+  }
+ },
+ {
+  "state": "webview 2",
+  "run": 2,
+  "otakusoul": {
+   "cpu": 3.5,
+   "ram": 45.9,
+   "gpu": 0,
+   "vram": 0.3,
+   "shared": 0.3
+  },
+  "total": {
+   "cpu": 20.6,
+   "ram": 980.6,
+   "gpu": 10,
+   "vram": 0.3,
+   "shared": 479.1
+  },
+  "msedgewebview2": {
+   "cpu": 17.1,
+   "ram": 934.7,
+   "gpu": 10,
+   "vram": 0,
+   "shared": 478.8
+  }
+ },
+ {
+  "state": "webview gross 2",
+  "run": 0,
+  "otakusoul": {
+   "cpu": 3.5,
+   "ram": 53.5,
+   "gpu": 0,
+   "vram": 0.3,
+   "shared": 0.3
+  },
+  "total": {
+   "cpu": 21.6,
+   "ram": 899.6,
+   "gpu": 14.3,
+   "vram": 0.3,
+   "shared": 398.1
+  },
+  "msedgewebview2": {
+   "cpu": 18.1,
+   "ram": 846.1,
+   "gpu": 14.3,
+   "vram": 0,
+   "shared": 397.8
+  }
+ },
+ {
+  "state": "webview gross 2",
+  "run": 1,
+  "otakusoul": {
+   "cpu": 3.6,
+   "ram": 49.5,
+   "gpu": 0,
+   "vram": 0.3,
+   "shared": 0.3
+  },
+  "total": {
+   "cpu": 16.9,
+   "ram": 897.1,
+   "gpu": 14.3,
+   "vram": 0.3,
+   "shared": 398.1
+  },
+  "msedgewebview2": {
+   "cpu": 13.3,
+   "ram": 847.6,
+   "gpu": 14.3,
+   "vram": 0,
+   "shared": 397.8
+  }
+ },
+ {
+  "state": "webview gross 2",
+  "run": 2,
+  "otakusoul": {
+   "cpu": 2,
+   "ram": 50.4,
+   "gpu": 0,
+   "vram": 0,
+   "shared": 0.3
+  },
+  "total": {
+   "cpu": 15.6,
+   "ram": 860.1,
+   "gpu": 14.3,
+   "vram": 0,
+   "shared": 398.1
+  },
+  "msedgewebview2": {
+   "cpu": 13.6,
+   "ram": 809.7,
+   "gpu": 14.3,
+   "vram": 0,
+   "shared": 397.8
+  }
+ },
+ {
+  "state": "godot 2",
+  "run": 0,
+  "otakusoul": {
+   "cpu": 6.9,
+   "ram": 50.2,
+   "gpu": 0,
+   "vram": 0.3,
+   "shared": 0.3
+  },
+  "total": {
+   "cpu": 27.6,
+   "ram": 977.8,
+   "gpu": 10.6,
+   "vram": 228.8,
+   "shared": 205.5
+  },
+  "msedgewebview2": {
+   "cpu": 14.1,
+   "ram": 465.9,
+   "gpu": 2.8,
+   "vram": 0,
+   "shared": 172.6
+  },
+  "godot": {
+   "cpu": 6.6,
+   "ram": 461.7,
+   "gpu": 7.8,
+   "vram": 228.5,
+   "shared": 32.6
+  }
+ },
+ {
+  "state": "godot 2",
+  "run": 1,
+  "otakusoul": {
+   "cpu": 6,
+   "ram": 50.1,
+   "gpu": 0,
+   "vram": 0.3,
+   "shared": 0.3
+  },
+  "total": {
+   "cpu": 24.7,
+   "ram": 977.6,
+   "gpu": 10.3,
+   "vram": 228.8,
+   "shared": 205.5
+  },
+  "msedgewebview2": {
+   "cpu": 12.1,
+   "ram": 465.9,
+   "gpu": 2.8,
+   "vram": 0,
+   "shared": 172.6
+  },
+  "godot": {
+   "cpu": 6.6,
+   "ram": 461.6,
+   "gpu": 7.5,
+   "vram": 228.5,
+   "shared": 32.6
+  }
+ },
+ {
+  "state": "godot 2",
+  "run": 2,
+  "otakusoul": {
+   "cpu": 6,
+   "ram": 46.7,
+   "gpu": 0,
+   "vram": 0.3,
+   "shared": 0.3
+  },
+  "total": {
+   "cpu": 31,
+   "ram": 973.6,
+   "gpu": 10.1,
+   "vram": 228.8,
+   "shared": 205.5
+  },
+  "msedgewebview2": {
+   "cpu": 17.5,
+   "ram": 465.3,
+   "gpu": 2.8,
+   "vram": 0,
+   "shared": 172.6
+  },
+  "godot": {
+   "cpu": 7.5,
+   "ram": 461.6,
+   "gpu": 7.3,
+   "vram": 228.5,
+   "shared": 32.6
+  }
+ },
+ {
+  "state": "webview 3",
+  "run": 0,
+  "otakusoul": {
+   "cpu": 2.2,
+   "ram": 47,
+   "gpu": 0,
+   "vram": 0.3,
+   "shared": 0.3
+  },
+  "total": {
+   "cpu": 9.4,
+   "ram": 972.3,
+   "gpu": 9.7,
+   "vram": 0.3,
+   "shared": 468
+  },
+  "msedgewebview2": {
+   "cpu": 7.2,
+   "ram": 925.3,
+   "gpu": 9.7,
+   "vram": 0,
+   "shared": 467.7
+  }
+ },
+ {
+  "state": "webview 3",
+  "run": 1,
+  "otakusoul": {
+   "cpu": 2.4,
+   "ram": 50,
+   "gpu": 0,
+   "vram": 0.3,
+   "shared": 0.3
+  },
+  "total": {
+   "cpu": 17.7,
+   "ram": 978.5,
+   "gpu": 9.8,
+   "vram": 0.3,
+   "shared": 470.4
+  },
+  "msedgewebview2": {
+   "cpu": 15.3,
+   "ram": 928.5,
+   "gpu": 9.8,
+   "vram": 0,
+   "shared": 470.1
+  }
+ },
+ {
+  "state": "webview 3",
+  "run": 2,
+  "otakusoul": {
+   "cpu": 3.9,
+   "ram": 50,
+   "gpu": 0,
+   "vram": 0,
+   "shared": 0.3
+  },
+  "total": {
+   "cpu": 16.7,
+   "ram": 978.1,
+   "gpu": 10.4,
+   "vram": 0,
+   "shared": 470.6
+  },
+  "msedgewebview2": {
+   "cpu": 12.8,
+   "ram": 928.1,
+   "gpu": 10.4,
+   "vram": 0,
+   "shared": 470.3
+  }
+ },
+ {
+  "state": "webview gross 3",
+  "run": 0,
+  "otakusoul": {
+   "cpu": 3,
+   "ram": 54.8,
+   "gpu": 0,
+   "vram": 0.3,
+   "shared": 0.3
+  },
+  "total": {
+   "cpu": 19.1,
+   "ram": 905.8,
+   "gpu": 14.2,
+   "vram": 0.3,
+   "shared": 401.5
+  },
+  "msedgewebview2": {
+   "cpu": 16.1,
+   "ram": 851,
+   "gpu": 14.2,
+   "vram": 0,
+   "shared": 401.2
+  }
+ },
+ {
+  "state": "webview gross 3",
+  "run": 1,
+  "otakusoul": {
+   "cpu": 4.1,
+   "ram": 54.9,
+   "gpu": 0,
+   "vram": 0.3,
+   "shared": 0.3
+  },
+  "total": {
+   "cpu": 13.5,
+   "ram": 906,
+   "gpu": 14.3,
+   "vram": 0.3,
+   "shared": 401.6
+  },
+  "msedgewebview2": {
+   "cpu": 9.4,
+   "ram": 851.1,
+   "gpu": 14.3,
+   "vram": 0,
+   "shared": 401.3
+  }
+ },
+ {
+  "state": "webview gross 3",
+  "run": 2,
+  "otakusoul": {
+   "cpu": 1.7,
+   "ram": 54.8,
+   "gpu": 0,
+   "vram": 0,
+   "shared": 0.3
+  },
+  "total": {
+   "cpu": 17.2,
+   "ram": 871.8,
+   "gpu": 13.5,
+   "vram": 0,
+   "shared": 403.8
+  },
+  "msedgewebview2": {
+   "cpu": 15.5,
+   "ram": 817,
+   "gpu": 13.5,
+   "vram": 0,
+   "shared": 403.5
+  }
+ },
+ {
+  "state": "godot 3",
+  "run": 0,
+  "otakusoul": {
+   "cpu": 7,
+   "ram": 51.9,
+   "gpu": 0,
+   "vram": 0.3,
+   "shared": 0.3
+  },
+  "total": {
+   "cpu": 23.4,
+   "ram": 987.4,
+   "gpu": 10.5,
+   "vram": 228.8,
+   "shared": 221.6
+  },
+  "msedgewebview2": {
+   "cpu": 9.8,
+   "ram": 467.8,
+   "gpu": 2.8,
+   "vram": 0,
+   "shared": 188.7
+  },
+  "godot": {
+   "cpu": 6.6,
+   "ram": 467.7,
+   "gpu": 7.7,
+   "vram": 228.5,
+   "shared": 32.6
+  }
+ },
+ {
+  "state": "godot 3",
+  "run": 1,
+  "otakusoul": {
+   "cpu": 5.2,
+   "ram": 51.9,
+   "gpu": 0,
+   "vram": 0.3,
+   "shared": 0.3
+  },
+  "total": {
+   "cpu": 26.1,
+   "ram": 964.6,
+   "gpu": 10.3,
+   "vram": 228.8,
+   "shared": 221.6
+  },
+  "msedgewebview2": {
+   "cpu": 13.3,
+   "ram": 468.1,
+   "gpu": 2.7,
+   "vram": 0,
+   "shared": 188.7
+  },
+  "godot": {
+   "cpu": 7.6,
+   "ram": 444.6,
+   "gpu": 7.6,
+   "vram": 228.5,
+   "shared": 32.6
+  }
+ },
+ {
+  "state": "godot 3",
+  "run": 2,
+  "otakusoul": {
+   "cpu": 3.9,
+   "ram": 52.2,
+   "gpu": 0,
+   "vram": 0.3,
+   "shared": 0.3
+  },
+  "total": {
+   "cpu": 25.8,
+   "ram": 964.2,
+   "gpu": 10.4,
+   "vram": 228.8,
+   "shared": 221.6
+  },
+  "msedgewebview2": {
+   "cpu": 15.7,
+   "ram": 467.4,
+   "gpu": 2.7,
+   "vram": 0,
+   "shared": 188.7
+  },
+  "godot": {
+   "cpu": 6.2,
+   "ram": 444.6,
+   "gpu": 7.7,
+   "vram": 228.5,
+   "shared": 32.6
+  }
+ }
+]

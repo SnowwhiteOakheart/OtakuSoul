@@ -170,13 +170,11 @@ export async function launch(settings = {}, { hubFiles, homeFiles = {}, live2dCo
       await browser.deleteSession().catch(() => {});
       throw new Error('Webview-Speicher ist nicht isoliert (Marker eines früheren Laufs gefunden)');
     }
-    await browser.execute((godot) => {
+    await browser.execute(() => {
       localStorage.setItem('otakusoul.e2eRun', '1');
       // Stage text appears at once: tests read it right away (the pace has its own unit test).
       localStorage.setItem('otakusoul.stageTextPace', 'instant');
-      // `OTAKUSOUL_GODOT_FIGURE=1` (Windows with `tools/fetch_godot.mjs`): Godot draws the pets.
-      localStorage.setItem('otakusoul.desktopPetPrefs', JSON.stringify({ godotFigure: godot }));
-    }, process.env.OTAKUSOUL_GODOT_FIGURE === '1');
+    });
     const close = async () => {
       closing = true;
       await browser.deleteSession().catch(() => {});

@@ -35,6 +35,35 @@ Direct3D 12 (`--rendering-method mobile --rendering-driver d3d12 --gpu-index 1`)
 auf der NVIDIA 0 MB, braucht aber rund 530–580 statt 420 MB RAM. Aussehen und durchsichtiges Fenster sind damit nicht
 geprüft. Es bleibt deshalb vorerst bei OpenGL.
 
+### Gegenprobe: Webview mit großer Zeichenfläche (15.12.2026)
+
+Frage: Lässt sich der einzige sichtbare Gewinn von Godot, die nicht abgeschnittene Figur, auch mit dem Webview erreichen?
+Messaufbau: Das Pet-Fenster ist dreimal so breit und doppelt so hoch wie sonst (900 × 880 statt 300 × 440, wie die
+Godot-Fläche), die Figur steht gleich groß in der Mitte. Das ist nur ein Messaufbau auf dem Branch `archiv/godot-figur`.
+Hänge- und Schwingposen, Physik und Klick-Durchlass sind darin nicht angepasst. Drei Runden abwechselnd, Median, Rohwerte:
+[`messungen/pet-2026-12-15-grosses-fenster.json`](messungen/pet-2026-12-15-grosses-fenster.json).
+
+| Zustand | CPU (ein Kern) | RAM (privat) | GPU 3D | Grafikspeicher NVIDIA |
+|---|---|---|---|---|
+| ohne Pet | 7 % (6–8) | 387 MB | 3 % | 0 MB |
+| Webview | 21 % (9–28) | 974 MB (855–981) | 10 % | 0 MB |
+| Webview, große Fläche | 17 % (5–22) | 872 MB | 14 % | 0 MB |
+| Godot | 26 % (23–31) | 974 MB | 10 % | 229 MB |
+
+- **CPU:** Der Vorteil von Godot vom Vortag (32 gegen 49 %) ließ sich nicht wiederholen. Die Unterschiede liegen im
+  Rauschen des Rechners; keine Darstellung ist sicher sparsamer.
+- **Große Fläche:** Sie kostet im Webview etwas mehr GPU-Last (14 statt 10 %) und rund 50 MB RAM, aber keinen Grafikspeicher
+  auf der NVIDIA.
+- **Godot:** Es bleibt bei mindestens so viel RAM und zusätzlich 229 MB Grafikspeicher auf der NVIDIA.
+
+### Entscheidung (15.12.2026)
+
+Godot bringt dem Pet keinen messbaren Vorteil, kostet aber Grafikspeicher, einen zweiten Prozess, eine zweite
+Darstellung zum Pflegen und einen großen Installer. Die Figur bleibt deshalb bei three.js. Die Godot-Umsetzung (G1–G2,
+Cartoon-Look, kleines Godot-Fenster, Messaufbau) liegt vollständig auf dem Branch `archiv/godot-figur`. Ein größeres
+Webview-Fenster gegen das Abschneiden wäre eine eigene, spätere Aufgabe. Inochi2D bleibt entfernt; der Schwerpunkt liegt
+auf VRM.
+
 ## 2. Figur im Chat (G3-Versuch)
 
 Einzelmessung, Figurfläche 636 × 1170 Pixel, CPU als Summe über alle Prozesse.

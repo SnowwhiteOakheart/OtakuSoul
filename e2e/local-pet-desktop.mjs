@@ -59,11 +59,10 @@ parts: try {
   const profile = characters.find((c) => c.id === settings.active_character_id) ?? characters[0];
   profile.card.data.extensions = { ...profile.card.data.extensions, custom_vrm: model.path };
   await invoke('save_character_card', { profile });
-  // `OTAKUSOUL_GODOT_FIGURE=1`: the same with the figure Godot draws.
-  await browser.execute((godot) => {
-    const prefs = { physics: true, idleActions: false, nudgeWindows: true, rideWindows: true, frameRate: 30, chatBubbles: false, godotFigure: godot };
+  await browser.execute(() => {
+    const prefs = { physics: true, idleActions: false, nudgeWindows: true, rideWindows: true, frameRate: 30, chatBubbles: false };
     localStorage.setItem('otakusoul.desktopPetPrefs', JSON.stringify(prefs));
-  }, process.env.OTAKUSOUL_GODOT_FIGURE === '1');
+  });
   await browser.refresh();
   await browser.$('textarea[aria-label="Nachricht"]').waitForDisplayed({ timeout: 30_000 });
 

@@ -425,8 +425,6 @@ export interface PetPrefs {
   nudgeWindows: boolean;
   /** Falls as a ragdoll (free, physical limbs) before getting up (VRM figures; off by default). */
   ragdoll: boolean;
-  /** Godot draws the figure, without a frame that cuts it off (where it is installed; Windows, see `godot_figure.rs`). */
-  godotFigure: boolean;
 }
 
 export type PetPose = 'auto' | 'stand' | 'sit';
@@ -476,7 +474,6 @@ const DEFAULT_PREFS: PetPrefs = {
   weatherCity: '',
   nudgeWindows: false,
   ragdoll: false,
-  godotFigure: true,
 };
 
 interface BatteryManagerLike extends EventTarget {
@@ -548,7 +545,6 @@ export function loadPetPrefs(): PetPrefs {
       weatherCity: typeof stored?.weatherCity === 'string' ? stored.weatherCity.slice(0, 80) : DEFAULT_PREFS.weatherCity,
       nudgeWindows: typeof stored?.nudgeWindows === 'boolean' ? stored.nudgeWindows : DEFAULT_PREFS.nudgeWindows,
       ragdoll: typeof stored?.ragdoll === 'boolean' ? stored.ragdoll : DEFAULT_PREFS.ragdoll,
-      godotFigure: typeof stored?.godotFigure === 'boolean' ? stored.godotFigure : DEFAULT_PREFS.godotFigure,
     };
   } catch {
     return { ...DEFAULT_PREFS };

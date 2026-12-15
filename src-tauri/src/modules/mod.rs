@@ -19,7 +19,6 @@ pub mod emotions;
 pub mod error;
 pub mod figure_package;
 pub mod gguf;
-pub mod godot_figure;
 pub mod group_chat;
 pub mod hardware;
 pub mod hub;
