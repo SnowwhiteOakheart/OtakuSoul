@@ -156,9 +156,10 @@ zugänglicher oder verlässlicher, und was stärkt den Kern (Pet, Gedächtnis, P
     frühere Partien; Gesten, Gesicht, Sprechblase und Stimme am Avatar. Ohne laufendes Modell kommentiert die Figur mit
     Vorlagensätzen, die Spiele bleiben spielbar. Bei Mäxchen entscheidet der Code, ob gelogen wird, das LLM formuliert
     die Ansage; bei Wer bin ich und Wortketten prüft der Code Lösung bzw. Wortliste.
-  - Stand 15.12.2026: Vier gewinnt steht (Karte im Chat, `src/games/`, `game_remark`; Unit- und E2E-Test). Nicht unter
-    echten Bedingungen geprüft: KI-Kommentare mit echtem Modell, Spielgefühl der Stärken. Offen in Stufe 1: Schiffe
-    versenken, Mäxchen, Schere-Stein-Papier am Pet.
+  - Stand 15.12.2026: Stufe 1 gebaut – Vier gewinnt, Schiffe versenken und Mäxchen (auch in der Gruppe) als Karte im
+    Chat mit Spielauswahl, Schere-Stein-Papier im Ring des Pets (`src/games/`, `game_remark`; Unit- und E2E-Tests). Nicht
+    unter echten Bedingungen geprüft: KI-Kommentare mit echtem Modell, Spielgefühl der Stärken, Mäxchen mit mehreren
+    Figuren in einem echten Gruppenchat. Offen: Prüfung durch den Nutzer, danach Stufe 2.
   - **Stufe 1 (M):** Vier gewinnt (legt die Schnittstelle fest), Schiffe versenken (verdeckte Information), Mäxchen
     (mehrere Figuren, Würfel, Bluff). Am Pet Schere-Stein-Papier mit Handgesten (merkt sich Deine Muster).
   - **Danach eingebaut, je nach Anklang:** zu zweit Mühle, Dame, Reversi, Gomoku; in der Gruppe Würfelspiele nach Art von

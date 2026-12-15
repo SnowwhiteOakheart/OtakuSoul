@@ -17,12 +17,17 @@ const CARD_CHARS: usize = 600;
 #[ts(export)]
 pub enum GameKind {
     ConnectFour,
+    Battleship,
+    /// The dice bluffing game "Mäxchen" (Mia).
+    Maexchen,
 }
 
 impl GameKind {
     fn name(self) -> &'static str {
         match self {
             Self::ConnectFour => "Connect Four",
+            Self::Battleship => "Battleship",
+            Self::Maexchen => "Mia (Mäxchen), a dice bluffing game",
         }
     }
 }
@@ -43,6 +48,16 @@ pub enum GameMoment {
     /// The mover won.
     Win,
     Draw,
+    /// Battleship: the mover hit a ship.
+    Hit,
+    /// Battleship: the mover sank a ship.
+    Sunk,
+    /// Mäxchen: the mover doubted the other's call and caught a bluff.
+    Caught,
+    /// Mäxchen: the mover's call was doubted, but it was true.
+    Honest,
+    /// Mäxchen: the mover called "Mäxchen", the highest roll.
+    Maexchen,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, TS)]
@@ -56,6 +71,10 @@ pub struct GameRemarkRequest {
     pub char_description: String,
     pub char_personality: String,
     pub user_name: String,
+    /// Whom the moment is about when it is not the user (another character in a group game).
+    #[serde(default)]
+    #[ts(optional)]
+    pub opponent_name: Option<String>,
     /// Earlier games of this pair: the character's wins, the user's wins, draws.
     pub won: u32,
     pub lost: u32,
@@ -70,21 +89,46 @@ pub struct GameRemarkRequest {
 
 fn what_happened(req: &GameRemarkRequest) -> String {
     let user = &req.user_name;
+    let opponent = req
+        .opponent_name
+        .as_deref()
+        .map(str::trim)
+        .filter(|name| !name.is_empty())
+        .unwrap_or(user);
     let (mover, other) = if req.by_character {
-        ("you".to_string(), user.clone())
+        ("you".to_string(), opponent.to_string())
     } else {
-        (user.clone(), "you".to_string())
+        (opponent.to_string(), "you".to_string())
     };
+    let whose = |name: &str| {
+        if name == "you" {
+            "your".to_string()
+        } else {
+            format!("{name}'s")
+        }
+    };
+    let (mover_s, other_s) = (whose(&mover), whose(&other));
     match req.moment {
         GameMoment::Start => format!("a new game against {user} is about to begin"),
         GameMoment::Threat => {
             format!("{mover} just made a move that threatens to win next turn; {other} must react")
         }
-        GameMoment::Block => format!("{mover} just blocked {other}'s winning move"),
+        GameMoment::Block => format!("{mover} just blocked {other_s} winning move"),
         GameMoment::Move => format!("{mover} just made a move; the game goes on"),
         GameMoment::Win if req.by_character => format!("you just won against {user}"),
         GameMoment::Win => format!("{user} just won against you"),
         GameMoment::Draw => format!("the game against {user} ended in a draw"),
+        GameMoment::Hit => format!("{mover} just hit one of {other_s} ships"),
+        GameMoment::Sunk => format!("{mover} just sank one of {other_s} ships"),
+        GameMoment::Caught => format!("{mover} doubted {other_s} call and caught a bluff"),
+        GameMoment::Honest => {
+            format!("{other} doubted {mover_s} call, but it was true; {other} loses a life")
+        }
+        GameMoment::Maexchen => {
+            format!(
+                "{mover} just called Mia (Mäxchen), the highest roll; {other} must believe or doubt"
+            )
+        }
     }
 }
 
@@ -176,6 +220,7 @@ mod tests {
             char_description: "Schüchtern.".into(),
             char_personality: String::new(),
             user_name: "Kai".into(),
+            opponent_name: None,
             won: 0,
             lost: 0,
             drawn: 0,
@@ -200,6 +245,27 @@ mod tests {
         assert!(text.contains("About Ayu: Schüchtern."));
         assert!(!text.contains("Personality"));
         assert!(!text.contains("Earlier games"));
+    }
+
+    #[test]
+    fn group_moments_name_the_other_character() {
+        let mut req = request(GameMoment::Caught, true);
+        req.game = GameKind::Maexchen;
+        req.opponent_name = Some("Lirwen".into());
+        let text = instructions(&req);
+        assert!(
+            text.contains("you doubted Lirwen's call and caught a bluff"),
+            "{text}"
+        );
+        assert!(text.contains("Mäxchen"), "{text}");
+        let mut req = request(GameMoment::Sunk, false);
+        req.game = GameKind::Battleship;
+        assert!(instructions(&req).contains("Kai just sank one of your ships"));
+        let mut req = request(GameMoment::Honest, true);
+        req.game = GameKind::Maexchen;
+        assert!(
+            instructions(&req).contains("Kai doubted your call, but it was true; Kai loses a life")
+        );
     }
 
     #[test]

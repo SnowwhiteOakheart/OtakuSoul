@@ -9,6 +9,10 @@ export type GameRemarkRequest = { game: GameKind, moment: GameMoment,
  */
 by_character: boolean, char_name: string, char_description: string, char_personality: string, user_name: string, 
 /**
+ * Whom the moment is about when it is not the user (another character in a group game).
+ */
+opponent_name?: string, 
+/**
  * Earlier games of this pair: the character's wins, the user's wins, draws.
  */
 won: number, lost: number, drawn: number, 

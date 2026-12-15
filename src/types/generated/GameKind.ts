@@ -3,4 +3,4 @@
 /**
  * The games the app knows; the name goes into the prompt.
  */
-export type GameKind = "connectFour";
+export type GameKind = "connectFour" | "battleship" | "maexchen";

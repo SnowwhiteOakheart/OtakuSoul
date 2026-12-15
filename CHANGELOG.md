@@ -4,7 +4,8 @@
 
 ### Neu
 
-- Minispiele mit Deinen Figuren: Im Chat startest Du über „+“ → „Spielen“ eine Partie Vier gewinnt gegen die Figur. Wie stark sie spielt, hängt von ihrem Wesen ab (oder Du stellst Leicht bzw. Stark ein); sie kommentiert Drohungen, Abwehr und Siege, merkt sich die Bilanz und zeigt ihre Laune am Avatar. Kommentare kommen aus festen Sätzen oder auf Wunsch vom Chat-Modell. Das Spiel landet nicht im Chatverlauf.
+- Minispiele mit Deinen Figuren: Im Chat wählst Du über „+“ → „Spielen“ Vier gewinnt, Schiffe versenken oder Mäxchen. Mäxchen spielen in einem Gruppenchat alle Figuren mit, ob sie flunkern oder zweifeln, entscheidet ihr Wesen. Wie stark eine Figur spielt, hängt von ihrem Wesen ab (oder Du stellst Leicht bzw. Stark ein). Sie kommentiert Treffer, Bluffs und Siege, merkt sich die Bilanz und zeigt ihre Laune am Avatar. Kommentare kommen aus festen Sätzen oder auf Wunsch vom Chat-Modell. Die Spiele landen nicht im Chatverlauf.
+- Schere, Stein, Papier mit dem Desktop-Pet (Ringmenü): Das Pet zeigt seine Hand neben dem Kopf, freut sich oder schmollt und merkt sich Deine Gewohnheiten, je nach Wesen spielt es gezielt dagegen.
 
 ## [0.8.1]
 

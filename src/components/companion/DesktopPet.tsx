@@ -106,6 +106,7 @@ import {
   seatDrop,
 } from './pet/petConstants';
 import { PetComposeForm } from './pet/PetComposeForm';
+import { PetRpsPanel } from './pet/PetRpsPanel';
 import { PetStatusCard } from './pet/PetStatusCard';
 import { openPetContextMenu } from './pet/PetMenu';
 import { buildPetMenu, type PetMenuArgs, type PetMenuItem } from './pet/petMenuModel';
@@ -172,6 +173,8 @@ export const DesktopPet: React.FC = () => {
   const [statusOpen, setStatusOpen] = useState(false);
   /** Quick chat: a small input on the pet that writes into the active chat. */
   const [composeOpen, setComposeOpen] = useState(false);
+  /** Rock-paper-scissors panel (B17). */
+  const [rpsOpen, setRpsOpen] = useState(false);
   /** Talking by microphone (state from the main window, which listens). */
   const [talk, setTalk] = useState<PetTalkState>('off');
   const talking = talk !== 'off' && talk !== 'error' && !IS_GUEST_PET;
@@ -890,8 +893,15 @@ export const DesktopPet: React.FC = () => {
     void api.showMainWindow().catch(() => {});
   };
 
+  const openRps = () => {
+    setStatusOpen(false);
+    setComposeOpen(false);
+    setRpsOpen(true);
+  };
+
   const openCompose = () => {
     setStatusOpen(false);
+    setRpsOpen(false);
     setComposeOpen(true);
     // The pet window opens without focus; typing needs it.
     void getCurrentWindow().setFocus().catch(() => {});
@@ -1101,6 +1111,7 @@ export const DesktopPet: React.FC = () => {
     talking,
     toggleTalk: () => afterMenu(() => void emitTo('main', PET_TALK_EVENT, !talking).catch(() => {})),
     pat: () => afterMenu(() => void pat()),
+    ...(IS_GUEST_PET || !pet ? {} : { playRps: () => afterMenu(openRps) }),
     parts: menuContext.parts,
     hiddenParts,
     togglePart: (name) => togglePart(name),
@@ -1206,7 +1217,7 @@ export const DesktopPet: React.FC = () => {
       <PetFootprints prints={prints} feetShare={1 - PET_FEET_SHARE - framing.lift} />
       <PetFoodLayer meal={hang ? null : meal} feedView={feedView} />
 
-      {shownBubble && !statusOpen && !composeOpen && !overlay && (
+      {shownBubble && !statusOpen && !composeOpen && !rpsOpen && !overlay && (
         <PetBubble
           text={shownBubble}
           ms={bubble && shownBubble === spoken.text ? bubble.ms : 0}
@@ -1240,6 +1251,18 @@ export const DesktopPet: React.FC = () => {
           onDraftChange={setDraft}
           onSubmit={sendDraft}
           onClose={() => setComposeOpen(false)}
+          t={t}
+        />
+      )}
+
+      {rpsOpen && !overlay && pet && (
+        <PetRpsPanel
+          characterId={pet.characterId}
+          characterName={pet.characterName ?? ''}
+          nature={nature}
+          showHand={(glyph) => say(glyph, BUBBLE_MS)}
+          playGesture={playLocalGesture}
+          onClose={() => setRpsOpen(false)}
           t={t}
         />
       )}

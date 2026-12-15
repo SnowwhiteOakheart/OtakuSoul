@@ -1,14 +1,23 @@
 import { create } from 'zustand';
 
-/** Which chat has a mini-game open (one at a time). The game itself lives in its card. */
+/** The mini-games of the chat (B17); the id is also the record key and the `game_remark` kind. */
+export type GameId = 'connectFour' | 'battleship' | 'maexchen';
+export const GAME_IDS: GameId[] = ['connectFour', 'battleship', 'maexchen'];
+
+/**
+ * Which chat has a mini-game open (one at a time) and which game: `null` shows the picker. The
+ * game itself lives in its card and ends with it.
+ */
 interface GameStore {
   chatId: string | null;
-  openGame: (chatId: string) => void;
+  game: GameId | null;
+  openGame: (chatId: string, game?: GameId | null) => void;
   closeGame: () => void;
 }
 
 export const useGameStore = create<GameStore>((set) => ({
   chatId: null,
-  openGame: (chatId) => set({ chatId }),
-  closeGame: () => set({ chatId: null }),
+  game: null,
+  openGame: (chatId, game = null) => set({ chatId, game }),
+  closeGame: () => set({ chatId: null, game: null }),
 }));

@@ -3,7 +3,7 @@ import { useAppStore, useStoreFields } from '../../store/useAppStore';
 import { api } from '../../services/api';
 import { gestureForReply } from '../../utils/avatarGestures';
 import { SceneImageCard } from './SceneImageCard';
-import { ConnectFourCard } from '../games/ConnectFourCard';
+import { GameArea } from '../games/GameArea';
 import { RoleplayMessage } from './RoleplayMessage';
 import { ChatSidebar } from './ChatSidebar';
 import { MessageList } from './MessageList';
@@ -478,7 +478,7 @@ export const ChatView: React.FC = () => {
             </>
           )}
           <SceneImageCard />
-          <ConnectFourCard />
+          <GameArea />
           {showSearch && <ChatSearchBar messages={displayList} onClose={() => setShowSearch(false)} />}
           {/* Messages Stream Area */}
           <div

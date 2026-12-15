@@ -1,3 +1,5 @@
+import type { GameMoment } from '../types/generated/GameMoment';
+
 /**
  * Mini-games played with the characters (Roadmap B17). A game is pure code: rules, board, winner
  * and the moves of the characters come from here, never from the language model. The model only
@@ -19,13 +21,12 @@ export interface PlayStyle {
 /** One cell of a board as the UI draws it: empty or a piece of a player (index into players). */
 export type Cell = number | null;
 
-/** What happened with a move, for the character's comment. Keys are i18n-free tags. */
-export type MoveEvent =
-  | 'move'
-  | 'threat' // the mover now threatens to win next turn
-  | 'block' // the mover stopped a threat of the opponent
-  | 'win'
-  | 'draw';
+/**
+ * What happened with a move, for the character's comment (see `GameMoment` in
+ * `modules/game_remark.rs`): e.g. `threat` the mover threatens to win next turn, `block` the
+ * mover stopped a threat, `hit`/`sunk` in Battleship, `caught`/`honest`/`maexchen` in Mäxchen.
+ */
+export type MoveEvent = Exclude<GameMoment, 'start'>;
 
 export interface GameResult {
   /** Index of the winning player, or `null` for a draw. */
@@ -37,7 +38,8 @@ export interface GameDef<State, Move> {
   id: string;
   minPlayers: number;
   maxPlayers: number;
-  init(players: number): State;
+  /** A new game; `random` (returns [0, 1)) for games that deal, shuffle or place. */
+  init(players: number, random?: () => number): State;
   /** Whose turn it is (player index). */
   current(state: State): number;
   legalMoves(state: State): Move[];

@@ -24,6 +24,26 @@ const LINES: Record<GameMoment, { character: TranslationKey[]; user: Translation
     user: ['games.line.win.user1', 'games.line.win.user2'],
   },
   draw: { character: ['games.line.draw.1', 'games.line.draw.2'], user: [] },
+  hit: {
+    character: ['games.line.hit.character1', 'games.line.hit.character2'],
+    user: ['games.line.hit.user1', 'games.line.hit.user2'],
+  },
+  sunk: {
+    character: ['games.line.sunk.character1', 'games.line.sunk.character2'],
+    user: ['games.line.sunk.user1', 'games.line.sunk.user2'],
+  },
+  caught: {
+    character: ['games.line.caught.character1', 'games.line.caught.character2'],
+    user: ['games.line.caught.user1', 'games.line.caught.user2'],
+  },
+  honest: {
+    character: ['games.line.honest.character1', 'games.line.honest.character2'],
+    user: ['games.line.honest.user1', 'games.line.honest.user2'],
+  },
+  maexchen: {
+    character: ['games.line.maexchen.character1', 'games.line.maexchen.character2'],
+    user: ['games.line.maexchen.user1', 'games.line.maexchen.user2'],
+  },
 };
 
 /** A fixed line for this moment; `random` returns [0, 1). */
@@ -46,6 +66,16 @@ export function gameEmotion(moment: GameMoment, byCharacter: boolean): string | 
       return 'neutral';
     case 'start':
       return 'excitement';
+    case 'hit':
+      return byCharacter ? 'joy' : 'annoyance';
+    case 'sunk':
+      return byCharacter ? 'pride' : 'sadness';
+    case 'caught':
+      return byCharacter ? 'amusement' : 'embarrassment';
+    case 'honest':
+      return byCharacter ? 'pride' : 'surprise';
+    case 'maexchen':
+      return byCharacter ? 'excitement' : 'nervousness';
     default:
       return null;
   }

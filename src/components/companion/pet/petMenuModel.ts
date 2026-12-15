@@ -126,6 +126,8 @@ export interface PetMenuArgs {
   talking: boolean;
   toggleTalk: () => void;
   pat: () => void;
+  /** Rock-paper-scissors (not for the guest). */
+  playRps?: () => void;
   parts: string[];
   hiddenParts: string[];
   togglePart: (name: string) => void;
@@ -209,6 +211,7 @@ export function buildPetMenu(a: PetMenuArgs): PetMenuModel {
       enabled: prefs.physics && prefs.idleActions,
       action: a.toggleBall,
     },
+    ...(a.playRps ? [{ id: 'rps', label: t('pet.rps'), glyph: '✌️', action: a.playRps }] : []),
     {
       id: 'feed',
       label: t('pet.feed'),
