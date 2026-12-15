@@ -2,7 +2,7 @@
 // whole process tree. Windows with `tools/fetch_godot.mjs`; not part of `npm run e2e`.
 // `OTAKUSOUL_MEASURE=<file.json>` keeps the numbers. Usage: npm run e2e:build && node e2e/pet-measure.mjs
 import { execFileSync } from 'node:child_process';
-import { writeFileSync } from 'node:fs';
+import { rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { launch } from './harness.mjs';
 
@@ -54,8 +54,12 @@ try {
   await measure('ohne Pet');
   // In turns, so that a busier or warmer computer hits both. A standing figure is drawn 30 times a
   // second whatever rate is set.
-  for (const round of [1, 2, 3]) {
-    for (const godotFigure of [false, true]) {
+  for (const round of (process.env.OTAKUSOUL_ROUNDS ?? "1,2,3").split(",").map(Number)) {
+    for (const [godotFigure, room] of [[false, false], [false, true], [true, false]]) {
+      const flag = process.env.OTAKUSOUL_PET_ROOM;
+      if (flag && room) writeFileSync(flag, '');
+      else if (flag) rmSync(flag, { force: true });
+      if (room && !flag) continue;
       await browser.execute((prefs) => localStorage.setItem('otakusoul.desktopPetPrefs', JSON.stringify(prefs)), {
         godotFigure, idleActions: false, physics: false, pose: 'stand', chatBubbles: false,
       });
@@ -69,7 +73,9 @@ try {
       await browser.pause(15_000);
       const drawn = await browser.execute(() => document.querySelector('[data-pet-renderer]').getAttribute('data-pet-renderer'));
       if (drawn !== (godotFigure ? 'godot' : 'webview')) throw new Error(`gezeichnet von ${drawn}`);
-      await measure(`${drawn} ${round}`);
+      if (room) console.log('Kasten', JSON.stringify(await browser.execute(() => window.roomBox)));
+      await measure(`${drawn}${room ? ' gross' : ''} ${round}`);
+      if (process.env.OTAKUSOUL_MEASURE && round === 1) await browser.saveScreenshot(`${process.env.OTAKUSOUL_MEASURE}-${drawn}${room ? '-gross' : ''}.png`);
       await browser.switchToWindow(main);
       await invoke('toggle_desktop_pet', { enable: false, placement: null });
       await browser.waitUntil(async () => (await browser.getWindowHandles()).length === 1, { timeout: 30_000 });

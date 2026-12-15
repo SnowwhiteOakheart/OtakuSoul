@@ -222,7 +222,23 @@ export function createAvatarStage(container: HTMLElement, modelPath: string, opt
       renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     }
   }
-  container.appendChild(surface);
+  // MESSAUFBAU: das Bild füllt das ganze große Fenster, die Figur bleibt im mittleren Kasten.
+  const room = pet && renderer && new URLSearchParams(window.location.search).get('room') === '1';
+  const fitRoom = () => {
+    if (!room || !renderer) return;
+    const w = window.innerWidth, h = window.innerHeight;
+    const box = { left: w / 3, top: h / 4, width: w / 3, height: h / 2 };
+    camera.aspect = box.width / box.height;
+    (window as unknown as { roomBox: unknown }).roomBox = [box.left, box.top, box.width, box.height, camera.aspect];
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    camera.setViewOffset(box.width, box.height, -box.left, -box.top, window.innerWidth, window.innerHeight);
+  };
+  if (room) {
+    Object.assign(surface.style, { position: 'fixed', left: '0', top: '0', pointerEvents: 'none' });
+    document.body.appendChild(surface);
+    fitRoom();
+    window.setInterval(fitRoom, 500);
+  } else container.appendChild(surface);
   // Preview pictures for the avatar manager (drawn again in the same call, see avatarSnapshot).
   const stopSnapshots = renderer
     ? answerSnapshots(renderer.domElement, () => {
@@ -427,6 +443,7 @@ export function createAvatarStage(container: HTMLElement, modelPath: string, opt
     camera.aspect = container.clientWidth / container.clientHeight;
     camera.updateProjectionMatrix();
     renderer?.setSize(container.clientWidth, container.clientHeight);
+    fitRoom();
   };
   window.addEventListener('resize', handleResize);
 

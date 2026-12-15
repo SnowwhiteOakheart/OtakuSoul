@@ -290,6 +290,8 @@ pub async fn toggle_desktop_pet(
         let (width, height) = placement
             .map(|p| (p.width.clamp(160.0, 900.0), p.height.clamp(220.0, 1200.0)))
             .unwrap_or((300.0, 440.0));
+        // MESSAUFBAU: große Zeichenfläche wie bei Godot.
+        let room = std::env::var_os("OTAKUSOUL_PET_ROOM").is_some_and(|f| std::path::Path::new(&f).exists());
         let remembered = placement
             .and_then(|p| p.x.zip(p.y))
             .filter(|&(x, y)| position_on_screen(&app, x, y));
@@ -297,10 +299,10 @@ pub async fn toggle_desktop_pet(
         let mut builder = tauri::WebviewWindowBuilder::new(
             &app,
             PET_LABEL,
-            tauri::WebviewUrl::App("index.html?pet=true".into()),
+            tauri::WebviewUrl::App(if room { "index.html?pet=true&room=1" } else { "index.html?pet=true" }.into()),
         )
         .title("OtakuSoul Pet")
-        .inner_size(width, height)
+        .inner_size(if room { width * 3.0 } else { width }, if room { height * 2.0 } else { height })
         .resizable(false)
         .decorations(false)
         .transparent(true)
@@ -319,6 +321,8 @@ pub async fn toggle_desktop_pet(
             .build()
             .map_err(|e| crate::err!("backend.companion.overlayWindow", error = e))?;
         if let Some((x, y)) = remembered.or_else(|| default_position(&app, width, height)) {
+            let scale = window.scale_factor().unwrap_or(1.0);
+            let (x, y) = if room { (x - (width * scale) as i32, y - (height * scale / 2.0) as i32) } else { (x, y) };
             let _ = window.set_position(tauri::PhysicalPosition::new(x, y));
         }
         if crate::modules::test_window::background() {
