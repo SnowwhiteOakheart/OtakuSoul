@@ -24,7 +24,7 @@ import { DiceCard } from './DiceCard';
 import { RaceCard } from './RaceCard';
 
 /** The picker's tiles; a game without its own picture shows a gamepad. */
-const GAMES: Record<GameId, { cover?: string; title: TranslationKey; hint: TranslationKey }> = {
+export const GAMES: Record<GameId, { cover?: string; title: TranslationKey; hint: TranslationKey }> = {
   connectFour: { cover: connectFourCover, title: 'games.connectFour.name', hint: 'games.connectFour.hint' },
   battleship: { cover: battleshipCover, title: 'games.battleship.name', hint: 'games.battleship.hint' },
   maexchen: { cover: maexchenCover, title: 'games.maexchen.name', hint: 'games.maexchen.hint' },
@@ -82,34 +82,44 @@ function GamePicker({ onPick, onClose }: { onPick: (game: GameId) => void; onClo
           <X className="h-4 w-4" />
         </button>
       </div>
-      <div className="mt-2 grid grid-cols-[repeat(auto-fill,minmax(14rem,1fr))] gap-2">
-        {GAME_IDS.map((id) => {
-          const { cover, title, hint } = GAMES[id];
-          return (
-            <button
-              key={id}
-              type="button"
-              onClick={() => onPick(id)}
-              data-game-pick={id}
-              aria-label={t(title)}
-              title={t(hint)}
-              className="flex items-center gap-3 rounded-xl border border-slate-700/70 bg-slate-800/50 p-2 text-left hover:border-accent-500/60 hover:bg-slate-800"
-            >
-              {cover ? (
-                <img src={cover} alt="" className="h-14 w-14 shrink-0 rounded-lg" draggable={false} />
-              ) : (
-                <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-lg bg-accent-900/40" aria-hidden>
-                  <Gamepad2 className="h-6 w-6 text-accent-300" />
-                </span>
-              )}
-              <span>
-                <span className="block text-sm font-medium text-slate-100">{t(title)}</span>
-                <span className="block text-xs text-slate-400">{t(hint)}</span>
-              </span>
-            </button>
-          );
-        })}
-      </div>
+      <GameTiles onPick={onPick} />
     </section>
+  );
+}
+
+/** The games as tiles (picker above the chat, games view). */
+export function GameTiles({ onPick, disabled = false, large = false }: { onPick: (game: GameId) => void; disabled?: boolean; large?: boolean }) {
+  const { t } = useTranslation();
+  return (
+    <div className={`mt-2 grid gap-2 ${large ? 'grid-cols-[repeat(auto-fill,minmax(17rem,1fr))]' : 'grid-cols-[repeat(auto-fill,minmax(14rem,1fr))]'}`}>
+      {GAME_IDS.map((id) => {
+        const { cover, title, hint } = GAMES[id];
+        const size = large ? 'h-20 w-20' : 'h-14 w-14';
+        return (
+          <button
+            key={id}
+            type="button"
+            disabled={disabled}
+            onClick={() => onPick(id)}
+            data-game-pick={id}
+            aria-label={t(title)}
+            title={t(hint)}
+            className="flex items-center gap-3 rounded-xl border border-slate-700/70 bg-slate-800/50 p-2 text-left enabled:hover:border-accent-500/60 enabled:hover:bg-slate-800 disabled:opacity-50"
+          >
+            {cover ? (
+              <img src={cover} alt="" className={`${size} shrink-0 rounded-lg`} draggable={false} />
+            ) : (
+              <span className={`flex ${size} shrink-0 items-center justify-center rounded-lg bg-accent-900/40`} aria-hidden>
+                <Gamepad2 className="h-6 w-6 text-accent-300" />
+              </span>
+            )}
+            <span>
+              <span className="block text-sm font-medium text-slate-100">{t(title)}</span>
+              <span className="block text-xs text-slate-400">{t(hint)}</span>
+            </span>
+          </button>
+        );
+      })}
+    </div>
   );
 }

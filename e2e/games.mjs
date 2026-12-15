@@ -151,6 +151,14 @@ try {
     async () => (await domCount('[data-race-roll-button]')) === 1,
     'Wettlauf',
   );
+  // The side bar's „Spiele“: the overview opens a game in the chat.
+  await jsClick(await browser.$('button[aria-label="Spiel schließen"]'));
+  await browser.execute(() => [...document.querySelectorAll('nav button')].find((b) => b.textContent.trim() === 'Spiele')?.click());
+  await browser.$('[data-testid="games-view"]').waitForDisplayed({ timeout: 10_000, timeoutMsg: 'Spiele-Ansicht fehlt' });
+  await browser.saveScreenshot(path.join(screenshotDir, '140-spiele-ansicht.png'));
+  await jsClick(await browser.$('[data-testid="games-view"] [data-game-pick="reversi"]'));
+  await browser.$('[data-game="reversi"]').waitForDisplayed({ timeout: 10_000, timeoutMsg: 'Spiel aus der Übersicht öffnet nicht im Chat' });
+
   assert.equal(mock.stats.gameRemarks.length, remarksBefore, 'ohne KI-Kommentare wurde das Modell gefragt');
 
   // Nothing of the games went into the chat.

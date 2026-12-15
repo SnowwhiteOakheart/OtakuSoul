@@ -7,6 +7,7 @@ vi.mock('../services/api', async () => (await import('./mockApi')).apiModule);
 import { useAppStore } from '../store/useAppStore';
 import { GameArea } from '../components/games/GameArea';
 import { PetShellsPanel } from '../components/companion/pet/PetShellsPanel';
+import { GamesView } from '../components/games/GamesView';
 import { useGameStore, type GameId } from '../games/gameStore';
 import { loadRecord } from '../games/gamePrefs';
 import { translate } from '../i18n';
@@ -133,5 +134,24 @@ describe('PetShellsPanel', () => {
     expect(['happy', 'sad']).toContain(playGesture.mock.calls[0]![0]);
     const record = loadRecord('shells', 'ayu');
     expect(record.won + record.lost).toBe(1);
+  });
+});
+
+describe('GamesView', () => {
+  it('opens the chosen game in the active chat', () => {
+    useAppStore.setState({ activeTab: 'games' });
+    useGameStore.setState({ chatId: null, game: null });
+    render(<GamesView />);
+    expect(screen.getByText(/Du spielst mit Ayu/)).toBeInTheDocument();
+    fireEvent.click(document.querySelector('[data-game-pick="dame"]')!);
+    expect(useGameStore.getState()).toMatchObject({ chatId: 'chat-1', game: 'dame' });
+    expect(useAppStore.getState().activeTab).toBe('chat');
+  });
+
+  it('asks for a character without a chat', () => {
+    useAppStore.setState({ activeChatId: null });
+    render(<GamesView />);
+    expect(screen.getByText(/Wähl zuerst eine Figur/)).toBeInTheDocument();
+    expect(document.querySelector<HTMLButtonElement>('[data-game-pick="dame"]')!.disabled).toBe(true);
   });
 });

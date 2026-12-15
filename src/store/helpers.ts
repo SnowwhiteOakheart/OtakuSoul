@@ -280,4 +280,4 @@ export const CLOUD_PROVIDER_DEFAULTS: Partial<Record<LlmProviderType, { endpoint
 
 export type SettingsSection = 'general' | 'server' | 'providers' | 'sampler' | 'prompt' | 'image' | 'voice' | 'hub' | 'data' | 'connections';
 
-export type AppTab = 'home' | 'chat' | 'characters' | 'avatars' | 'lorebooks' | 'stage' | 'companion' | 'settings' | 'hub' | 'music' | 'images';
+export type AppTab = 'home' | 'chat' | 'characters' | 'avatars' | 'lorebooks' | 'stage' | 'companion' | 'settings' | 'hub' | 'music' | 'images' | 'games';

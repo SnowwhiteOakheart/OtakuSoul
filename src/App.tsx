@@ -34,6 +34,7 @@ const StageView = lazy(() => import('./components/stage/StageView').then((module
 const CompanionView = lazy(() => import('./components/companion/CompanionView').then((module) => ({ default: module.CompanionView })));
 const HubView = lazy(() => import('./components/hub/HubView').then((module) => ({ default: module.HubView })));
 const SongStudioView = lazy(() => import('./components/studio/SongStudioView').then((module) => ({ default: module.SongStudioView })));
+const GamesView = lazy(() => import('./components/games/GamesView').then((module) => ({ default: module.GamesView })));
 const ImageStudioView = lazy(() => import('./components/studio/ImageStudioView').then((module) => ({ default: module.ImageStudioView })));
 const PetBall = lazy(() => import('./components/companion/PetBall').then((module) => ({ default: module.PetBall })));
 const PetAreaPicker = lazy(() => import('./components/companion/PetAreaPicker').then((module) => ({ default: module.PetAreaPicker })));
@@ -88,6 +89,7 @@ export function App() {
             {activeTab === 'companion' && <CompanionView />}
             {activeTab === 'music' && <SongStudioView />}
             {activeTab === 'images' && <ImageStudioView />}
+            {activeTab === 'games' && <GamesView />}
             {activeTab === 'settings' && <SettingsView />}
           </Suspense>
         </ErrorBoundary>
