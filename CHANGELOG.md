@@ -1,5 +1,11 @@
 # Changelog
 
+## [Unveröffentlicht]
+
+### Geändert
+
+- VRoid Hub: Bevor Du ein geliktes Modell einer anderen Person hinzufügst, zeigt OtakuSoul seine Nutzungsbedingungen („Model Data Conditions of Use“) zum Bestätigen.
+
 ## [0.8.0]
 
 ### Neu

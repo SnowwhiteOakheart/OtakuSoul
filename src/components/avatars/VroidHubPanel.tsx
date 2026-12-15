@@ -6,6 +6,7 @@ import { translate, useTranslation } from '../../i18n';
 import { useStoreFields } from '../../store/useAppStore';
 import { errorMessage } from '../../utils/errors';
 import { toast } from '../ui/feedback';
+import { ModalOverlay } from '../ui/ModalOverlay';
 import type { VroidCondition } from '../../types/generated/VroidCondition';
 import type { VroidModel } from '../../types/generated/VroidModel';
 import type { VroidStatus } from '../../types/generated/VroidStatus';
@@ -94,6 +95,8 @@ export function VroidHubPanel({ onAdded }: { onAdded: (path: string) => void }) 
   const [signingIn, setSigningIn] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
   const [open, setOpen] = useState<string | null>(null);
+  // A liked model of someone else: its conditions of use are shown and agreed to before it is added.
+  const [confirming, setConfirming] = useState<VroidModel | null>(null);
 
   const loadModels = useCallback(async () => {
     setLoading(true);
@@ -266,7 +269,7 @@ export function VroidHubPanel({ onAdded }: { onAdded: (path: string) => void }) 
                     <button
                       type="button"
                       disabled={busy !== null}
-                      onClick={() => void add(model)}
+                      onClick={() => (model.own ? void add(model) : setConfirming(model))}
                       className="flex items-center gap-1 rounded-md bg-accent-600 px-2 py-1 text-xs font-medium text-white hover:bg-accent-500 disabled:opacity-50"
                       data-vroid-add={model.id}
                     >
@@ -288,6 +291,46 @@ export function VroidHubPanel({ onAdded }: { onAdded: (path: string) => void }) 
             ))}
           </ul>
         )
+      )}
+      {confirming && (
+        <ModalOverlay
+          onClose={() => setConfirming(null)}
+          closeOnBackdrop
+          aria-labelledby="vroid-confirm-title"
+          className="fixed inset-0 z-[10000] flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm"
+        >
+          <div data-vroid-confirm={confirming.id} className="w-full max-w-md space-y-3 rounded-panel p-5 shadow-2xl ui-panel">
+            <h2 id="vroid-confirm-title" className="text-base font-semibold text-slate-100">
+              {t('vroid.confirmTitle', { name: confirming.name })}
+            </h2>
+            <p className="text-xs text-slate-300">{t('vroid.confirmIntro')}</p>
+            <VroidConditions model={confirming} />
+            <p className="text-[11px] text-slate-400">{t('vroid.usageHint')}</p>
+            <div className="flex justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setConfirming(null)}
+                className="rounded-lg border border-slate-700 px-3 py-1.5 text-xs text-slate-200 hover:bg-slate-800"
+              >
+                {t('common.cancel')}
+              </button>
+              <button
+                type="button"
+                data-autofocus
+                data-vroid-confirm-add
+                onClick={() => {
+                  const model = confirming;
+                  setConfirming(null);
+                  void add(model);
+                }}
+                className="flex items-center gap-1 rounded-lg bg-accent-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-accent-500"
+              >
+                <Check className="h-3.5 w-3.5" aria-hidden />
+                {t('vroid.confirmAdd')}
+              </button>
+            </div>
+          </div>
+        </ModalOverlay>
       )}
     </section>
   );
