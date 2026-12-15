@@ -9,7 +9,7 @@
 ## Lage in einem Satz
 
 **0.8.0 ist vorbereitet** (15.12.2026, Schwerpunkt Desktop-Pet). Die Figur bleibt bei three.js; Formate sind VRM
-(Schwerpunkt), GLB/glTF, MMD und Live2D. Nach dem Release: bei pixiv melden (A1), Nutzertests (T1). Weiterhin nicht unter
+(Schwerpunkt), GLB/glTF, MMD und Live2D. Bei pixiv gemeldet (A1, Antwort steht aus), offen: Nutzertests (T1). Weiterhin nicht unter
 echten Bedingungen geprüft: Sync zwischen Geräten (A3, bewusst offen), C8 unter KDE und mehrere neue Pet-Funktionen.
 
 ## So ist priorisiert
@@ -85,9 +85,11 @@ zugänglicher oder verlässlicher, und was stärkt den Kern (Pet, Gedächtnis, P
 > Für 0.8 entschieden am 15.12.2026: VRoid Hub ist mit echtem Konto geprüft, A2 (Rückkehr des Chat-Modells nach der
 > Musik) per GPU-Test bestätigt, die Sprechblasen passen, G4/G5 sind erledigt. Sync bleibt bewusst ungeprüft.
 
-- [ ] **A1 · VRoid Hub bei pixiv melden** – nach der Veröffentlichung von 0.8.0 (Prüfung zur „Certified App“,
-  <https://developer.vroid.com/en/api/recognize.html>); bis dahin liefert VRoid Hub nur eigene und zum Download
-  freigegebene Modelle, mit Ratenlimit je App. Rahmen und Pflichten: siehe [Referenz: VRoid Hub](#referenz-vroid-hub).
+- [ ] **A1 · VRoid Hub bei pixiv melden** – **Antrag am 15.12.2026 verschickt** (mit 0.8.1, Prüfung zur
+  „Certified App“, <https://developer.vroid.com/en/api/recognize.html>); pixiv meldet derzeit viele Anträge, die Prüfung
+  kann länger dauern. Offen: Antwort abwarten, ggf. Rückfragen beantworten. Bis zur Freigabe liefert VRoid Hub nur
+  eigene und zum Download freigegebene Modelle, mit Ratenlimit je App. Rahmen und Pflichten: siehe
+  [Referenz: VRoid Hub](#referenz-vroid-hub).
 - [ ] **A3 · Sync zwischen Geräten prüfen** (bewusst nicht vor 0.8, kein zweites Gerät): zwei Geräte gegen Nextcloud und
   einen geteilten Ordner, Hinweis beim Start, Wiederherstellen mit Sicherheitskopie – dabei prüfen, ob vor dem
   Wiederherstellen eine kurze Vorschau fehlt (was ersetzt wird: Chats, Nachrichten, Erinnerungen seit dem Stand).
@@ -160,6 +162,12 @@ zugänglicher oder verlässlicher, und was stärkt den Kern (Pet, Gedächtnis, P
     Chat mit Spielauswahl, Schere-Stein-Papier im Ring des Pets (`src/games/`, `game_remark`; Unit- und E2E-Tests). Nicht
     unter echten Bedingungen geprüft: KI-Kommentare mit echtem Modell, Spielgefühl der Stärken, Mäxchen mit mehreren
     Figuren in einem echten Gruppenchat. Offen: Prüfung durch den Nutzer, danach Stufe 2.
+  - Stand 15.12.2026 (2): nachgelegt Reversi, Gomoku, Mühle, Dame (zu zweit, gemeinsame Suche mit Zeitbudget
+    `search.ts`), Fünf Würfel und Wettlauf (Gruppe), Hütchenspiel am Pet. Englische Namen ohne Markennamen. Bewusst
+    noch offen: Wer bin ich / 20 Fragen und Wortketten / Stadt-Land-Fluss (brauchen Wortlisten in vier Sprachen mit
+    geklärter Lizenz, sonst ginge der Grundsatz „spielbar ohne Modell“ verloren), Verstecken hinter Fenstern
+    (Fensterphysik des Pets, headless nicht prüfbar). Kacheln der neuen Spiele: Bilder vom Grafikagenten ausstehend
+    (bis dahin Gamepad-Symbol).
   - **Stufe 1 (M):** Vier gewinnt (legt die Schnittstelle fest), Schiffe versenken (verdeckte Information), Mäxchen
     (mehrere Figuren, Würfel, Bluff). Am Pet Schere-Stein-Papier mit Handgesten (merkt sich Deine Muster).
   - **Danach eingebaut, je nach Anklang:** zu zweit Mühle, Dame, Reversi, Gomoku; in der Gruppe Würfelspiele nach Art von
