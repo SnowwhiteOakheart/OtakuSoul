@@ -2,7 +2,7 @@
 
 ## 1. Desktop-Pet: Webview gegen Godot
 
-Gemessen mit `node e2e/pet-measure.mjs` auf einem unsichtbaren Windows-Desktop (zwei Monitore, RTX 5090 Laptop und
+Gemessen mit `node e2e/pet-measure.mjs` (nur noch auf dem Branch `archiv/godot-figur`) auf einem unsichtbaren Windows-Desktop (zwei Monitore, RTX 5090 Laptop und
 Intel-Grafik). Shiori steht mit 30 Bildern/s, das Pet-Fenster misst 300 × 440, der Chat zeigt ein 2D-Bild. Werte sind
 Summen aller Prozesse der App.
 
@@ -52,8 +52,8 @@ Hänge- und Schwingposen, Physik und Klick-Durchlass sind darin nicht angepasst.
 
 - **CPU:** Der Vorteil von Godot vom Vortag (32 gegen 49 %) ließ sich nicht wiederholen. Die Unterschiede liegen im
   Rauschen des Rechners; keine Darstellung ist sicher sparsamer.
-- **Große Fläche:** Sie kostet im Webview etwas mehr GPU-Last (14 statt 10 %) und rund 50 MB RAM, aber keinen Grafikspeicher
-  auf der NVIDIA.
+- **Große Fläche:** Sie kostet im Webview etwas mehr GPU-Last (14 statt 10 %) und keinen Grafikspeicher auf der NVIDIA.
+  Beim RAM ist kein Unterschied belegt: Die Werte streuen um rund ±60 MB (Webview klein 855–981 MB, groß 860–906 MB).
 - **Godot:** Es bleibt bei mindestens so viel RAM und zusätzlich 229 MB Grafikspeicher auf der NVIDIA.
 
 ### Entscheidung (15.12.2026)

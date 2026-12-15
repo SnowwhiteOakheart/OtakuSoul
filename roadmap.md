@@ -116,7 +116,7 @@ zugänglicher oder verlässlicher, und was stärkt den Kern (Pet, Gedächtnis, P
 
 - [ ] **G5 · Pet nicht abschneiden.** Hängende und schwingende Figuren werden am Rand des Pet-Fensters abgeschnitten. Idee:
   durchsichtige Zeichenfläche dreimal so breit und doppelt so hoch, die Figur im Kasten in der Mitte (Gegenprobe kostete
-  rund 50 MB RAM, keinen NVIDIA-Speicher). Dafür Physik, Fensterkanten, Klick-Durchlass, Blasen und Menüs auf den Kasten
+  etwas GPU-Last, keinen belegbaren RAM und keinen NVIDIA-Speicher). Dafür Physik, Fensterkanten, Klick-Durchlass, Blasen und Menüs auf den Kasten
   umrechnen.
 - [ ] **G4 · Alte Formate – Rest:** Website (`docs/index.html`, `docs/de/index.html`) zum 0.8.0-Release anpassen, vorher
   beschreibt sie 0.7.10. MMD steht nicht auf der Formatliste; vor dem Entfernen bestätigen.
