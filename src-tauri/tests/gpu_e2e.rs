@@ -2004,3 +2004,118 @@ async fn stage_control() {
         println!("{row}");
     }
 }
+
+/// A song while a chat model fills the GPU: the plan has to unload the chat model (Swap) and
+/// start it again afterwards, and it has to answer. Writes one short song into the song folder
+/// and removes it again.
+///
+/// ```text
+/// OTAKUSOUL_E2E_LLM=/path/big-model.gguf cargo test --test gpu_e2e music_swap -- --ignored --nocapture
+/// ```
+#[tokio::test(flavor = "multi_thread")]
+#[ignore = "needs a GPU, the music models and a large local chat model"]
+async fn music_swap() {
+    use otakusoul_lib::modules::{music_gen, songs::SongRequest, studio_files};
+    let llm_path = std::env::var("OTAKUSOUL_E2E_LLM").expect("OTAKUSOUL_E2E_LLM=chat model");
+    let tier = std::env::var("OTAKUSOUL_E2E_MUSIC_TIER").unwrap_or_else(|_| "xl".into());
+    assert!(
+        runtimes::installed(RuntimeKind::Ace).is_some(),
+        "acestep ist nicht installiert"
+    );
+    let llama = Arc::new(LlamaServerManager::new());
+    let config = LlamaServerConfig {
+        model_path: llm_path,
+        port: 48_697,
+        context_size: 16_384,
+        gpu_layers: 99,
+        flash_attn: true,
+        ..Default::default()
+    };
+    llama
+        .start(config.clone())
+        .await
+        .expect("chat model starts");
+    println!("[llm] gestartet, VRAM {} MB", vram_used_mb());
+
+    let phases = Arc::new(Mutex::new(Vec::<String>::new()));
+    let peak = VramPeak::start();
+    let started = Instant::now();
+    let request = SongRequest {
+        title: "otakusoul-e2e-swap".into(),
+        caption: "calm lo-fi piano".into(),
+        lyrics: "[Instrumental]".into(),
+        duration: 10,
+        versions: 1,
+        seed: Some(7),
+        model_id: tier.clone(),
+        ..Default::default()
+    };
+    let result = music_gen::engine()
+        .generate_song(
+            &|p| {
+                let mut list = phases.lock().unwrap();
+                if list.last() != Some(&p.phase) {
+                    println!("[music] {} (VRAM {} MB)", p.phase, vram_used_mb());
+                    list.push(p.phase.clone());
+                }
+            },
+            llama.clone(),
+            Arc::new(LocalImageEngine::new()),
+            &request,
+        )
+        .await;
+    let secs = started.elapsed().as_secs_f32();
+    println!(
+        "[music] {tier}: {result:?} nach {secs:.0}s, Spitze {} MB",
+        peak.finish()
+    );
+    let phases = phases.lock().unwrap().clone();
+
+    // The chat model has to come back and answer.
+    let restarted = Instant::now();
+    let mut llm_ok = false;
+    while restarted.elapsed() < Duration::from_secs(240) {
+        if llama.get_status().await.state == ServerState::Running {
+            let reply = reqwest::Client::new()
+                .post(format!(
+                    "http://127.0.0.1:{}/v1/chat/completions",
+                    config.port
+                ))
+                .json(&serde_json::json!({
+                    "messages": [{"role": "user", "content": "Antworte nur mit: Hallo"}],
+                    "max_tokens": 16
+                }))
+                .send()
+                .await;
+            llm_ok = reply.is_ok_and(|r| r.status().is_success());
+            break;
+        }
+        tokio::time::sleep(Duration::from_millis(500)).await;
+    }
+    println!(
+        "[llm] nach der Musik: {} ({:.0}s bis bereit), VRAM {} MB",
+        if llm_ok {
+            "antwortet"
+        } else {
+            "ANTWORTET NICHT"
+        },
+        restarted.elapsed().as_secs_f32(),
+        vram_used_mb()
+    );
+    music_gen::engine().stop().await;
+    llama.stop().await.ok();
+
+    if let Ok(files) = &result {
+        let dir = studio_files::output_dir(studio_files::StudioKind::Songs);
+        for file in files {
+            let _ = std::fs::remove_file(dir.join(file));
+            let _ = std::fs::remove_file(dir.join(format!("{file}.json")));
+        }
+    }
+    assert!(result.is_ok(), "song failed: {result:?}");
+    assert!(
+        phases.iter().any(|p| p == "unloading_llm"),
+        "the plan did not unload the chat model: {phases:?}"
+    );
+    assert!(llm_ok, "chat model did not come back");
+}
