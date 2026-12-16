@@ -27,8 +27,8 @@ const cast: VoiceCast = {
   description: 'A soft voice.',
   created_at: '2026-12-16T10:00:00Z',
   feelings: [
-    { feeling: 'neutral', reference: 'cast-abc-neutral', ref_text: 'x', closeness: 0.95 },
-    { feeling: 'joy', reference: 'cast-abc-joy', ref_text: 'y', closeness: 0.91 },
+    { feeling: 'neutral', reference: 'cast-abc-neutral', ref_text: 'x', closeness: 0.95, ref_seconds: 4.3 },
+    { feeling: 'joy', reference: 'cast-abc-joy', ref_text: 'y', closeness: 0.91, ref_seconds: 6.8 },
   ],
 };
 
