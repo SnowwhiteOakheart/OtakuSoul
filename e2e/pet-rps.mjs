@@ -40,13 +40,21 @@ try {
   const phase = () => browser.execute(() => document.querySelector('[data-pet-rps]')?.getAttribute('data-pet-rps-phase'));
   for (const hand of ['rock', 'paper', 'rock']) {
     const before = await score();
-    // Count down from three, then the hand within the time.
-    await browser.execute(() => document.querySelector('[data-pet-rps-start]').click());
-    await browser.waitUntil(async () => (await phase()) === 'pick', { timeout: 6000, timeoutMsg: 'Countdown endet nicht' });
+    // Count down from three (a draw starts again by itself), then the hand within the time.
+    await browser.execute(() => {
+      const start = document.querySelector('[data-pet-rps-start]');
+      if (start && !start.disabled) start.click();
+    });
+    await browser.waitUntil(async () => (await phase()) === 'pick', { timeout: 8000, timeoutMsg: 'Countdown endet nicht' });
     await browser.execute((h) => document.querySelector(`[data-pet-rps-hand="${h}"]`).click(), hand);
     await browser.waitUntil(async () => (await score()) !== before, { timeout: 5000, timeoutMsg: 'Runde zählt nicht' });
+    // A match ends after two won rounds: a new one starts with the next round (unless it quit).
+    if ((await phase()) === 'over') {
+      const verdict = await browser.execute(() => document.querySelector('[data-pet-rps]')?.getAttribute('data-pet-rps-verdict'));
+      assert.notEqual(verdict, 'quit', 'gibt schon nach einem Match auf');
+    }
   }
-  assert.equal(await phase(), 'reveal', 'Hände nicht aufgedeckt');
+  assert.ok(['reveal', 'over'].includes(await phase()), 'Hände nicht aufgedeckt');
   const final = await score();
   const numbers = final.match(/\d+/g).map(Number);
   assert.equal(numbers.reduce((a, b) => a + b, 0), 3, `Spielstand: ${final}`);

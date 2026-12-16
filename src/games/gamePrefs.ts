@@ -69,3 +69,14 @@ export function addToRecord(game: string, charId: string, characterWon: boolean 
   localStorage.setItem(RECORD_KEY, JSON.stringify(all));
   return record;
 }
+
+/** A round counted for the character turns out lost (it cheated and was caught). */
+export function overturnWin(game: string, charId: string): GameRecord {
+  const all = loadAll();
+  const record = loadRecord(game, charId);
+  if (record.won > 0) record.won -= 1;
+  record.lost += 1;
+  all[recordKey(game, charId)] = record;
+  localStorage.setItem(RECORD_KEY, JSON.stringify(all));
+  return record;
+}

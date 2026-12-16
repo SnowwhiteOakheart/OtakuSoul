@@ -72,6 +72,8 @@ export function usePetFeeding({ behavior, say, lifeRef, tRef, headEnd, headSide,
     if (!feeding) return;
     stopFeeding();
     const taste = lifeRef.current.meal(feeding.food.id);
+    // A lost rock-paper-scissors match is paid with this snack.
+    const paid = lifeRef.current.settleDebt();
     behavior.eat(performance.now(), taste);
     // At the mouth: just above where the head ends, a little to the figure's right hand (left on screen).
     const { innerWidth: width, innerHeight: height } = window;
@@ -93,8 +95,9 @@ export function usePetFeeding({ behavior, say, lifeRef, tRef, headEnd, headSide,
       setMeal(null);
       if (IS_GUEST_PET || mealLost.current) return;
       const pick = Math.random() < 0.5;
-      const key: TranslationKey =
-        taste === 'favorite'
+      const key: TranslationKey = paid
+        ? 'pet.rps.paid'
+        : taste === 'favorite'
           ? pick ? 'pet.eatFavorite1' : 'pet.eatFavorite2'
           : taste === 'disliked'
             ? pick ? 'pet.eatDisliked1' : 'pet.eatDisliked2'

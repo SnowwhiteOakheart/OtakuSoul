@@ -2,6 +2,7 @@ import { PET_FOODS, type PetFood } from './petFood';
 import { arrived, did, emptyHabits, parseHabits, type PetHabits } from './petHabits';
 import { emptyMind, parseMind, type PetMind } from './pet/petMind';
 import { TEMPERAMENTS, type Temperament } from './pet/petTemperament';
+import { emptyRivalry, parseRivalry, type RpsRivalry } from '../../games/rpsMood';
 
 /**
  * What the desktop pet remembers of the user, per character: a quiet bond that grows with time
@@ -30,6 +31,8 @@ export interface PetBondState {
   habits: PetHabits;
   /** Its needs and what it lived through (`petMind.ts`). */
   mind: PetMind;
+  /** Rock-paper-scissors: matches, mood and rivalry (`games/rpsMood.ts`). */
+  rps: RpsRivalry;
 }
 
 export type BondCare = 'pat' | 'feed' | 'favorite' | 'highFive' | 'holdHand' | 'play' | 'pomodoro';
@@ -76,6 +79,7 @@ export const emptyBond = (): PetBondState => ({
   recent: [],
   habits: emptyHabits(),
   mind: emptyMind(),
+  rps: emptyRivalry(),
 });
 
 /** Local calendar day of a time (ms). */
@@ -268,6 +272,7 @@ export function parseBond(raw: string | null): PetBondState {
       recent: Array.isArray(stored.recent) ? stored.recent.filter((id) => ids.has(id)).slice(-5) : [],
       habits: parseHabits(stored.habits),
       mind: parseMind(stored.mind),
+      rps: parseRivalry(stored.rps),
     };
   } catch {
     return emptyBond();

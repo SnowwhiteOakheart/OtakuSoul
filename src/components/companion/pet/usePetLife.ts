@@ -31,6 +31,7 @@ import { drift, ease, emptyMind, feelingAt, lived, OWN_DOING, thoughtWords, type
 import { knockGap, type Nature } from './petTemperament';
 import { emptyHabits, expecting, favoriteSpot, favoriteThing, punctuality, spotUsed } from '../petHabits';
 import { greetingFor, loadSeen, Presence, saveSeen, type Greeting } from '../petPresence';
+import { answered, wantsToAsk, type RpsRivalry } from '../../../games/rpsMood';
 
 type Translate = (key: TranslationKey, vars?: Record<string, string | number>) => string;
 
@@ -89,6 +90,11 @@ interface UsePetLifeArgs {
   say: (text: string, ms?: number) => void;
   tRef: React.RefObject<Translate>;
   speakingRef: React.RefObject<boolean>;
+  /**
+   * It wants to play rock-paper-scissors (or comes back after sulking): asks the user; false
+   * when that cannot show now (another panel open).
+   */
+  invite?: (kind: 'invite' | 'comeback') => boolean;
 }
 
 export interface PetLife {
@@ -112,6 +118,12 @@ export interface PetLife {
   settled: (mode: PetMode) => void;
   /** The pointer moved (counts as the user being here, also where no input stamp is read). */
   pointerMoved: () => void;
+  /** Rock-paper-scissors kept in the bond; `played` a finished match (counts as play together). */
+  saveRps: (rps: RpsRivalry, played: boolean) => void;
+  /** The user's answer to its invitation ('none': it stopped waiting). */
+  answerInvite: (answer: 'yes' | 'no' | 'none') => void;
+  /** A meal pays the snack owed for a lost match: true when it did. */
+  settleDebt: () => boolean;
 }
 
 /**
@@ -120,7 +132,7 @@ export interface PetLife {
  * uninterrupted work (`petPresence.ts`), the night and, when switched on, the weather. The guest
  * pet only decorates: it keeps no bond and asks for no weather.
  */
-export function usePetLife({ behavior, prefs, characterKey, nature, tastes, place, setSpot, setFeeling, away, say, tRef, speakingRef }: UsePetLifeArgs): PetLife {
+export function usePetLife({ behavior, prefs, characterKey, nature, tastes, place, setSpot, setFeeling, away, say, tRef, speakingRef, invite }: UsePetLifeArgs): PetLife {
   const [bond, setBond] = useState<PetBondState>(emptyBond);
   const bondRef = useRef(bond);
   const keyRef = useRef('');
@@ -146,6 +158,12 @@ export function usePetLife({ behavior, prefs, characterKey, nature, tastes, plac
   useEffect(() => {
     prefsRef.current = prefs;
   }, [prefs]);
+  const inviteRef = useRef(invite);
+  useEffect(() => {
+    inviteRef.current = invite;
+  });
+  /** When the input stamp last changed: it only asks to play while the user pauses a moment. */
+  const inputAt = useRef(0);
   useEffect(() => {
     patience.current = null;
   }, [nature, prefs.liveliness]);
@@ -372,8 +390,12 @@ export function usePetLife({ behavior, prefs, characterKey, nature, tastes, plac
       void api
         .petInputStamp()
         .then((stamp) => {
-          if (stamp === null || stamp === last) return;
+          if (stamp === null) return;
+          // The first stamp is a start: until it changes the user only counts as pausing from here.
+          if (inputAt.current === 0) inputAt.current = Date.now();
+          if (stamp === last) return;
           const first = last === null;
+          inputAt.current = Date.now();
           last = stamp;
           if (!first) sawActivity();
         })
@@ -432,6 +454,21 @@ export function usePetLife({ behavior, prefs, characterKey, nature, tastes, plac
           return;
         }
       }
+      // It wants to play and the user pauses a moment: it asks for a game (or, after sulking,
+      // comes back by itself). Not while busy with the user, and only every so often.
+      const rival = bondRef.current.rps;
+      const paused = now - inputAt.current >= INPUT_POLL_MS;
+      const asks =
+        keyRef.current && live.needs && now >= nextHintAt.current && !speakingRef.current && !behavior.focused && paused && tracker && tracker.workedFor(now) > 0
+          ? wantsToAsk(rival, current.boredom, natureRef.current, now)
+          : null;
+      if (asks && inviteRef.current?.(asks)) {
+        behavior.hint(performance.now(), 'boredom', true);
+        store({ ...bondRef.current, rps: { ...rival, askedAt: now, sulked: false } });
+        const [min, max] = NEED_HINT_GAP_MS;
+        nextHintAt.current = now + min + Math.random() * (max - min);
+        return;
+      }
       // Hungry or bored now and then: a hint, never more.
       if (!live.needs || !keyRef.current || now < nextHintAt.current || speakingRef.current) return;
       const need = current.hunger >= NEED_HINT ? 'hunger' : current.boredom >= NEED_HINT && tracker && tracker.workedFor(now) > 0 ? 'boredom' : null;
@@ -446,7 +483,7 @@ export function usePetLife({ behavior, prefs, characterKey, nature, tastes, plac
     };
     const timer = window.setInterval(look, LIFE_TICK_MS);
     return () => window.clearInterval(timer);
-  }, [away, behavior, feel, say, speakingRef, tRef, nature]);
+  }, [away, behavior, feel, say, speakingRef, tRef, nature, store]);
 
   // The weather, only when switched on with a place (only that place goes to the weather service).
   const city = prefs.weather ? prefs.weatherCity.trim() : '';
@@ -506,6 +543,30 @@ export function usePetLife({ behavior, prefs, characterKey, nature, tastes, plac
     [here, store],
   );
 
+  const saveRps = useCallback(
+    (rps: RpsRivalry, played: boolean) => {
+      if (IS_GUEST_PET || !keyRef.current) return;
+      const next = { ...bondRef.current, rps };
+      if (!played) return store(next);
+      // A match together is play: bond points and a good moment, with the rivalry kept.
+      bondRef.current = next;
+      care('play');
+    },
+    [care, store],
+  );
+  const answerInvite = useCallback(
+    (answer: 'yes' | 'no' | 'none') => {
+      if (IS_GUEST_PET || !keyRef.current) return;
+      store({ ...bondRef.current, rps: answered(bondRef.current.rps, answer, Date.now()) });
+    },
+    [store],
+  );
+  const settleDebt = useCallback(() => {
+    if (IS_GUEST_PET || !keyRef.current || !bondRef.current.rps.owed) return false;
+    store({ ...bondRef.current, rps: { ...bondRef.current.rps, owed: false } });
+    return true;
+  }, [store]);
+
   return {
     bond,
     hunger: view.hunger,
@@ -520,5 +581,8 @@ export function usePetLife({ behavior, prefs, characterKey, nature, tastes, plac
     meal,
     settled,
     pointerMoved,
+    saveRps,
+    answerInvite,
+    settleDebt,
   };
 }

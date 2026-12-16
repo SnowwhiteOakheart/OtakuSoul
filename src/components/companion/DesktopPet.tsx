@@ -108,6 +108,7 @@ import {
 } from './pet/petConstants';
 import { PetComposeForm } from './pet/PetComposeForm';
 import { PetRpsPanel } from './pet/PetRpsPanel';
+import { PetRpsInvite } from './pet/PetRpsInvite';
 import { PetShellsPanel } from './pet/PetShellsPanel';
 import { PetStatusCard } from './pet/PetStatusCard';
 import { openPetContextMenu } from './pet/PetMenu';
@@ -178,6 +179,8 @@ export const DesktopPet: React.FC = () => {
   /** Rock-paper-scissors panel (B17). */
   /** The little game open at the pet, if any. */
   const [petGame, setPetGame] = useState<'rps' | 'shells' | null>(null);
+  /** It asked for a round of rock-paper-scissors and waits for the answer. */
+  const [rpsAsk, setRpsAsk] = useState<'invite' | 'comeback' | null>(null);
   /** Talking by microphone (state from the main window, which listens). */
   const [talk, setTalk] = useState<PetTalkState>('off');
   const talking = talk !== 'off' && talk !== 'error' && !IS_GUEST_PET;
@@ -422,6 +425,12 @@ export const DesktopPet: React.FC = () => {
     say,
     tRef,
     speakingRef,
+    // Only with nothing else open in front of it (the menu, a game, the status, typing).
+    invite: (kind) => {
+      if (IS_GUEST_PET || !pet || petGame || composeOpen || statusOpen || rpsAsk || overlayRef.current) return false;
+      setRpsAsk(kind);
+      return true;
+    },
   });
   const lifeRef = useRef(life);
   useEffect(() => {
@@ -911,6 +920,7 @@ export const DesktopPet: React.FC = () => {
   };
 
   const openPetGame = (game: 'rps' | 'shells') => {
+    setRpsAsk(null);
     setStatusOpen(false);
     setComposeOpen(false);
     setPetGame(game);
@@ -1234,7 +1244,7 @@ export const DesktopPet: React.FC = () => {
       <PetFootprints prints={prints} feetShare={1 - PET_FEET_SHARE - framing.lift} />
       <PetFoodLayer meal={hang ? null : meal} feedView={feedView} />
 
-      {shownBubble && !statusOpen && !composeOpen && !petGame && !overlay && (
+      {shownBubble && !statusOpen && !composeOpen && !petGame && !rpsAsk && !overlay && (
         <PetBubble
           text={shownBubble}
           ms={bubble && shownBubble === spoken.text ? bubble.ms : 0}
@@ -1272,11 +1282,25 @@ export const DesktopPet: React.FC = () => {
         />
       )}
 
+      {rpsAsk && !petGame && !overlay && pet && (
+        <PetRpsInvite
+          kind={rpsAsk}
+          speak={speakGameLine}
+          onAnswer={(answer) => {
+            life.answerInvite(answer);
+            if (answer === 'yes') openPetGame('rps');
+            else setRpsAsk(null);
+          }}
+          t={t}
+        />
+      )}
       {petGame === 'rps' && !overlay && pet && (
         <PetRpsPanel
           characterId={pet.characterId}
           characterName={pet.characterName ?? ''}
           nature={nature}
+          rivalry={life.bond.rps}
+          saveRivalry={life.saveRps}
           playGesture={playLocalGesture}
           showFace={showGameFace}
           speak={speakGameLine}
