@@ -38,6 +38,18 @@ function run(pet: PetBehavior, from: number, to: number) {
 }
 
 describe('PetBehavior', () => {
+  it('holds up its fist in rock-paper-scissors, then shows the hand in the same pose', () => {
+    const pet = new PetBehavior(0, fixed(0.5));
+    pet.setGameHand('fist');
+    const counting = pet.tick(100).frame.hands;
+    expect(counting).toMatchObject({ kind: 'rps', shape: 'fist' });
+    pet.setGameHand('scissors');
+    const shown = pet.tick(200).frame.hands;
+    expect(shown).toMatchObject({ kind: 'rps', shape: 'scissors', id: counting!.id });
+    pet.setGameHand(null);
+    expect(pet.tick(300).frame.hands).toBeNull();
+  });
+
   it('stands idle and follows the pointer at first', () => {
     const pet = new PetBehavior(0, fixed(0.5));
     const { frame } = pet.tick(100);

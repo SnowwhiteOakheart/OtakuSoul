@@ -29,7 +29,7 @@ import {
 } from './sitTimeline';
 import { reachWithArm } from './armReach';
 import { eatReach, type PetEat } from './eatTimeline';
-import { climbLift, drawn, fivePress, handWeight, heartAt, jumpCrouch, kickLift, knockPress, stretchArch, type PetHands } from './handTimeline';
+import { climbLift, drawn, fivePress, handWeight, heartAt, jumpCrouch, kickLift, knockPress, rpsCurled, rpsPump, stretchArch, type PetHands } from './handTimeline';
 import { HangRig, isSkirtJoint } from './petHang';
 import { GaitMeter } from './gait';
 import type { Hang, Recover } from './hangTimeline';
@@ -419,6 +419,8 @@ export const VrmViewer = ({
     // Other hand poses (`handTimeline.ts`): which one and since when (own clock).
     let handsSeen: number | null = null;
     let handsStart = 0;
+    /** Rock-paper-scissors: how far the shown hand is thrust out (0 counting … 1 shown). */
+    let rpsOut = 0;
     /** In the air (0 … 1, eased), whether it was last frame, and when it last landed (own clock). */
     let air = 0;
     let wasInAir = false;
@@ -685,6 +687,8 @@ export const VrmViewer = ({
       }
       const handT = elapsed - handsStart;
       const handShare = handPose && !hangRef.current && !toMouth ? handWeight(handPose.kind, handT) : 0;
+      const rpsShown = handPose?.kind === 'rps' && !!handPose.shape && handPose.shape !== 'fist';
+      rpsOut += ((rpsShown ? 1 : 0) - rpsOut) * Math.min(1, delta * 14);
       // The legs (desktop pet): in the air, landing, stamping, crouching to jump. Turns on top of
       // the pose so far, in the bone's frame (legs, spine) or the parent's (arms swing out or back).
       const dir = leftArmDirection;
@@ -774,6 +778,21 @@ export const VrmViewer = ({
           if (handPose.kind === 'nose') {
             spine?.quaternion.multiply(poseQuaternion.setFromEuler(poseEuler.set(0.2 * handShare * leftArmDirection, 0, 0)));
           }
+          // Rock-paper-scissors: a fist while counting, then the fingers of the hand it shows.
+          if (handPose.kind === 'rps') {
+            for (const finger of rpsCurled(handPose.shape)) {
+              for (const segment of ['Proximal', 'Intermediate', 'Distal']) {
+                node(`right${finger}${segment}`)?.quaternion.multiply(
+                  poseQuaternion.setFromEuler(poseEuler.set(0, 0, 1.2 * handShare * leftArmDirection)),
+                );
+              }
+            }
+            // Scissors: the two fingers out apart.
+            if (handPose.shape === 'scissors') {
+              node('rightIndexProximal')?.quaternion.multiply(poseQuaternion.setFromEuler(poseEuler.set(0, 0.18 * handShare, 0)));
+              node('rightMiddleProximal')?.quaternion.multiply(poseQuaternion.setFromEuler(poseEuler.set(0, -0.12 * handShare, 0)));
+            }
+          }
           if (handPose.kind === 'knock' || handPose.kind === 'draw') {
             spine?.quaternion.multiply(poseQuaternion.setFromEuler(poseEuler.set(0.14 * handShare * leftArmDirection, 0, 0)));
             // Drawing, the index finger stays out.
@@ -790,7 +809,7 @@ export const VrmViewer = ({
           if (eatLeft.lengthSq() < 1e-8) eatLeft.set(1, 0, 0);
           eatLeft.normalize();
           eatFront.crossVectors(eatLeft, upAxis).normalize();
-          const sides: ('left' | 'right')[] = handPose.kind === 'belly' || handPose.kind === 'carry' || ['knock', 'five', 'draw', 'palm'].includes(handPose.kind) ? [handPose.side ?? 'right'] : ['left', 'right'];
+          const sides: ('left' | 'right')[] = handPose.kind === 'belly' || handPose.kind === 'carry' || ['knock', 'five', 'draw', 'palm', 'rps'].includes(handPose.kind) ? [handPose.side ?? 'right'] : ['left', 'right'];
           for (const side of sides) {
             const [upper, lower, hand] = [node(`${side}UpperArm`), node(`${side}LowerArm`), node(`${side}Hand`)];
             if (!upper || !lower || !hand) continue;
@@ -815,6 +834,14 @@ export const VrmViewer = ({
                 .addScaledVector(upAxis, (0.02 + 0.03 * fivePress(handT)) * modelHeight)
                 .addScaledVector(eatLeft, out * 0.07 * modelHeight)
                 .addScaledVector(eatFront, (0.1 + 0.16 * fivePress(handT)) * modelHeight);
+            } else if (handPose.kind === 'rps') {
+              // In front of the chest, pumping with the count; shown, thrust out towards the user.
+              const pump = rpsPump(handT, handPose.shape);
+              head
+                .getWorldPosition(handTarget)
+                .addScaledVector(upAxis, (-0.2 + 0.05 * pump + 0.03 * rpsOut) * modelHeight)
+                .addScaledVector(eatLeft, -0.08 * modelHeight)
+                .addScaledVector(eatFront, (0.14 + 0.1 * rpsOut) * modelHeight);
             } else if (handPose.kind === 'knock') {
               // Beside the face, so it stays visible; on the glass the arm is nearly straight.
               head

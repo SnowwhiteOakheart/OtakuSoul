@@ -15,10 +15,15 @@
  * - `draw`: a finger drawing a heart on the breathed-on pane (`heartAt`, `DRAW_S`).
  * - `nose`: both palms on the pane, the nose flat against it.
  * - `palm`: one palm on the pane, waiting for the user's hand.
+ * - `rps`: rock-paper-scissors, the right fist in front of the chest pumping with the count
+ *   (`rpsPump`), then thrust out as the hand it shows (`shape`); held until the game ends it.
  *
  * Times in seconds since the pose started; `carry` and `read` last until the behaviour ends them.
  */
-export type HandPoseKind = 'stretch' | 'belly' | 'carry' | 'read' | 'ledge' | 'kick' | 'jump' | 'knock' | 'five' | 'draw' | 'nose' | 'palm';
+export type HandPoseKind = 'stretch' | 'belly' | 'carry' | 'read' | 'ledge' | 'kick' | 'jump' | 'knock' | 'five' | 'draw' | 'nose' | 'palm' | 'rps';
+
+/** The hand shown in rock-paper-scissors; `fist` while counting. */
+export type RpsShape = 'fist' | 'rock' | 'paper' | 'scissors';
 
 /** A new `id` starts the pose again (the viewer keeps its own clock from then on). */
 export interface PetHands {
@@ -28,6 +33,8 @@ export interface PetHands {
   side?: 'left' | 'right';
   /** What `carry` holds (a letter, unless said otherwise). */
   item?: 'ball';
+  /** What the hand shows in `rps`. */
+  shape?: RpsShape;
 }
 
 /** Caught a window's edge: hangs this long … */
@@ -62,6 +69,7 @@ export const HAND_POSE_S: Record<HandPoseKind, number> = {
   draw: 5.4,
   nose: 4,
   palm: 9,
+  rps: Number.POSITIVE_INFINITY,
 };
 
 const smooth = (x: number) => {
@@ -116,3 +124,15 @@ export const kickLift = (t: number) =>
 export const jumpCrouch = (t: number) =>
   t < JUMP_CROUCH_S ? smooth(t / JUMP_CROUCH_S) : 1 - smooth((t - JUMP_CROUCH_S) / JUMP_SPRING_S);
 
+/** One beat of the count in rock-paper-scissors (s; the game's panel counts as fast). */
+export const RPS_BEAT_S = 0.8;
+/** The fist counting: up and down once per beat (0 down … 1 up), still once the hand is shown. */
+export const rpsPump = (t: number, shape: RpsShape | undefined) =>
+  shape && shape !== 'fist' ? 0 : Math.abs(Math.sin((Math.PI * t) / RPS_BEAT_S));
+
+/** The fingers bent in a shape: the four of the fist, none for paper, ring and little for scissors. */
+export function rpsCurled(shape: RpsShape | undefined): string[] {
+  if (shape === 'paper') return [];
+  if (shape === 'scissors') return ['Ring', 'Little'];
+  return ['Index', 'Middle', 'Ring', 'Little'];
+}

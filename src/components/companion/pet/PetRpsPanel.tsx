@@ -10,6 +10,7 @@ import scissorsImage from '../../../assets/games/hand-scissors.webp';
 import { addToRecord, loadRecord } from '../../../games/gamePrefs';
 import { playStyle } from '../../../games/playStyle';
 import type { Nature } from './petTemperament';
+import { RPS_BEAT_S, type RpsShape } from '../../avatar/handTimeline';
 
 const GAME = 'rps';
 const HAND_NAME: Record<Hand, TranslationKey> = { rock: 'games.rps.rock', paper: 'games.rps.paper', scissors: 'games.rps.scissors' };
@@ -23,12 +24,14 @@ const LINES: Record<'win' | 'lose' | 'draw' | 'late', TranslationKey[]> = {
 /** The count's words, from three down to one. */
 const COUNT_LINES: Record<number, TranslationKey> = { 3: 'pet.rps.count3', 2: 'pet.rps.count2', 1: 'pet.rps.count1' };
 
-/** One beat of the count (ms). */
-export const RPS_BEAT_MS = 800;
+/** One beat of the count (ms; the figure's fist pumps as fast). */
+export const RPS_BEAT_MS = RPS_BEAT_S * 1000;
 /** How long you have to show a hand after the count (ms). */
 export const RPS_PICK_MS = 5000;
 /** How long the pet keeps its face after a round (ms). */
 const REACT_FACE_MS = 4000;
+/** How long the figure holds its hand out after a round (ms). */
+const HAND_HOLD_MS = 3000;
 
 /** How the pet reacts to a round: its face (VRM expression) and gesture. */
 const REACTION: Record<'win' | 'lose' | 'draw' | 'late', { face: string; gesture: MotionRole }> = {
@@ -55,6 +58,8 @@ interface PetRpsPanelProps {
   showFace?: (face: string | null, ms?: number) => void;
   /** Says a line of the game out loud in the character's voice (where it has one). */
   speak?: (text: string) => void;
+  /** The figure's own hand (3D models): the fist counting, the hand shown; null puts it down. */
+  showHand?: (shape: RpsShape | null) => void;
   onClose: () => void;
   t: (key: TranslationKey, vars?: Record<string, string | number>) => string;
 }
@@ -66,19 +71,25 @@ interface PetRpsPanelProps {
  * your hands (on this device) and, the more skilled its temperament, the more it plays against
  * your habits (`games/rps.ts`).
  */
-export const PetRpsPanel: React.FC<PetRpsPanelProps> = ({ characterId, characterName, nature, playGesture, showFace, speak, onClose, t }) => {
+export const PetRpsPanel: React.FC<PetRpsPanelProps> = ({ characterId, characterName, nature, playGesture, showFace, speak, showHand, onClose, t }) => {
   const [record, setRecord] = useState(() => loadRecord(GAME, characterId));
   const [line, setLine] = useState(() => t('pet.rps.ready'));
   const [phase, setPhase] = useState<Phase>({ kind: 'ready' });
   /** Counts the rounds, so the same hands pop out again. */
   const [roundNo, setRoundNo] = useState(0);
-  const callbacks = useRef({ playGesture, showFace, speak, t });
+  const callbacks = useRef({ playGesture, showFace, speak, showHand, t });
   useEffect(() => {
-    callbacks.current = { playGesture, showFace, speak, t };
+    callbacks.current = { playGesture, showFace, speak, showHand, t };
   });
 
-  // The pet's own face again when the game closes.
-  useEffect(() => () => callbacks.current.showFace?.(null), []);
+  // The pet's own face again when the game closes, its hand down.
+  useEffect(
+    () => () => {
+      callbacks.current.showFace?.(null);
+      callbacks.current.showHand?.(null);
+    },
+    [],
+  );
 
   const react = (kind: keyof typeof REACTION, text: string) => {
     const { face, gesture } = REACTION[kind];
@@ -108,8 +119,13 @@ export const PetRpsPanel: React.FC<PetRpsPanelProps> = ({ characterId, character
     if (phase.kind === 'pick') {
       const timer = setTimeout(() => {
         setPhase({ kind: 'late' });
+        callbacks.current.showHand?.(null);
         react('late', pickLine('late'));
       }, RPS_PICK_MS);
+      return () => clearTimeout(timer);
+    }
+    if (phase.kind === 'reveal') {
+      const timer = setTimeout(() => callbacks.current.showHand?.(null), HAND_HOLD_MS);
       return () => clearTimeout(timer);
     }
     return undefined;
@@ -123,6 +139,7 @@ export const PetRpsPanel: React.FC<PetRpsPanelProps> = ({ characterId, character
     // Focused while counting; it nods along at the start.
     callbacks.current.showFace?.('relaxed', RPS_BEAT_MS * 3 + RPS_PICK_MS);
     callbacks.current.playGesture('nod');
+    callbacks.current.showHand?.('fist');
   };
 
   const play = (mine: Hand) => {
@@ -133,6 +150,7 @@ export const PetRpsPanel: React.FC<PetRpsPanelProps> = ({ characterId, character
     const kind: Outcome = result === 1 ? 'win' : result === -1 ? 'lose' : 'draw';
     setRecord(addToRecord(GAME, characterId, result === 0 ? null : result === 1));
     setPhase({ kind: 'reveal', mine, theirs, result: kind });
+    callbacks.current.showHand?.(theirs);
     react(kind, pickLine(kind, { hand: t(HAND_NAME[theirs]) }));
   };
 

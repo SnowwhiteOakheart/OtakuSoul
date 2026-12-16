@@ -1280,6 +1280,7 @@ export const DesktopPet: React.FC = () => {
           playGesture={playLocalGesture}
           showFace={showGameFace}
           speak={speakGameLine}
+          showHand={(shape) => behavior.setGameHand(shape)}
           onClose={() => setPetGame(null)}
           t={t}
         />

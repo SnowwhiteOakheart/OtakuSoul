@@ -2,7 +2,7 @@ import type { MotionRole } from '../../utils/avatarGestures';
 import type { PetPose } from '../../services/desktopPet';
 import { withoutEmotionTag } from '../../utils/replyTags';
 import { EAT_TOTAL_S, eatMouth, type PetEat } from '../avatar/eatTimeline';
-import { HAND_POSE_S, type HandPoseKind, type PetHands } from '../avatar/handTimeline';
+import { HAND_POSE_S, type HandPoseKind, type PetHands, type RpsShape } from '../avatar/handTimeline';
 import {
   EDGE_SEAT_POSES,
   FLOOR_SEAT_POSES,
@@ -209,6 +209,8 @@ export class PetBehavior {
   private handPose: (PetHands & { start: number }) | null = null;
   private handId = 0;
   private carryId: number | null = null;
+  /** The hand in rock-paper-scissors (its pose id and what it shows). */
+  private gameHand: { id: number; shape: RpsShape } | null = null;
   /** The ball in its hands (the hands' pose id), and whether it got home with it. */
   private ballId: number | null = null;
   private ballHome = false;
@@ -493,6 +495,18 @@ export class PetBehavior {
     } else if (!on) {
       this.carryId = null;
     }
+  }
+
+  /**
+   * Rock-paper-scissors: the fist counting (`fist`) or the hand shown; null puts the hand down.
+   * The count starts with a new pose, so the fist pumps in time with the game's panel.
+   */
+  setGameHand(shape: RpsShape | null) {
+    if (!shape) this.gameHand = null;
+    else if (shape === 'fist' || !this.gameHand) {
+      this.handId += 1;
+      this.gameHand = { id: this.handId, shape };
+    } else this.gameHand = { ...this.gameHand, shape };
   }
 
   /** Whether it may kick the window it stands on (the user allowed moving windows). */
@@ -1479,6 +1493,7 @@ export class PetBehavior {
   /** The hands: a timed pose first, else a letter held out, else the book in focus. */
   private handsFrame(frame: PetFrame): PetHands | null {
     if (frame.hang || frame.recover || frame.eat) return null;
+    if (this.gameHand && frame.mode !== 'dragged' && frame.mode !== 'falling') return { kind: 'rps', id: this.gameHand.id, shape: this.gameHand.shape };
     if (this.handPose) return { kind: this.handPose.kind, id: this.handPose.id, side: this.handPose.side };
     if (this.ballId !== null && frame.mode !== 'dragged' && frame.mode !== 'falling') return { kind: 'carry', id: this.ballId, item: 'ball' };
     if (this.carryId !== null && frame.mode !== 'dragged' && frame.mode !== 'falling') return { kind: 'carry', id: this.carryId };
