@@ -4,6 +4,33 @@ import { audioPlayer, gainFromVoiceVolume } from './audioPlayer';
 import { voiceParts } from './narratorVoice';
 import { heardText, type SpokenSentence } from '../utils/bargeIn';
 
+/** One reply being spoken: its text so far and what waits for it to be complete. */
+type Reply = {
+  done: boolean;
+  held: (() => void)[];
+  text: string;
+  /** Resolves once the reply is complete (its whole text and mood known). */
+  complete: Promise<void>;
+  finish: () => void;
+};
+
+function newReply(): Reply {
+  let finish = () => {};
+  const complete = new Promise<void>((resolve) => {
+    finish = resolve;
+  });
+  return { done: false, held: [], text: '', complete, finish };
+}
+
+/**
+ * A local voice that takes on feelings speaks each sentence with the mood of the whole reply
+ * (its `[emotion: …]` tag comes last), so its synthesis waits for the reply to be complete. Its
+ * audio is held back until then anyway.
+ */
+function waitsForMood(config: VoiceConfig) {
+  return config.engine === 'local' && config.local_emotion !== false;
+}
+
 const SENTENCE_END = /[.!?…]+[”"')\]]*(?:\s+|$)/g;
 
 function hasUnclosedAsteriskSpan(text: string) {
@@ -42,7 +69,7 @@ export class StreamingTtsManager {
    * The reply being spoken: once it is complete its local speech no longer waits. A group chat
    * round speaks several replies in a row, each with its own voice and its own hold-back.
    */
-  private reply: { done: boolean; held: (() => void)[] } = { done: false, held: [] };
+  private reply: Reply = newReply();
   /** Sentences of the current reply in order, with when they play (for barge-in). */
   private spoken: SpokenSentence[] = [];
   private readonly sentenceListeners = new Set<SentenceListener>();
@@ -72,7 +99,7 @@ export class StreamingTtsManager {
     this.cancel(false);
     this.active = true;
     this.config = config;
-    this.reply = { done: false, held: [] };
+    this.reply = newReply();
     this.spoken = [];
   }
 
@@ -84,7 +111,7 @@ export class StreamingTtsManager {
     this.config = config;
     this.buffer = '';
     this.receivedText = false;
-    this.reply = { done: false, held: [] };
+    this.reply = newReply();
     this.spoken = [];
   }
 
@@ -93,6 +120,7 @@ export class StreamingTtsManager {
     else if (this.reply.done) this.nextReply(config);
     this.receivedText = true;
     this.buffer += token;
+    this.reply.text += token;
     this.queueCompletedSentences();
   }
 
@@ -130,9 +158,11 @@ export class StreamingTtsManager {
     };
     this.synthesisChain = this.synthesisChain.then(async () => {
       try {
+        if (waitsForMood(config)) await reply.complete;
+        if (session !== this.session) return;
         // Actions may go to the narrator: each part with its own voice, in order.
         for (const part of await voiceParts(text, config)) {
-          const audioUrl = await api.synthesizeSpeech(part.text, part.voice);
+          const audioUrl = await api.synthesizeSpeech(part.text, part.voice, reply.text || text);
           if (session !== this.session || !this.active) return;
           const play = () =>
             audioPlayer.enqueue(
@@ -159,6 +189,7 @@ export class StreamingTtsManager {
     else if (this.reply.done && config) this.nextReply(config);
     if (!this.active || !this.config) return;
     const remainder = (this.receivedText ? this.buffer : fallbackFullText).trim();
+    if (!this.receivedText || !this.reply.text.trim()) this.reply.text = fallbackFullText || remainder;
     this.buffer = '';
     if (remainder) this.queueSynthesis(remainder);
     this.releaseHeld();
@@ -168,6 +199,7 @@ export class StreamingTtsManager {
   private releaseHeld() {
     const reply = this.reply;
     reply.done = true;
+    reply.finish();
     const held = reply.held;
     reply.held = [];
     held.forEach((play) => play());
@@ -189,7 +221,7 @@ export class StreamingTtsManager {
     this.receivedText = false;
     this.active = false;
     this.config = null;
-    this.reply = { done: false, held: [] };
+    this.reply = newReply();
     this.spoken = [];
     this.synthesisChain = Promise.resolve();
     this.sentenceTimers.forEach((timer) => clearTimeout(timer));

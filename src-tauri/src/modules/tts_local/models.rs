@@ -180,4 +180,7 @@ pub fn list_models() -> Vec<TtsModelInfo> {
 pub struct VoicePrompt<'a> {
     pub description: &'a str,
     pub style: &'a str,
+    /// The GoEmotion of the line; a VoiceDesign voice with a casting then speaks it with the
+    /// matching feeling reference. `None` = plain VoiceDesign.
+    pub feeling: Option<&'a str>,
 }

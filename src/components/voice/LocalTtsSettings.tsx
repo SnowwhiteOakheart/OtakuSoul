@@ -10,6 +10,7 @@ import { RuntimeCard } from '../settings/sections/RuntimeCard';
 import { VoiceCapture, floatSamplesToBase64, resampleMono } from '../../services/voiceCapture';
 import { suggestClip, trimSamples, type ClipRange } from '../../utils/audioClip';
 import { CloneTrimmer } from './CloneTrimmer';
+import { VoiceCastSection } from './VoiceCastSection';
 import type { ClonedVoice, DesignedVoice, TtsLocalSettings, TtsModelInfo, TtsModelProgress, VoiceConfig } from '../../types';
 
 const gb = (bytes: number) => (bytes / 1024 ** 3).toFixed(2);
@@ -315,6 +316,16 @@ export const LocalTtsSettings = ({ config, onChange }: LocalTtsSettingsProps) =>
             )}
             {selected.id === OMNIVOICE_ID && (
               <OmniVoiceTerms description={designed ? designed.description : config.openai_instructions} />
+            )}
+            {models && (
+              <VoiceCastSection
+                config={config}
+                modelId={selected.id}
+                description={designed ? designed.description : config.openai_instructions}
+                models={models}
+                onChange={onChange}
+                onModelsChanged={() => void refresh()}
+              />
             )}
             {settings && (
               <DesignedVoicesSection

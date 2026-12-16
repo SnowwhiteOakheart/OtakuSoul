@@ -286,6 +286,7 @@ async fn test_soulstage_5e_local_pipeline() {
                                 VoicePrompt {
                                     description: voice_desc,
                                     style: "",
+                                    feeling: None,
                                 },
                             )
                             .await;

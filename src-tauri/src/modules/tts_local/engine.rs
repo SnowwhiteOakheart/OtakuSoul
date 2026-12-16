@@ -26,6 +26,9 @@ pub struct LocalTtsEngine {
     process: Mutex<Option<CrispProcess>>,
     logs: Arc<Mutex<std::collections::VecDeque<String>>>,
     busy: Mutex<()>,
+    /// Held shared by every synthesis and exclusively by a casting run, so a chat reply cannot
+    /// swap the speech model in between (each swap restarts the server).
+    session: tokio::sync::RwLock<()>,
     /// VRAM of the speech model used last in this session, kept after it is unloaded so the
     /// chat model leaves room for it.
     reserved_vram_mb: AtomicU64,
@@ -38,6 +41,7 @@ pub fn engine() -> &'static LocalTtsEngine {
         process: Mutex::new(None),
         logs: Arc::new(Mutex::new(std::collections::VecDeque::with_capacity(60))),
         busy: Mutex::new(()),
+        session: tokio::sync::RwLock::new(()),
         reserved_vram_mb: AtomicU64::new(0),
     })
 }
@@ -327,7 +331,8 @@ impl LocalTtsEngine {
     }
 
     /// `synthesize` with a voice description for VoiceDesign models and a speaking style for
-    /// models with style control.
+    /// models with style control. With a feeling and a casting for the description, a VoiceDesign
+    /// voice speaks through the cloning model with the reference for that feeling (`casting.rs`).
     pub async fn synthesize_with(
         &self,
         model_id: &str,
@@ -337,10 +342,13 @@ impl LocalTtsEngine {
         speed: f32,
         prompt: VoicePrompt<'_>,
     ) -> Result<Vec<u8>, String> {
-        let VoicePrompt { description, style } = prompt;
-        let _busy = self.busy.lock().await;
+        let VoicePrompt {
+            description,
+            style,
+            feeling,
+        } = prompt;
+        let _session = self.session.read().await;
         let model = catalog_model(model_id)?;
-        ensure_allowed(model)?;
         let settings = load_settings();
         let description = design_description(voice_id, &settings.designed_voices, description);
         if model.voice_design && description.is_empty() {
@@ -349,7 +357,48 @@ impl LocalTtsEngine {
                 model = model.name
             ));
         }
+        if model.voice_design
+            && let Some(feeling) = feeling
+            && let Some((cloner, reference)) =
+                super::casting::cast_reference(model, &description, language, feeling)
+        {
+            return self
+                .speak(
+                    cloner,
+                    &VoiceChoice::Clone(reference),
+                    "",
+                    "",
+                    text,
+                    language,
+                    speed,
+                )
+                .await;
+        }
         let voice = resolve_voice(model, voice_id)?;
+        self.speak(model, &voice, &description, style, text, language, speed)
+            .await
+    }
+
+    /// Holds the engine for a whole casting run (no other synthesis swaps the model meanwhile).
+    pub(super) async fn exclusive(&self) -> tokio::sync::RwLockWriteGuard<'_, ()> {
+        self.session.write().await
+    }
+
+    /// One request to the server for `model` (started as needed) with an already resolved voice.
+    #[allow(clippy::too_many_arguments)]
+    pub(super) async fn speak(
+        &self,
+        model: &TtsModel,
+        voice: &VoiceChoice,
+        description: &str,
+        style: &str,
+        text: &str,
+        language: &str,
+        speed: f32,
+    ) -> Result<Vec<u8>, String> {
+        let _busy = self.busy.lock().await;
+        ensure_allowed(model)?;
+        let settings = load_settings();
         self.ensure_server(model, settings.spoken_disclaimer)
             .await?;
 
@@ -368,13 +417,13 @@ impl LocalTtsEngine {
         }
         if model.voice_design && model.backend == "omnivoice" {
             // OmniVoice only knows a closed list of terms and rejects free text.
-            body["instructions"] = super::voice_terms::omnivoice_instruct(&description).into();
+            body["instructions"] = super::voice_terms::omnivoice_instruct(description).into();
         } else if model.voice_design {
-            body["instructions"] = description.as_str().into();
+            body["instructions"] = description.into();
         } else if model.style_control && !style.trim().is_empty() {
             body["instructions"] = style.trim().into();
         }
-        match &voice {
+        match voice {
             VoiceChoice::Default => {}
             // The server only accepts bare names, resolved against `--voice-dir`.
             VoiceChoice::Preset(name) => {
@@ -418,6 +467,7 @@ pub async fn synthesize_data_url(
     rate: &str,
     description: &str,
     style: &str,
+    feeling: Option<&str>,
 ) -> Result<String, String> {
     let model_id = model_id
         .filter(|id| !id.trim().is_empty())
@@ -432,7 +482,11 @@ pub async fn synthesize_data_url(
             text,
             &language,
             crate::modules::kokoro::rate_to_speed(rate),
-            VoicePrompt { description, style },
+            VoicePrompt {
+                description,
+                style,
+                feeling,
+            },
         )
         .await?;
     let b64 = base64::Engine::encode(&base64::engine::general_purpose::STANDARD, wav);

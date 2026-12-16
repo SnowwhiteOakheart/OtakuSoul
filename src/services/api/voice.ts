@@ -9,6 +9,8 @@ import type {
   TtsLocalSettings,
   TtsModelInfo,
   TtsModelProgress,
+  VoiceCast,
+  VoiceCastProgress,
   VoiceConfig,
   WhisperModelInfo,
   WhisperModelProgress,
@@ -43,8 +45,27 @@ export const voiceApi = {
     });
   },
 
-  synthesizeSpeech: async (text: string, config: VoiceConfig): Promise<string> => {
-    return await invoke<string>('synthesize_speech', { text, config });
+  /** `reply`: the whole reply this sentence belongs to; its mood colours plain sentences. */
+  synthesizeSpeech: async (text: string, config: VoiceConfig, reply?: string): Promise<string> => {
+    return await invoke<string>('synthesize_speech', { text, config, reply: reply ?? null });
+  },
+
+  /** The feeling casting of a VoiceDesign voice (references per feeling), if there is one. */
+  getVoiceCast: async (modelId: string, voiceId: string, description: string): Promise<VoiceCast | null> => {
+    return await invoke<VoiceCast | null>('get_voice_cast', { modelId, voiceId, description });
+  },
+
+  /** Casts the feeling references of a VoiceDesign voice (about a minute); see `onVoiceCastProgress`. */
+  castVoiceFeelings: async (modelId: string, voiceId: string, description: string): Promise<VoiceCast> => {
+    return await invoke<VoiceCast>('cast_voice_feelings', { modelId, voiceId, description });
+  },
+
+  deleteVoiceCast: async (modelId: string, voiceId: string, description: string): Promise<void> => {
+    await invoke('delete_voice_cast', { modelId, voiceId, description });
+  },
+
+  onVoiceCastProgress: async (callback: (data: VoiceCastProgress) => void): Promise<UnlistenFn> => {
+    return await listen<VoiceCastProgress>('voice-cast-progress', (event) => callback(event.payload));
   },
 
   listTtsModels: async (): Promise<TtsModelInfo[]> => {

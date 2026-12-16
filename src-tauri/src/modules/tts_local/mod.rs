@@ -9,6 +9,7 @@
 //! (F5-TTS, OmniVoice) stay locked until the user allows them, and cloned voices always carry
 //! the consent statement the user confirmed. CrispASR watermarks the audio itself (EU AI Act, Art. 50).
 
+mod casting;
 mod catalog;
 mod cloning;
 mod downloads;
@@ -16,8 +17,13 @@ mod engine;
 mod models;
 #[cfg(test)]
 mod tests;
+mod timbre;
 mod voice_terms;
 
+pub use casting::{
+    CAST_CLONER, CastFeeling, VoiceCast, VoiceCastProgress, cast_feeling, cast_target, cast_voice,
+    delete_voice_cast, voice_cast,
+};
 pub use catalog::speaks_sound_tags;
 pub use cloning::{
     ClonedVoice, REFERENCE_RATE, create_cloned_voice, delete_cloned_voice, list_cloned_voices,
@@ -30,6 +36,7 @@ pub use models::{
     DesignedVoice, TtsLocalSettings, TtsModelInfo, TtsVoiceInfo, VoicePrompt, list_models,
     load_settings, save_settings,
 };
+pub use timbre::{mean_timbre, timbre, timbre_similarity, wav_mono};
 pub use voice_terms::omnivoice_instruct;
 
 #[cfg(test)]

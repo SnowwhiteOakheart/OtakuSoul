@@ -393,13 +393,30 @@ async fn apply_rvc(data_url: &str, config: &RvcConfig) -> Result<String, String>
     ))
 }
 
+/// The feeling a line is spoken with: its own (an action or cue in the sentence), otherwise the
+/// mood of the whole reply (its `[emotion: …]` tag or cues elsewhere), when the voice takes on
+/// feelings (`local_emotion`). `None` when off.
+pub(super) fn line_feeling(
+    config: &VoiceConfig,
+    text: &str,
+    reply: Option<&str>,
+) -> Option<String> {
+    if !config.local_emotion {
+        return None;
+    }
+    let own = crate::modules::emotions::classify_emotion(text).emotion;
+    if own != "neutral" {
+        return Some(own);
+    }
+    Some(reply.map_or(own, |reply| {
+        crate::modules::emotions::classify_emotion(reply).emotion
+    }))
+}
+
 /// The speaking style for a local voice with style control: the character's own style plus the
-/// feeling of this text (when enabled and not neutral).
-pub(super) fn local_speaking_style(config: &VoiceConfig, text: &str) -> String {
-    let feeling = config
-        .local_emotion
-        .then(|| crate::modules::emotions::classify_emotion(text))
-        .and_then(|result| crate::modules::emotions::speaking_style(&result.emotion));
+/// feeling of this line (`line_feeling`, not neutral).
+pub(super) fn local_speaking_style(config: &VoiceConfig, feeling: Option<&str>) -> String {
+    let feeling = feeling.and_then(crate::modules::emotions::speaking_style);
     [config.local_style.trim(), feeling.unwrap_or_default()]
         .into_iter()
         .filter(|part| !part.is_empty())
@@ -409,13 +426,23 @@ pub(super) fn local_speaking_style(config: &VoiceConfig, text: &str) -> String {
 
 /// Dispatches TTS synthesis based on the VoiceConfig engine.
 pub async fn synthesize_speech(text: &str, config: &VoiceConfig) -> Result<String, String> {
+    synthesize_speech_in(text, config, None).await
+}
+
+/// `synthesize_speech` for one sentence of `reply` (the whole reply gives the base mood).
+pub async fn synthesize_speech_in(
+    text: &str,
+    config: &VoiceConfig,
+    reply: Option<&str>,
+) -> Result<String, String> {
     // The feeling comes from the text as written: actions (*sighs sadly*) are the strongest cues
     // and the filter below removes them.
-    let style = if config.engine == TtsEngine::Local {
-        local_speaking_style(config, text)
+    let feeling = if config.engine == TtsEngine::Local {
+        line_feeling(config, text, reply)
     } else {
-        String::new()
+        None
     };
+    let style = local_speaking_style(config, feeling.as_deref());
     let tagged;
     let text = if config.engine == TtsEngine::Local
         && crate::modules::tts_local::speaks_sound_tags(config.local_model_id.as_deref())
@@ -473,6 +500,7 @@ pub async fn synthesize_speech(text: &str, config: &VoiceConfig) -> Result<Strin
                 &config.rate,
                 &config.openai_instructions,
                 &style,
+                feeling.as_deref(),
             )
             .await
         }

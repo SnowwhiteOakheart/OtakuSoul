@@ -12,6 +12,7 @@ vi.mock('../services/audioPlayer', () => ({
 import { StreamingTtsManager } from '../services/streamingTts';
 import { forgetNarratorVoice } from '../services/narratorVoice';
 import { audioPlayer } from '../services/audioPlayer';
+import { api } from '../services/api';
 import type { VoiceConfig } from '../types';
 
 const played = () => vi.mocked(audioPlayer.enqueue).mock.calls.map((call) => call[0]);
@@ -30,6 +31,31 @@ describe('sentence-wise speech while the reply streams', () => {
     tts.flush('', local);
     await tts.waitForIdle();
     expect(played()).toEqual(['audio:Hallo du.', 'audio:Wie geht es?', 'audio:Gut']);
+  });
+
+  it('speaks a local voice with feelings only once the reply and its mood are known', async () => {
+    const tts = new StreamingTtsManager();
+    const local = { engine: 'local', local_emotion: true } as VoiceConfig;
+    tts.push('Hallo du. ', local);
+    tts.push('Schön! [emotion: happy]', local);
+    await settle();
+    expect(api.synthesizeSpeech).not.toHaveBeenCalled();
+    tts.flush('', local);
+    await tts.waitForIdle();
+    const reply = 'Hallo du. Schön! [emotion: happy]';
+    expect(vi.mocked(api.synthesizeSpeech).mock.calls).toEqual([
+      ['Hallo du.', local, reply],
+      ['Schön!', local, reply],
+      ['[emotion: happy]', local, reply],
+    ]);
+  });
+
+  it('synthesizes a local voice without feelings while the reply streams', async () => {
+    const tts = new StreamingTtsManager();
+    tts.push('Hallo du. Noch', { engine: 'local', local_emotion: false } as VoiceConfig);
+    await settle();
+    expect(api.synthesizeSpeech).toHaveBeenCalledTimes(1);
+    expect(played()).toEqual([]);
   });
 
   it('plays other engines sentence by sentence right away', async () => {

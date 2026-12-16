@@ -601,6 +601,9 @@ pub fn run() {
             commands::voice::list_cloned_voices,
             commands::voice::create_cloned_voice,
             commands::voice::delete_cloned_voice,
+            commands::voice::get_voice_cast,
+            commands::voice::cast_voice_feelings,
+            commands::voice::delete_voice_cast,
             commands::voice::get_character_voice_config,
             commands::voice::save_character_voice_config,
             // Live2D & Emotions

@@ -25,6 +25,9 @@ import type { WhisperModelProgress } from './generated/WhisperModelProgress';
 import type { TtsVoiceInfo } from './generated/TtsVoiceInfo';
 import type { TtsLocalSettings } from './generated/TtsLocalSettings';
 import type { ClonedVoice } from './generated/ClonedVoice';
+import type { VoiceCast } from './generated/VoiceCast';
+import type { CastFeeling } from './generated/CastFeeling';
+import type { VoiceCastProgress } from './generated/VoiceCastProgress';
 import type { DesignedVoice } from './generated/DesignedVoice';
 import type { ImageModelInfo } from './generated/ImageModelInfo';
 import type { ImagePromptRequest } from './generated/ImagePromptRequest';
@@ -197,6 +200,9 @@ export type {
   TtsVoiceInfo,
   TtsLocalSettings,
   ClonedVoice,
+  VoiceCast,
+  CastFeeling,
+  VoiceCastProgress,
   DesignedVoice,
   LocalImageStatus,
   VramPlan,

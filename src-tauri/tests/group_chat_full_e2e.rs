@@ -526,6 +526,7 @@ async fn test_group_chat_local_pipeline() {
                 VoicePrompt {
                     description: voice_desc,
                     style: "",
+                    feeling: None,
                 },
             )
             .await;

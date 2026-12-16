@@ -20,6 +20,7 @@ use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
+use tts_local::{mean_timbre, timbre, timbre_similarity};
 
 fn out_dir() -> PathBuf {
     let dir = std::env::var("OTAKUSOUL_E2E_OUT")
@@ -355,21 +356,7 @@ async fn style_voice() {
 
 /// Mono samples and rate of a WAV in memory.
 fn wav_mono(bytes: &[u8]) -> (Vec<f32>, u32) {
-    let mut reader = hound::WavReader::new(std::io::Cursor::new(bytes)).expect("valid WAV");
-    let spec = reader.spec();
-    let channels = spec.channels as usize;
-    let samples: Vec<f32> = match spec.sample_format {
-        hound::SampleFormat::Float => reader.samples::<f32>().map(|s| s.unwrap()).collect(),
-        hound::SampleFormat::Int => reader
-            .samples::<i16>()
-            .map(|s| f32::from(s.unwrap()) / f32::from(i16::MAX))
-            .collect(),
-    };
-    let mono = samples
-        .chunks(channels)
-        .map(|c| c.iter().sum::<f32>() / channels as f32)
-        .collect();
-    (mono, spec.sample_rate)
+    tts_local::wav_mono(bytes).expect("valid WAV")
 }
 
 /// Pitches (Hz) of the voiced 40 ms frames, by autocorrelation (as `median_pitch`).
@@ -426,56 +413,6 @@ fn loudness_db(mono: &[f32], rate: u32) -> f32 {
         .collect();
     let mean = energies.iter().sum::<f32>() / energies.len().max(1) as f32;
     10.0 * mean.max(1e-10).log10()
-}
-
-/// The voice's colour regardless of words and loudness: the long-term average spectrum of the
-/// voiced frames in 32 log-spaced bands (100 Hz … 7 kHz, Goertzel), in dB, mean removed.
-fn timbre(mono: &[f32], rate: u32) -> Vec<f32> {
-    const BANDS: usize = 32;
-    let frame = 1024usize;
-    let freqs: Vec<f32> = (0..BANDS * 3)
-        .map(|i| 100.0 * (70.0f32).powf(i as f32 / (BANDS * 3 - 1) as f32))
-        .collect();
-    let window: Vec<f32> = (0..frame)
-        .map(|i| 0.5 - 0.5 * (2.0 * std::f32::consts::PI * i as f32 / frame as f32).cos())
-        .collect();
-    let mut sum = vec![0.0f64; BANDS];
-    let mut frames = 0;
-    for chunk in mono.chunks(frame / 2).collect::<Vec<_>>().windows(2) {
-        let samples: Vec<f32> = chunk[0].iter().chain(chunk[1]).copied().collect();
-        if samples.len() < frame {
-            break;
-        }
-        let energy: f32 = samples.iter().map(|x| x * x).sum::<f32>() / frame as f32;
-        if energy < 1e-4 {
-            continue;
-        }
-        frames += 1;
-        for (i, f) in freqs.iter().enumerate() {
-            let w = 2.0 * std::f32::consts::PI * f / rate as f32;
-            let coeff = 2.0 * w.cos();
-            let (mut s1, mut s2) = (0.0f32, 0.0f32);
-            for (x, win) in samples.iter().zip(&window) {
-                let s0 = x * win + coeff * s1 - s2;
-                s2 = s1;
-                s1 = s0;
-            }
-            sum[i / 3] += f64::from(s1 * s1 + s2 * s2 - coeff * s1 * s2);
-        }
-    }
-    let db: Vec<f32> = sum
-        .iter()
-        .map(|e| 10.0 * ((e / frames.max(1) as f64).max(1e-12)).log10() as f32)
-        .collect();
-    let mean = db.iter().sum::<f32>() / db.len() as f32;
-    db.iter().map(|v| v - mean).collect()
-}
-
-/// Correlation of two timbre curves (1 = the same colour).
-fn timbre_similarity(a: &[f32], b: &[f32]) -> f32 {
-    let dot: f32 = a.iter().zip(b).map(|(x, y)| x * y).sum();
-    let norm = |v: &[f32]| v.iter().map(|x| x * x).sum::<f32>().sqrt();
-    dot / (norm(a) * norm(b)).max(1e-9)
 }
 
 /// A mild word for a feeling, for a short note after the voice description.
@@ -598,6 +535,7 @@ async fn voicedesign_emotion() {
                             tts_local::VoicePrompt {
                                 description: &described,
                                 style: "",
+                                feeling: None,
                             },
                         )
                         .await
@@ -869,6 +807,7 @@ async fn clone_emotion() {
         let prompt = tts_local::VoicePrompt {
             description,
             style: "",
+            feeling: None,
         };
         for (line, text) in lines {
             let wav = engine
@@ -1068,14 +1007,6 @@ async fn clone_emotion() {
     println!("Aufnahmen und CSV: {}", out.display());
 }
 
-/// Average of several timbre curves (the voice's colour over many lines).
-fn mean_timbre(curves: &[Vec<f32>]) -> Vec<f32> {
-    let n = curves.len().max(1) as f32;
-    (0..curves.first().map_or(0, Vec::len))
-        .map(|i| curves.iter().map(|c| c[i]).sum::<f32>() / n)
-        .collect()
-}
-
 /// Experiment: casting the references for feelings by cloning. The card's voice is the average
 /// colour of VoiceDesign's takes of three plain lines (the anchor). For every feeling VoiceDesign
 /// speaks four candidate references (the feeling only in the words, the description unchanged);
@@ -1223,6 +1154,7 @@ async fn clone_casting() {
         let prompt = tts_local::VoicePrompt {
             description,
             style: "",
+            feeling: None,
         };
         let mut curves = Vec::new();
         for (i, text) in anchor_lines.iter().enumerate() {
@@ -1412,6 +1344,7 @@ async fn clone_switch_speed() {
     let prompt = tts_local::VoicePrompt {
         description: "A relaxed 18-year-old boy with a casual, slightly husky tenor.",
         style: "",
+        feeling: None,
     };
     let references = [
         "Ich habe heute Morgen die Bücher im Regal neu sortiert und dabei eine alte Postkarte gefunden.",
@@ -1475,6 +1408,161 @@ async fn clone_switch_speed() {
     for id in &clones {
         let _ = tts_local::delete_cloned_voice(id);
     }
+}
+
+/// The shipped feeling casting (`tts_local::cast_voice`) for Shiori and Sota, then lines spoken
+/// the way the chat speaks them (`VoicePrompt::feeling`): closeness to the card's voice, pitch
+/// direction and time per take. Also checks whether the spoken AI label is said before every
+/// cast line (duration with and without it; the settings are restored).
+///
+/// ```text
+/// cargo test --test gpu_e2e voice_casting -- --ignored --nocapture
+/// ```
+#[tokio::test(flavor = "multi_thread")]
+#[ignore = "downloads models and needs a GPU"]
+async fn voice_casting() {
+    let out = out_dir().join("voice-casting");
+    std::fs::create_dir_all(&out).unwrap();
+    ensure_runtime(RuntimeKind::Crisp, &["vulkan"]).await;
+    otakusoul_lib::modules::content_lang::load_locales();
+    let designer = "qwen3-tts-1.7b-voicedesign";
+    for id in [designer, tts_local::CAST_CLONER] {
+        tts_local::download_model_with(id, &|_| {}).await.unwrap();
+    }
+    let engine = tts_local::engine();
+    let voices = [
+        (
+            "shiori",
+            "A soft-spoken 18-year-old girl with a gentle, slightly breathy mid-high voice; speaks quietly and a little hesitantly, but warms up and speeds up with dry humor when talking about books.",
+        ),
+        (
+            "sota",
+            "A relaxed 18-year-old boy with a casual, slightly husky tenor; laid-back and quick-witted, a little drawling, turns sharp and focused when competitive.",
+        ),
+    ];
+    let lines = [
+        "Du bist also wirklich gekommen, nach all den Jahren.",
+        "Ich habe das Buch gestern Abend zu Ende gelesen.",
+    ];
+    let mut summary = Vec::new();
+    for (voice, description) in voices {
+        let (_, language) = tts_local::cast_target("", description);
+        let started = Instant::now();
+        let cast = tts_local::cast_voice(designer, description, &language, &|p| {
+            if p.done % 10 == 0 {
+                println!("[casting] {voice}: {}/{}", p.done, p.total);
+            }
+        })
+        .await
+        .unwrap_or_else(|e| panic!("Casting {voice}: {e}"));
+        let cast_s = started.elapsed().as_secs_f32();
+        let chosen: Vec<String> = cast
+            .feelings
+            .iter()
+            .map(|f| format!("{} {:.3}", f.feeling, f.closeness))
+            .collect();
+        println!("[casting] {voice} ({language}) in {cast_s:.0}s: {chosen:?}");
+
+        // The card's voice as VoiceDesign speaks it without feelings.
+        let plain = tts_local::VoicePrompt {
+            description,
+            style: "",
+            feeling: None,
+        };
+        let mut curves = Vec::new();
+        for text in lines {
+            let wav = engine
+                .synthesize_with(designer, "", text, &language, 1.0, plain)
+                .await
+                .unwrap();
+            let (mono, rate) = wav_mono(&wav);
+            curves.push(timbre(&mono, rate));
+        }
+        let card = mean_timbre(&curves);
+        let mut pitch = std::collections::HashMap::new();
+        let mut closeness = Vec::new();
+        let mut times = Vec::new();
+        for feeling in ["neutral", "joy", "sadness", "anger", "excitement"] {
+            for (i, text) in lines.iter().enumerate() {
+                let started = Instant::now();
+                let wav = engine
+                    .synthesize_with(
+                        designer,
+                        "",
+                        text,
+                        &language,
+                        1.0,
+                        tts_local::VoicePrompt {
+                            feeling: Some(feeling),
+                            ..plain
+                        },
+                    )
+                    .await
+                    .unwrap();
+                times.push(started.elapsed().as_millis());
+                std::fs::write(out.join(format!("{voice}-{feeling}-{i}.wav")), &wav).unwrap();
+                let (mono, rate) = wav_mono(&wav);
+                let close = timbre_similarity(&timbre(&mono, rate), &card);
+                closeness.push(close);
+                *pitch.entry(feeling).or_insert(0.0) += median_pitch(&wav) / lines.len() as f32;
+                println!(
+                    "[casting] {voice} {feeling:<10} Satz {i}: Karte {close:.3}, {:.0} Hz, {} ms",
+                    median_pitch(&wav),
+                    times.last().unwrap()
+                );
+            }
+        }
+        let mean = closeness.iter().sum::<f32>() / closeness.len() as f32;
+        let min = closeness.iter().copied().fold(1.0, f32::min);
+        // Times after the first take (the first one loads the cloning model).
+        let ms = times[1..].iter().sum::<u128>() / (times.len() as u128 - 1);
+        summary.push(format!(
+            "{voice}: Casting {cast_s:.0}s, {}/7 Gefühle, Karte Ø {mean:.3} min {min:.3}, Hz {pitch:.0?}, {ms} ms je Satz",
+            cast.feelings.len()
+        ));
+        assert!(cast.feelings.iter().any(|f| f.feeling == "neutral"));
+        assert!(mean > 0.85, "{voice}: Klone wandern (Ø {mean:.3})");
+    }
+
+    // The spoken AI label: is it said before every cast line?
+    let saved = tts_local::load_settings();
+    let description = voices[1].1;
+    let (_, language) = tts_local::cast_target("", description);
+    let mut durations = Vec::new();
+    for label in [false, true] {
+        let mut settings = saved.clone();
+        settings.spoken_disclaimer = label;
+        tts_local::save_settings(&settings).unwrap();
+        let wav = engine
+            .synthesize_with(
+                designer,
+                "",
+                lines[1],
+                &language,
+                1.0,
+                tts_local::VoicePrompt {
+                    description,
+                    style: "",
+                    feeling: Some("joy"),
+                },
+            )
+            .await
+            .unwrap();
+        std::fs::write(out.join(format!("label-{label}.wav")), &wav).unwrap();
+        let path = out.join(format!("label-{label}.wav"));
+        durations.push((label, wav_seconds(&wav), transcribe(&path, &language)));
+    }
+    tts_local::save_settings(&saved).unwrap();
+    engine.stop().await;
+    for (_, description) in voices {
+        let (_, language) = tts_local::cast_target("", description);
+        tts_local::delete_voice_cast(designer, description, &language);
+    }
+    println!("\n{}", summary.join("\n"));
+    for (label, seconds, heard) in durations {
+        println!("KI-Ansage {label}: {seconds:.2}s – {heard}");
+    }
+    println!("Aufnahmen: {}", out.display());
 }
 
 /// Chatterbox clones natively from a WAV (CrispASR, 24 kHz path): a clone of Kokoro's high
@@ -1621,6 +1709,7 @@ async fn tts() {
                 otakusoul_lib::modules::tts_local::VoicePrompt {
                     description,
                     style: "",
+                    feeling: None,
                 },
             )
             .await;

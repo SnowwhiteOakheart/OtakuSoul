@@ -53,29 +53,56 @@ fn a_style_voice_speaks_with_the_feeling_of_the_line() {
         local_style: " Speak softly. ".into(),
         ..VoiceConfig::default()
     };
-    let sad = local_speaking_style(&config, "*seufzt traurig* Ich vermisse dich so sehr.");
+    let style = |config: &VoiceConfig, text: &str| {
+        local_speaking_style(config, line_feeling(config, text, None).as_deref())
+    };
+    let sad = style(&config, "*seufzt traurig* Ich vermisse dich so sehr.");
     assert!(sad.starts_with("Speak softly. "), "{sad}");
     assert!(sad.contains("sadly"), "{sad}");
     // A plain line keeps only the character's own style.
-    assert_eq!(
-        local_speaking_style(&config, "Der Zug fährt um acht."),
-        "Speak softly."
-    );
+    assert_eq!(style(&config, "Der Zug fährt um acht."), "Speak softly.");
     // Without feelings the style stays as it is; without both there is nothing to send.
     let calm = VoiceConfig {
         local_emotion: false,
         ..config.clone()
     };
-    assert_eq!(
-        local_speaking_style(&calm, "*seufzt traurig*"),
-        "Speak softly."
-    );
+    assert_eq!(style(&calm, "*seufzt traurig*"), "Speak softly.");
     let empty = VoiceConfig {
         local_style: String::new(),
         local_emotion: false,
         ..config
     };
-    assert_eq!(local_speaking_style(&empty, "*seufzt traurig*"), "");
+    assert_eq!(style(&empty, "*seufzt traurig*"), "");
+}
+
+#[test]
+fn a_plain_line_takes_the_mood_of_its_reply() {
+    let config = VoiceConfig {
+        engine: TtsEngine::Local,
+        ..VoiceConfig::default()
+    };
+    let reply = "Der Zug fährt um acht. Ich komme mit. [emotion: happy]";
+    assert_eq!(
+        line_feeling(&config, "Der Zug fährt um acht.", Some(reply)).as_deref(),
+        Some("joy")
+    );
+    // The line's own feeling beats the reply's mood.
+    assert_eq!(
+        line_feeling(&config, "*seufzt traurig* Na gut.", Some(reply)).as_deref(),
+        Some("sadness")
+    );
+    assert_eq!(
+        line_feeling(&config, "Der Zug fährt um acht.", None).as_deref(),
+        Some("neutral")
+    );
+    let off = VoiceConfig {
+        local_emotion: false,
+        ..config
+    };
+    assert_eq!(
+        line_feeling(&off, "Der Zug fährt um acht.", Some(reply)),
+        None
+    );
 }
 
 #[test]

@@ -95,11 +95,39 @@ pub fn create_cloned_voice(
         ));
     }
 
+    let id = slug(name);
+    write_reference(&id, samples, sample_rate, ref_text)?;
+    let voice = ClonedVoice {
+        id: id.clone(),
+        name: name.to_string(),
+        language: language.to_string(),
+        ref_text: ref_text.trim().to_string(),
+        consent_statement: format!(
+            "OtakuSoul user confirmed on {}: I am this speaker or have their consent to clone this voice.",
+            chrono::Utc::now().to_rfc3339()
+        ),
+        duration_secs: duration,
+        created_at: chrono::Utc::now().to_rfc3339(),
+    };
+    let json = serde_json::to_string_pretty(&voice)
+        .map_err(|e| crate::err!("backend.common.fileWrite", error = e))?;
+    std::fs::write(voices_dir().join(format!("{id}.json")), json)
+        .map_err(|e| crate::err!("backend.common.fileWrite", error = e))?;
+    tracing::info!("Stimme {} ({:.1}s) gespeichert", voice.id, duration);
+    Ok(voice)
+}
+
+/// Writes a reference as `voices/<id>.wav` (24 kHz mono, as Qwen3-TTS requires) with its
+/// transcript `voices/<id>.txt` (crispasr reads it next to the `.wav`).
+pub(super) fn write_reference(
+    id: &str,
+    samples: &[f32],
+    sample_rate: u32,
+    ref_text: &str,
+) -> Result<(), String> {
     let dir = voices_dir();
     std::fs::create_dir_all(&dir)
         .map_err(|e| crate::err!("backend.common.dirCreate", error = e))?;
-    let id = slug(name);
-    // Qwen3-TTS rejects references that are not 24 kHz.
     let samples = resample_linear(samples, sample_rate, REFERENCE_RATE);
     let spec = hound::WavSpec {
         channels: 1,
@@ -117,28 +145,8 @@ pub fn create_cloned_voice(
     writer
         .finalize()
         .map_err(|e| crate::err!("backend.common.fileWrite", error = e))?;
-
-    let voice = ClonedVoice {
-        id: id.clone(),
-        name: name.to_string(),
-        language: language.to_string(),
-        ref_text: ref_text.trim().to_string(),
-        consent_statement: format!(
-            "OtakuSoul user confirmed on {}: I am this speaker or have their consent to clone this voice.",
-            chrono::Utc::now().to_rfc3339()
-        ),
-        duration_secs: duration,
-        created_at: chrono::Utc::now().to_rfc3339(),
-    };
-    // crispasr reads `<name>.txt` next to a `.wav` reference as its transcript.
-    std::fs::write(dir.join(format!("{id}.txt")), &voice.ref_text)
-        .map_err(|e| crate::err!("backend.common.fileWrite", error = e))?;
-    let json = serde_json::to_string_pretty(&voice)
-        .map_err(|e| crate::err!("backend.common.fileWrite", error = e))?;
-    std::fs::write(dir.join(format!("{id}.json")), json)
-        .map_err(|e| crate::err!("backend.common.fileWrite", error = e))?;
-    tracing::info!("Stimme {} ({:.1}s) gespeichert", voice.id, duration);
-    Ok(voice)
+    std::fs::write(dir.join(format!("{id}.txt")), ref_text.trim())
+        .map_err(|e| crate::err!("backend.common.fileWrite", error = e))
 }
 
 /// The name a cloned voice is sent under. Chatterbox clones natively only from the file itself

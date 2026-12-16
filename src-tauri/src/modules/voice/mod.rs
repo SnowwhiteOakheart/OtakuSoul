@@ -25,6 +25,7 @@ pub use models::{
 pub use stt::transcribe_speech;
 pub use tts::{
     list_available_voices, synthesize_elevenlabs, synthesize_openai_tts, synthesize_speech,
+    synthesize_speech_in,
 };
 
 #[cfg(test)]
@@ -38,7 +39,7 @@ use models::uuid_v4;
 #[cfg(test)]
 use stt::{decode_pcm_f32, pcm_to_wav};
 #[cfg(test)]
-use tts::local_speaking_style;
+use tts::{line_feeling, local_speaking_style};
 pub use whisper_models::{
     WhisperModelInfo, WhisperModelProgress, cancel_whisper_download, download_whisper_model,
     list_whisper_models,

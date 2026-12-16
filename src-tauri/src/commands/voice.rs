@@ -26,8 +26,42 @@ pub async fn install_kokoro_model(
 pub async fn synthesize_speech(
     text: String,
     config: crate::modules::voice::VoiceConfig,
+    reply: Option<String>,
 ) -> Result<String, String> {
-    crate::modules::voice::synthesize_speech(&text, &config).await
+    crate::modules::voice::synthesize_speech_in(&text, &config, reply.as_deref()).await
+}
+
+/// The feeling casting of a VoiceDesign voice (`voice_id` + own description), if there is one.
+#[tauri::command(async)]
+pub fn get_voice_cast(
+    model_id: String,
+    voice_id: String,
+    description: String,
+) -> Option<crate::modules::tts_local::VoiceCast> {
+    let (description, language) = crate::modules::tts_local::cast_target(&voice_id, &description);
+    crate::modules::tts_local::voice_cast(&model_id, &description, &language)
+}
+
+/// Casts the feeling references of a VoiceDesign voice; progress goes to `voice-cast-progress`.
+#[tauri::command]
+pub async fn cast_voice_feelings(
+    app: tauri::AppHandle,
+    model_id: String,
+    voice_id: String,
+    description: String,
+) -> Result<crate::modules::tts_local::VoiceCast, String> {
+    use tauri::Emitter;
+    let (description, language) = crate::modules::tts_local::cast_target(&voice_id, &description);
+    crate::modules::tts_local::cast_voice(&model_id, &description, &language, &move |p| {
+        let _ = app.emit("voice-cast-progress", p);
+    })
+    .await
+}
+
+#[tauri::command(async)]
+pub fn delete_voice_cast(model_id: String, voice_id: String, description: String) {
+    let (description, language) = crate::modules::tts_local::cast_target(&voice_id, &description);
+    crate::modules::tts_local::delete_voice_cast(&model_id, &description, &language);
 }
 
 #[tauri::command(async)]
