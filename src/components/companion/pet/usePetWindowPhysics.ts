@@ -11,7 +11,7 @@ import {
 } from '@tauri-apps/api/window';
 import type { PetFigure } from '../../avatar/avatarStage';
 import { api } from '../../../services/api';
-import { PET_EDGE_SINK } from '../../../services/avatarViewState';
+import { PET_EDGE_SINK, PET_FEET_SHARE } from '../../../services/avatarViewState';
 import { SeatEase } from '../../avatar/sitTimeline';
 import {
   clampPetHeight,
@@ -40,6 +40,7 @@ import {
   THROW_STILL_MS,
   THROW_WINDOW_MS,
   WHEEL_STEP,
+  windowSink,
   within,
 } from './petConstants';
 
@@ -53,6 +54,8 @@ const KICK_PX = 24;
  * through it. So it waits for the first list, this long at most (systems without edges send none).
  */
 const PLATFORMS_WAIT_MS = 2500;
+/** How fast the feet sink follows hanging from a ledge and standing again (per second). */
+const FEET_SINK_RATE = 8;
 
 export interface DragState {
   startedAt: number;
@@ -154,7 +157,7 @@ export function usePetWindowPhysics({
     const win = getCurrentWindow();
     const [position, size, factor] = await within(Promise.all([win.outerPosition(), win.outerSize(), win.scaleFactor()]));
     const monitor =
-      (await within(monitorFromPoint(position.x + size.width / 2, position.y + size.height - 1)).catch(() => null)) ??
+      (await within(monitorFromPoint(position.x + size.width / 2, position.y - sink.current + size.height - 1)).catch(() => null)) ??
       (await within(currentMonitor()).catch(() => null));
     // The window may have sunk below the figure's feet (sitting on an edge).
     body.current = { x: position.x, y: position.y - sink.current, vy: 0, support: null, edge: null };
@@ -319,8 +322,11 @@ export function usePetWindowPhysics({
     let jumpCheck = 0;
     // The edge seat's sink follows the same timeline as the figure sitting down (`sitTimeline.ts`).
     const sinkEase = new SeatEase();
-    const fullSink = () => PET_EDGE_SINK * windowSize.current.height;
-    if (fullSink() > 0) sinkEase.set(sink.current / fullSink());
+    const height = () => windowSize.current.height;
+    // Picks up where the last run left it: the feet sink is there unless it hung from a ledge.
+    let feet = sink.current > 0 ? 1 : 0;
+    const edgeRoom = height() * (PET_EDGE_SINK - PET_FEET_SHARE);
+    if (edgeRoom > 0) sinkEase.set(Math.max(0, (sink.current - height() * PET_FEET_SHARE * feet) / edgeRoom));
     /** Walking speed (share of `WALK_PACE`, signed): it gets going and stops over `WALK_RAMP_S`. */
     let gait = 0;
     const step = window.setInterval(() => {
@@ -398,7 +404,10 @@ export function usePetWindowPhysics({
         behavior.bumped(result.wall, now);
       }
       // Sitting on an edge: the window sinks below it so the hanging legs show (eased like the pose).
-      sink.current = sinkEase.update(seatRef.current === 'edge', dt) * fullSink();
+      // Standing, it sinks so the feet touch the floor (`windowSink`); eased, so landing on or
+      // letting go of a ledge does not jump.
+      feet += ((result.onLedge ? 0 : 1) - feet) * (1 - Math.exp(-dt * FEET_SINK_RATE));
+      sink.current = windowSink(height(), sinkEase.update(seatRef.current === 'edge', dt), feet);
       const [x, y] = [Math.round(result.body.x), Math.round(result.body.y + sink.current)];
       // Arms and hair swing with the window's moves.
       stageRef.current?.addWindowMove(result.body.x - current.x, result.body.y - current.y);

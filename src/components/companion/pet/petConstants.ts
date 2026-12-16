@@ -1,5 +1,5 @@
 import { lazy } from 'react';
-import { PET_EDGE_SINK } from '../../../services/avatarViewState';
+import { PET_EDGE_SINK, PET_FEET_SHARE } from '../../../services/avatarViewState';
 import type { PetSeat } from '../petBehavior';
 
 export const MmdViewer = lazy(() => import('../../avatar/MmdViewer'));
@@ -16,6 +16,16 @@ export const FLOOR_SIT_DROP = 0.3;
 /** How much lower the head shows in the window while seated (the edge seat sinks the window). */
 export const seatDrop = (seat: PetSeat | null) =>
   seat === 'floor' ? FLOOR_SIT_DROP : seat === 'edge' ? PET_EDGE_SINK : 0;
+/**
+ * How far the pet window sits below the place of its body (physical px). The physics puts the
+ * window's bottom on the floor, but the figure's feet stand `PET_FEET_SHARE` above it (room for
+ * toes and shadow): standing, the window sinks by that much so the feet touch the taskbar or the
+ * title bar. Sitting on an edge it sinks `PET_EDGE_SINK` instead (the seat is measured from the
+ * window's bottom); hanging from a ledge not at all, or the hands would close below the edge.
+ * `edge` and `feet` are eased shares (0–1) of those two.
+ */
+export const windowSink = (height: number, edge: number, feet: number) =>
+  height * (edge * PET_EDGE_SINK + (1 - edge) * feet * PET_FEET_SHARE);
 export const isGltfModel = (path: string) => /\.(glb|gltf)$/i.test(path);
 
 
