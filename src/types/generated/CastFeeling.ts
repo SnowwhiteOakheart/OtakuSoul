@@ -9,6 +9,10 @@ export type CastFeeling = { feeling: string,
  */
 reference: string, ref_text: string, 
 /**
- * How close the clone from this reference sounds to the card's voice (0–1).
+ * How close the clone from this reference sounds to the card's voice (0–1, worse judge line).
  */
-closeness: number, };
+closeness: number, 
+/**
+ * Length of the reference: longer references make every line slower to speak.
+ */
+ref_seconds: number, };

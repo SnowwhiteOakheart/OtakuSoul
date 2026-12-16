@@ -41,12 +41,19 @@ const FINALISTS: usize = 2;
 /// Attestation sent with the synthetic references (no person's voice is cloned).
 const SYNTHETIC_ATTESTATION: &str = "Synthetic reference spoken by an AI voice-design model from a text description in OtakuSoul; no real person's voice is cloned.";
 
-/// Lines that set the card's voice (plain statements); the last one is also the line every
-/// finalist's clone speaks for the comparison.
+/// Lines that set the card's voice (plain statements).
 const ANCHOR_LINES: [&str; 3] = [
     "Today is a perfectly ordinary day, and I have nothing special planned yet.",
     "The train leaves at half past eight, so we should head out in good time.",
     "I finished reading the book last night.",
+];
+
+/// What every finalist's clone speaks for the comparison: a plain line and one that made a
+/// clone drift with Shiori's voice (GPU test `voice_casting`, 0.72 with sadness and excitement).
+/// A finalist counts with its worse line.
+const JUDGE_LINES: [&str; 2] = [
+    "I finished reading the book last night.",
+    "So you really came, after all these years.",
 ];
 
 /// The feelings with a reference of their own and the candidate lines VoiceDesign speaks for
@@ -133,8 +140,11 @@ pub struct CastFeeling {
     /// File name (without `.wav`) in the voice folder.
     pub reference: String,
     pub ref_text: String,
-    /// How close the clone from this reference sounds to the card's voice (0–1).
+    /// How close the clone from this reference sounds to the card's voice (0–1, worse judge line).
     pub closeness: f32,
+    /// Length of the reference: longer references make every line slower to speak.
+    #[serde(default)]
+    pub ref_seconds: f32,
 }
 
 /// The casting of one voice description.
@@ -317,8 +327,9 @@ pub async fn cast_voice(
 
     let engine = engine();
     let _exclusive = engine.exclusive().await;
-    let total =
-        (ANCHOR_LINES.len() + CAST_FEELINGS.len() * 3 + CAST_FEELINGS.len() * FINALISTS) as u32;
+    let total = (ANCHOR_LINES.len()
+        + CAST_FEELINGS.len() * 3
+        + CAST_FEELINGS.len() * FINALISTS * JUDGE_LINES.len()) as u32;
     let mut done = 0u32;
     let mut step = || {
         done += 1;
@@ -378,7 +389,7 @@ pub async fn cast_voice(
 
     // 3. Clone the closest candidates and judge the clones (a close reference can still give a
     // drifting clone: Shiori's neutral one, GPU test `clone_casting`).
-    let judge_line = line(ANCHOR_LINES[2]);
+    let judge_lines: Vec<String> = JUDGE_LINES.iter().map(|l| line(l)).collect();
     let mut feelings = Vec::new();
     for (feeling, _) in CAST_FEELINGS {
         let mut finalists: Vec<&Candidate> = candidates
@@ -393,20 +404,22 @@ pub async fn cast_voice(
             let id = format!("cast-{key}-{feeling}-try{i}");
             write_reference(&id, &candidate.samples, candidate.rate, &candidate.text)?;
             let voice = VoiceChoice::Clone(synthetic_voice(&id, &candidate.text, language));
-            let take = engine
-                .speak(cloner, &voice, "", "", &judge_line, language, 1.0)
-                .await;
-            let closeness = match take {
-                Ok(wav) => {
-                    let (mono, rate) = wav_mono(&wav)?;
-                    timbre_similarity(&timbre(&mono, rate), &card)
-                }
-                Err(e) => {
-                    remove_reference(&id);
-                    return Err(e);
-                }
-            };
-            step();
+            let mut closeness = f32::MAX;
+            for judge_line in &judge_lines {
+                let take = engine
+                    .speak(cloner, &voice, "", "", judge_line, language, 1.0)
+                    .await;
+                let wav = match take {
+                    Ok(wav) => wav,
+                    Err(e) => {
+                        remove_reference(&id);
+                        return Err(e);
+                    }
+                };
+                let (mono, rate) = wav_mono(&wav)?;
+                closeness = closeness.min(timbre_similarity(&timbre(&mono, rate), &card));
+                step();
+            }
             if best.as_ref().is_none_or(|(b, _, _)| closeness > *b) {
                 if let Some((_, old, _)) = best.take() {
                     remove_reference(&old);
@@ -417,12 +430,13 @@ pub async fn cast_voice(
             }
         }
         // Finalists that were garbled are not cloned: keep the progress honest.
-        for _ in finalists.len().min(FINALISTS)..FINALISTS {
+        for _ in 0..(FINALISTS - finalists.len().min(FINALISTS)) * JUDGE_LINES.len() {
             step();
         }
         match best {
             Some((closeness, id, candidate)) if closeness >= MIN_CLOSENESS => {
-                feelings.push((feeling, closeness, id, candidate.text.clone()));
+                let seconds = candidate.samples.len() as f32 / candidate.rate as f32;
+                feelings.push((feeling, closeness, id, candidate.text.clone(), seconds));
             }
             Some((_, id, _)) => remove_reference(&id),
             None => {}
@@ -436,7 +450,7 @@ pub async fn cast_voice(
         );
     }
     if !feelings.iter().any(|f| f.0 == "neutral") {
-        for (_, _, id, _) in &feelings {
+        for (_, _, id, _, _) in &feelings {
             remove_reference(id);
         }
         return Err(crate::err!("backend.tts.castUnsteady"));
@@ -445,7 +459,7 @@ pub async fn cast_voice(
     // 4. Replace an earlier casting of the same voice and keep the chosen references.
     delete_voice_cast(designer.id, description, language);
     let mut kept = Vec::new();
-    for (feeling, closeness, id, ref_text) in feelings {
+    for (feeling, closeness, id, ref_text, ref_seconds) in feelings {
         let reference = format!("cast-{key}-{feeling}");
         for ext in ["wav", "txt"] {
             std::fs::rename(
@@ -459,6 +473,7 @@ pub async fn cast_voice(
             reference,
             ref_text,
             closeness,
+            ref_seconds,
         });
     }
     let cast = VoiceCast {

@@ -1459,7 +1459,7 @@ async fn voice_casting() {
         let chosen: Vec<String> = cast
             .feelings
             .iter()
-            .map(|f| format!("{} {:.3}", f.feeling, f.closeness))
+            .map(|f| format!("{} {:.3} ({:.1}s)", f.feeling, f.closeness, f.ref_seconds))
             .collect();
         println!("[casting] {voice} ({language}) in {cast_s:.0}s: {chosen:?}");
 
@@ -1506,9 +1506,10 @@ async fn voice_casting() {
                 closeness.push(close);
                 *pitch.entry(feeling).or_insert(0.0) += median_pitch(&wav) / lines.len() as f32;
                 println!(
-                    "[casting] {voice} {feeling:<10} Satz {i}: Karte {close:.3}, {:.0} Hz, {} ms",
+                    "[casting] {voice} {feeling:<10} Satz {i}: Karte {close:.3}, {:.0} Hz, {} ms für {:.2}s",
                     median_pitch(&wav),
-                    times.last().unwrap()
+                    times.last().unwrap(),
+                    wav_seconds(&wav)
                 );
             }
         }
