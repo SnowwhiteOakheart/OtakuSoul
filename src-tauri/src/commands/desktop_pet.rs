@@ -501,7 +501,18 @@ pub fn shortcut_pressed(app: &AppHandle) {
         #[cfg(not(windows))]
         let own = 0;
         let screen = crate::modules::desktop_windows::screen_state(own);
-        if !screen.fullscreen && !screen.ignored {
+        // The pet itself in front (clicked over the game): the game behind it still counts.
+        let steps_back = screen.fullscreen
+            || screen.ignored
+            || (crate::modules::desktop_windows::own_in_front(own)
+                && crate::modules::desktop_windows::steps_back_behind());
+        tracing::info!(
+            "Pet-Kürzel: Vollbild {}, ignoriert {}, Pet vorne {}, tritt zurück {steps_back}",
+            screen.fullscreen,
+            screen.ignored,
+            crate::modules::desktop_windows::own_in_front(own)
+        );
+        if !steps_back {
             request_toggle(&app);
         } else if pet_shown(&app) {
             crate::modules::desktop_windows::flip_summon();

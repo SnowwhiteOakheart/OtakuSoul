@@ -140,6 +140,28 @@ static LAST_APP: std::sync::Mutex<String> = std::sync::Mutex::new(String::new())
 static LAST_WINDOW: std::sync::atomic::AtomicIsize = std::sync::atomic::AtomicIsize::new(0);
 /// The app's main window was the last one in front (and not one of another program).
 static MAIN_IN_FRONT: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+/// The last window of another program in front was fullscreen or an ignored program (what the
+/// pet steps back for). Clicking the pet over a game makes the pet the window in front, which
+/// `screen_state` leaves out; the shortcut then still knows the game is there (`steps_back_behind`).
+static STEPS_BACK_BEHIND: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+/// Notes what the window in front means for the pet; a state without a window of another program
+/// in front (`focus` 0: the pet itself, the shell) keeps the last verdict.
+#[cfg_attr(not(any(windows, target_os = "linux")), allow(dead_code))]
+fn note_steps_back(state: &ScreenState) {
+    if state.focus != 0 {
+        STEPS_BACK_BEHIND.store(
+            state.fullscreen || state.ignored,
+            std::sync::atomic::Ordering::SeqCst,
+        );
+    }
+}
+
+/// Whether the last other program in front was one the pet steps back for (see `STEPS_BACK_BEHIND`).
+pub fn steps_back_behind() -> bool {
+    STEPS_BACK_BEHIND.load(std::sync::atomic::Ordering::SeqCst)
+}
+
 /// The area picker covers a monitor (it must not count as a fullscreen program).
 static PICKING: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 
@@ -227,14 +249,27 @@ fn note_foreground(name: Option<String>) -> bool {
 
 #[cfg(windows)]
 pub fn screen_state(exclude: isize) -> ScreenState {
-    ScreenState {
+    let state = ScreenState {
         fullscreen: win::foreground_fullscreen(exclude)
             && !PICKING.load(std::sync::atomic::Ordering::SeqCst),
         locked: win::session_locked(),
         focus: win::foreground_handle(exclude),
         ignored: note_foreground(win::foreground_app(exclude)),
         summoned: false,
-    }
+    };
+    note_steps_back(&state);
+    state
+}
+
+/// The pet's own window is the one in front (clicked, or shown with focus).
+#[cfg(windows)]
+pub fn own_in_front(own: isize) -> bool {
+    own != 0 && win::foreground_is(own)
+}
+
+#[cfg(not(windows))]
+pub fn own_in_front(_own: isize) -> bool {
+    false
 }
 
 /// On Linux `exclude` is unused: the pet's own window is told apart by its process id.
@@ -242,14 +277,16 @@ pub fn screen_state(exclude: isize) -> ScreenState {
 pub fn screen_state(_exclude: isize) -> ScreenState {
     let (fullscreen, focus) =
         crate::modules::kwin_bridge::screen().unwrap_or_else(linux::active_window);
-    ScreenState {
+    let state = ScreenState {
         fullscreen,
         locked: linux::session_locked(),
         focus,
         // KDE Wayland: KWin's resource class (e.g. `firefox`) instead of the file name.
         ignored: note_foreground(crate::modules::kwin_bridge::program()),
         summoned: false,
-    }
+    };
+    note_steps_back(&state);
+    state
 }
 
 #[cfg(not(any(windows, target_os = "linux")))]
@@ -848,6 +885,12 @@ mod win {
 
     /// The foreground window covers its whole monitor (taskbar included); a maximised window
     /// leaves the taskbar free and does not count. The desktop itself never counts.
+    pub fn foreground_is(hwnd: isize) -> bool {
+        use windows::Win32::UI::WindowsAndMessaging::GetForegroundWindow;
+        // SAFETY: plain query without arguments.
+        unsafe { GetForegroundWindow() }.0 as isize == hwnd
+    }
+
     pub fn foreground_handle(exclude: isize) -> isize {
         use windows::Win32::UI::WindowsAndMessaging::GetForegroundWindow;
         // SAFETY: plain query without arguments.
@@ -1058,6 +1101,26 @@ mod tests {
         flip_summon();
         flip_summon();
         assert!(!with_summon_at(game, at(501)).summoned);
+    }
+
+    #[test]
+    fn the_game_behind_the_pet_still_counts() {
+        let game = ScreenState {
+            fullscreen: true,
+            focus: 7,
+            ..ScreenState::default()
+        };
+        note_steps_back(&game);
+        assert!(steps_back_behind());
+        // The pet itself (or the shell) in front: focus 0 keeps the game's verdict.
+        note_steps_back(&ScreenState::default());
+        assert!(steps_back_behind());
+        // Another plain program in front: no longer.
+        note_steps_back(&ScreenState {
+            focus: 9,
+            ..ScreenState::default()
+        });
+        assert!(!steps_back_behind());
     }
 
     #[test]
