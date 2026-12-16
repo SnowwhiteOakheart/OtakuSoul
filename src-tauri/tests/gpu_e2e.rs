@@ -1068,6 +1068,415 @@ async fn clone_emotion() {
     println!("Aufnahmen und CSV: {}", out.display());
 }
 
+/// Average of several timbre curves (the voice's colour over many lines).
+fn mean_timbre(curves: &[Vec<f32>]) -> Vec<f32> {
+    let n = curves.len().max(1) as f32;
+    (0..curves.first().map_or(0, Vec::len))
+        .map(|i| curves.iter().map(|c| c[i]).sum::<f32>() / n)
+        .collect()
+}
+
+/// Experiment: casting the references for feelings by cloning. The card's voice is the average
+/// colour of VoiceDesign's takes of three plain lines (the anchor). For every feeling VoiceDesign
+/// speaks four candidate references (the feeling only in the words, the description unchanged);
+/// the one closest to the anchor that is understood is kept. The cloning models then speak two
+/// plain lines from each kept reference. Prints the casting (every candidate's closeness), the
+/// takes and a summary per model with the time per take. Measures only; the clones are deleted.
+/// `OTAKUSOUL_E2E_CLONERS=chatterbox-multilingual` picks the models.
+///
+/// ```text
+/// OTAKUSOUL_E2E_OUT=/tmp/e2e cargo test --test gpu_e2e clone_casting -- --ignored --nocapture
+/// ```
+#[tokio::test(flavor = "multi_thread")]
+#[ignore = "downloads models and needs a GPU"]
+async fn clone_casting() {
+    use std::fmt::Write as _;
+    let out = out_dir().join("clone-casting");
+    std::fs::create_dir_all(&out).unwrap();
+    ensure_runtime(RuntimeKind::Crisp, &["vulkan"]).await;
+    let designer = "qwen3-tts-1.7b-voicedesign";
+    let chosen = std::env::var("OTAKUSOUL_E2E_CLONERS").unwrap_or_default();
+    let cloners: Vec<&str> = ["qwen3-tts-1.7b", "chatterbox-multilingual"]
+        .into_iter()
+        .filter(|m| chosen.is_empty() || chosen.split(',').any(|c| c.trim() == *m))
+        .collect();
+    for id in std::iter::once(designer).chain(cloners.iter().copied()) {
+        tts_local::download_model_with(id, &|_| {}).await.unwrap();
+    }
+    let engine = tts_local::engine();
+
+    let voices = [
+        (
+            "shiori",
+            "A soft-spoken 18-year-old girl with a gentle, slightly breathy mid-high voice; speaks quietly and a little hesitantly, but warms up and speeds up with dry humor when talking about books.",
+        ),
+        (
+            "sota",
+            "A relaxed 18-year-old boy with a casual, slightly husky tenor; laid-back and quick-witted, a little drawling, turns sharp and focused when competitive.",
+        ),
+    ];
+    let anchor_lines = [
+        "Heute ist ein ganz gewöhnlicher Tag, und ich habe noch nichts Besonderes vor.",
+        "Der Zug fährt um halb neun, wir sollten also rechtzeitig losgehen.",
+        "Ich habe das Buch gestern Abend zu Ende gelesen.",
+    ];
+    let candidates: [(&str, [&str; 4]); 7] = [
+        (
+            "neutral",
+            [
+                "Ich habe heute Morgen die Bücher im Regal neu sortiert und dabei eine alte Postkarte gefunden.",
+                "Morgen soll es regnen, also nehme ich besser einen Schirm mit, wenn ich in die Stadt gehe.",
+                "Die Bibliothek schließt heute um sechs, danach können wir noch einen Tee trinken gehen.",
+                "Ich muss noch die Wäsche aufhängen und danach den Einkauf für die Woche erledigen.",
+            ],
+        ),
+        (
+            "joy",
+            [
+                "Oh, wie schön! Ich freue mich so sehr, dass du da bist. Das ist wirklich der beste Tag seit Langem!",
+                "Wir haben es geschafft! Ich bin so glücklich, ich könnte die ganze Welt umarmen!",
+                "Das ist ja wunderbar! Danke, danke, das hätte ich nie erwartet, ich freue mich riesig!",
+                "Endlich Ferien! Die Sonne scheint, und wir haben den ganzen Tag nur für uns!",
+            ],
+        ),
+        (
+            "sadness",
+            [
+                "Ich weiß nicht … es tut einfach so weh. Ich habe sie so sehr vermisst, und jetzt ist sie fort.",
+                "Es ist so still hier ohne dich. Ich sitze oft am Fenster und warte, aber niemand kommt.",
+                "Ich habe es wirklich versucht … aber es hat nicht gereicht. Vielleicht war ich nie gut genug.",
+                "Der alte Hund ist heute Nacht eingeschlafen. Ich kann gar nicht glauben, dass er nicht mehr da ist.",
+            ],
+        ),
+        (
+            "anger",
+            [
+                "Das ist doch nicht dein Ernst! Ich habe dir hundertmal gesagt, dass du das lassen sollst!",
+                "Jetzt reicht es mir aber! Immer muss ich alles allein machen, und keiner hilft mir!",
+                "Wie kannst du es wagen, mich so anzulügen? Ich bin wirklich stinksauer auf dich!",
+                "Hör sofort damit auf! Das ist mein Buch, und du hast es einfach kaputt gemacht!",
+            ],
+        ),
+        (
+            "excitement",
+            [
+                "Wow, schau mal, da vorne! Schnell, komm, das musst du sehen, das ist ja unglaublich!",
+                "Gleich geht es los, gleich geht es los! Ich kann kaum stillsitzen, so aufgeregt bin ich!",
+                "Hast du das gesehen? Er hat das Tor in der letzten Sekunde gemacht! Wahnsinn!",
+                "Rate mal, was passiert ist! Ich habe die Karten für das Konzert bekommen, beide!",
+            ],
+        ),
+        (
+            "fear",
+            [
+                "Hast du das gehört? Da ist jemand … bitte, lass uns hier ganz schnell verschwinden.",
+                "Das Licht ist ausgegangen … ich sehe nichts mehr. Bist du noch da? Bitte sag doch was.",
+                "Da bewegt sich etwas im Schrank. Ich traue mich nicht, die Tür aufzumachen.",
+                "Mein Herz rast … ich glaube, uns folgt jemand schon seit der Brücke.",
+            ],
+        ),
+        (
+            "amusement",
+            [
+                "Haha, nein, wirklich? Du bist mit dem Fahrrad in den Teich gefahren? Das ist zu komisch!",
+                "Hihi, du hast ja noch Schaum auf der Nase! Warte, ich mache schnell ein Foto.",
+                "Oh nein, haha, die Katze hat schon wieder den ganzen Kuchen vom Tisch geklaut!",
+                "Ich lach mich kaputt, du hast den Hut die ganze Zeit falsch herum getragen!",
+            ],
+        ),
+    ];
+    let lines = [
+        ("a", "Du bist also wirklich gekommen, nach all den Jahren."),
+        ("b", "Ich habe das Buch gestern Abend zu Ende gelesen."),
+    ];
+    let say = async |model: &str, voice: &str, text: &str, prompt: tts_local::VoicePrompt<'_>| {
+        let started = Instant::now();
+        let wav = engine
+            .synthesize_with(model, voice, text, "de", 1.0, prompt)
+            .await
+            .unwrap_or_else(|e| panic!("{model} {voice}: {e}"));
+        (wav, started.elapsed().as_millis())
+    };
+
+    let mut csv = String::from(
+        "model;voice;line;feeling;seconds;pitch_hz;spread_semitones;loudness_db;words;timbre_vs_card;synth_ms;heard\n",
+    );
+    let mut casting = String::new();
+    /// One take: model, voice, line, feeling, seconds, pitch, spread, closeness to the card, words, ms.
+    type Row<'a> = (
+        &'a str,
+        &'a str,
+        &'a str,
+        &'a str,
+        f32,
+        f32,
+        f32,
+        f32,
+        f32,
+        u128,
+    );
+    // Per take: model, voice, line, feeling, seconds, pitch, spread, closeness to the card, words, ms.
+    let mut rows: Vec<Row> = Vec::new();
+    let mut clones = Vec::new();
+    let started = Instant::now();
+    for (voice, description) in voices {
+        let prompt = tts_local::VoicePrompt {
+            description,
+            style: "",
+        };
+        let mut curves = Vec::new();
+        for (i, text) in anchor_lines.iter().enumerate() {
+            let (wav, _) = say(designer, "", text, prompt).await;
+            std::fs::write(out.join(format!("anchor-{voice}-{i}.wav")), &wav).unwrap();
+            let (mono, rate) = wav_mono(&wav);
+            curves.push(timbre(&mono, rate));
+        }
+        let card = mean_timbre(&curves);
+        let spread_of_card: Vec<f32> = curves.iter().map(|c| timbre_similarity(c, &card)).collect();
+        writeln!(
+            casting,
+            "{voice}: Kartenstimme aus 3 Sätzen, deren Nähe {spread_of_card:.3?}"
+        )
+        .unwrap();
+        for (feeling, texts) in &candidates {
+            let mut best: Option<(f32, usize, Vec<u8>)> = None;
+            let mut scores = Vec::new();
+            for (i, text) in texts.iter().enumerate() {
+                let (wav, _) = say(designer, "", text, prompt).await;
+                let path = out.join(format!("cand-{voice}-{feeling}-{i}.wav"));
+                std::fs::write(&path, &wav).unwrap();
+                let (mono, rate) = wav_mono(&wav);
+                let sim = timbre_similarity(&timbre(&mono, rate), &card);
+                let words = word_match(text, &transcribe(&path, "de"));
+                scores.push(format!("{sim:.3}{}", if words < 0.8 { "✗" } else { "" }));
+                if words >= 0.8 && best.as_ref().is_none_or(|(b, _, _)| sim > *b) {
+                    best = Some((sim, i, wav));
+                }
+            }
+            let (sim, i, wav) =
+                best.unwrap_or_else(|| panic!("{voice} {feeling}: kein verständlicher Kandidat"));
+            writeln!(
+                casting,
+                "  {feeling:<11} Kandidaten {} → Nr. {i} ({sim:.3})",
+                scores.join(" ")
+            )
+            .unwrap();
+            std::fs::write(out.join(format!("ref-{voice}-{feeling}.wav")), &wav).unwrap();
+            let (mono, rate) = wav_mono(&wav);
+            let clone = tts_local::create_cloned_voice(
+                &format!("E2E Casting {voice} {feeling}"),
+                &mono,
+                rate,
+                texts[i],
+                "de",
+                true,
+            )
+            .unwrap_or_else(|e| panic!("Klon {voice} {feeling}: {e}"));
+            clones.push((voice, *feeling, clone.id, card.clone()));
+        }
+    }
+    let casting_s = started.elapsed().as_secs_f32();
+    for &model in &cloners {
+        for (voice, feeling, id, card) in &clones {
+            for (line, text) in lines {
+                let (wav, ms) = say(model, &format!("clone:{id}"), text, Default::default()).await;
+                let path = out.join(format!("{model}-{voice}-{line}-{feeling}.wav"));
+                std::fs::write(&path, &wav).unwrap();
+                let (mono, rate) = wav_mono(&wav);
+                let pitches = pitch_track(&mono, rate);
+                let mut sorted = pitches.clone();
+                sorted.sort_by(|a, b| a.partial_cmp(b).unwrap());
+                let heard = transcribe(&path, "de");
+                let row = (
+                    model,
+                    *voice,
+                    line,
+                    *feeling,
+                    wav_seconds(&wav),
+                    sorted.get(sorted.len() / 2).copied().unwrap_or(0.0),
+                    pitch_spread_semitones(&pitches),
+                    timbre_similarity(&timbre(&mono, rate), card),
+                    word_match(text, &heard),
+                    ms,
+                );
+                writeln!(
+                    csv,
+                    "{model};{voice};{line};{feeling};{:.2};{:.0};{:.2};{:.1};{:.2};{:.3};{ms};{}",
+                    row.4,
+                    row.5,
+                    row.6,
+                    loudness_db(&mono, rate),
+                    row.8,
+                    row.7,
+                    heard.replace(';', ",")
+                )
+                .unwrap();
+                rows.push(row);
+            }
+        }
+    }
+    engine.stop().await;
+    for (_, _, id, _) in &clones {
+        let _ = tts_local::delete_cloned_voice(id);
+    }
+
+    println!("\nCasting ({casting_s:.0}s für beide Figuren):\n{casting}");
+    println!(
+        "{:<24}{:<7}{:<3}{:<11}{:>6}{:>7}{:>8}{:>8}{:>7}{:>7}",
+        "Modell", "Stimme", "S", "Gefühl", "Sek", "Hz", "Spanne", "Karte", "Wörter", "ms"
+    );
+    for r in &rows {
+        println!(
+            "{:<24}{:<7}{:<3}{:<11}{:>6.2}{:>7.0}{:>8.1}{:>8.3}{:>6.0}%{:>7}",
+            r.0,
+            r.1,
+            r.2,
+            r.3,
+            r.4,
+            r.5,
+            r.6,
+            r.7,
+            r.8 * 100.0,
+            r.9
+        );
+    }
+    println!(
+        "\n{:<24}{:>9}{:>10}{:>8}{:>12}{:>10}{:>9}{:>9}{:>8}",
+        "Modell", "Karte Ø", "Karte min", "< 0,8", "Spanne +Ø", "Richtung", "Wörter", "ms Ø", "RTF"
+    );
+    for &model in &cloners {
+        let all: Vec<_> = rows.iter().filter(|r| r.0 == model).collect();
+        let neutral_of = |r: &Row| {
+            all.iter()
+                .find(|n| n.1 == r.1 && n.2 == r.2 && n.3 == "neutral")
+                .copied()
+                .unwrap()
+        };
+        let felt: Vec<_> = all.iter().copied().filter(|r| r.3 != "neutral").collect();
+        let directed: Vec<bool> = felt
+            .iter()
+            .filter_map(|r| {
+                let n = neutral_of(r);
+                match r.3 {
+                    "sadness" => Some(r.5 < n.5 * 0.97 || r.4 > n.4 * 1.08),
+                    "joy" | "excitement" => Some(r.5 > n.5 * 1.03),
+                    _ => None,
+                }
+            })
+            .collect();
+        let count = all.len() as f32;
+        let ms = all.iter().map(|r| r.9 as f32).sum::<f32>() / count;
+        let audio = all.iter().map(|r| r.4).sum::<f32>() / count;
+        println!(
+            "{:<24}{:>9.3}{:>10.3}{:>8}{:>12.1}{:>7}/{:<2}{:>8.0}%{:>9.0}{:>8.2}",
+            model,
+            all.iter().map(|r| r.7).sum::<f32>() / count,
+            all.iter().map(|r| r.7).fold(1.0, f32::min),
+            all.iter().filter(|r| r.7 < 0.8).count(),
+            felt.iter().map(|r| r.6 - neutral_of(r).6).sum::<f32>() / felt.len().max(1) as f32,
+            directed.iter().filter(|d| **d).count(),
+            directed.len(),
+            all.iter().map(|r| r.8).sum::<f32>() / count * 100.0,
+            ms,
+            ms / 1000.0 / audio.max(0.01)
+        );
+    }
+    std::fs::write(out.join("results.csv"), csv).unwrap();
+    std::fs::write(out.join("casting.txt"), casting).unwrap();
+    println!("Aufnahmen und CSV: {}", out.display());
+}
+
+/// How long a cloning model takes when the reference changes from sentence to sentence (as it
+/// would with a reference per feeling): three references from VoiceDesign, then the same short
+/// line alternating between them for three rounds. Prints the time of every take; the first
+/// round shows the cost of a new reference, the later ones whether the server keeps them.
+/// `OTAKUSOUL_E2E_CLONERS` picks the models.
+///
+/// ```text
+/// cargo test --test gpu_e2e clone_switch_speed -- --ignored --nocapture
+/// ```
+#[tokio::test(flavor = "multi_thread")]
+#[ignore = "downloads models and needs a GPU"]
+async fn clone_switch_speed() {
+    ensure_runtime(RuntimeKind::Crisp, &["vulkan"]).await;
+    let designer = "qwen3-tts-1.7b-voicedesign";
+    let chosen = std::env::var("OTAKUSOUL_E2E_CLONERS").unwrap_or_default();
+    let cloners: Vec<&str> = ["qwen3-tts-1.7b", "chatterbox-multilingual"]
+        .into_iter()
+        .filter(|m| chosen.is_empty() || chosen.split(',').any(|c| c.trim() == *m))
+        .collect();
+    for id in std::iter::once(designer).chain(cloners.iter().copied()) {
+        tts_local::download_model_with(id, &|_| {}).await.unwrap();
+    }
+    let engine = tts_local::engine();
+    let prompt = tts_local::VoicePrompt {
+        description: "A relaxed 18-year-old boy with a casual, slightly husky tenor.",
+        style: "",
+    };
+    let references = [
+        "Ich habe heute Morgen die Bücher im Regal neu sortiert und dabei eine alte Postkarte gefunden.",
+        "Endlich Ferien! Die Sonne scheint, und wir haben den ganzen Tag nur für uns!",
+        "Der alte Hund ist heute Nacht eingeschlafen. Ich kann gar nicht glauben, dass er nicht mehr da ist.",
+    ];
+    let mut clones = Vec::new();
+    for (i, text) in references.iter().enumerate() {
+        let wav = engine
+            .synthesize_with(designer, "", text, "de", 1.0, prompt)
+            .await
+            .unwrap();
+        let (mono, rate) = wav_mono(&wav);
+        clones.push(
+            tts_local::create_cloned_voice(
+                &format!("E2E Wechsel {i}"),
+                &mono,
+                rate,
+                text,
+                "de",
+                true,
+            )
+            .unwrap()
+            .id,
+        );
+    }
+    for &model in &cloners {
+        // Warm the server up first, so the first take does not count its start.
+        engine
+            .synthesize_with(
+                model,
+                &format!("clone:{}", clones[0]),
+                "Hallo.",
+                "de",
+                1.0,
+                Default::default(),
+            )
+            .await
+            .unwrap();
+        for round in 1..=3 {
+            let mut times = Vec::new();
+            for id in &clones {
+                let started = Instant::now();
+                engine
+                    .synthesize_with(
+                        model,
+                        &format!("clone:{id}"),
+                        "Ich habe das Buch gestern Abend zu Ende gelesen.",
+                        "de",
+                        1.0,
+                        Default::default(),
+                    )
+                    .await
+                    .unwrap();
+                times.push(started.elapsed().as_millis());
+            }
+            println!("[wechsel] {model} Runde {round}: {times:?} ms");
+        }
+    }
+    engine.stop().await;
+    for id in &clones {
+        let _ = tts_local::delete_cloned_voice(id);
+    }
+}
+
 /// Chatterbox clones natively from a WAV (CrispASR, 24 kHz path): a clone of Kokoro's high
 /// female voice must come out near its pitch, not near Chatterbox's own (lower) default voice.
 ///
