@@ -353,6 +353,325 @@ async fn style_voice() {
     );
 }
 
+/// Mono samples and rate of a WAV in memory.
+fn wav_mono(bytes: &[u8]) -> (Vec<f32>, u32) {
+    let mut reader = hound::WavReader::new(std::io::Cursor::new(bytes)).expect("valid WAV");
+    let spec = reader.spec();
+    let channels = spec.channels as usize;
+    let samples: Vec<f32> = match spec.sample_format {
+        hound::SampleFormat::Float => reader.samples::<f32>().map(|s| s.unwrap()).collect(),
+        hound::SampleFormat::Int => reader
+            .samples::<i16>()
+            .map(|s| f32::from(s.unwrap()) / f32::from(i16::MAX))
+            .collect(),
+    };
+    let mono = samples
+        .chunks(channels)
+        .map(|c| c.iter().sum::<f32>() / channels as f32)
+        .collect();
+    (mono, spec.sample_rate)
+}
+
+/// Pitches (Hz) of the voiced 40 ms frames, by autocorrelation (as `median_pitch`).
+fn pitch_track(mono: &[f32], rate: u32) -> Vec<f32> {
+    let rate = rate as usize;
+    let frame = rate * 40 / 1000;
+    let (min_lag, max_lag) = (rate / 400, rate / 60);
+    let mut pitches = Vec::new();
+    for chunk in mono.chunks(frame) {
+        if chunk.len() < frame {
+            break;
+        }
+        let energy: f32 = chunk.iter().map(|x| x * x).sum();
+        if energy / (frame as f32) < 1e-4 {
+            continue;
+        }
+        let (mut best, mut best_lag) = (0.0f32, 0usize);
+        for lag in min_lag..max_lag.min(frame - 1) {
+            let corr: f32 = (0..frame - lag).map(|i| chunk[i] * chunk[i + lag]).sum();
+            if corr > best {
+                best = corr;
+                best_lag = lag;
+            }
+        }
+        if best_lag > 0 && best > 0.3 * energy {
+            pitches.push(rate as f32 / best_lag as f32);
+        }
+    }
+    pitches
+}
+
+/// How much the melody moves: the spread (10th to 90th percentile) of the voiced pitches in
+/// semitones. Monotone speech stays near 2–3, lively speech goes well above 5.
+fn pitch_spread_semitones(pitches: &[f32]) -> f32 {
+    if pitches.len() < 5 {
+        return 0.0;
+    }
+    let mut semis: Vec<f32> = pitches
+        .iter()
+        .map(|hz| 12.0 * (hz / 100.0).log2())
+        .collect();
+    semis.sort_by(|a, b| a.partial_cmp(b).unwrap());
+    let at = |q: f32| semis[((semis.len() - 1) as f32 * q) as usize];
+    at(0.9) - at(0.1)
+}
+
+/// Loudness of the voiced part (dBFS of the frames above the silence floor).
+fn loudness_db(mono: &[f32], rate: u32) -> f32 {
+    let frame = (rate as usize * 40 / 1000).max(1);
+    let energies: Vec<f32> = mono
+        .chunks(frame)
+        .map(|c| c.iter().map(|x| x * x).sum::<f32>() / c.len() as f32)
+        .filter(|e| *e > 1e-4)
+        .collect();
+    let mean = energies.iter().sum::<f32>() / energies.len().max(1) as f32;
+    10.0 * mean.max(1e-10).log10()
+}
+
+/// The voice's colour regardless of words and loudness: the long-term average spectrum of the
+/// voiced frames in 32 log-spaced bands (100 Hz … 7 kHz, Goertzel), in dB, mean removed.
+fn timbre(mono: &[f32], rate: u32) -> Vec<f32> {
+    const BANDS: usize = 32;
+    let frame = 1024usize;
+    let freqs: Vec<f32> = (0..BANDS * 3)
+        .map(|i| 100.0 * (70.0f32).powf(i as f32 / (BANDS * 3 - 1) as f32))
+        .collect();
+    let window: Vec<f32> = (0..frame)
+        .map(|i| 0.5 - 0.5 * (2.0 * std::f32::consts::PI * i as f32 / frame as f32).cos())
+        .collect();
+    let mut sum = vec![0.0f64; BANDS];
+    let mut frames = 0;
+    for chunk in mono.chunks(frame / 2).collect::<Vec<_>>().windows(2) {
+        let samples: Vec<f32> = chunk[0].iter().chain(chunk[1]).copied().collect();
+        if samples.len() < frame {
+            break;
+        }
+        let energy: f32 = samples.iter().map(|x| x * x).sum::<f32>() / frame as f32;
+        if energy < 1e-4 {
+            continue;
+        }
+        frames += 1;
+        for (i, f) in freqs.iter().enumerate() {
+            let w = 2.0 * std::f32::consts::PI * f / rate as f32;
+            let coeff = 2.0 * w.cos();
+            let (mut s1, mut s2) = (0.0f32, 0.0f32);
+            for (x, win) in samples.iter().zip(&window) {
+                let s0 = x * win + coeff * s1 - s2;
+                s2 = s1;
+                s1 = s0;
+            }
+            sum[i / 3] += f64::from(s1 * s1 + s2 * s2 - coeff * s1 * s2);
+        }
+    }
+    let db: Vec<f32> = sum
+        .iter()
+        .map(|e| 10.0 * ((e / frames.max(1) as f64).max(1e-12)).log10() as f32)
+        .collect();
+    let mean = db.iter().sum::<f32>() / db.len() as f32;
+    db.iter().map(|v| v - mean).collect()
+}
+
+/// Correlation of two timbre curves (1 = the same colour).
+fn timbre_similarity(a: &[f32], b: &[f32]) -> f32 {
+    let dot: f32 = a.iter().zip(b).map(|(x, y)| x * y).sum();
+    let norm = |v: &[f32]| v.iter().map(|x| x * x).sum::<f32>().sqrt();
+    dot / (norm(a) * norm(b)).max(1e-9)
+}
+
+/// Experiment for Qwen3-TTS VoiceDesign: does a feeling appended to the card's voice description
+/// make the delivery livelier without changing who speaks? Two starter cards (Shiori, Sota), two
+/// lines, the app's speaking styles (`emotions::speaking_style`). Writes every take and a CSV to
+/// the output folder and prints pitch, melody spread, loudness, intelligibility and how close the
+/// voice's colour stays to the neutral take (compared with the other line and the other card).
+/// Measures only, asserts nothing.
+///
+/// ```text
+/// OTAKUSOUL_E2E_OUT=/tmp/e2e cargo test --test gpu_e2e voicedesign_emotion -- --ignored --nocapture
+/// ```
+#[tokio::test(flavor = "multi_thread")]
+#[ignore = "downloads a model and needs a GPU"]
+async fn voicedesign_emotion() {
+    use otakusoul_lib::modules::emotions::speaking_style;
+    use std::fmt::Write as _;
+    let out = out_dir().join("voicedesign-emotion");
+    std::fs::create_dir_all(&out).unwrap();
+    ensure_runtime(RuntimeKind::Crisp, &["vulkan"]).await;
+    let model = "qwen3-tts-1.7b-voicedesign";
+    tts_local::download_model_with(model, &|_| {})
+        .await
+        .unwrap();
+    let engine = tts_local::engine();
+
+    let voices = [
+        (
+            "shiori",
+            "A soft-spoken 18-year-old girl with a gentle, slightly breathy mid-high voice; speaks quietly and a little hesitantly, but warms up and speeds up with dry humor when talking about books.",
+        ),
+        (
+            "sota",
+            "A relaxed 18-year-old boy with a casual, slightly husky tenor; laid-back and quick-witted, a little drawling, turns sharp and focused when competitive.",
+        ),
+    ];
+    let lines = [
+        ("a", "Du bist also wirklich gekommen, nach all den Jahren."),
+        ("b", "Ich habe das Buch gestern Abend zu Ende gelesen."),
+    ];
+    let feelings = [
+        "neutral",
+        "joy",
+        "sadness",
+        "anger",
+        "excitement",
+        "fear",
+        "amusement",
+    ];
+
+    struct Take {
+        voice: &'static str,
+        line: &'static str,
+        feeling: &'static str,
+        seconds: f32,
+        pitch: f32,
+        spread: f32,
+        loud: f32,
+        words: f32,
+        colour: Vec<f32>,
+        ms: u128,
+        heard: String,
+    }
+    let mut takes: Vec<Take> = Vec::new();
+    for (voice, description) in voices {
+        for (line, text) in lines {
+            for feeling in feelings {
+                let described = match speaking_style(feeling) {
+                    Some(style) => format!("{description} {style}"),
+                    None => description.to_string(),
+                };
+                let started = Instant::now();
+                let wav = engine
+                    .synthesize_with(
+                        model,
+                        "",
+                        text,
+                        "de",
+                        1.0,
+                        tts_local::VoicePrompt {
+                            description: &described,
+                            style: "",
+                        },
+                    )
+                    .await
+                    .unwrap_or_else(|e| panic!("{voice} {line} {feeling}: {e}"));
+                let ms = started.elapsed().as_millis();
+                let path = out.join(format!("{voice}-{line}-{feeling}.wav"));
+                std::fs::write(&path, &wav).unwrap();
+                let (mono, rate) = wav_mono(&wav);
+                let pitches = pitch_track(&mono, rate);
+                let mut sorted = pitches.clone();
+                sorted.sort_by(|a, b| a.partial_cmp(b).unwrap());
+                let heard = transcribe(&path, "de");
+                takes.push(Take {
+                    voice,
+                    line,
+                    feeling,
+                    seconds: wav_seconds(&wav),
+                    pitch: sorted.get(sorted.len() / 2).copied().unwrap_or(0.0),
+                    spread: pitch_spread_semitones(&pitches),
+                    loud: loudness_db(&mono, rate),
+                    words: word_match(text, &heard),
+                    colour: timbre(&mono, rate),
+                    ms,
+                    heard,
+                });
+            }
+        }
+    }
+    // The same neutral line again: is the voice the same with the same input?
+    let (voice, description) = voices[0];
+    let again = engine
+        .synthesize_with(
+            model,
+            "",
+            lines[0].1,
+            "de",
+            1.0,
+            tts_local::VoicePrompt {
+                description,
+                style: "",
+            },
+        )
+        .await
+        .unwrap();
+    tts_local::engine().stop().await;
+    std::fs::write(out.join(format!("{voice}-a-neutral-again.wav")), &again).unwrap();
+    let (again_mono, again_rate) = wav_mono(&again);
+    let again_colour = timbre(&again_mono, again_rate);
+
+    let find = |voice: &str, line: &str, feeling: &str| {
+        takes
+            .iter()
+            .find(|t| t.voice == voice && t.line == line && t.feeling == feeling)
+            .unwrap()
+    };
+    let mut csv = String::from(
+        "voice;line;feeling;seconds;pitch_hz;spread_semitones;loudness_db;words;timbre_vs_neutral;synth_ms;heard\n",
+    );
+    println!(
+        "\n{:<7}{:<3}{:<11}{:>6}{:>7}{:>8}{:>8}{:>7}{:>8}{:>7}",
+        "Stimme", "S", "Gefühl", "Sek", "Hz", "Spanne", "dB", "Wörter", "Klang", "ms"
+    );
+    for t in &takes {
+        let neutral = find(t.voice, t.line, "neutral");
+        let sim = timbre_similarity(&t.colour, &neutral.colour);
+        println!(
+            "{:<7}{:<3}{:<11}{:>6.2}{:>7.0}{:>8.1}{:>8.1}{:>6.0}%{:>8.3}{:>7}  {}",
+            t.voice,
+            t.line,
+            t.feeling,
+            t.seconds,
+            t.pitch,
+            t.spread,
+            t.loud,
+            t.words * 100.0,
+            sim,
+            t.ms,
+            t.heard
+        );
+        writeln!(
+            csv,
+            "{};{};{};{:.2};{:.0};{:.2};{:.1};{:.2};{:.3};{};{}",
+            t.voice,
+            t.line,
+            t.feeling,
+            t.seconds,
+            t.pitch,
+            t.spread,
+            t.loud,
+            t.words,
+            sim,
+            t.ms,
+            t.heard.replace(';', ",")
+        )
+        .unwrap();
+    }
+    // The scale for "Klang": the same voice with another line, the same input again, the other card.
+    let same_voice = timbre_similarity(
+        &find("shiori", "a", "neutral").colour,
+        &find("shiori", "b", "neutral").colour,
+    );
+    let same_input = timbre_similarity(&find("shiori", "a", "neutral").colour, &again_colour);
+    let other_voice = timbre_similarity(
+        &find("shiori", "a", "neutral").colour,
+        &find("sota", "a", "neutral").colour,
+    );
+    println!(
+        "\nKlang-Maßstab: gleiche Eingabe {same_input:.3} · gleiche Stimme anderer Satz {same_voice:.3} · andere Figur {other_voice:.3}"
+    );
+    writeln!(csv, "# scale;same_input={same_input:.3};same_voice_other_line={same_voice:.3};other_card={other_voice:.3}").unwrap();
+    std::fs::write(out.join("results.csv"), csv).unwrap();
+    println!("Aufnahmen und CSV: {}", out.display());
+}
+
 /// Chatterbox clones natively from a WAV (CrispASR, 24 kHz path): a clone of Kokoro's high
 /// female voice must come out near its pitch, not near Chatterbox's own (lower) default voice.
 ///
