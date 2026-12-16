@@ -29,7 +29,7 @@ import {
 } from './sitTimeline';
 import { reachWithArm } from './armReach';
 import { eatReach, type PetEat } from './eatTimeline';
-import { climbLift, drawn, fivePress, handWeight, heartAt, jumpCrouch, kickLift, knockPress, rpsCurled, rpsPump, stretchArch, type PetHands } from './handTimeline';
+import { climbLift, drawn, fivePress, handWeight, heartAt, jumpCrouch, kickLift, knockPress, rpsCurled, rpsPump, shuffleSway, stretchArch, type PetHands } from './handTimeline';
 import { HangRig, isSkirtJoint } from './petHang';
 import { GaitMeter } from './gait';
 import type { Hang, Recover } from './hangTimeline';
@@ -834,6 +834,14 @@ export const VrmViewer = ({
                 .addScaledVector(upAxis, (0.02 + 0.03 * fivePress(handT)) * modelHeight)
                 .addScaledVector(eatLeft, out * 0.07 * modelHeight)
                 .addScaledVector(eatFront, (0.1 + 0.16 * fivePress(handT)) * modelHeight);
+            } else if (handPose.kind === 'shuffle') {
+              // Sliding cups on a table in front of the belly: the hands pass each other, a little lift between.
+              const sway = shuffleSway(handT, handPose.pace);
+              hipsNode
+                .getWorldPosition(handTarget)
+                .addScaledVector(upAxis, (0.17 + 0.015 * Math.abs(sway)) * modelHeight)
+                .addScaledVector(eatFront, (0.17 + 0.03 * sway * out) * modelHeight)
+                .addScaledVector(eatLeft, out * (0.08 + 0.05 * sway) * modelHeight);
             } else if (handPose.kind === 'rps') {
               // In front of the chest, pumping with the count; shown, thrust out towards the user.
               const pump = rpsPump(handT, handPose.shape);

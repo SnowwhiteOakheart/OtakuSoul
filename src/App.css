@@ -567,7 +567,17 @@
     from { transform: scaleX(1); }
     to { transform: scaleX(0); }
   }
+  /* The shell game: the picked cup wobbles before it lifts. */
+  .pet-shells-wobble {
+    animation: pet-shells-wobble 0.3s ease-in-out 3;
+  }
+  @keyframes pet-shells-wobble {
+    0%, 100% { transform: rotate(0deg); }
+    25% { transform: rotate(-6deg); }
+    75% { transform: rotate(6deg); }
+  }
   @media (prefers-reduced-motion: reduce) {
+    .pet-shells-wobble,
     .pet-rps-pump,
     .pet-rps-show,
     .pet-fx-rise,

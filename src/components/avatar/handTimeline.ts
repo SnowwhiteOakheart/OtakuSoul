@@ -17,10 +17,12 @@
  * - `palm`: one palm on the pane, waiting for the user's hand.
  * - `rps`: rock-paper-scissors, the right fist in front of the chest pumping with the count
  *   (`rpsPump`), then thrust out as the hand it shows (`shape`); held until the game ends it.
+ * - `shuffle`: the shell game, both hands in front of the belly sliding cups past each other
+ *   (`shuffleSway`, one swap per `pace` seconds); held until the game ends it.
  *
  * Times in seconds since the pose started; `carry` and `read` last until the behaviour ends them.
  */
-export type HandPoseKind = 'stretch' | 'belly' | 'carry' | 'read' | 'ledge' | 'kick' | 'jump' | 'knock' | 'five' | 'draw' | 'nose' | 'palm' | 'rps';
+export type HandPoseKind = 'stretch' | 'belly' | 'carry' | 'read' | 'ledge' | 'kick' | 'jump' | 'knock' | 'five' | 'draw' | 'nose' | 'palm' | 'rps' | 'shuffle';
 
 /** The hand shown in rock-paper-scissors; `fist` while counting. */
 export type RpsShape = 'fist' | 'rock' | 'paper' | 'scissors';
@@ -35,6 +37,8 @@ export interface PetHands {
   item?: 'ball';
   /** What the hand shows in `rps`. */
   shape?: RpsShape;
+  /** Seconds per swap in `shuffle`. */
+  pace?: number;
 }
 
 /** Caught a window's edge: hangs this long … */
@@ -70,6 +74,7 @@ export const HAND_POSE_S: Record<HandPoseKind, number> = {
   nose: 4,
   palm: 9,
   rps: Number.POSITIVE_INFINITY,
+  shuffle: Number.POSITIVE_INFINITY,
 };
 
 const smooth = (x: number) => {
@@ -136,3 +141,6 @@ export function rpsCurled(shape: RpsShape | undefined): string[] {
   if (shape === 'scissors') return ['Ring', 'Little'];
   return ['Index', 'Middle', 'Ring', 'Little'];
 }
+
+/** Shuffling cups: the hands slide past each other once per swap (−1 … 1, the left hand's way; the right goes the other). */
+export const shuffleSway = (t: number, pace = 0.4) => Math.sin((Math.PI * t) / Math.max(0.1, pace));

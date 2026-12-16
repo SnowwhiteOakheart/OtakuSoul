@@ -1280,7 +1280,7 @@ export const DesktopPet: React.FC = () => {
           playGesture={playLocalGesture}
           showFace={showGameFace}
           speak={speakGameLine}
-          showHand={(shape) => behavior.setGameHand(shape)}
+          showHand={(shape) => behavior.setGameHands(shape ? { kind: 'rps', shape } : null)}
           onClose={() => setPetGame(null)}
           t={t}
         />
@@ -1291,6 +1291,9 @@ export const DesktopPet: React.FC = () => {
           characterName={pet.characterName ?? ''}
           nature={nature}
           playGesture={playLocalGesture}
+          showFace={showGameFace}
+          speak={speakGameLine}
+          shuffleHands={(pace) => behavior.setGameHands(pace ? { kind: 'shuffle', pace } : null)}
           onClose={() => setPetGame(null)}
           t={t}
         />

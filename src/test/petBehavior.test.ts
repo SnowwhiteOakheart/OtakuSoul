@@ -40,14 +40,20 @@ function run(pet: PetBehavior, from: number, to: number) {
 describe('PetBehavior', () => {
   it('holds up its fist in rock-paper-scissors, then shows the hand in the same pose', () => {
     const pet = new PetBehavior(0, fixed(0.5));
-    pet.setGameHand('fist');
+    pet.setGameHands({ kind: 'rps', shape: 'fist' });
     const counting = pet.tick(100).frame.hands;
     expect(counting).toMatchObject({ kind: 'rps', shape: 'fist' });
-    pet.setGameHand('scissors');
+    pet.setGameHands({ kind: 'rps', shape: 'scissors' });
     const shown = pet.tick(200).frame.hands;
     expect(shown).toMatchObject({ kind: 'rps', shape: 'scissors', id: counting!.id });
-    pet.setGameHand(null);
+    pet.setGameHands(null);
     expect(pet.tick(300).frame.hands).toBeNull();
+  });
+
+  it('shuffles the cups with both hands at the game\'s pace', () => {
+    const pet = new PetBehavior(0, fixed(0.5));
+    pet.setGameHands({ kind: 'shuffle', pace: 0.35 });
+    expect(pet.tick(100).frame.hands).toMatchObject({ kind: 'shuffle', pace: 0.35 });
   });
 
   it('stands idle and follows the pointer at first', () => {

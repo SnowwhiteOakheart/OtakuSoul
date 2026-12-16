@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type React from 'react';
 import { X } from 'lucide-react';
 import type { TranslationKey } from '../../../i18n';
@@ -12,62 +12,143 @@ import ballImage from '../../../assets/games/shells-ball.webp';
 
 const GAME = 'shells';
 const START = [0, 1, 2];
+/** The picked cup wobbles this long before it lifts (ms). */
+export const SHELLS_SUSPENSE_MS = 900;
+/** Missed: the empty cup first, then the one with the ball after this (ms). */
+export const SHELLS_SHOW_BALL_MS = 600;
+/** How long the pet keeps its face after a round (ms). */
+const REACT_FACE_MS = 4000;
+
+const LINES = {
+  found: ['pet.shells.found', 'pet.shells.found2'],
+  missed: ['pet.shells.missed', 'pet.shells.missed2'],
+  tease: ['pet.shells.tease1', 'pet.shells.tease2'],
+} satisfies Record<string, TranslationKey[]>;
 
 interface PetShellsPanelProps {
   characterId: string;
   characterName: string;
   nature: Nature;
   playGesture: (role: MotionRole) => void;
+  /** The pet's face for a while (VRM expression; null: back to its own). */
+  showFace?: (face: string | null, ms?: number) => void;
+  /** Says a line of the game out loud in the character's voice (where it has one). */
+  speak?: (text: string) => void;
+  /** The figure's hands shuffling (seconds per swap); null puts them down. */
+  shuffleHands?: (pace: number | null) => void;
   onClose: () => void;
   t: (key: TranslationKey, vars?: Record<string, string | number>) => string;
 }
 
-type Phase = { kind: 'show' } | { kind: 'shuffle'; plan: ShellsPlan; step: number } | { kind: 'guess' } | { kind: 'reveal'; picked: number };
+type Phase =
+  | { kind: 'show' }
+  | { kind: 'shuffle'; plan: ShellsPlan; step: number }
+  | { kind: 'guess' }
+  | { kind: 'lift'; picked: number }
+  | { kind: 'reveal'; picked: number; ball: boolean };
 
 /**
- * The shell game with the desktop pet: it shows the ball, swaps the three cups (faster and more
- * often the more skilled its temperament) and you point at a cup. It cheers when you miss.
+ * The shell game with the desktop pet: it shows the ball, swaps the three cups with its hands
+ * (faster and more often the more skilled its temperament), teasing halfway, and you point at a
+ * cup. The picked cup wobbles a moment before it lifts; missed, the ball's cup follows. It
+ * reacts with its face, a gesture and (with a voice) out loud: impressed when you find the ball,
+ * gleeful when you miss.
  */
-export const PetShellsPanel: React.FC<PetShellsPanelProps> = ({ characterId, characterName, nature, playGesture, onClose, t }) => {
+export const PetShellsPanel: React.FC<PetShellsPanelProps> = ({ characterId, characterName, nature, playGesture, showFace, speak, shuffleHands, onClose, t }) => {
   const [record, setRecord] = useState(() => loadRecord(GAME, characterId));
   const [ball] = useState(() => Math.floor(Math.random() * CUPS));
   const [slots, setSlots] = useState(START);
   const [phase, setPhase] = useState<Phase>({ kind: 'show' });
   const [line, setLine] = useState(() => t('pet.shells.prompt'));
+  const callbacks = useRef({ playGesture, showFace, speak, shuffleHands, t });
+  useEffect(() => {
+    callbacks.current = { playGesture, showFace, speak, shuffleHands, t };
+  });
+
+  // Its own face again when the game closes, the hands down.
+  useEffect(
+    () => () => {
+      callbacks.current.showFace?.(null);
+      callbacks.current.shuffleHands?.(null);
+    },
+    [],
+  );
+
+  const say = (text: string) => {
+    setLine(text);
+    callbacks.current.speak?.(text);
+  };
+  const pickLine = (kind: keyof typeof LINES) => {
+    const pool = LINES[kind];
+    return callbacks.current.t(pool[Math.floor(Math.random() * pool.length)]!);
+  };
 
   useEffect(() => {
-    if (phase.kind !== 'shuffle') return;
-    const timer = setTimeout(() => {
-      const swap = phase.plan.swaps[phase.step];
-      if (!swap) {
-        setPhase({ kind: 'guess' });
-        setLine(t('pet.shells.guess'));
-        return;
-      }
-      setSlots((s) => applySwap(s, swap));
-      setPhase({ ...phase, step: phase.step + 1 });
-    }, phase.plan.stepMs);
-    return () => clearTimeout(timer);
-  }, [phase, t]);
+    const { t: tr, shuffleHands: hands, showFace: face, playGesture: gesture } = callbacks.current;
+    if (phase.kind === 'shuffle') {
+      const timer = setTimeout(() => {
+        const swap = phase.plan.swaps[phase.step];
+        if (!swap) {
+          hands?.(null);
+          setPhase({ kind: 'guess' });
+          setLine(tr('pet.shells.guess'));
+          return;
+        }
+        // Halfway it teases.
+        if (phase.step === Math.floor(phase.plan.swaps.length / 2)) say(pickLine('tease'));
+        setSlots((s) => applySwap(s, swap));
+        setPhase({ ...phase, step: phase.step + 1 });
+      }, phase.plan.stepMs);
+      return () => clearTimeout(timer);
+    }
+    if (phase.kind === 'lift') {
+      const timer = setTimeout(() => {
+        const found = phase.picked === ball;
+        setPhase({ kind: 'reveal', picked: phase.picked, ball: found });
+        if (found) {
+          say(pickLine('found'));
+          face?.('surprised', REACT_FACE_MS);
+          gesture('surprised');
+        }
+      }, SHELLS_SUSPENSE_MS);
+      return () => clearTimeout(timer);
+    }
+    if (phase.kind === 'reveal' && !phase.ball) {
+      const timer = setTimeout(() => {
+        setPhase({ ...phase, ball: true });
+        say(pickLine('missed'));
+        face?.('happy', REACT_FACE_MS);
+        gesture('happy');
+      }, SHELLS_SHOW_BALL_MS);
+      return () => clearTimeout(timer);
+    }
+    return undefined;
+    // `say` and `pickLine` only read the refs; `ball` stays the same.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [phase]);
 
   const start = () => {
-    setPhase({ kind: 'shuffle', plan: planShuffle(playStyle(nature, 'nature'), Math.random), step: 0 });
-    setLine(t('pet.shells.watch'));
+    const plan = planShuffle(playStyle(nature, 'nature'), Math.random);
+    setPhase({ kind: 'shuffle', plan, step: 0 });
+    say(t('pet.shells.watch'));
+    callbacks.current.shuffleHands?.(plan.stepMs / 1000);
+    callbacks.current.showFace?.('relaxed', plan.stepMs * (plan.swaps.length + 1));
   };
   const pick = (cup: number) => {
-    const found = cup === ball;
-    setRecord(addToRecord(GAME, characterId, !found));
-    setPhase({ kind: 'reveal', picked: cup });
-    setLine(t(found ? 'pet.shells.found' : 'pet.shells.missed'));
-    playGesture(found ? 'sad' : 'happy');
+    if (phase.kind !== 'guess') return;
+    setRecord(addToRecord(GAME, characterId, cup !== ball));
+    setPhase({ kind: 'lift', picked: cup });
+    setLine(t('pet.shells.suspense'));
   };
   const again = () => {
     setPhase({ kind: 'show' });
     setLine(t('pet.shells.prompt'));
+    callbacks.current.showFace?.(null);
   };
 
   const shuffling = phase.kind === 'shuffle';
-  const lifted = (cup: number) => phase.kind === 'show' ? cup === ball : phase.kind === 'reveal' && (cup === ball || cup === phase.picked);
+  const lifted = (cup: number) =>
+    phase.kind === 'show' ? cup === ball : phase.kind === 'reveal' && (cup === phase.picked || (phase.ball && cup === ball));
   const duration = shuffling ? phase.plan.stepMs * 0.85 : 250;
 
   return (
@@ -111,14 +192,14 @@ export const PetShellsPanel: React.FC<PetShellsPanelProps> = ({ characterId, cha
               alt=""
               draggable={false}
               className={`block h-10 w-auto transition-transform duration-200 ${lifted(cup) ? '-translate-y-6' : ''} ${
-                phase.kind === 'reveal' && cup === phase.picked ? 'drop-shadow-[0_0_6px_rgb(216_180_254)]' : ''
-              }`}
+                phase.kind === 'lift' && cup === phase.picked ? 'pet-shells-wobble' : ''
+              } ${(phase.kind === 'reveal' || phase.kind === 'lift') && cup === phase.picked ? 'drop-shadow-[0_0_6px_rgb(216_180_254)]' : ''}`}
             />
           </button>
         ))}
       </div>
       <div className="flex items-center gap-2">
-        {(phase.kind === 'show' || phase.kind === 'reveal') && (
+        {(phase.kind === 'show' || (phase.kind === 'reveal' && phase.ball)) && (
           <button
             type="button"
             onClick={phase.kind === 'show' ? start : again}

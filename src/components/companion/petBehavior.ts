@@ -139,6 +139,9 @@ interface RunningAction {
 /** It must have stood this long for a drop to count as a fall. */
 const STOOD_MS = 3000;
 
+/** The hands in a game with the user (`setGameHands`). */
+export type GameHands = { kind: 'rps'; shape: RpsShape } | { kind: 'shuffle'; pace: number };
+
 export class PetBehavior {
   private mode: PetMode = 'idle';
   private modeUntil = 0;
@@ -209,8 +212,8 @@ export class PetBehavior {
   private handPose: (PetHands & { start: number }) | null = null;
   private handId = 0;
   private carryId: number | null = null;
-  /** The hand in rock-paper-scissors (its pose id and what it shows). */
-  private gameHand: { id: number; shape: RpsShape } | null = null;
+  /** The hands in a game with the user (rock-paper-scissors, the shell game) and their pose id. */
+  private gameHands: (GameHands & { id: number }) | null = null;
   /** The ball in its hands (the hands' pose id), and whether it got home with it. */
   private ballId: number | null = null;
   private ballHome = false;
@@ -498,15 +501,16 @@ export class PetBehavior {
   }
 
   /**
-   * Rock-paper-scissors: the fist counting (`fist`) or the hand shown; null puts the hand down.
-   * The count starts with a new pose, so the fist pumps in time with the game's panel.
+   * The hands in a game with the user: rock-paper-scissors (the fist counting, then the hand
+   * shown, in the same pose so the hand changes without dropping) or shuffling the cups; null
+   * puts them down. Counting starts a new pose, so the fist pumps in time with the game's panel.
    */
-  setGameHand(shape: RpsShape | null) {
-    if (!shape) this.gameHand = null;
-    else if (shape === 'fist' || !this.gameHand) {
+  setGameHands(pose: GameHands | null) {
+    if (!pose) this.gameHands = null;
+    else if (!this.gameHands || this.gameHands.kind !== pose.kind || (pose.kind === 'rps' && pose.shape === 'fist')) {
       this.handId += 1;
-      this.gameHand = { id: this.handId, shape };
-    } else this.gameHand = { ...this.gameHand, shape };
+      this.gameHands = { ...pose, id: this.handId };
+    } else this.gameHands = { ...pose, id: this.gameHands.id };
   }
 
   /** Whether it may kick the window it stands on (the user allowed moving windows). */
@@ -1493,7 +1497,7 @@ export class PetBehavior {
   /** The hands: a timed pose first, else a letter held out, else the book in focus. */
   private handsFrame(frame: PetFrame): PetHands | null {
     if (frame.hang || frame.recover || frame.eat) return null;
-    if (this.gameHand && frame.mode !== 'dragged' && frame.mode !== 'falling') return { kind: 'rps', id: this.gameHand.id, shape: this.gameHand.shape };
+    if (this.gameHands && frame.mode !== 'dragged' && frame.mode !== 'falling') return { ...this.gameHands };
     if (this.handPose) return { kind: this.handPose.kind, id: this.handPose.id, side: this.handPose.side };
     if (this.ballId !== null && frame.mode !== 'dragged' && frame.mode !== 'falling') return { kind: 'carry', id: this.ballId, item: 'ball' };
     if (this.carryId !== null && frame.mode !== 'dragged' && frame.mode !== 'falling') return { kind: 'carry', id: this.carryId };

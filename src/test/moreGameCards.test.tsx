@@ -121,19 +121,46 @@ describe('more games in the chat', () => {
 });
 
 describe('PetShellsPanel', () => {
-  it('shows the ball, shuffles, and counts the guess', async () => {
+  it('shows the ball, shuffles with its hands, keeps you waiting, and reacts to the guess', async () => {
     const playGesture = vi.fn();
-    render(<PetShellsPanel characterId="ayu" characterName="Ayu" nature="curious" playGesture={playGesture} onClose={vi.fn()} t={translate} />);
+    const showFace = vi.fn();
+    const speak = vi.fn();
+    const shuffleHands = vi.fn();
+    const { unmount } = render(
+      <PetShellsPanel
+        characterId="ayu"
+        characterName="Ayu"
+        nature="curious"
+        playGesture={playGesture}
+        showFace={showFace}
+        speak={speak}
+        shuffleHands={shuffleHands}
+        onClose={vi.fn()}
+        t={translate}
+      />,
+    );
     expect(document.querySelector('[data-pet-shells-ball]')).not.toBeNull();
     fireEvent.click(document.querySelector('[data-pet-shells-start]')!);
     expect(document.querySelector('[data-pet-shells-ball]')).toBeNull();
+    expect(speak).toHaveBeenCalledWith('Gut aufpassen …');
+    expect(shuffleHands.mock.calls[0]![0]).toBeGreaterThan(0);
     for (let i = 0; i < 20 && document.querySelector('[data-pet-shells-phase="shuffle"]'); i++) await wait();
     expect(screen.getByText('Wo ist die Kugel?')).toBeInTheDocument();
+    expect(shuffleHands).toHaveBeenLastCalledWith(null);
+    // Teased once halfway.
+    expect(speak).toHaveBeenCalledTimes(2);
     fireEvent.click(document.querySelector('[data-pet-shells-cup="0"]')!);
+    expect(document.querySelector('[data-pet-shells-phase="lift"]')).not.toBeNull();
+    expect(document.querySelector('[data-pet-shells-ball]')).toBeNull();
+    await wait(2);
     expect(document.querySelector('[data-pet-shells-ball]')).not.toBeNull();
-    expect(['happy', 'sad']).toContain(playGesture.mock.calls[0]![0]);
+    expect(['happy', 'surprised']).toContain(playGesture.mock.calls.at(-1)![0]);
+    expect(['happy', 'surprised']).toContain(showFace.mock.calls.at(-1)![0]);
+    expect(speak).toHaveBeenCalledTimes(3);
     const record = loadRecord('shells', 'ayu');
     expect(record.won + record.lost).toBe(1);
+    unmount();
+    expect(showFace).toHaveBeenLastCalledWith(null);
   });
 });
 
