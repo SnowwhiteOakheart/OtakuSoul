@@ -478,12 +478,30 @@ fn timbre_similarity(a: &[f32], b: &[f32]) -> f32 {
     dot / (norm(a) * norm(b)).max(1e-9)
 }
 
-/// Experiment for Qwen3-TTS VoiceDesign: does a feeling appended to the card's voice description
-/// make the delivery livelier without changing who speaks? Two starter cards (Shiori, Sota), two
-/// lines, the app's speaking styles (`emotions::speaking_style`). Writes every take and a CSV to
-/// the output folder and prints pitch, melody spread, loudness, intelligibility and how close the
-/// voice's colour stays to the neutral take (compared with the other line and the other card).
-/// Measures only, asserts nothing.
+/// A mild word for a feeling, for a short note after the voice description.
+fn mild_feeling(feeling: &str) -> Option<&'static str> {
+    Some(match feeling {
+        "joy" => "a little happy",
+        "sadness" => "a little sad",
+        "anger" => "a little angry",
+        "excitement" => "excited",
+        "fear" => "a little scared",
+        "amusement" => "amused, with a smile",
+        _ => return None,
+    })
+}
+
+/// Experiment for Qwen3-TTS VoiceDesign: how can a feeling make the delivery livelier without
+/// changing who speaks? Two starter cards (Shiori, Sota), two lines, six feelings, three ways
+/// to word it:
+/// - `append`: the card's description plus the app's speaking style (`emotions::speaking_style`);
+/// - `note`: the card's description plus a short note (`(This line: a little sad.)`);
+/// - `core`: only the voice itself (timbre, age; no manner of speaking) plus the note.
+///
+/// Writes every take and a CSV to the output folder and prints pitch, melody spread, loudness,
+/// intelligibility, how close the voice's colour stays to the neutral take (compared with the
+/// other line and the other card) and a summary per way. Measures only, asserts nothing.
+/// `OTAKUSOUL_E2E_WAYS=note,core` picks the ways.
 ///
 /// ```text
 /// OTAKUSOUL_E2E_OUT=/tmp/e2e cargo test --test gpu_e2e voicedesign_emotion -- --ignored --nocapture
@@ -502,14 +520,17 @@ async fn voicedesign_emotion() {
         .unwrap();
     let engine = tts_local::engine();
 
+    // Card description, and the same voice without its manner of speaking.
     let voices = [
         (
             "shiori",
             "A soft-spoken 18-year-old girl with a gentle, slightly breathy mid-high voice; speaks quietly and a little hesitantly, but warms up and speeds up with dry humor when talking about books.",
+            "An 18-year-old girl with a gentle, slightly breathy mid-high voice.",
         ),
         (
             "sota",
             "A relaxed 18-year-old boy with a casual, slightly husky tenor; laid-back and quick-witted, a little drawling, turns sharp and focused when competitive.",
+            "An 18-year-old boy with a casual, slightly husky tenor.",
         ),
     ];
     let lines = [
@@ -525,8 +546,31 @@ async fn voicedesign_emotion() {
         "fear",
         "amusement",
     ];
+    let all_ways = ["append", "note", "core"];
+    let chosen = std::env::var("OTAKUSOUL_E2E_WAYS").unwrap_or_default();
+    let ways: Vec<&str> = all_ways
+        .into_iter()
+        .filter(|w| chosen.is_empty() || chosen.split(',').any(|c| c.trim() == *w))
+        .collect();
+    let describe = |way: &str, card: &str, core: &str, feeling: &str| -> String {
+        match way {
+            "append" => match speaking_style(feeling) {
+                Some(style) => format!("{card} {style}"),
+                None => card.to_string(),
+            },
+            "note" => match mild_feeling(feeling) {
+                Some(mild) => format!("{card} (This line: {mild}.)"),
+                None => card.to_string(),
+            },
+            _ => match mild_feeling(feeling) {
+                Some(mild) => format!("{core} (This line: {mild}.)"),
+                None => core.to_string(),
+            },
+        }
+    };
 
     struct Take {
+        way: &'static str,
         voice: &'static str,
         line: &'static str,
         feeling: &'static str,
@@ -536,95 +580,78 @@ async fn voicedesign_emotion() {
         loud: f32,
         words: f32,
         colour: Vec<f32>,
-        ms: u128,
         heard: String,
     }
     let mut takes: Vec<Take> = Vec::new();
-    for (voice, description) in voices {
-        for (line, text) in lines {
-            for feeling in feelings {
-                let described = match speaking_style(feeling) {
-                    Some(style) => format!("{description} {style}"),
-                    None => description.to_string(),
-                };
-                let started = Instant::now();
-                let wav = engine
-                    .synthesize_with(
-                        model,
-                        "",
-                        text,
-                        "de",
-                        1.0,
-                        tts_local::VoicePrompt {
-                            description: &described,
-                            style: "",
-                        },
-                    )
-                    .await
-                    .unwrap_or_else(|e| panic!("{voice} {line} {feeling}: {e}"));
-                let ms = started.elapsed().as_millis();
-                let path = out.join(format!("{voice}-{line}-{feeling}.wav"));
-                std::fs::write(&path, &wav).unwrap();
-                let (mono, rate) = wav_mono(&wav);
-                let pitches = pitch_track(&mono, rate);
-                let mut sorted = pitches.clone();
-                sorted.sort_by(|a, b| a.partial_cmp(b).unwrap());
-                let heard = transcribe(&path, "de");
-                takes.push(Take {
-                    voice,
-                    line,
-                    feeling,
-                    seconds: wav_seconds(&wav),
-                    pitch: sorted.get(sorted.len() / 2).copied().unwrap_or(0.0),
-                    spread: pitch_spread_semitones(&pitches),
-                    loud: loudness_db(&mono, rate),
-                    words: word_match(text, &heard),
-                    colour: timbre(&mono, rate),
-                    ms,
-                    heard,
-                });
+    for &way in &ways {
+        for (voice, card, core) in voices {
+            for (line, text) in lines {
+                for feeling in feelings {
+                    let described = describe(way, card, core, feeling);
+                    let wav = engine
+                        .synthesize_with(
+                            model,
+                            "",
+                            text,
+                            "de",
+                            1.0,
+                            tts_local::VoicePrompt {
+                                description: &described,
+                                style: "",
+                            },
+                        )
+                        .await
+                        .unwrap_or_else(|e| panic!("{way} {voice} {line} {feeling}: {e}"));
+                    let path = out.join(format!("{way}-{voice}-{line}-{feeling}.wav"));
+                    std::fs::write(&path, &wav).unwrap();
+                    let (mono, rate) = wav_mono(&wav);
+                    let pitches = pitch_track(&mono, rate);
+                    let mut sorted = pitches.clone();
+                    sorted.sort_by(|a, b| a.partial_cmp(b).unwrap());
+                    let heard = transcribe(&path, "de");
+                    takes.push(Take {
+                        way,
+                        voice,
+                        line,
+                        feeling,
+                        seconds: wav_seconds(&wav),
+                        pitch: sorted.get(sorted.len() / 2).copied().unwrap_or(0.0),
+                        spread: pitch_spread_semitones(&pitches),
+                        loud: loudness_db(&mono, rate),
+                        words: word_match(text, &heard),
+                        colour: timbre(&mono, rate),
+                        heard,
+                    });
+                }
             }
         }
     }
-    // The same neutral line again: is the voice the same with the same input?
-    let (voice, description) = voices[0];
-    let again = engine
-        .synthesize_with(
-            model,
-            "",
-            lines[0].1,
-            "de",
-            1.0,
-            tts_local::VoicePrompt {
-                description,
-                style: "",
-            },
-        )
-        .await
-        .unwrap();
     tts_local::engine().stop().await;
-    std::fs::write(out.join(format!("{voice}-a-neutral-again.wav")), &again).unwrap();
-    let (again_mono, again_rate) = wav_mono(&again);
-    let again_colour = timbre(&again_mono, again_rate);
 
-    let find = |voice: &str, line: &str, feeling: &str| {
+    let find = |way: &str, voice: &str, line: &str, feeling: &str| {
         takes
             .iter()
-            .find(|t| t.voice == voice && t.line == line && t.feeling == feeling)
+            .find(|t| t.way == way && t.voice == voice && t.line == line && t.feeling == feeling)
             .unwrap()
     };
     let mut csv = String::from(
-        "voice;line;feeling;seconds;pitch_hz;spread_semitones;loudness_db;words;timbre_vs_neutral;synth_ms;heard\n",
+        "way;voice;line;feeling;seconds;pitch_hz;spread_semitones;loudness_db;words;timbre_vs_neutral;timbre_vs_card_neutral;heard\n",
     );
     println!(
-        "\n{:<7}{:<3}{:<11}{:>6}{:>7}{:>8}{:>8}{:>7}{:>8}{:>7}",
-        "Stimme", "S", "Gefühl", "Sek", "Hz", "Spanne", "dB", "Wörter", "Klang", "ms"
+        "\n{:<7}{:<7}{:<3}{:<11}{:>6}{:>7}{:>8}{:>8}{:>7}{:>8}{:>8}",
+        "Weg", "Stimme", "S", "Gefühl", "Sek", "Hz", "Spanne", "dB", "Wörter", "Klang", "Karte"
     );
     for t in &takes {
-        let neutral = find(t.voice, t.line, "neutral");
+        let neutral = find(t.way, t.voice, t.line, "neutral");
         let sim = timbre_similarity(&t.colour, &neutral.colour);
+        // Against the card's own neutral take (the voice the user knows), for `core`.
+        let card = ways
+            .contains(&"append")
+            .then(|| find("append", t.voice, t.line, "neutral"));
+        let card_sim = card.map_or(f32::NAN, |c| timbre_similarity(&t.colour, &c.colour));
         println!(
-            "{:<7}{:<3}{:<11}{:>6.2}{:>7.0}{:>8.1}{:>8.1}{:>6.0}%{:>8.3}{:>7}  {}",
+            "{:<7}{:<7}{:<3}{:<11}{:>6.2}{:>7.0}{:>8.1}{:>8.1}{:>6.0}%{:>8.3}{:>8.3}  {}",
+            t.way,
             t.voice,
             t.line,
             t.feeling,
@@ -634,12 +661,13 @@ async fn voicedesign_emotion() {
             t.loud,
             t.words * 100.0,
             sim,
-            t.ms,
+            card_sim,
             t.heard
         );
         writeln!(
             csv,
-            "{};{};{};{:.2};{:.0};{:.2};{:.1};{:.2};{:.3};{};{}",
+            "{};{};{};{};{:.2};{:.0};{:.2};{:.1};{:.2};{:.3};{:.3};{}",
+            t.way,
             t.voice,
             t.line,
             t.feeling,
@@ -649,25 +677,76 @@ async fn voicedesign_emotion() {
             t.loud,
             t.words,
             sim,
-            t.ms,
+            card_sim,
             t.heard.replace(';', ",")
         )
         .unwrap();
     }
-    // The scale for "Klang": the same voice with another line, the same input again, the other card.
-    let same_voice = timbre_similarity(
-        &find("shiori", "a", "neutral").colour,
-        &find("shiori", "b", "neutral").colour,
-    );
-    let same_input = timbre_similarity(&find("shiori", "a", "neutral").colour, &again_colour);
-    let other_voice = timbre_similarity(
-        &find("shiori", "a", "neutral").colour,
-        &find("sota", "a", "neutral").colour,
-    );
+
+    // Per way: how close the voice stays, how far it strays at worst, how much livelier it gets,
+    // whether the feelings go the expected way (sad lower or slower, joy and excitement higher),
+    // and how well it is understood.
     println!(
-        "\nKlang-Maßstab: gleiche Eingabe {same_input:.3} · gleiche Stimme anderer Satz {same_voice:.3} · andere Figur {other_voice:.3}"
+        "\n{:<7}{:>11}{:>10}{:>9}{:>14}{:>12}{:>9}",
+        "Weg", "Klang Ø", "Klang min", "< 0,8", "Spanne +Ø", "Richtung", "Wörter"
     );
-    writeln!(csv, "# scale;same_input={same_input:.3};same_voice_other_line={same_voice:.3};other_card={other_voice:.3}").unwrap();
+    for &way in &ways {
+        let felt: Vec<&Take> = takes
+            .iter()
+            .filter(|t| t.way == way && t.feeling != "neutral")
+            .collect();
+        let sims: Vec<f32> = felt
+            .iter()
+            .map(|t| timbre_similarity(&t.colour, &find(way, t.voice, t.line, "neutral").colour))
+            .collect();
+        let spread_gain = felt
+            .iter()
+            .map(|t| t.spread - find(way, t.voice, t.line, "neutral").spread)
+            .sum::<f32>()
+            / felt.len() as f32;
+        let directed: Vec<bool> = felt
+            .iter()
+            .filter_map(|t| {
+                let n = find(way, t.voice, t.line, "neutral");
+                match t.feeling {
+                    "sadness" => Some(t.pitch < n.pitch * 0.97 || t.seconds > n.seconds * 1.08),
+                    "joy" | "excitement" => Some(t.pitch > n.pitch * 1.03),
+                    _ => None,
+                }
+            })
+            .collect();
+        let words = takes
+            .iter()
+            .filter(|t| t.way == way)
+            .map(|t| t.words)
+            .sum::<f32>()
+            / takes.iter().filter(|t| t.way == way).count() as f32;
+        println!(
+            "{:<7}{:>11.3}{:>10.3}{:>9}{:>14.1}{:>9}/{:<2}{:>8.0}%",
+            way,
+            sims.iter().sum::<f32>() / sims.len() as f32,
+            sims.iter().copied().fold(1.0, f32::min),
+            sims.iter().filter(|s| **s < 0.8).count(),
+            spread_gain,
+            directed.iter().filter(|d| **d).count(),
+            directed.len(),
+            words * 100.0
+        );
+    }
+    if !ways.is_empty() {
+        let w = ways[0];
+        let same_voice = timbre_similarity(
+            &find(w, "shiori", "a", "neutral").colour,
+            &find(w, "shiori", "b", "neutral").colour,
+        );
+        let other_voice = timbre_similarity(
+            &find(w, "shiori", "a", "neutral").colour,
+            &find(w, "sota", "a", "neutral").colour,
+        );
+        println!(
+            "\nKlang-Maßstab ({w}): gleiche Stimme anderer Satz {same_voice:.3} · andere Figur {other_voice:.3}"
+        );
+    }
     std::fs::write(out.join("results.csv"), csv).unwrap();
     println!("Aufnahmen und CSV: {}", out.display());
 }
