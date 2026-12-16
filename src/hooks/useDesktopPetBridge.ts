@@ -12,6 +12,7 @@ import { manualEmotion, resolveVrmPath } from '../components/avatars/avatarMatch
 import { APP_DEFAULT_COMPANION_NAME } from '../constants/branding';
 import {
   PET_AUDIO_EVENT,
+  PET_GAME_LINE_EVENT,
   PET_HELLO_EVENT,
   PET_LABEL,
   PET_MOTIONS_EVENT,
@@ -269,6 +270,17 @@ export function useDesktopPetBridge(enabled = true) {
             const text = translate('pet.sendFailed', { error: errorMessage(e) });
             void emitTo(PET_LABEL, PET_SAY_EVENT, { text } satisfies PetSay).catch(() => {});
           });
+      }),
+      // A line of a game with the pet (rock-paper-scissors): out loud like a remark, never asking
+      // the model; not over a reply being written or the guest's voice.
+      listen<string>(PET_GAME_LINE_EVENT, (event) => {
+        const text = event.payload;
+        const state = useAppStore.getState();
+        const voice = state.activeVoiceConfig;
+        if (!open || !text || state.isGenerating || voiceIsGuests() || !loadPetPrefs().speakRemarks) return;
+        if (!voice || voice.engine === 'disabled') return;
+        streamingTts.begin(voice);
+        streamingTts.flush(text, voice);
       }),
       // Motions loaded from the pet's menu: read them again (the pet gets them with the next state).
       // What happened to the pet (thrown, landed, woken, sat, a game, a look at the screen): one

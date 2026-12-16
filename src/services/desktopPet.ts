@@ -149,6 +149,13 @@ export interface PetSay {
   chat?: { charId: string; chatId: string };
 }
 
+/**
+ * Pet → main: a fixed line of a game with the pet (a round's result; payload the text), read in
+ * the character's voice where it has one. The bubble then follows the voice; without a voice the
+ * game's own panel shows the line.
+ */
+export const PET_GAME_LINE_EVENT = 'pet:game-line';
+
 /** Pet → main: something happened to the figure it may comment on (payload `PetRemark`); main asks the model. */
 export const PET_REMARK_EVENT = 'pet:remark';
 

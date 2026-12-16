@@ -64,6 +64,7 @@ import {
   IS_GUEST_PET,
   PET_RESIZE_EVENT,
   PET_SAY_EVENT,
+  PET_GAME_LINE_EVENT,
   PET_REMARK_EVENT,
   PET_SCREEN_EVENT,
   PET_GUEST_SEND_EVENT,
@@ -191,6 +192,9 @@ export const DesktopPet: React.FC = () => {
   /** Face of the sentence the voice is reading right now. */
   const [sentenceFace, setSentenceFace] = useState<string | null>(null);
   const sentenceTimer = useRef<number | null>(null);
+  /** Face a game with the pet asks for (over the voice's, for the moment of a round). */
+  const [gameFace, setGameFace] = useState<string | null>(null);
+  const gameFaceTimer = useRef<number | null>(null);
   /** Where the head ends (share of the window) and the window's height, for the props. */
   const [headLine, setHeadLine] = useState(0.34);
   const [winHeight, setWinHeight] = useState(() => window.innerHeight);
@@ -328,6 +332,17 @@ export const DesktopPet: React.FC = () => {
     setBubble({ text, ms, chat });
     if (bubbleTimer.current !== null) window.clearTimeout(bubbleTimer.current);
     bubbleTimer.current = window.setTimeout(() => setBubble(null), ms);
+  }, []);
+
+  const showGameFace = useCallback((face: string | null, ms = 3000) => {
+    if (gameFaceTimer.current !== null) window.clearTimeout(gameFaceTimer.current);
+    gameFaceTimer.current = null;
+    setGameFace(face);
+    if (face) gameFaceTimer.current = window.setTimeout(() => setGameFace(null), ms);
+  }, []);
+
+  const speakGameLine = useCallback((text: string) => {
+    if (!IS_GUEST_PET) void emitTo('main', PET_GAME_LINE_EVENT, text).catch(() => {});
   }, []);
 
   const playLocalGesture = useCallback((role: GestureRequest['role']) => {
@@ -1205,7 +1220,7 @@ export const DesktopPet: React.FC = () => {
         lift={framing.lift}
         isSpeaking={isSpeaking || mode === 'talking'}
         faceOverride={faceOverride}
-        sentenceFace={sentenceFace}
+        sentenceFace={gameFace ?? sentenceFace}
         gesture={gesture}
         petLink={petLink}
         figureRef={figureRef}
@@ -1263,6 +1278,8 @@ export const DesktopPet: React.FC = () => {
           characterName={pet.characterName ?? ''}
           nature={nature}
           playGesture={playLocalGesture}
+          showFace={showGameFace}
+          speak={speakGameLine}
           onClose={() => setPetGame(null)}
           t={t}
         />

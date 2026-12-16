@@ -37,12 +37,16 @@ try {
   await panel.waitForDisplayed({ timeout: 10_000, timeoutMsg: 'Spielfeld am Pet fehlt' });
 
   const score = () => browser.execute(() => document.querySelector('[data-pet-rps-score]')?.textContent ?? '');
+  const phase = () => browser.execute(() => document.querySelector('[data-pet-rps]')?.getAttribute('data-pet-rps-phase'));
   for (const hand of ['rock', 'paper', 'rock']) {
     const before = await score();
+    // Count down from three, then the hand within the time.
+    await browser.execute(() => document.querySelector('[data-pet-rps-start]').click());
+    await browser.waitUntil(async () => (await phase()) === 'pick', { timeout: 6000, timeoutMsg: 'Countdown endet nicht' });
     await browser.execute((h) => document.querySelector(`[data-pet-rps-hand="${h}"]`).click(), hand);
     await browser.waitUntil(async () => (await score()) !== before, { timeout: 5000, timeoutMsg: 'Runde zählt nicht' });
   }
-  assert.doesNotMatch(await browser.$('[data-pet-rps-line]').getText(), /was nimmst du/, 'Pet antwortet nicht');
+  assert.equal(await phase(), 'reveal', 'Hände nicht aufgedeckt');
   const final = await score();
   const numbers = final.match(/\d+/g).map(Number);
   assert.equal(numbers.reduce((a, b) => a + b, 0), 3, `Spielstand: ${final}`);

@@ -541,7 +541,35 @@
     background: rgba(120, 90, 60, 0.45);
     transition: left 0.1s linear, opacity 1.4s ease-out;
   }
+  /* Rock-paper-scissors with the pet: the fists pump on each count, the hands pop out together. */
+  .pet-rps-pump {
+    animation: pet-rps-pump 0.45s ease-out;
+  }
+  @keyframes pet-rps-pump {
+    0% { transform: translateY(0); }
+    40% { transform: translateY(-7px); }
+    100% { transform: translateY(0); }
+  }
+  .pet-rps-show {
+    animation: pet-rps-show 0.35s ease-out;
+  }
+  @keyframes pet-rps-show {
+    0% { transform: scale(0.4); opacity: 0.3; }
+    60% { transform: scale(1.2); opacity: 1; }
+    100% { transform: scale(1); }
+  }
+  /* The time left to show a hand (runs down once). */
+  .pet-rps-time {
+    transform-origin: left;
+    animation: pet-rps-time var(--pet-rps-time, 5s) linear forwards;
+  }
+  @keyframes pet-rps-time {
+    from { transform: scaleX(1); }
+    to { transform: scaleX(0); }
+  }
   @media (prefers-reduced-motion: reduce) {
+    .pet-rps-pump,
+    .pet-rps-show,
     .pet-fx-rise,
     .pet-fx-orbit,
     .pet-fx-pop,
