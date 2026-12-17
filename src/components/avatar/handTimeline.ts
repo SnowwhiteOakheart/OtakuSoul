@@ -32,6 +32,7 @@
  * - `cheer`: both fists up before the chest, a bounce in the knees (instead of a hop).
  * - `balance`: the window under it is pulled away – the arms out to the sides, the body leaning
  *   against the pull (`side` = the figure's side it leans to).
+ * - `sigh`: no hands – breathing in the chest rises, breathing out the shoulders and head sink.
  *
  * Times in seconds since the pose started; `carry` and `read` last until the behaviour ends them.
  */
@@ -60,12 +61,13 @@ export type HandPoseKind =
   | 'cross'
   | 'lean'
   | 'cheer'
-  | 'balance';
+  | 'balance'
+  | 'sigh';
 
 /** Poses of one hand (the right one unless `side` says otherwise). */
 export const ONE_HANDED: readonly HandPoseKind[] = ['belly', 'carry', 'knock', 'five', 'draw', 'palm', 'rps', 'rubEyes', 'cover', 'wave', 'chin', 'scratch', 'hair'];
 /** Poses that move no arm (the viewer turns head or spine only). */
-export const NO_HANDS: readonly HandPoseKind[] = ['kick', 'jump', 'lean'];
+export const NO_HANDS: readonly HandPoseKind[] = ['kick', 'jump', 'lean', 'sigh'];
 
 /** The hand shown in rock-paper-scissors; `fist` while counting. */
 export type RpsShape = 'fist' | 'rock' | 'paper' | 'scissors';
@@ -134,6 +136,7 @@ export const HAND_POSE_S: Record<HandPoseKind, number> = {
   lean: 3,
   cheer: 1.3,
   balance: 1.6,
+  sigh: 2.4,
 };
 
 const smooth = (x: number) => {
@@ -228,3 +231,6 @@ export const waveSwing = (t: number) => Math.sin(t * Math.PI * 2 * 2.2);
 
 /** Tucking the hair: 0 at the cheek, 1 behind the ear. */
 export const tuckAt = (t: number) => smooth((t - 0.45) / 0.8);
+
+/** A sigh: the chest rises breathing in (to 1), then sinks below rest breathing out (to −1). */
+export const sighLift = (t: number) => smooth(t / 0.9) - 2 * smooth((t - 1.0) / 0.8) + smooth((t - 1.9) / 0.5);

@@ -87,7 +87,7 @@ try {
     };
     if (process.env.OTAKUSOUL_HANDS) {
       // Only the everyday poses of the hands (`OTAKUSOUL_HANDS=1` for all, or a list).
-      const all = ['flinch', 'cheer', 'wave', 'chin', 'cover', 'rubEyes', 'scratch', 'hair', 'cross', 'lean', 'balance'];
+      const all = ['flinch', 'cheer', 'wave', 'chin', 'cover', 'rubEyes', 'scratch', 'hair', 'cross', 'lean', 'balance', 'sigh'];
       const kinds = process.env.OTAKUSOUL_HANDS === '1' ? all : process.env.OTAKUSOUL_HANDS.split(',');
       for (const hands of kinds) {
         await browser.pause(1500);

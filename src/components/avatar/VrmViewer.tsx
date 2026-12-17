@@ -44,6 +44,7 @@ import {
   rpsCurled,
   rpsPump,
   shuffleSway,
+  sighLift,
   stretchArch,
   tuckAt,
   waveSwing,
@@ -866,6 +867,11 @@ export const VrmViewer = ({
             tilt(0.1, 0.08 * handSign);
           } else if (handPose.kind === 'rubEyes' || handPose.kind === 'cover') {
             tilt(0.14, 0);
+          } else if (handPose.kind === 'sigh' && spine) {
+            // In: the chest up, the head a little back; out: both sink, the head drops.
+            const lift = sighLift(handT);
+            tilt(-0.06 * lift, 0, spine);
+            tilt(lift > 0 ? -0.06 * lift : -0.16 * lift, 0);
           } else if (handPose.kind === 'balance' && spine) {
             // Leaning against the pull, wobbling a little.
             tilt(0.04, (handPose.side === 'left' ? -1 : 1) * (0.1 + 0.05 * Math.sin(elapsed * 9)), spine);

@@ -123,6 +123,8 @@ const BUSY_MS = 20_000;
 const BUSY_POINTER_REST_MS = 10_000;
 /** A loud sound startles it at most this often (ms). */
 const STARTLE_GAP_MS = 60_000;
+/** A sigh breathes out between these (s, see `sighLift` in `handTimeline.ts`). */
+const SIGH_OUT_S = [1.0, 1.9] as const;
 /** A wobble on a moving window starts at most this often (ms). */
 const WOBBLE_GAP_MS = 1400;
 /** Rock-paper-scissors: it looks at the hand it shows this long (ms). */
@@ -446,6 +448,8 @@ export class PetBehavior {
     if (this.mode !== 'idle' || this.attending || this.focused || this.peeking || this.action?.come) return false;
     this.react(now, need === 'hunger' ? 'relaxed' : 'neutral', 3200, { x: 0, y: 0.15 });
     if (need === 'hunger') this.startHands(now, 'belly');
+    // Bored, a VRM sighs (the chest rises, the head sinks breathing out); the others hop.
+    else if (this.floorSit) this.startHands(now, 'sigh');
     else this.hopUntil = now + HOP_MS;
     this.showFx(now, need === 'hunger' ? 'thinkFood' : 'thinkPlay', 3600);
     if (!ownWords) this.cues.push({ kind: 'bubble', text: need === 'hunger' ? 'hungry' : 'bored' });
@@ -1881,6 +1885,13 @@ export class PetBehavior {
   }
 
   /** The frame of the current mode (and action), before hands, effects and seat pose. */
+  /** Breathing out in a sigh, the mouth opens a little. */
+  private sighMouth(now: number) {
+    if (this.handPose?.kind !== 'sigh') return 0;
+    const t = (now - this.handPose.start) / 1000;
+    return t > SIGH_OUT_S[0] && t < SIGH_OUT_S[1] ? 0.18 * Math.sin((Math.PI * (t - SIGH_OUT_S[0])) / (SIGH_OUT_S[1] - SIGH_OUT_S[0])) : 0;
+  }
+
   private modeFrame(now: number): PetFrame {
     const still = {
       lids: 0,
@@ -1996,6 +2007,7 @@ export class PetBehavior {
       frame.mouth = eatMouth((now - this.eating.start) / 1000);
     }
     frame.hop = now < this.hopUntil && this.mode !== 'dragged';
+    frame.mouth = Math.max(frame.mouth, this.sighMouth(now));
     if (frame.seat !== null) {
       if (this.nextPoseShiftAt === 0 || !Number.isFinite(this.nextPoseShiftAt)) {
         this.nextPoseShiftAt = now + 45_000 + this.random() * 25_000;
