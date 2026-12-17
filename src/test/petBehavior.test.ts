@@ -97,6 +97,13 @@ describe('PetBehavior', () => {
     pet.setIdleActions(false);
     const dozing = run(pet, 0, DOZE_AFTER_MS + 200);
     expect(dozing.frame.mode).toBe('dozing');
+    // Asleep the eyes are shut; just before, the lids were already heavy.
+    expect(dozing.frame.lids).toBe(1);
+    const nodding = new PetBehavior(0, fixed(0.5));
+    nodding.setIdleActions(false);
+    const before = run(nodding, 0, DOZE_AFTER_MS * 0.95).frame;
+    expect(before.mode).toBe('idle');
+    expect(before.lids).toBeGreaterThan(0);
     expect(dozing.cues).toContainEqual({ kind: 'bubble', text: 'doze' });
 
     pet.pointer(DOZE_AFTER_MS + 300);

@@ -199,7 +199,7 @@ export const MmdViewer = ({
       head?.quaternion.multiply(turn.setFromEuler(euler.set(-lookY * 0.12, lookX * 0.25, -lookX * 0.04)));
       upperBody?.quaternion.multiply(turn.setFromEuler(euler.set(Math.sin(elapsed * 1.8) * 0.012 * (1 - animated), 0, 0)));
 
-      setMorph('blink', blink(elapsed));
+      setMorph('blink', Math.max(blink(elapsed), stage.lids.closed));
       for (const [expression, weight] of Object.entries(EXPRESSION_WEIGHTS)) {
         setMorph(expression, emotionRef.current === expression ? weight : 0);
       }

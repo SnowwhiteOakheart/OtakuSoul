@@ -56,6 +56,8 @@ export interface PetFrame {
   expression: string | null;
   /** Where the figure looks (-1…1); null = after the pointer. */
   gaze: Gaze | null;
+  /** Eyelids held down: 0 as usual, 1 shut (asleep); between, drowsy. */
+  lids: number;
   /** Extra mouth opening (yawn), 0…1. */
   mouth: number;
   /** A small jump is running. */

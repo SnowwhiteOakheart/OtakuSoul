@@ -469,6 +469,7 @@ export const VrmViewer = ({
     /** Augen-Mikrosakkaden und weiche Blickrichtung. */
     let nextSaccadeAt = 1.4;
     let eyeTargetYaw = 0;
+    let lidsClosed = 0;
     let eyeTargetPitch = 0;
     let saccadeX = 0;
     let saccadeY = 0;
@@ -1148,7 +1149,9 @@ export const VrmViewer = ({
 
         // Lidschlag dämpfen, wenn fröhliche oder entspannte Mimik die Augen bereits verengt.
         const eyeSquint = Math.max((exprWeights.happy ?? 0) * 0.75, (exprWeights.relaxed ?? 0) * 0.5);
-        em.setValue('blink', blink(elapsed) * (1 - eyeSquint));
+        // Drowsy or asleep (desktop pet) the lids sink slowly; blinking goes on above that.
+        lidsClosed += (stage.lids.closed - lidsClosed) * Math.min(1, delta * 2.5);
+        em.setValue('blink', Math.max(blink(elapsed) * (1 - eyeSquint), lidsClosed));
 
         const target = mouthTarget(audioPlayer.isPlaying() ? audioVisemes : null, isSpeakingRef.current, elapsed);
         const mouthLerp = 1 - Math.exp(-delta * 20);

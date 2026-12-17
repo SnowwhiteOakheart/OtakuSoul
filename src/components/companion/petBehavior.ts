@@ -935,14 +935,15 @@ export class PetBehavior {
    * The last stretch before it dozes off (`DROWSY_SHARE` of the time): sleepy face, eyes low, and
    * every few seconds the head sinks and jerks up. Nothing while the user is busy with it.
    */
-  private drowsyFace(now: number): Partial<Pick<PetFrame, 'expression' | 'gaze'>> {
+  private drowsyFace(now: number): Partial<Pick<PetFrame, 'expression' | 'gaze' | 'lids'>> {
     if (this.focus || this.game || this.plan) return {};
     const after = this.dozeAfter();
     const share = (now - this.lastPointer - after * (1 - DROWSY_SHARE)) / (after * DROWSY_SHARE);
     if (share <= 0) return {};
     // A slow wave whose top is sharp: the head sinks, then snaps back.
     const sink = Math.max(0, Math.sin(now / 1500)) ** 6 * Math.min(1, share * 1.5);
-    return { expression: 'relaxed', gaze: { x: 0, y: -0.25 - 0.55 * sink } };
+    // Heavy lids, nearly shut while the head sinks.
+    return { expression: 'relaxed', gaze: { x: 0, y: -0.25 - 0.55 * sink }, lids: Math.min(1, share) * (0.35 + 0.55 * sink) };
   }
 
   /** Music plays on the computer: the figure looks relaxed and nods on the beats. */
@@ -1862,6 +1863,7 @@ export class PetBehavior {
   /** The frame of the current mode (and action), before hands, effects and seat pose. */
   private modeFrame(now: number): PetFrame {
     const still = {
+      lids: 0,
       mouth: 0,
       hop: false,
       walk: 0 as const,
@@ -1884,7 +1886,7 @@ export class PetBehavior {
         {
           // A figure that can sit on the ground does not sleep standing: it sits down to doze.
           const bed: PetSeat | null = kept ?? (this.floorSit && this.physics && this.grounded && !this.onWindow ? 'floor' : null);
-          frame = { ...still, mode: 'dozing', expression: 'relaxed', gaze: { x: 0, y: -0.8 }, loop: 'sleep', seat: bed, turn: this.seatTurn(bed) };
+          frame = { ...still, mode: 'dozing', expression: 'relaxed', gaze: { x: 0, y: -0.8 }, loop: 'sleep', seat: bed, turn: this.seatTurn(bed), lids: 1 };
         }
         break;
       case 'dragged': {

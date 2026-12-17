@@ -346,6 +346,7 @@ export const Live2DViewer: React.FC<Live2DViewerProps> = ({
           const focus = model.internalModel?.focusController as { focus?: (x: number, y: number) => void } | undefined;
           const figure: PetFigure = {
             mouse: { x: 0, y: 0 },
+            lids: { closed: 0 },
             probe: (x, y, onResult) => {
               // Opaque pixel under the pointer, so the desktop shows through the rest.
               let hit = false;

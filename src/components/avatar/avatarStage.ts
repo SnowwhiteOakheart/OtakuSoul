@@ -32,6 +32,8 @@ export interface AvatarStage {
   camera: THREE.PerspectiveCamera;
   /** Mouse over the viewer in -1…1 (x right, y up). */
   mouse: { x: number; y: number };
+  /** Eyelids held down (desktop pet: 0 open as usual, 1 shut – asleep; between: drowsy). */
+  lids: { closed: number };
   /** Frames the loaded model (head height and top in world units) unless the user moved the camera. */
   frameModel: (headY: number, topY: number) => void;
   resetView: () => void;
@@ -138,7 +140,7 @@ export interface AvatarStage {
 /** What the desktop pet needs of any figure. */
 export type PetFigure = Pick<
   AvatarStage,
-  'mouse' | 'probe' | 'setPaused' | 'setSaver' | 'setFrameRate' | 'addWindowMove' | 'setTurn' | 'setFraming' | 'headLine' | 'handAt'
+  'mouse' | 'lids' | 'probe' | 'setPaused' | 'setSaver' | 'setFrameRate' | 'addWindowMove' | 'setTurn' | 'setFraming' | 'headLine' | 'handAt'
 > &
   Partial<Pick<AvatarStage, 'setAmbientTint' | 'listParts' | 'setHiddenParts' | 'setAccessories' | 'setShadowFloor' | 'setActivity' | 'setHangHold' | 'headNow' | 'mouthNow'>>;
 
@@ -527,6 +529,7 @@ export function createAvatarStage(container: HTMLElement, modelPath: string, opt
     scene,
     camera,
     mouse,
+    lids: { closed: 0 },
     frameModel: (headY, topY) => {
       applyHiddenParts();
       modelTop = topY;

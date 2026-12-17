@@ -318,7 +318,7 @@ export const GltfViewer = ({
       if (face) {
         const preview = previewRef.current && performance.now() < previewRef.current.until ? previewRef.current.key : '';
         if (preview) face.set(preview, 1);
-        face.set('blink', blink(elapsed));
+        face.set('blink', Math.max(blink(elapsed), stage.lids.closed));
         const weight = EXPRESSION_WEIGHTS[emotionRef.current];
         if (weight) face.set(emotionRef.current, weight);
         const target = mouthTarget(audioPlayer.isPlaying() ? audioVisemes : null, isSpeakingRef.current, elapsed);

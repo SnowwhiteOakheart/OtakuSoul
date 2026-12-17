@@ -623,6 +623,7 @@ export const DesktopPet: React.FC = () => {
         const gaze = frame.gaze ?? attention.gaze(now, { pointer: pointerGaze.current, talking: frame.mode === 'talking' });
         stage.mouse.x = gaze.x;
         stage.mouse.y = gaze.y;
+        stage.lids.closed = frame.lids;
       }
       // A yawn opens the mouth through the same path as a voice, but never over a real one.
       if (!speakingRef.current && (frame.mouth > 0.02 || mouthOpen.current)) {
