@@ -161,6 +161,21 @@ const TALK_TONE: Record<PetTalkState, string> = {
 /** Its palm on the pane: window heights from the middle and below the top of the head, and how near counts. */
 const PALM_SPOT = { x: -0.1, below: 0.11, reach: 0.07 };
 
+/**
+ * Where a window's top edge is, seen from the pet (gaze -1…1): over to its side, up when it is
+ * above. Physical pixels, like the scan.
+ */
+function glanceToward(platform: Platform): { x: number; y: number } {
+  const scale = window.devicePixelRatio || 1;
+  const midX = (window.screenX + window.innerWidth / 2) * scale;
+  const eyesY = (window.screenY + window.innerHeight * 0.25) * scale;
+  const dx = (platform.left + platform.right) / 2 - midX;
+  const dy = eyesY - platform.y;
+  const span = window.innerHeight * scale * 2;
+  const clampOne = (v: number) => Math.max(-0.85, Math.min(0.85, v));
+  return { x: clampOne(dx / span), y: clampOne(dy / span) * 0.6 };
+}
+
 export const DesktopPet: React.FC = () => {
   const { t, tEmotion, tOptional, currentLanguage } = useTranslation();
   const { companionState, fetchCompanionState, applyHormoneInteraction: storeHormone, requestToolCall, toggleDesktopPet } =
@@ -196,6 +211,9 @@ export const DesktopPet: React.FC = () => {
   const [behavior] = useState(() => new PetBehavior(performance.now()));
   /** Where it looks while the behaviour leaves the gaze free (not a stare at the pointer). */
   const [attention] = useState(() => new PetAttention());
+  /** The windows of the last scan (ids), to notice a new one, and their edges. */
+  const knownWindows = useRef<Set<string> | null>(null);
+  const lastPlatforms = useRef<Platform[]>([]);
   const { mode, faceOverride, hop, loop, turn, seat, seatPose, hang, recover, eat, hands, fx, build, seatRef, sittingRef, applyFrame } =
     usePetFrame();
   /** Face of the sentence the voice is reading right now. */
@@ -727,6 +745,13 @@ export const DesktopPet: React.FC = () => {
       }),
       listenOwn<Platform[]>(PET_PLATFORMS_EVENT, ({ payload }) => {
         setPlatforms(payload);
+        // A window that was not there before: it glances over (only once the list is known).
+        const before = knownWindows.current;
+        knownWindows.current = new Set(payload.map((p) => p.id));
+        lastPlatforms.current = payload;
+        if (before === null || !prefsRef.current.reactToDesktop || speakingRef.current) return;
+        const fresh = payload.find((p) => !before.has(p.id));
+        if (fresh) behavior.windowSwitched(performance.now(), glanceToward(fresh));
       }),
       listenOwn(PET_HELLO_EVENT, () => {
         void emitTo('main', IS_GUEST_PET ? PET_GUEST_READY_EVENT : PET_READY_EVENT).catch(() => {});
@@ -736,7 +761,11 @@ export const DesktopPet: React.FC = () => {
         // Another window in front (not the pet, not the shell): glance after it.
         const switched = payload.focus !== 0 && focusRef.current !== 0 && payload.focus !== focusRef.current;
         focusRef.current = payload.focus;
-        if (switched && prefsRef.current.reactToDesktop && !speakingRef.current) behavior.windowSwitched(performance.now());
+        if (switched && prefsRef.current.reactToDesktop && !speakingRef.current) {
+          // Windows report their handle as hex (`desktop_windows.rs`); elsewhere it is not found.
+          const front = lastPlatforms.current.find((p) => p.id === payload.focus.toString(16));
+          behavior.windowSwitched(performance.now(), front ? glanceToward(front) : null);
+        }
       }),
       listenOwn<boolean>(PET_MUSIC_EVENT, ({ payload }) => {
         behavior.setMusic(payload && prefsRef.current.reactToDesktop);

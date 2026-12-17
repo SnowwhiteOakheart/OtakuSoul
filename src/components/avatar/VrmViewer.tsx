@@ -863,6 +863,9 @@ export const VrmViewer = ({
             tilt(0.1, 0.08 * handSign);
           } else if (handPose.kind === 'rubEyes' || handPose.kind === 'cover') {
             tilt(0.14, 0);
+          } else if (handPose.kind === 'balance' && spine) {
+            // Leaning against the pull, wobbling a little.
+            tilt(0.04, (handPose.side === 'left' ? -1 : 1) * (0.1 + 0.05 * Math.sin(elapsed * 9)), spine);
           } else if (handPose.kind === 'flinch' && spine) {
             tilt(-0.12, 0, spine);
           } else if (handPose.kind === 'cross' && spine) {
@@ -1008,6 +1011,14 @@ export const VrmViewer = ({
                 .addScaledVector(upAxis, (side === 'right' ? 0.14 : 0.15) * modelHeight)
                 .addScaledVector(eatLeft, -out * 0.04 * modelHeight)
                 .addScaledVector(eatFront, (side === 'right' ? 0.125 : 0.1) * modelHeight);
+            } else if (handPose.kind === 'balance') {
+              // Arms out to the sides, a little up, see-sawing.
+              const seesaw = Math.sin(elapsed * 9) * 0.03 * out;
+              hipsNode
+                .getWorldPosition(handTarget)
+                .addScaledVector(upAxis, (0.24 + seesaw) * modelHeight)
+                .addScaledVector(eatLeft, out * 0.33 * modelHeight)
+                .addScaledVector(eatFront, 0.04 * modelHeight);
             } else if (handPose.kind === 'flinch' || handPose.kind === 'cheer') {
               // Before the chest; cheering the fists come up higher.
               hipsNode

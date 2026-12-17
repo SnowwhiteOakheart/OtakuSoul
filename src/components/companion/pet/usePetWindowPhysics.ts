@@ -81,6 +81,9 @@ interface UsePetWindowPhysicsArgs {
  * Manages the pet window's desktop position, multi-monitor work areas, falling/walking physics,
  * edge sinking, drag settling/throwing, "Komm her" movement and Ctrl+wheel resizing.
  */
+/** Carried sideways further than this in one step (logical px), it wobbles to keep its balance. */
+const RIDE_WOBBLE_PX = 6;
+
 export function usePetWindowPhysics({
   behavior,
   prefsRef,
@@ -369,6 +372,8 @@ export function usePetWindowPhysics({
       else if (behavior.ledge && !result.onLedge) behavior.dropLedge(now);
       const scale = monitorScale.current;
       if (result.wallSpeed) behavior.wallHit(now, result.wallSpeed / scale);
+      // The window under it was pulled away sideways: it keeps its balance.
+      if (result.rode && Math.abs(result.rode) / scale > RIDE_WOBBLE_PX) behavior.wobble(now, result.rode > 0 ? 1 : -1);
       behavior.setGrounded(
         result.grounded,
         now,

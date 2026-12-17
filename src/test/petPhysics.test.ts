@@ -183,6 +183,8 @@ describe('petPhysics on other windows', () => {
     const step = stepBody(standing, size, area, 1 / 30, 0, 1, [moved], true);
     expect(step.body).toMatchObject({ x: 740, y: 260, support: 'editor' });
     expect(step.body.edge).toEqual({ left: 440, right: 1440, y: 700 });
+    // Carried sideways: the figure keeps its balance (`PetBehavior.wobble`).
+    expect(step.rode).toBe(40);
     // Without riding it keeps its place on the screen (the feet are still over the window).
     expect(stepBody(standing, size, area, 1 / 30, 0, 1, [moved]).body).toMatchObject({ x: 700, support: 'editor' });
   });

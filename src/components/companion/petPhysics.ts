@@ -55,6 +55,8 @@ export interface StepResult {
   caught?: boolean;
   onLedge?: boolean;
   climbed?: boolean;
+  /** Carried sideways by the window it stands on in this step (physical px, signed). */
+  rode?: number;
 }
 
 /**
@@ -381,12 +383,14 @@ export function stepBody(
 
   // Still standing where it stood? A window that moved, closed or got covered there is gone.
   let standing: Platform | undefined;
+  let rode = 0;
   if (support !== null) {
     // Riding: the window moved (up, down or sideways, its width the same): it goes along.
     if (ride && edge) {
       const moved = movedEdge(usable, support, edge, feetX());
       if (moved && (moved.dx !== 0 || Math.abs(moved.platform.y - feetY) > SUPPORT_TOLERANCE)) {
         x += moved.dx;
+        rode = moved.dx;
         standing = moved.platform;
       }
     }
@@ -489,5 +493,5 @@ export function stepBody(
     vx = -Math.abs(vx) * WALL_BOUNCE;
   }
   const nextEdge = standing ? { left: standing.left, right: standing.right, y: standing.y } : null;
-  return { body: { x, y, vy, vx, support, edge: nextEdge, ledge: null }, grounded, landed, wall, impact, wallSpeed };
+  return { body: { x, y, vy, vx, support, edge: nextEdge, ledge: null }, grounded, landed, wall, impact, wallSpeed, rode };
 }

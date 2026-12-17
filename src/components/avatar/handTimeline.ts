@@ -30,6 +30,8 @@
  * - `cross`: the arms crossed before the chest (sulking).
  * - `lean`: no hands – the head leans into a stroking hand (`side` = the figure's side the hand is on).
  * - `cheer`: both fists up before the chest, a bounce in the knees (instead of a hop).
+ * - `balance`: the window under it is pulled away – the arms out to the sides, the body leaning
+ *   against the pull (`side` = the figure's side it leans to).
  *
  * Times in seconds since the pose started; `carry` and `read` last until the behaviour ends them.
  */
@@ -57,7 +59,8 @@ export type HandPoseKind =
   | 'hair'
   | 'cross'
   | 'lean'
-  | 'cheer';
+  | 'cheer'
+  | 'balance';
 
 /** Poses of one hand (the right one unless `side` says otherwise). */
 export const ONE_HANDED: readonly HandPoseKind[] = ['belly', 'carry', 'knock', 'five', 'draw', 'palm', 'rps', 'rubEyes', 'cover', 'wave', 'chin', 'scratch', 'hair'];
@@ -130,6 +133,7 @@ export const HAND_POSE_S: Record<HandPoseKind, number> = {
   cross: 3.4,
   lean: 3,
   cheer: 1.3,
+  balance: 1.6,
 };
 
 const smooth = (x: number) => {

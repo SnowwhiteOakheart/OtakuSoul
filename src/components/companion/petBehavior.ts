@@ -112,6 +112,8 @@ const DURATION: Record<PetAction, number> = {
 const POKE_MEMORY_MS = 7000;
 /** The last share of the time before dozing in which it is visibly sleepy. */
 const DROWSY_SHARE = 0.25;
+/** Before a walk of its own it looks that way this long (ms). */
+const WALK_LOOK_MS = 450;
 /** Sulking it turns this far away from the hand that poked it (radians). */
 const SULK_TURN = 0.75;
 
@@ -130,6 +132,8 @@ interface RunningAction {
   gazes?: Gaze[];
   /** Direction of `walk`. */
   direction?: -1 | 1;
+  /** A walk of its own starts with a look that way, then the turn, then the first step (ms). */
+  setOff?: number;
   /** A walk to the pointer ("Komm her"), ended by `arrived`. */
   come?: boolean;
   /** A walk to the window's corner to sit there: as an action, to read, or kept by the menu. */
@@ -902,12 +906,27 @@ export class PetBehavior {
   }
 
   /** Another window came to the front: a quick glance after it (not more often than every 8 s). */
-  windowSwitched(now: number) {
+  windowSwitched(now: number, toward: { x: number; y: number } | null = null) {
     // Reading in focus it does not look up (it would get up and sit down anew).
     if (this.mode !== 'idle' || this.saving || this.focused || now - this.lastGlance < GLANCE_GAP_MS) return;
     this.lastGlance = now;
-    const side = this.random() < 0.5 ? -1 : 1;
-    this.react(now, null, GLANCE_MS, { x: side * 0.7, y: 0.05 });
+    // Over to where the window is, when the caller knows it; else to one side.
+    const gaze = toward ?? { x: (this.random() < 0.5 ? -1 : 1) * 0.7, y: 0.05 };
+    this.react(now, null, GLANCE_MS, gaze);
+  }
+
+  /**
+   * The window it stands on is pulled sideways (`direction` = the way it goes): standing, it
+   * throws its arms out (VRM) and looks at its feet, a little alarmed; seated it holds on.
+   */
+  wobble(now: number, direction: -1 | 1) {
+    if (this.mode === 'dragged' || this.mode === 'falling' || this.mode === 'dozing' || this.eating) return;
+    if (this.action?.kind === 'sit' || this.keptSeat) return;
+    const running = this.handPose?.kind === 'balance' && now < this.handPose.start + HAND_POSE_S.balance * 1000 - 400;
+    if (running) return;
+    this.react(now, 'surprised', HAND_POSE_S.balance * 1000, { x: -direction * 0.2, y: -0.6 });
+    if (this.floorSit) this.startHands(now, 'balance', direction === 1 ? 'left' : 'right');
+    else this.hopUntil = now + HOP_MS;
   }
 
   /** Power-saving: no random actions (dozing and reactions to the user stay). */
@@ -1462,6 +1481,7 @@ export class PetBehavior {
     if (kind === 'walk') {
       action.direction = this.random() < 0.5 ? -1 : 1;
       action.end = now + WALK_MS[0] + this.random() * (WALK_MS[1] - WALK_MS[0]);
+      action.setOff = now + WALK_LOOK_MS;
     }
     if (kind === 'sit' && this.toCorner(now, 'sit')) return;
     if (kind === 'sit' || kind === 'sitFloor') {
@@ -1817,7 +1837,8 @@ export class PetBehavior {
         frame = { ...still, mode: 'talking', expression: null, gaze: null, loop: 'talk', seat: kept, turn: this.seatTurn(kept) };
         break;
       default: {
-        const direction = this.action?.kind === 'walk' ? (this.action.direction ?? 0) : 0;
+        const setting = this.action?.kind === 'walk' && now < (this.action.setOff ?? 0);
+        const direction = this.action?.kind === 'walk' && !setting ? (this.action.direction ?? 0) : 0;
         // On an edge a VRM figure sits with its own pose; others play their sitting motion.
         const edge = this.action?.kind === 'sit';
         const sitting = edge && !this.floorSit;
@@ -1836,7 +1857,8 @@ export class PetBehavior {
           seat,
           walk: direction,
           pace: this.action?.pace ?? 1,
-          turn: direction ? direction * WALK_TURN : social && !seat ? social.side * SOCIAL_TURN : this.seatTurn(seat),
+          // Setting off the eyes lead (at once), the body turns after them (the turn is damped).
+          turn: direction || setting ? (this.action?.direction ?? 0) * WALK_TURN : social && !seat ? social.side * SOCIAL_TURN : this.seatTurn(seat),
           // Music without anything else to do: it dances (with a dance motion; otherwise it nods along).
           loop: direction ? 'walk' : sitting ? 'sit' : swaying ? 'dance' : social?.act === 'talk' ? 'talk' : null,
         };
