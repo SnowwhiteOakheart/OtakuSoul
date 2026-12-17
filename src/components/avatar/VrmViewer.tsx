@@ -851,8 +851,10 @@ export const VrmViewer = ({
           }
           // The everyday poses: the head and the back go with the hands.
           const handSign = (handPose.side ?? 'right') === 'right' ? -1 : 1;
+          // Nodding flips with the rig's facing (`forFacing`); the sideways tilt does not (checked
+          // on a VRM 0.x and a 1.0 figure).
           const tilt = (x: number, z: number, bone = head) =>
-            bone.quaternion.multiply(poseQuaternion.setFromEuler(poseEuler.set(x * handShare * leftArmDirection, 0, z * handShare * leftArmDirection)));
+            bone.quaternion.multiply(poseQuaternion.setFromEuler(poseEuler.set(x * handShare * leftArmDirection, 0, z * handShare)));
           if (handPose.kind === 'lean') {
             // Into the stroking hand: the head tilts towards it, a little up, the eyes closing (face).
             tilt(-0.08, 0.26 * (handPose.side === 'left' ? -1 : 1));

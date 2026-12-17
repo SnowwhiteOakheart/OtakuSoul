@@ -7,7 +7,7 @@
 // leaves the ground as in a jump and lands (`air`); last it catches an edge and climbs up (`ledge`).
 // Not part of `npm run e2e`; run with `node e2e/local-pet-edge.mjs` after `npm run e2e:build`
 // (`OTAKUSOUL_AVATAR=part-of-name` for other models, `OTAKUSOUL_SHOTS=<folder>` for the output).
-import { mkdirSync } from 'node:fs';
+import { mkdirSync, readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { launch } from './harness.mjs';
 
@@ -35,14 +35,23 @@ const sitCurve = (u) => {
   return x * x * x * (x * (x * 6 - 15) + 10);
 };
 
-const state = (model) => ({
+const state = (model, motions = []) => ({
   characterName: 'Test', modelPath: model.path,
-  emotion: 'neutral', expression: 'neutral', motions: [], gesture: null, appLanguage: 'de', theme: 'obsidian',
+  emotion: 'neutral', expression: 'neutral', motions, gesture: null, appLanguage: 'de', theme: 'obsidian',
   colorMode: 'dark', thinking: false,
 });
 const prefs = (pose) => ({ batterySaver: false, physics: false, idleActions: false, pose, frameRate: 30, chatBubbles: false });
 
-const { browser, close } = await launch({ avatar_mode: '3d' });
+// `OTAKUSOUL_PACK=<folder>`: with the motion pack from that folder (VRMA files and `roles.json`).
+const pack = process.env.OTAKUSOUL_PACK;
+const homeFiles = pack
+  ? Object.fromEntries(
+      readdirSync(pack)
+        .filter((file) => /\.(vrma|json)$/i.test(file) && file !== 'model_faces.json')
+        .map((file) => [path.join('data', 'animations', file), readFileSync(path.join(pack, file))]),
+    )
+  : {};
+const { browser, close } = await launch({ avatar_mode: '3d' }, { homeFiles });
 // oxlint-disable-next-line no-underscore-dangle -- Tauri IPC in a disposable profile
 const invoke = (command, args = {}) => browser.execute((cmd, payload) => window.__TAURI_INTERNALS__.invoke(cmd, payload), command, args);
 const emit = (event, payload) => invoke('plugin:event|emit', { event, payload });
@@ -51,12 +60,13 @@ try {
   for (const file of models) {
     const name = path.basename(file).replace(/\.[^.]+$/, '');
     const model = await invoke('import_vrm_model', { sourcePath: file });
+    const motions = pack ? await invoke('scan_avatar_motions') : [];
     await browser.execute((p) => localStorage.setItem('otakusoul.desktopPetPrefs', JSON.stringify(p)), prefs('stand'));
     await browser.setWindowSize(300, 440);
     await browser.execute(() => window.location.assign(`${window.location.pathname}?pet=true`));
     await browser.$('[data-desktop-pet]').waitForExist({ timeout: 30_000, timeoutMsg: 'Pet-Oberfläche fehlt' });
     await browser.waitUntil(async () => {
-      await emit('pet:state', state(model));
+      await emit('pet:state', state(model, motions));
       return browser.$('[data-motions]').isExisting();
     }, { timeout: 60_000, interval: 1000, timeoutMsg: `${name}: lädt nicht` });
     await emit('pet:test-hang', { onEdge: true });
