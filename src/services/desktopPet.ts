@@ -1,3 +1,4 @@
+import type { HandPoseKind } from '../components/avatar/handTimeline';
 import type { PetCharacter } from '../components/companion/pet/petCard';
 import type { PetTalkState } from './petConversation';
 import { LIVELINESS, type Liveliness } from '../components/companion/pet/petTemperament';
@@ -82,6 +83,9 @@ export interface PetTestHang {
   knock?: boolean;
   /** Instead: something on the pane (breath and a heart, the nose, the palm). */
   pane?: 'breath' | 'nose' | 'palm';
+  /** Instead: a pose of the hands as the behaviour would start it (everyday poses, `handTimeline.ts`). */
+  hands?: HandPoseKind;
+  side?: 'left' | 'right';
 }
 
 /** Backend → pet: a fullscreen window or the lock screen is in front (Windows only). */

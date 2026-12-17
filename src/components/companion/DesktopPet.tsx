@@ -37,6 +37,7 @@ import {
   type PetDrive,
   type PetBubbleCue,
   type TouchZone,
+  type TouchReaction,
 } from './petBehavior';
 import type { GestureRequest, LoopRole } from '../../utils/avatarGestures';
 import type { MotionPackItem } from '../../types/generated/MotionPackItem';
@@ -967,12 +968,20 @@ export const DesktopPet: React.FC = () => {
     return () => window.clearInterval(timer);
   }, [statusOpen, fetchCompanionState]);
 
-  const pat = async (zone: TouchZone = 'head') => {
-    behavior.pat(performance.now(), zone);
-    const replies =
-      zone === 'head' ? [t('pet.headpatReply1'), t('pet.headpatReply2')] : [t('pet.pokeReply1'), t('pet.pokeReply2')];
-    if (!IS_GUEST_PET) say(replies[Math.floor(Math.random() * replies.length)]!);
-    life.care(zone === 'head' ? 'pat' : 'play');
+  const pat = async (zone: TouchZone = 'head', side: -1 | 1 = 1) => {
+    const took = behavior.pat(performance.now(), zone, side);
+    const replies: Record<TouchReaction, string[]> = {
+      blush: [t('pet.headpatReply1'), t('pet.headpatReply2')],
+      melt: [t('pet.patMelt1'), t('pet.patMelt2')],
+      startle: [t('pet.pokeReply1'), t('pet.pokeReply2')],
+      annoyed: [t('pet.pokeAnnoyed1'), t('pet.pokeAnnoyed2')],
+      sulk: [t('pet.pokeSulk1'), t('pet.pokeSulk2')],
+      woken: [t('pet.wokenTouch1'), t('pet.wokenTouch2')],
+    };
+    const words = replies[took];
+    if (!IS_GUEST_PET) say(words[Math.floor(Math.random() * words.length)]!);
+    // Pokes it minds are no play (and no bond points).
+    if (took !== 'annoyed' && took !== 'sulk') life.care(zone === 'head' ? 'pat' : 'play');
     await applyHormoneInteraction(zone === 'head' ? 'headpat' : 'poke');
   };
 

@@ -105,7 +105,19 @@ const DURATION: Record<PetAction, number> = {
   visit: 400,
   kick: 900,
   social: 1000,
+  fidget: 2600,
 };
+
+/** Touches within this long belong together: pokes add up, strokes deepen (ms). */
+const POKE_MEMORY_MS = 7000;
+/** The last share of the time before dozing in which it is visibly sleepy. */
+const DROWSY_SHARE = 0.25;
+/** Sulking it turns this far away from the hand that poked it (radians). */
+const SULK_TURN = 0.75;
+
+/** How the figure took a touch (`PetBehavior.pat`); the pet window picks the words. */
+export type TouchReaction = 'blush' | 'melt' | 'startle' | 'annoyed' | 'sulk' | 'woken';
+const PAT_STREAK_MS = 4500;
 
 /** The action it did last counts only this much in the next choice. */
 const REPEAT_SHARE = 0.25;
@@ -147,6 +159,12 @@ export class PetBehavior {
   private modeUntil = 0;
   private reactExpression: string | null = null;
   private reactGaze: Gaze | null = null;
+  /** Turned away while it reacts (sulking), radians; 0 = as usual. */
+  private reactTurn = 0;
+  /** Recent pokes and the strokes on the head in a row. */
+  private pokes: number[] = [];
+  private patStreak = 0;
+  private patLast = Number.NEGATIVE_INFINITY;
   private lastPointer: number;
   private nextActionAt: number;
   private action: RunningAction | null = null;
@@ -312,6 +330,7 @@ export class PetBehavior {
     this.modeUntil = now + ms;
     this.reactExpression = expression;
     this.reactGaze = gaze;
+    this.reactTurn = 0;
     this.action = null;
     this.nextActionAt = Math.max(this.nextActionAt, now + ms + this.gap());
   }
@@ -320,6 +339,20 @@ export class PetBehavior {
   private startHands(now: number, kind: HandPoseKind, side?: PetHands['side']) {
     this.handId += 1;
     this.handPose = { kind, id: this.handId, start: now, side };
+  }
+
+  /**
+   * A small bodily reaction: a VRM moves its own body (`kind` – a cheer, a flinch, a wave);
+   * figures without the poses hop as before.
+   */
+  private body(now: number, kind: 'cheer' | 'flinch' | 'wave') {
+    if (this.floorSit) this.startHands(now, kind);
+    else this.hopUntil = now + HOP_MS;
+  }
+
+  /** Pose checks only (`pet:test-hang` with `hands`): starts a pose of the hands as it is. */
+  showHands(now: number, kind: HandPoseKind, side?: PetHands['side']) {
+    this.startHands(now, kind, side);
   }
 
   /** Shows an effect for `ms`. */
@@ -338,7 +371,7 @@ export class PetBehavior {
     if (this.mode === 'dozing') this.mode = 'idle';
     if (this.mode === 'dragged' || this.mode === 'falling') return;
     this.react(now, 'happy', 1800, { x: 0, y: 0.1 });
-    this.hopUntil = now + HOP_MS;
+    this.body(now, 'cheer');
     this.showFx(now, 'hearts', 2600);
     this.cues.push({ kind: 'gesture', role: 'happy' });
   }
@@ -352,7 +385,7 @@ export class PetBehavior {
     if (this.mode === 'dozing') this.mode = 'idle';
     if (this.mode === 'dragged' || this.mode === 'falling' || this.onLedge) return;
     this.react(now, 'happy', 1800, { x: 0, y: 0.1 });
-    this.hopUntil = now + HOP_MS;
+    this.body(now, 'wave');
     this.cues.push({ kind: 'gesture', role: 'greeting' });
     if (warm) this.showFx(now, 'hearts', 2400);
   }
@@ -361,6 +394,7 @@ export class PetBehavior {
   farewell(now: number) {
     if (this.mode === 'dozing') this.mode = 'idle';
     this.react(now, 'happy', 1500, { x: 0, y: 0.1 });
+    if (this.floorSit) this.startHands(now, 'wave');
     this.cues.push({ kind: 'gesture', role: 'greeting' });
   }
 
@@ -370,7 +404,7 @@ export class PetBehavior {
     if (this.mode === 'dozing') this.mode = 'idle';
     if (this.mode === 'dragged' || this.mode === 'falling' || this.onLedge) return;
     this.react(now, 'happy', 1800, { x: 0, y: 0.1 });
-    this.hopUntil = now + HOP_MS;
+    this.body(now, 'cheer');
     this.showFx(now, 'confetti', 2400);
     this.cues.push({ kind: 'gesture', role: 'happy' });
   }
@@ -597,8 +631,8 @@ export class PetBehavior {
   pointer(now: number) {
     this.lastPointer = now;
     if (this.mode === 'dozing') {
-      this.react(now, 'surprised');
-      this.hopUntil = now + HOP_MS;
+      // Woken it is drowsy, not startled: heavy eyes, a hand rubbing them (VRM).
+      this.wake(now);
       this.cues.push({ kind: 'bubble', text: 'wake' });
       this.cues.push({ kind: 'event', event: 'woke' });
     }
@@ -701,27 +735,85 @@ export class PetBehavior {
   }
 
   /**
-   * Touched by the user: on the head it blushes and lowers its eyes, elsewhere it startles
-   * with a little jump.
+   * Touched by the user, with memory of the touches just before. On the head it blushes and lowers
+   * its eyes; stroked on and on it melts and leans into the hand. Poked it startles, poked again
+   * it gets cross and at last turns away sulking with its arms crossed. Asleep it wakes drowsy.
+   * `side` is where the touch was (screen: -1 left, 1 right). Returns how it took it (the caller
+   * picks the words).
    */
-  pat(now: number, zone: TouchZone = 'head') {
+  pat(now: number, zone: TouchZone = 'head', side: -1 | 1 = 1): TouchReaction {
     this.lastPointer = now;
+    if (this.mode === 'dozing') {
+      this.wake(now);
+      return 'woken';
+    }
     if (zone === 'head') {
+      this.patStreak = now - this.patLast < PAT_STREAK_MS ? this.patStreak + 1 : 1;
+      this.patLast = now;
+      this.pokes = [];
+      if (this.patStreak >= 3) {
+        // Stroked on: eyes closed, leaning into the hand.
+        this.react(now, 'relaxed', 3000, { x: side * 0.15, y: -0.3 });
+        // The figure faces the user: a hand on the right of the screen is at its left.
+        if (this.floorSit) this.startHands(now, 'lean', side === 1 ? 'left' : 'right');
+        if (this.affection >= 2) this.showFx(now, 'hearts', 2000);
+        return 'melt';
+      }
       this.react(now, 'blush', 2200, { x: 0, y: -0.35 });
       this.cues.push({ kind: 'gesture', role: 'happy' });
       // Fond of the user, little hearts go up.
       if (this.affection >= 4) this.showFx(now, 'hearts', 2000);
-    } else {
-      this.react(now, 'surprised', 900);
-      this.hopUntil = now + HOP_MS;
+      return 'blush';
     }
+    this.pokes = [...this.pokes.filter((at) => now - at < POKE_MEMORY_MS), now];
+    // Patient natures take one more before they mind.
+    const patience = this.traits.patience > 1.1 ? 1 : 0;
+    const count = this.pokes.length - patience;
+    if (count >= 4) {
+      // Enough: it turns away from the hand, arms crossed, cross for a while.
+      this.react(now, 'angry', 3400, { x: -side * 0.55, y: 0.05 });
+      this.reactTurn = -side * SULK_TURN;
+      if (this.floorSit) this.startHands(now, 'cross');
+      this.pokes = [];
+      return 'sulk';
+    }
+    if (count === 3) {
+      this.react(now, 'angry', 1500, { x: side * 0.3, y: 0 });
+      this.body(now, 'flinch');
+      return 'annoyed';
+    }
+    this.react(now, 'surprised', 900, { x: side * 0.4, y: 0 });
+    this.body(now, 'flinch');
+    return 'startle';
+  }
+
+  /** Woken from a doze: drowsy, a hand rubbing the eyes (VRM), not a startled jump. */
+  private wake(now: number) {
+    this.react(now, 'relaxed', 2600, { x: 0, y: -0.25 });
+    if (this.floorSit) this.startHands(now, 'rubEyes');
+    else this.hopUntil = now + HOP_MS;
+  }
+
+  /** Something small with its own hands, chosen by how it feels (`fidget` action). */
+  private fidget(now: number) {
+    const { fatigue, night } = this.drive;
+    const kind =
+      this.pick<HandPoseKind>([
+        ['rubEyes', 1 + above(fatigue) * 3 + (night ? 2 : 0)],
+        ['hair', 2.5],
+        ['scratch', 1.5],
+        ['cross', 1 + this.boredom * 3],
+      ]) ?? 'hair';
+    // The hair on either side by turns (no extra chance: the sequence of choices stays as it was).
+    this.startHands(now, kind, kind === 'hair' && this.handId % 2 === 0 ? 'left' : undefined);
+    return HAND_POSE_S[kind] * 1000;
   }
 
   /** A quick click on a hand: a high five – delight, a little jump and a wave. */
   highFive(now: number) {
     this.lastPointer = now;
     this.react(now, 'happy', 1500, { x: 0, y: 0.1 });
-    this.hopUntil = now + HOP_MS;
+    this.body(now, 'cheer');
     this.cues.push({ kind: 'gesture', role: 'greeting' });
   }
 
@@ -730,7 +822,7 @@ export class PetBehavior {
     this.lastPointer = now;
     if (this.mode === 'dozing') this.mode = 'idle';
     this.react(now, 'happy', 1600, { x: 0, y: 0.1 });
-    this.hopUntil = now + HOP_MS;
+    this.body(now, 'wave');
     this.cues.push({ kind: 'gesture', role: 'greeting' });
   }
 
@@ -783,6 +875,20 @@ export class PetBehavior {
   private dozeAfter() {
     const { fatigue, night } = this.drive;
     return DOZE_AFTER_MS * (1 - 0.6 * above(fatigue)) * (night ? 0.5 : 1) * this.traits.awake * (this.urges ? 1.2 - 0.6 * this.urges.rest : 1);
+  }
+
+  /**
+   * The last stretch before it dozes off (`DROWSY_SHARE` of the time): sleepy face, eyes low, and
+   * every few seconds the head sinks and jerks up. Nothing while the user is busy with it.
+   */
+  private drowsyFace(now: number): Partial<Pick<PetFrame, 'expression' | 'gaze'>> {
+    if (this.focus || this.game || this.plan) return {};
+    const after = this.dozeAfter();
+    const share = (now - this.lastPointer - after * (1 - DROWSY_SHARE)) / (after * DROWSY_SHARE);
+    if (share <= 0) return {};
+    // A slow wave whose top is sharp: the head sinks, then snaps back.
+    const sink = Math.max(0, Math.sin(now / 1500)) ** 6 * Math.min(1, share * 1.5);
+    return { expression: 'relaxed', gaze: { x: 0, y: -0.25 - 0.55 * sink } };
   }
 
   /** Music plays on the computer: the figure looks relaxed and nods on the beats. */
@@ -1037,7 +1143,7 @@ export class PetBehavior {
     if (this.action?.chase) {
       this.action = null;
       this.react(now, 'happy', 1300, { x: 0, y: 0.2 });
-      this.hopUntil = now + HOP_MS;
+      this.body(now, 'cheer');
       this.cues.push({ kind: 'bubble', text: 'caught' });
       this.cues.push({ kind: 'gesture', role: 'happy' });
       this.cues.push({ kind: 'play' });
@@ -1047,7 +1153,7 @@ export class PetBehavior {
     if (this.action?.come) this.action = null;
     if (this.mode === 'dozing') this.mode = 'idle';
     this.nextActionAt = now + this.gap();
-    this.hopUntil = now + HOP_MS;
+    this.body(now, 'wave');
     this.cues.push({ kind: 'gesture', role: 'greeting' });
   }
 
@@ -1284,7 +1390,8 @@ export class PetBehavior {
   private playAlong(now: number, act: SocialAct, ms: number, side: -1 | 1) {
     this.action = { kind: 'social', start: now, end: now + ms, social: { act, side } };
     if (act === 'wave') this.cues.push({ kind: 'gesture', role: 'greeting' });
-    if (act === 'laugh' || act === 'startled') this.hopUntil = now + HOP_MS;
+    if (act === 'laugh') this.body(now, 'cheer');
+    if (act === 'startled') this.body(now, 'flinch');
     if (act === 'laugh') this.cues.push({ kind: 'gesture', role: 'happy' });
     if (act === 'talk') this.showFx(now, 'chatter', ms);
     if (act === 'fond') this.showFx(now, 'hearts', 2000);
@@ -1323,6 +1430,8 @@ export class PetBehavior {
       ['wave', 10 * (night ? 0.4 : 1) * (1 + this.affection * 0.15)],
       ['think', 15],
       ['nod', 10],
+      // Small things with its own hands (VRM): hair, an itch, rubbing tired eyes, arms crossed.
+      ['fidget', this.floorSit ? 14 * (1 + above(fatigue) + this.boredom) : 0],
       ['walk', free && this.physics && this.grounded ? 30 * lively : 0],
       // On a window's edge it sits with the legs hanging (own pose, or a sitting motion) …
       ['sit', free && this.physics && this.onWindow && (this.sitMotion || this.floorSit) ? 25 : 0],
@@ -1378,7 +1487,12 @@ export class PetBehavior {
       // Not alone: it looks over to the other pet.
       if (this.peerSide && this.random() < 0.6) action.gazes[0] = { x: this.peerSide * 0.85, y: 0.05 };
     }
-    if (kind === 'hop' || kind === 'wave') this.hopUntil = now + HOP_MS;
+    if (kind === 'hop') this.hopUntil = now + HOP_MS;
+    // A VRM waves, covers its yawn and thinks with a hand at the chin; the others hop or play clips.
+    if (kind === 'wave') this.body(now, 'wave');
+    if (kind === 'yawn' && this.floorSit) this.startHands(now, 'cover');
+    if (kind === 'think' && this.floorSit) this.startHands(now, 'chin');
+    if (kind === 'fidget') action.end = now + this.fidget(now);
     if (kind === 'jump') {
       // A VRM crouches first (the caller launches at `JUMP_CROUCH_S`).
       if (this.floorSit) this.startHands(now, 'jump');
@@ -1546,7 +1660,7 @@ export class PetBehavior {
       this.cues.push({ kind: 'give', home: this.ballHome });
       if (this.ballHome) {
         this.react(now, 'happy', REACT_MS);
-        this.hopUntil = now + HOP_MS;
+        this.body(now, 'cheer');
         this.cues.push({ kind: 'play' });
       }
     }
@@ -1632,7 +1746,7 @@ export class PetBehavior {
           this.react(now, 'relaxed', 1000, { x: 0, y: 0.1 });
         } else {
           this.react(now, 'happy', eating.taste === 'favorite' ? 1800 : 1200, { x: 0, y: 0.1 });
-          this.hopUntil = now + HOP_MS;
+          this.body(now, 'cheer');
           this.cues.push({ kind: 'gesture', role: 'happy' });
           if (eating.taste === 'favorite') this.showFx(now, 'hearts', 2400);
         }
@@ -1690,7 +1804,14 @@ export class PetBehavior {
           ? { ...still, mode: 'reacting', ...this.recoverFrame(now, this.recovering) }
           : this.hang
             ? { ...still, mode: 'reacting', expression: 'surprised', gaze: { x: 0, y: -0.6 }, ...this.hangFrame() }
-            : { ...still, mode: 'reacting', expression: this.reactExpression, gaze: this.reactGaze, seat: kept, turn: this.seatTurn(kept) };
+            : {
+                ...still,
+                mode: 'reacting',
+                expression: this.reactExpression,
+                gaze: this.reactGaze,
+                seat: kept,
+                turn: this.reactTurn && !kept ? this.reactTurn : this.seatTurn(kept),
+              };
         break;
       case 'talking':
         frame = { ...still, mode: 'talking', expression: null, gaze: null, loop: 'talk', seat: kept, turn: this.seatTurn(kept) };
@@ -1709,6 +1830,8 @@ export class PetBehavior {
           ...this.actionFrame(now),
           // Listening to music: relaxed, the head dips on each beat.
           ...(swaying ? { expression: 'relaxed', gaze: now < this.beatUntil ? { x: 0, y: -0.55 } : null } : {}),
+          // Nodding off: heavy-lidded, the head sinking now and then and jerking up again.
+          ...(!swaying && !this.action ? this.drowsyFace(now) : {}),
           mode: direction ? 'walking' : sitting || seat ? 'sitting' : 'idle',
           seat,
           walk: direction,

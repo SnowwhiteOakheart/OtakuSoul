@@ -42,7 +42,8 @@ export type PetAction =
   | 'jump'
   | 'visit'
   | 'kick'
-  | 'social';
+  | 'social'
+  | 'fidget';
 
 export interface Gaze {
   x: number;

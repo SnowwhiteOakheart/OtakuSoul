@@ -23,6 +23,8 @@ export function applyTestHang(
     behavior.setIdleActions(true);
     behavior.pane(now, payload.pane);
     behavior.setIdleActions(false);
+  } else if (payload.hands) {
+    behavior.showHands(now, payload.hands, payload.side);
   } else if (payload.knock) {
     behavior.setIdleActions(true);
     behavior.knock(now);

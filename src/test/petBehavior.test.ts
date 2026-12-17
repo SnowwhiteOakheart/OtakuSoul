@@ -92,7 +92,7 @@ describe('PetBehavior', () => {
     expect(cues).toEqual([]);
   });
 
-  it('dozes off without pointer and wakes up surprised', () => {
+  it('dozes off without pointer and wakes up drowsy', () => {
     const pet = new PetBehavior(0, fixed(0.5));
     pet.setIdleActions(false);
     const dozing = run(pet, 0, DOZE_AFTER_MS + 200);
@@ -101,9 +101,38 @@ describe('PetBehavior', () => {
 
     pet.pointer(DOZE_AFTER_MS + 300);
     const woke = pet.tick(DOZE_AFTER_MS + 300);
-    expect(woke.frame).toMatchObject({ mode: 'reacting', expression: 'surprised', hop: true });
+    expect(woke.frame).toMatchObject({ mode: 'reacting', expression: 'relaxed', hop: true });
     expect(woke.cues).toContainEqual({ kind: 'bubble', text: 'wake' });
     expect(run(pet, DOZE_AFTER_MS + 400, DOZE_AFTER_MS + 3000).frame.mode).toBe('idle');
+  });
+
+  it('remembers touches: pokes add up to sulking, strokes deepen, asleep it wakes drowsy', () => {
+    const pet = new PetBehavior(0, fixed(0.5));
+    pet.setIdleActions(false);
+    pet.setFloorSit(true);
+    expect(pet.pat(1000, 'body', 1)).toBe('startle');
+    expect(pet.tick(1000).frame.hands?.kind).toBe('flinch');
+    expect(pet.pat(2000, 'body', 1)).toBe('startle');
+    expect(pet.pat(3000, 'body', 1)).toBe('annoyed');
+    expect(pet.pat(4000, 'body', 1)).toBe('sulk');
+    const sulking = pet.tick(4100).frame;
+    expect(sulking).toMatchObject({ expression: 'angry', hands: { kind: 'cross' } });
+    // Turned away from the hand on the right.
+    expect(sulking.turn).toBeLessThan(0);
+    // Long after, a poke is a surprise again.
+    expect(pet.pat(20_000, 'body', 1)).toBe('startle');
+
+    expect(pet.pat(30_000, 'head', -1)).toBe('blush');
+    expect(pet.pat(31_000, 'head', -1)).toBe('blush');
+    expect(pet.pat(32_000, 'head', -1)).toBe('melt');
+    expect(pet.tick(32_100).frame.hands).toMatchObject({ kind: 'lean', side: 'right' });
+
+    const sleepy = new PetBehavior(0, fixed(0.5));
+    sleepy.setIdleActions(false);
+    sleepy.setFloorSit(true);
+    run(sleepy, 0, DOZE_AFTER_MS + 200);
+    expect(sleepy.pat(DOZE_AFTER_MS + 300, 'body')).toBe('woken');
+    expect(sleepy.tick(DOZE_AFTER_MS + 300).frame).toMatchObject({ expression: 'relaxed', hands: { kind: 'rubEyes' } });
   });
 
   it('dozes off sooner when tired or at night', () => {
@@ -423,6 +452,8 @@ describe('PetBehavior on the desktop floor', () => {
       return vals[step++ % vals.length]!;
     });
     shifting.setFloorSit(true);
+    // Only the seat's own changes draw from the scripted sequence.
+    shifting.setIdleActions(false);
     shifting.setPose('sit');
     const first = shifting.tick(100).frame.seatPose;
     const later = run(shifting, 200, 75_000).frame.seatPose;

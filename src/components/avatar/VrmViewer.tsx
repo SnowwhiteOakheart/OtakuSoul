@@ -29,7 +29,26 @@ import {
 } from './sitTimeline';
 import { reachWithArm } from './armReach';
 import { eatReach, type PetEat } from './eatTimeline';
-import { climbLift, drawn, fivePress, handWeight, heartAt, jumpCrouch, kickLift, knockPress, rpsCurled, rpsPump, shuffleSway, stretchArch, type PetHands } from './handTimeline';
+import {
+  climbLift,
+  drawn,
+  fivePress,
+  handWeight,
+  heartAt,
+  jumpCrouch,
+  kickLift,
+  kneeDip,
+  knockPress,
+  NO_HANDS,
+  ONE_HANDED,
+  rpsCurled,
+  rpsPump,
+  shuffleSway,
+  stretchArch,
+  tuckAt,
+  waveSwing,
+  type PetHands,
+} from './handTimeline';
 import { FLOOR_CUPS, PLACE_MS, handHeight, placeMotion, swapMotion } from '../../games/shells';
 import { HangRig, isSkirtJoint } from './petHang';
 import { GaitMeter } from './gait';
@@ -742,7 +761,9 @@ export const VrmViewer = ({
       const give = landGive(elapsed - landStart);
       // Crouching before a jump.
       const crouch = handPose?.kind === 'jump' ? jumpCrouch(handT) * handShare : 0;
-      const low = Math.max(give, crouch);
+      // Startled or delighted, it gives at the knees instead of hopping the window.
+      const dip = handPose ? kneeDip(handPose.kind, handT) : 0;
+      const low = Math.max(give, crouch, dip);
       if (low > 0.001 && seat <= 0.001) {
         for (const side of ['left', 'right'] as const) {
           bend(`${side}UpperLeg`, -0.6 * low);
@@ -828,12 +849,46 @@ export const VrmViewer = ({
               }
             }
           }
+          // The everyday poses: the head and the back go with the hands.
+          const handSign = (handPose.side ?? 'right') === 'right' ? -1 : 1;
+          const tilt = (x: number, z: number, bone = head) =>
+            bone.quaternion.multiply(poseQuaternion.setFromEuler(poseEuler.set(x * handShare * leftArmDirection, 0, z * handShare * leftArmDirection)));
+          if (handPose.kind === 'lean') {
+            // Into the stroking hand: the head tilts towards it, a little up, the eyes closing (face).
+            tilt(-0.08, 0.26 * (handPose.side === 'left' ? -1 : 1));
+            if (spine) tilt(0, 0.05 * (handPose.side === 'left' ? -1 : 1), spine);
+          } else if (handPose.kind === 'scratch') {
+            tilt(0.06, -0.14 * handSign);
+          } else if (handPose.kind === 'chin') {
+            tilt(0.1, 0.08 * handSign);
+          } else if (handPose.kind === 'rubEyes' || handPose.kind === 'cover') {
+            tilt(0.14, 0);
+          } else if (handPose.kind === 'flinch' && spine) {
+            tilt(-0.12, 0, spine);
+          } else if (handPose.kind === 'cross' && spine) {
+            tilt(-0.05, 0, spine);
+            tilt(-0.06, 0.06);
+          }
+          // Fingers: a fist rubbing an eye or cheering, half closed at the chin or startled.
+          const curl = { rubEyes: 0.9, cheer: 1.1, chin: 0.6, flinch: 0.45, scratch: 0.5, cross: 0.3 }[handPose.kind as string];
+          if (curl) {
+            for (const side of ONE_HANDED.includes(handPose.kind) ? [handPose.side ?? 'right'] : ['left', 'right']) {
+              const sign = side === 'left' ? -1 : 1;
+              for (const finger of ['Index', 'Middle', 'Ring', 'Little']) {
+                for (const segment of ['Proximal', 'Intermediate', 'Distal']) {
+                  node(`${side}${finger}${segment}`)?.quaternion.multiply(
+                    poseQuaternion.setFromEuler(poseEuler.set(0, 0, sign * curl * handShare * leftArmDirection)),
+                  );
+                }
+              }
+            }
+          }
           model.scene.updateMatrixWorld(true);
           eatLeft.subVectors(leftHip.getWorldPosition(eatLeft), rightHip.getWorldPosition(eatOther)).setY(0);
           if (eatLeft.lengthSq() < 1e-8) eatLeft.set(1, 0, 0);
           eatLeft.normalize();
           eatFront.crossVectors(eatLeft, upAxis).normalize();
-          const sides: ('left' | 'right')[] = handPose.kind === 'belly' || handPose.kind === 'carry' || ['knock', 'five', 'draw', 'palm', 'rps'].includes(handPose.kind) ? [handPose.side ?? 'right'] : ['left', 'right'];
+          const sides: ('left' | 'right')[] = NO_HANDS.includes(handPose.kind) ? [] : ONE_HANDED.includes(handPose.kind) ? [handPose.side ?? 'right'] : ['left', 'right'];
           for (const side of sides) {
             const [upper, lower, hand] = [node(`${side}UpperArm`), node(`${side}LowerArm`), node(`${side}Hand`)];
             if (!upper || !lower || !hand) continue;
@@ -908,6 +963,58 @@ export const VrmViewer = ({
                 .addScaledVector(upAxis, -0.06 * modelHeight)
                 .addScaledVector(eatLeft, out * (handPose.kind === 'nose' ? 0.13 : 0.14) * modelHeight)
                 .addScaledVector(eatFront, 0.2 * modelHeight);
+            } else if (handPose.kind === 'rubEyes') {
+              // A fist at the eye on its side, small circles.
+              const circle = elapsed * 13;
+              head
+                .getWorldPosition(handTarget)
+                .addScaledVector(upAxis, (0.022 + 0.006 * Math.sin(circle)) * modelHeight)
+                .addScaledVector(eatLeft, (out * 0.035 + 0.007 * Math.cos(circle)) * modelHeight)
+                .addScaledVector(eatFront, 0.075 * modelHeight);
+            } else if (handPose.kind === 'cover') {
+              head.getWorldPosition(handTarget).addScaledVector(upAxis, -0.012 * modelHeight).addScaledVector(eatFront, 0.08 * modelHeight);
+            } else if (handPose.kind === 'chin') {
+              head
+                .getWorldPosition(handTarget)
+                .addScaledVector(upAxis, -0.065 * modelHeight)
+                .addScaledVector(eatLeft, out * 0.01 * modelHeight)
+                .addScaledVector(eatFront, 0.07 * modelHeight);
+            } else if (handPose.kind === 'wave') {
+              // Up beside the head, the hand swinging to and fro (the elbow follows).
+              head
+                .getWorldPosition(handTarget)
+                .addScaledVector(upAxis, 0.07 * modelHeight)
+                .addScaledVector(eatLeft, out * (0.17 + 0.035 * waveSwing(handT)) * modelHeight)
+                .addScaledVector(eatFront, 0.06 * modelHeight);
+            } else if (handPose.kind === 'scratch') {
+              const scratch = Math.sin(elapsed * 38) * 0.006;
+              head
+                .getWorldPosition(handTarget)
+                .addScaledVector(upAxis, (0.07 + scratch) * modelHeight)
+                .addScaledVector(eatLeft, out * 0.075 * modelHeight)
+                .addScaledVector(eatFront, 0.005 * modelHeight);
+            } else if (handPose.kind === 'hair') {
+              // From the cheek back behind the ear.
+              const tuck = tuckAt(handT);
+              head
+                .getWorldPosition(handTarget)
+                .addScaledVector(upAxis, (0.015 + 0.01 * tuck) * modelHeight)
+                .addScaledVector(eatLeft, out * (0.06 + 0.02 * tuck) * modelHeight)
+                .addScaledVector(eatFront, (0.06 - 0.075 * tuck) * modelHeight);
+            } else if (handPose.kind === 'cross') {
+              // Each hand to the other arm, the right one in front.
+              hipsNode
+                .getWorldPosition(handTarget)
+                .addScaledVector(upAxis, (side === 'right' ? 0.14 : 0.15) * modelHeight)
+                .addScaledVector(eatLeft, -out * 0.04 * modelHeight)
+                .addScaledVector(eatFront, (side === 'right' ? 0.125 : 0.1) * modelHeight);
+            } else if (handPose.kind === 'flinch' || handPose.kind === 'cheer') {
+              // Before the chest; cheering the fists come up higher.
+              hipsNode
+                .getWorldPosition(handTarget)
+                .addScaledVector(upAxis, (handPose.kind === 'cheer' ? 0.27 : 0.19) * modelHeight)
+                .addScaledVector(eatLeft, out * (handPose.kind === 'cheer' ? 0.09 : 0.05) * modelHeight)
+                .addScaledVector(eatFront, 0.11 * modelHeight);
             } else if (handPose.kind === 'belly') {
               const circle = elapsed * 6;
               hipsNode

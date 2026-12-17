@@ -20,9 +20,49 @@
  * - `shuffle`: the shell game, both hands in front of the belly sliding cups past each other
  *   (`shuffleSway`, one swap per `pace` seconds); held until the game ends it.
  *
+ * - `flinch`: startled by a poke – the hands jerk up before the chest, the knees give a little.
+ * - `rubEyes`: one hand rubbing an eye (woken up, drowsy).
+ * - `cover`: one hand over the mouth (a yawn).
+ * - `wave`: one hand up beside the head, waving.
+ * - `chin`: one hand at the chin (thinking).
+ * - `scratch`: one hand scratching the side of the head (embarrassed, puzzled).
+ * - `hair`: one hand tucking the hair behind the ear.
+ * - `cross`: the arms crossed before the chest (sulking).
+ * - `lean`: no hands – the head leans into a stroking hand (`side` = the figure's side the hand is on).
+ * - `cheer`: both fists up before the chest, a bounce in the knees (instead of a hop).
+ *
  * Times in seconds since the pose started; `carry` and `read` last until the behaviour ends them.
  */
-export type HandPoseKind = 'stretch' | 'belly' | 'carry' | 'read' | 'ledge' | 'kick' | 'jump' | 'knock' | 'five' | 'draw' | 'nose' | 'palm' | 'rps' | 'shuffle';
+export type HandPoseKind =
+  | 'stretch'
+  | 'belly'
+  | 'carry'
+  | 'read'
+  | 'ledge'
+  | 'kick'
+  | 'jump'
+  | 'knock'
+  | 'five'
+  | 'draw'
+  | 'nose'
+  | 'palm'
+  | 'rps'
+  | 'shuffle'
+  | 'flinch'
+  | 'rubEyes'
+  | 'cover'
+  | 'wave'
+  | 'chin'
+  | 'scratch'
+  | 'hair'
+  | 'cross'
+  | 'lean'
+  | 'cheer';
+
+/** Poses of one hand (the right one unless `side` says otherwise). */
+export const ONE_HANDED: readonly HandPoseKind[] = ['belly', 'carry', 'knock', 'five', 'draw', 'palm', 'rps', 'rubEyes', 'cover', 'wave', 'chin', 'scratch', 'hair'];
+/** Poses that move no arm (the viewer turns head or spine only). */
+export const NO_HANDS: readonly HandPoseKind[] = ['kick', 'jump', 'lean'];
 
 /** The hand shown in rock-paper-scissors; `fist` while counting. */
 export type RpsShape = 'fist' | 'rock' | 'paper' | 'scissors';
@@ -80,6 +120,16 @@ export const HAND_POSE_S: Record<HandPoseKind, number> = {
   palm: 9,
   rps: Number.POSITIVE_INFINITY,
   shuffle: Number.POSITIVE_INFINITY,
+  flinch: 0.9,
+  rubEyes: 2.6,
+  cover: 2.1,
+  wave: 2.3,
+  chin: 2.8,
+  scratch: 2.4,
+  hair: 1.9,
+  cross: 3.4,
+  lean: 3,
+  cheer: 1.3,
 };
 
 const smooth = (x: number) => {
@@ -93,8 +143,19 @@ export function handWeight(kind: HandPoseKind, t: number): number {
   const total = HAND_POSE_S[kind];
   // Caught at once (the hands are on the edge when it hangs), let go once it stands.
   // Kick and jump shape themselves (`kickLift`, `jumpCrouch`): the weight only opens and closes them.
-  const raise = kind === 'ledge' || kind === 'kick' || kind === 'jump' ? 0.05 : kind === 'stretch' ? 0.7 : 0.4;
-  const lower = kind === 'ledge' ? 0.15 : kind === 'kick' || kind === 'jump' ? 0.05 : kind === 'stretch' ? 0.6 : 0.4;
+  // A flinch and a cheer jerk up at once; the slow, drowsy ones come up slowly.
+  const raise =
+    kind === 'ledge' || kind === 'kick' || kind === 'jump'
+      ? 0.05
+      : kind === 'flinch' || kind === 'cheer'
+        ? 0.1
+        : kind === 'stretch' || kind === 'rubEyes' || kind === 'lean'
+          ? 0.7
+          : kind === 'cover'
+            ? 0.3
+            : 0.4;
+  const lower =
+    kind === 'ledge' ? 0.15 : kind === 'kick' || kind === 'jump' ? 0.05 : kind === 'stretch' || kind === 'lean' ? 0.6 : kind === 'flinch' ? 0.5 : 0.4;
   if (t >= total) return 0;
   const up = smooth(t / raise);
   return Number.isFinite(total) ? Math.min(up, smooth((total - t) / lower)) : up;
@@ -149,3 +210,17 @@ export function rpsCurled(shape: RpsShape | undefined): string[] {
 
 /** Shuffling cups: the hands slide past each other once per swap (−1 … 1, the left hand's way; the right goes the other). */
 export const shuffleSway = (t: number, pace = 0.4) => Math.sin((Math.PI * t) / Math.max(0.1, pace));
+
+/** The flinch's knee give and the cheer's bounce (0 … 1): a quick dip, up again. */
+export const kneeDip = (kind: HandPoseKind, t: number) =>
+  kind === 'flinch'
+    ? smooth(t / 0.08) * (1 - smooth((t - 0.12) / 0.35)) * 0.55
+    : kind === 'cheer'
+      ? Math.max(0, Math.sin((Math.PI * t) / 0.45)) * (1 - smooth((t - 0.8) / 0.3)) * 0.4
+      : 0;
+
+/** The waving hand: −1 … 1 sideways, a little over two waves a second. */
+export const waveSwing = (t: number) => Math.sin(t * Math.PI * 2 * 2.2);
+
+/** Tucking the hair: 0 at the cheek, 1 behind the ear. */
+export const tuckAt = (t: number) => smooth((t - 0.45) / 0.8);

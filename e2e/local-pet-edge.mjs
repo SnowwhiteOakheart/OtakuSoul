@@ -75,6 +75,21 @@ try {
       }, 1 - PET_FEET_SHARE - PET_EDGE_SINK * sunk);
       await browser.saveScreenshot(path.join(out, `${name}-kante-${tag}.png`));
     };
+    if (process.env.OTAKUSOUL_HANDS) {
+      // Only the everyday poses of the hands (`OTAKUSOUL_HANDS=1` for all, or a list).
+      const all = ['flinch', 'cheer', 'wave', 'chin', 'cover', 'rubEyes', 'scratch', 'hair', 'cross', 'lean'];
+      const kinds = process.env.OTAKUSOUL_HANDS === '1' ? all : process.env.OTAKUSOUL_HANDS.split(',');
+      for (const hands of kinds) {
+        await browser.pause(1500);
+        await emit('pet:test-hang', { hands, side: hands === 'lean' ? 'left' : undefined });
+        for (let i = 0; i < 3; i++) {
+          await browser.pause(hands === 'flinch' || hands === 'cheer' ? 150 : 600);
+          await browser.saveScreenshot(path.join(out, `${name}-haende-${hands}-${i}.png`));
+        }
+        await browser.pause(2500);
+      }
+      continue;
+    }
     if (process.env.OTAKUSOUL_PANE) {
       // Only the things on the pane.
       for (const [pane, shots] of [['breath', 7], ['nose', 4], ['palm', 4]]) {

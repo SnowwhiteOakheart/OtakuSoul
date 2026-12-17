@@ -33,7 +33,7 @@ interface PointerOptions {
   care: (kind: BondCare) => void;
   applyHormoneInteraction: (type: string) => Promise<void>;
   /** Stroking or a click on the body. */
-  pat: (zone?: TouchZone) => Promise<void>;
+  pat: (zone?: TouchZone, side?: -1 | 1) => Promise<void>;
   /** Where the head ends in the window now (share of the height). */
   headEnd: () => number;
   stageRef: RefObject<PetFigure | null>;
@@ -103,7 +103,7 @@ export function usePetPointer(o: PointerOptions) {
     // Without a pressed button, wiggling or circling over the figure is stroking it.
     if (!press && e.buttons === 0) {
       if (strokeRef.current.move(e.clientX, e.clientY, performance.now())) {
-        void o.pat(touchZoneAt(e.clientY / window.innerHeight, o.headEnd()));
+        void o.pat(touchZoneAt(e.clientY / window.innerHeight, o.headEnd()), e.clientX < window.innerWidth / 2 ? -1 : 1);
       }
       return;
     }
@@ -156,7 +156,7 @@ export function usePetPointer(o: PointerOptions) {
     if (o.hasFood()) o.eatFood();
     else if (press.holding) o.behavior.releaseHand(performance.now());
     else if (press.hand) void highFive();
-    else void o.pat(touchZoneAt(e.clientY / window.innerHeight, o.headEnd()));
+    else void o.pat(touchZoneAt(e.clientY / window.innerHeight, o.headEnd()), e.clientX < window.innerWidth / 2 ? -1 : 1);
   };
 
   return { onPointerDown, onPointerMove, onPointerUp };
