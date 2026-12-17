@@ -21,3 +21,18 @@ describe('the 3D model a card names', () => {
     expect(usesVrm(character(''), { path: 'C:/two/A.vrm' })).toBe(false);
   });
 });
+
+describe('a VRoid Hub model', () => {
+  it('is only shown while it is listed (signed in)', () => {
+    expect(resolveVrmPath(character(''), at('vroid:7', '/x/A.vrm'), 'vroid:7')).toBe('vroid:7');
+    expect(resolveVrmPath(character('vroid:7'), at('vroid:7'), null)).toBe('vroid:7');
+  });
+
+  it('as the default does not stand in for others once signed out', () => {
+    expect(resolveVrmPath(character(''), at('/x/A.vrm', '/x/B.vrm'), 'vroid:7')).toBe('/x/A.vrm');
+    expect(resolveVrmPath(character('vrm/Missing.vrm'), at('/x/A.vrm'), 'vroid:7')).toBe('/x/A.vrm');
+    expect(resolveVrmPath(character('vrm/B.vrm'), at('/x/A.vrm', '/x/B.vrm'), 'vroid:7')).toBe('/x/B.vrm');
+    expect(resolveVrmPath(character(''), [], 'vroid:7')).toBe('');
+    expect(resolveVrmPath(character('vroid:7'), [], null)).toBe('');
+  });
+});

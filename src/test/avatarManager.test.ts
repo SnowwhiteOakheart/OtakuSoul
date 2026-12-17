@@ -32,8 +32,8 @@ describe('avatar manager', () => {
     expect(resolveVrmPath(character({ custom_vrm: 'vroid:42' }), scanned, null)).toBe('vroid:42');
     const adult = character({ custom_vrm: 'vroid:42', otakusoul_nsfw: true });
     expect(resolveVrmPath(adult, scanned, '/data/avatars/Own.vrm')).toBe('/data/avatars/Own.vrm');
-    // Nor as the default avatar.
-    expect(resolveVrmPath(character({ otakusoul_nsfw: true }), scanned, 'vroid:42')).toBe('');
+    // Nor as the default avatar: another model stands in.
+    expect(resolveVrmPath(character({ otakusoul_nsfw: true }), scanned, 'vroid:42')).toBe('/data/avatars/Own.vrm');
     expect(resolveVrmPath(character({}), scanned, 'vroid:42')).toBe('vroid:42');
   });
 

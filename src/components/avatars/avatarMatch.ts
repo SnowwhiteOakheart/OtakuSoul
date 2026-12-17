@@ -66,7 +66,8 @@ export const resolveLive2dPath = (
 
 /**
  * The 3D model shown for a character: its own (while it is still among the scanned models)
- * or else the default avatar.
+ * or else the default avatar, or else the first other model there is. A VRoid Hub model counts
+ * only while it is listed (signed in): otherwise every character falling back to it would fail.
  */
 export const resolveVrmPath = (
   character: CharacterProfile | null,
@@ -79,9 +80,13 @@ export const resolveVrmPath = (
     ? (scanned.find((vrm) => normalize(vrm.path).endsWith(normalize(own))) ?? scanned.find((vrm) => isVrm(own, vrm.path)))
     : undefined;
   const resolvedOwn = matched ? matched.path : scanned.length === 0 ? own : '';
-  const allowed = (path: string | null) => !!path && (!isVroidPath(path) || vroidAllowedFor(character));
-  const fallback = allowed(activeVrmPath) ? activeVrmPath : '';
-  return (resolvedOwn && allowed(resolvedOwn) ? resolvedOwn : '') || fallback || '';
+  const allowed = (path: string | null): path is string =>
+    !!path && (!isVroidPath(path) || (vroidAllowedFor(character) && scanned.some((vrm) => vrm.path === path)));
+  if (allowed(resolvedOwn)) return resolvedOwn;
+  if (allowed(activeVrmPath)) return activeVrmPath;
+  // The default is a VRoid model that is not here (signed out): another model stands in.
+  if (isVroidPath(activeVrmPath)) return scanned.find((vrm) => !isVroidPath(vrm.path))?.path ?? '';
+  return '';
 };
 
 /** A GoEmotions name picked by hand, with the 3D expression and Live2D motion behind it. */
