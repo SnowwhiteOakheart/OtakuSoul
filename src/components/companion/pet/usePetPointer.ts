@@ -43,6 +43,8 @@ interface PointerOptions {
   /** The menu is open (it takes the next click). */
   menuOpen: () => boolean;
   closeMenu: () => Promise<void>;
+  /** Hide and seek: a click finds the hidden figure (true: the click is used up). */
+  seek?: () => boolean;
   peeking: () => boolean;
   endPeek: () => void;
   beginDrag: (now: number) => void;
@@ -79,6 +81,7 @@ export function usePetPointer(o: PointerOptions) {
       void o.closeMenu();
       return;
     }
+    if (o.seek?.()) return;
     o.setHeld(true);
     // Sitting draws the figure lower than the window: ask where it really is.
     const y = o.sittingRef.current ? e.clientY - window.innerHeight * SIT_DROP : e.clientY;

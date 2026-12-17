@@ -1020,6 +1020,54 @@ pub fn nudge_pet_window(app: AppHandle, id: String, dx: i32) -> bool {
     crate::modules::desktop_windows::nudge_window(&id, dx, own)
 }
 
+fn pet_handle(app: &AppHandle) -> isize {
+    #[cfg(windows)]
+    {
+        app.get_webview_window(PET_LABEL)
+            .and_then(|window| window.hwnd().ok())
+            .map(|h| h.0 as isize)
+            .unwrap_or_default()
+    }
+    #[cfg(not(windows))]
+    {
+        let _ = app;
+        0
+    }
+}
+
+/// Hide and seek: the windows the pet could hide behind (Windows; elsewhere an empty list, then
+/// it hides at the side of the screen).
+#[tauri::command]
+pub fn pet_hiding_spots(app: AppHandle) -> Vec<crate::modules::desktop_windows::HidingSpot> {
+    crate::modules::desktop_windows::hiding_spots(pet_handle(&app))
+}
+
+/// Hide and seek: the pet leaves "always on top" and goes right below the window `id`, so only
+/// the part sticking out beside it can be seen. Whether it is behind it now (else it is on top
+/// again).
+#[tauri::command]
+pub fn pet_hide_behind(app: AppHandle, id: String) -> bool {
+    let Some(window) = app.get_webview_window(PET_LABEL) else {
+        return false;
+    };
+    let _ = window.set_always_on_top(false);
+    if crate::modules::desktop_windows::tuck_behind(pet_handle(&app), &id) {
+        return true;
+    }
+    let _ = window.set_always_on_top(true);
+    false
+}
+
+/// Hide and seek is over: the pet is on top of all windows again.
+#[tauri::command]
+pub fn pet_stop_hiding(app: AppHandle) {
+    if let Some(window) = app.get_webview_window(PET_LABEL) {
+        let _ = window.set_always_on_top(true);
+    }
+    #[cfg(windows)]
+    crate::modules::desktop_windows::raise_above(pet_handle(&app));
+}
+
 /// The weather at the place the user typed for the pet (umbrella, snow); only asked when the
 /// user switched the pet's weather on.
 #[tauri::command]

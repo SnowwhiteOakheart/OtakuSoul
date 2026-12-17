@@ -82,7 +82,24 @@ try {
   await browser.$('[data-pet-shells-ball]').waitForExist({ timeout: 5000, timeoutMsg: 'Kugel wird nicht gezeigt' });
   assert.match(await browser.$('[data-pet-shells-score]').getText(), /1/);
   await browser.saveScreenshot(path.join(screenshotDir, '139-pet-huetchenspiel.png'));
-  console.log('Pet: Schere, Stein, Papier und Hütchenspiel aus dem Ring, Spielstand und Gewohnheiten gespeichert.');
+
+  // Hide and seek: "eyes shut", it slips away (behind a window or to the screen side), a click
+  // on the figure finds it and it is on top again.
+  await browser.execute(() => document.querySelector('[data-pet-shells] button[aria-label]')?.click());
+  await shells.waitForExist({ reverse: true, timeout: 5000 });
+  const before = await browser.getWindowRect();
+  await fromRing('Verstecken');
+  const hiding = () => browser.execute(() => document.querySelector('[data-desktop-pet]')?.getAttribute('data-pet-hiding') ?? 'off');
+  await browser.waitUntil(async () => (await hiding()) === 'hidden', { timeout: 15_000, timeoutMsg: 'Pet versteckt sich nicht' });
+  const hidden = await browser.getWindowRect();
+  assert.ok(hidden.x !== before.x || hidden.y !== before.y, `Pet blieb stehen: ${JSON.stringify([before, hidden])}`);
+  await browser.execute(() => {
+    document.querySelector('canvas')?.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, button: 0, clientX: 150, clientY: 250 }));
+  });
+  await browser.waitUntil(async () => (await hiding()) === 'off', { timeout: 5000, timeoutMsg: 'Klick findet das Pet nicht' });
+  const found = await browser.execute(() => JSON.parse(localStorage.getItem('otakusoul.gameRecord') ?? '{}'));
+  assert.ok(Object.keys(found).some((key) => key.startsWith('hide')), `kein Versteck-Ergebnis: ${JSON.stringify(found)}`);
+  console.log('Pet: Schere, Stein, Papier, Hütchenspiel und Verstecken aus dem Ring, Spielstand und Gewohnheiten gespeichert.');
 } finally {
   await close();
 }

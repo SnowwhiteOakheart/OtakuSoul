@@ -183,6 +183,9 @@ describe('pet menu model', () => {
     // Rock-paper-scissors only where the window offers it (not for the guest).
     const withGame = buildPetMenu({ ...args(), playRps: vi.fn() });
     expect(withGame.actions.map((item) => item.id).slice(3, 5)).toEqual(['ball', 'rps']);
+    // Hide and seek right after the other games, where the pet offers it (with physics).
+    const allGames = buildPetMenu({ ...args(), playRps: vi.fn(), playShells: vi.fn(), playHide: vi.fn() });
+    expect(allGames.actions.map((item) => item.id).slice(3, 7)).toEqual(['ball', 'rps', 'shells', 'hide']);
     const switches = model.settings.flatMap((group) => group.items.map((item) => item.id));
     for (const key of Object.keys(prefs).filter((k) => typeof prefs[k as keyof PetPrefs] === 'boolean')) {
       // Opening at start lives in the Desktop-Pet tab only.

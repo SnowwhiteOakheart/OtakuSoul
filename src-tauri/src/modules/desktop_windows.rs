@@ -453,6 +453,56 @@ pub fn raise_above(hwnd: isize) {
     };
 }
 
+/// A window the pet can hide behind (hide and seek): its frame in physical px; `order` counts
+/// from the top window down (0 = in front), so the pet can tell which parts others cover.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct HidingSpot {
+    pub id: String,
+    pub left: i32,
+    pub top: i32,
+    pub right: i32,
+    pub bottom: i32,
+    pub order: u32,
+}
+
+/// The windows the pet could hide behind, top to bottom: the ones it could stand on, without
+/// maximised or fullscreen windows (nothing to peek out from). Windows only; elsewhere none.
+#[cfg(windows)]
+pub fn hiding_spots(exclude: isize) -> Vec<HidingSpot> {
+    win::visible_windows(exclude)
+        .into_iter()
+        .enumerate()
+        .filter(|(_, (id, _))| win::plain_window(id))
+        .map(|(order, (id, rect))| HidingSpot {
+            id,
+            left: rect.left,
+            top: rect.top,
+            right: rect.right,
+            bottom: rect.bottom,
+            order: order as u32,
+        })
+        .collect()
+}
+
+#[cfg(not(windows))]
+pub fn hiding_spots(_exclude: isize) -> Vec<HidingSpot> {
+    Vec::new()
+}
+
+/// Puts the pet's window `own` right below the window `id` (one of `hiding_spots`) in the
+/// z-order, without activating anything. The caller takes the pet off "always on top" first.
+/// Whether it worked; Windows only.
+#[cfg(windows)]
+pub fn tuck_behind(own: isize, id: &str) -> bool {
+    own != 0 && win::tuck(own, id)
+}
+
+#[cfg(not(windows))]
+pub fn tuck_behind(_own: isize, _id: &str) -> bool {
+    false
+}
+
 /// The platforms of all visible windows except `exclude` (the pet's own window handle).
 #[cfg(windows)]
 pub fn scan(exclude: isize) -> Vec<Platform> {
@@ -969,6 +1019,43 @@ mod win {
                 0,
                 0,
                 SWP_NOACTIVATE | SWP_NOZORDER | SWP_NOOWNERZORDER | SWP_NOSIZE,
+            )
+        }
+        .is_ok()
+    }
+
+    /// A window id from the scan that is neither maximised nor fullscreen.
+    pub fn plain_window(id: &str) -> bool {
+        use windows::Win32::UI::WindowsAndMessaging::IsZoomed;
+        let Ok(raw) = usize::from_str_radix(id, 16) else {
+            return false;
+        };
+        let hwnd = HWND(raw as *mut core::ffi::c_void);
+        // SAFETY: a plain query on a window handle; a window closed meanwhile only fails it.
+        !unsafe { IsZoomed(hwnd).as_bool() } && !covers_monitor(hwnd)
+    }
+
+    /// The pet's window `own` goes right below the window `id` (one the scan offers).
+    pub fn tuck(own: isize, id: &str) -> bool {
+        use windows::Win32::UI::WindowsAndMessaging::{
+            SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE, SetWindowPos,
+        };
+        if !visible_windows(own).iter().any(|(seen, _)| seen == id) {
+            return false;
+        }
+        let Ok(raw) = usize::from_str_radix(id, 16) else {
+            return false;
+        };
+        // SAFETY: only the z-order of the pet's own live window changes; no move, no activation.
+        unsafe {
+            SetWindowPos(
+                HWND(own as *mut core::ffi::c_void),
+                Some(HWND(raw as *mut core::ffi::c_void)),
+                0,
+                0,
+                0,
+                0,
+                SWP_NOACTIVATE | SWP_NOMOVE | SWP_NOSIZE,
             )
         }
         .is_ok()

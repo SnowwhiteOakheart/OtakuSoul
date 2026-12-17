@@ -130,6 +130,8 @@ export interface PetMenuArgs {
   playRps?: () => void;
   /** The shell game at the pet. */
   playShells?: () => void;
+  /** Hide and seek (only with the desktop physics). */
+  playHide?: () => void;
   parts: string[];
   hiddenParts: string[];
   togglePart: (name: string) => void;
@@ -215,6 +217,7 @@ export function buildPetMenu(a: PetMenuArgs): PetMenuModel {
     },
     ...(a.playRps ? [{ id: 'rps', label: t('pet.rps'), glyph: '✌️', action: a.playRps }] : []),
     ...(a.playShells ? [{ id: 'shells', label: t('pet.shells'), glyph: '🥤', action: a.playShells }] : []),
+    ...(a.playHide ? [{ id: 'hide', label: t('pet.hide.menu'), glyph: '🙈', action: a.playHide }] : []),
     {
       id: 'feed',
       label: t('pet.feed'),

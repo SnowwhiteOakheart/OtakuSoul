@@ -78,10 +78,17 @@ export function GamesView() {
             {[
               { image: handImage, title: t('pet.rps'), hint: t('games.view.rpsHint') },
               { image: cupImage, title: t('pet.shells'), hint: t('games.view.shellsHint') },
+              { emoji: '🙈', title: t('pet.hide.menu'), hint: t('games.view.hideHint') },
             ].map((game) => (
               <div key={game.title} className="flex items-center gap-3 rounded-xl border border-slate-700/70 bg-slate-800/30 p-2">
                 <span className="flex h-20 w-20 shrink-0 items-center justify-center rounded-lg bg-[#1a1025]">
-                  <img src={game.image} alt="" className="h-14 w-14 object-contain" draggable={false} />
+                  {'image' in game ? (
+                    <img src={game.image} alt="" className="h-14 w-14 object-contain" draggable={false} />
+                  ) : (
+                    <span className="text-4xl" aria-hidden="true">
+                      {game.emoji}
+                    </span>
+                  )}
                 </span>
                 <span>
                   <span className="block text-sm font-medium text-slate-100">{game.title}</span>

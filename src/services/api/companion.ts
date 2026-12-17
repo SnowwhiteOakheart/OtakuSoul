@@ -3,6 +3,7 @@ import type { PetGuestChatRequest } from '../../types/generated/PetGuestChatRequ
 import type { PetRemarkRequest } from '../../types/generated/PetRemarkRequest';
 import type { GameRemarkRequest } from '../../types/generated/GameRemarkRequest';
 import type { PetAmbient, PetWeather } from '../desktopPet';
+import type { HidingSpot } from '../../games/hide';
 import type {
   CompanionPlugin,
   CompanionSettings,
@@ -162,6 +163,21 @@ export const companionApi = {
   /** Moves the window the pet stands on (platform id) `dx` physical px sideways; whether it moved. */
   nudgePetWindow: async (id: string, dx: number): Promise<boolean> => {
     return await invoke<boolean>('nudge_pet_window', { id, dx });
+  },
+
+  /** Hide and seek: the windows the pet could hide behind, top to bottom (empty outside Windows). */
+  petHidingSpots: async (): Promise<HidingSpot[]> => {
+    return await invoke<HidingSpot[]>('pet_hiding_spots');
+  },
+
+  /** Hide and seek: the pet goes right below the window `id`; whether it is behind it now. */
+  petHideBehind: async (id: string): Promise<boolean> => {
+    return await invoke<boolean>('pet_hide_behind', { id });
+  },
+
+  /** Hide and seek is over: the pet is on top of all windows again. */
+  petStopHiding: async (): Promise<void> => {
+    await invoke('pet_stop_hiding');
   },
 
   /** The weather at the place the user typed for the pet (only when its weather is switched on). */

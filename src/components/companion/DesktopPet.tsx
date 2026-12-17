@@ -111,6 +111,7 @@ import { PetComposeForm } from './pet/PetComposeForm';
 import { PetRpsPanel } from './pet/PetRpsPanel';
 import { PetRpsInvite } from './pet/PetRpsInvite';
 import { PetShellsPanel } from './pet/PetShellsPanel';
+import { usePetHide } from './pet/usePetHide';
 import { PetStatusCard } from './pet/PetStatusCard';
 import { openPetContextMenu } from './pet/PetMenu';
 import { buildPetMenu, type PetMenuArgs, type PetMenuItem } from './pet/petMenuModel';
@@ -1139,6 +1140,21 @@ export const DesktopPet: React.FC = () => {
     }
   };
 
+  // Hide and seek: it hides behind a window, a click on what peeks out finds it.
+  const hideGame = usePetHide({
+    behavior,
+    characterId: pet?.characterId ?? '',
+    nature,
+    holdWindow,
+    syncWindow,
+    say,
+    speak: speakGameLine,
+    showFace: showGameFace,
+    playGesture: playLocalGesture,
+    away,
+    t,
+  });
+
   const { onPointerDown, onPointerMove, onPointerUp } = usePetPointer({
     behavior,
     t,
@@ -1153,6 +1169,7 @@ export const DesktopPet: React.FC = () => {
     seatRef,
     menuOpen: () => !!spreadRef.current,
     closeMenu,
+    seek: hideGame.seek,
     peeking: () => peekRef.current !== 0,
     endPeek,
     beginDrag,
@@ -1238,7 +1255,7 @@ export const DesktopPet: React.FC = () => {
     talking,
     toggleTalk: () => afterMenu(() => void emitTo('main', PET_TALK_EVENT, !talking).catch(() => {})),
     pat: () => afterMenu(() => void pat()),
-    ...(IS_GUEST_PET || !pet ? {} : { playRps: () => afterMenu(() => openPetGame('rps')), playShells: () => afterMenu(() => openPetGame('shells')) }),
+    ...(IS_GUEST_PET || !pet ? {} : { playRps: () => afterMenu(() => openPetGame('rps')), playShells: () => afterMenu(() => openPetGame('shells')), playHide: prefs.physics ? () => afterMenu(hideGame.start) : undefined }),
     parts: menuContext.parts,
     hiddenParts,
     togglePart: (name) => togglePart(name),
@@ -1299,8 +1316,9 @@ export const DesktopPet: React.FC = () => {
 
   return (
     <div
-      className={`relative w-screen h-screen overflow-hidden select-none font-sans text-slate-100 ${away ? 'invisible' : ''}`}
+      className={`relative w-screen h-screen overflow-hidden select-none font-sans text-slate-100 ${away || hideGame.vanished ? 'invisible' : ''}`}
       data-desktop-pet
+      data-pet-hiding={hideGame.phase === 'off' ? undefined : hideGame.phase}
       data-pet-away={away || undefined}
       data-pet-mode={mode}
       onContextMenu={onMenuRequest}
