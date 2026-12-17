@@ -114,6 +114,13 @@ const POKE_MEMORY_MS = 7000;
 const DROWSY_SHARE = 0.25;
 /** Before a walk of its own it looks that way this long (ms). */
 const WALK_LOOK_MS = 450;
+/** Following a thrown ball with the eyes before it runs (ms). */
+const WATCH_MS = 650;
+/** Rock-paper-scissors: it looks at the hand it shows this long (ms). */
+const GAME_HAND_LOOK_MS = 700;
+/** Shuffling cups it looks up at the user this long, this often (ms). */
+const GAME_CHECK_MS = 450;
+const GAME_CHECK_EVERY_MS = 3100;
 /** Sulking it turns this far away from the hand that poked it (radians). */
 const SULK_TURN = 0.75;
 
@@ -238,6 +245,8 @@ export class PetBehavior {
   private carryId: number | null = null;
   /** The hands in a game with the user (rock-paper-scissors, the shell game) and their pose id. */
   private gameHands: (GameHands & { id: number }) | null = null;
+  /** When the hand in rock-paper-scissors was shown. */
+  private shownAt = Number.NEGATIVE_INFINITY;
   /** The ball in its hands (the hands' pose id), and whether it got home with it. */
   private ballId: number | null = null;
   private ballHome = false;
@@ -565,12 +574,40 @@ export class PetBehavior {
    * shown, in the same pose so the hand changes without dropping) or shuffling the cups; null
    * puts them down. Counting starts a new pose, so the fist pumps in time with the game's panel.
    */
-  setGameHands(pose: GameHands | null) {
+  setGameHands(pose: GameHands | null, now = 0) {
+    // The moment the hand is shown (it looks at it first, then at the user).
+    const shown = pose?.kind === 'rps' && pose.shape !== 'fist';
+    const was = this.gameHands?.kind === 'rps' && this.gameHands.shape !== 'fist';
+    if (shown && !was) this.shownAt = now;
     if (!pose) this.gameHands = null;
     else if (!this.gameHands || this.gameHands.kind !== pose.kind || (pose.kind === 'rps' && pose.shape === 'fist')) {
       this.handId += 1;
       this.gameHands = { ...pose, id: this.handId };
     } else this.gameHands = { ...pose, id: this.gameHands.id };
+  }
+
+  /**
+   * Where the eyes go in a game at the pet: shuffling it watches its own hands (the cups), with a
+   * quick look up at the user now and then; in rock-paper-scissors it watches the user while
+   * counting, then its own hand as it is shown, then the user again. Time-driven, no chance.
+   */
+  private gameGaze(now: number): Gaze | null {
+    const game = this.gameHands;
+    if (!game) return null;
+    if (game.kind === 'rps') {
+      const shown = game.shape !== 'fist';
+      // Its right hand is on the screen's left.
+      if (shown && now - this.shownAt < GAME_HAND_LOOK_MS) return { x: -0.25, y: -0.35 };
+      return { x: 0, y: 0.02 };
+    }
+    // A checking look at the user while it mixes.
+    if (now % GAME_CHECK_EVERY_MS < GAME_CHECK_MS) return { x: 0, y: 0.02 };
+    const floor = game.floor;
+    const down = floor ? -0.8 : -0.5;
+    if (floor?.ball) return { x: (floor.ball.slot - 1) * 0.35, y: floor.ball.hold ? -0.2 : down };
+    const swap = floor?.swap;
+    // Over the two cups being swapped (slot 0 on the screen's left).
+    return { x: swap ? ((swap[0] + swap[1]) / 2 - 1) * 0.35 : 0, y: down };
   }
 
   /** Whether it may kick the window it stands on (the user allowed moving windows). */
@@ -927,6 +964,12 @@ export class PetBehavior {
     this.react(now, 'surprised', HAND_POSE_S.balance * 1000, { x: -direction * 0.2, y: -0.6 });
     if (this.floorSit) this.startHands(now, 'balance', direction === 1 ? 'left' : 'right');
     else this.hopUntil = now + HOP_MS;
+  }
+
+  /** Something flies by (a thrown ball): idle, it follows it with its eyes for a moment. */
+  watch(now: number, gaze: Gaze) {
+    if (this.mode !== 'idle' || this.focused) return;
+    this.react(now, 'surprised', WATCH_MS, gaze);
   }
 
   /** Power-saving: no random actions (dozing and reactions to the user stay). */
@@ -1873,6 +1916,8 @@ export class PetBehavior {
     // Hanging from a ledge the legs dangle (the falling loop, where the figure has one).
     if (this.onLedge) frame.loop = 'fall';
     frame.hands = this.handsFrame(frame);
+    // Playing at the pet the eyes follow the game (unless a reaction looks elsewhere).
+    if (frame.gaze === null && frame.mode !== 'dragged' && frame.mode !== 'falling') frame.gaze = this.gameGaze(now);
     frame.fx = this.fx ? { kind: this.fx.kind, id: this.fx.id } : null;
     frame.build = this.mode === 'idle' && this.action?.kind === 'sitFloor' ? (this.action.build ?? null) : null;
     // Dazed in the air (squashed against a side): it looks miserable while it falls.

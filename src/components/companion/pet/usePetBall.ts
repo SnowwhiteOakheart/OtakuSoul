@@ -48,7 +48,13 @@ export function usePetBall({ behavior, place, wayDown, say, fetched }: UsePetBal
       wanted.current = null;
       behavior.dropFetch(now);
       setBallOut(payload.do !== 'gone');
-      if (payload.do === 'thrown') wanted.current = { from: payload.from, to: payload.to, until: now + WANT_MS };
+      if (payload.do === 'thrown') {
+        wanted.current = { from: payload.from, to: payload.to, until: now + WANT_MS };
+        // It follows the ball with its eyes before it runs (physical px, like the ball window).
+        const scale = window.devicePixelRatio || 1;
+        const dx = payload.to - (window.screenX + window.innerWidth / 2) * scale;
+        behavior.watch(now, { x: Math.max(-0.85, Math.min(0.85, dx / (window.innerHeight * scale * 2))), y: -0.1 });
+      }
     });
     return () => void news.then((stop) => stop());
   }, [behavior]);

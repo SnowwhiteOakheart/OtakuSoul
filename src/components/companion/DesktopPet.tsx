@@ -1358,7 +1358,7 @@ export const DesktopPet: React.FC = () => {
           playGesture={playLocalGesture}
           showFace={showGameFace}
           speak={speakGameLine}
-          showHand={(shape) => behavior.setGameHands(shape ? { kind: 'rps', shape } : null)}
+          showHand={(shape) => behavior.setGameHands(shape ? { kind: 'rps', shape } : null, performance.now())}
           onClose={() => setPetGame(null)}
           t={t}
         />
@@ -1371,7 +1371,7 @@ export const DesktopPet: React.FC = () => {
           playGesture={playLocalGesture}
           showFace={showGameFace}
           speak={speakGameLine}
-          shuffleHands={(pace, floor) => behavior.setGameHands(pace ? { kind: 'shuffle', pace, floor } : null)}
+          shuffleHands={(pace, floor) => behavior.setGameHands(pace ? { kind: 'shuffle', pace, floor } : null, performance.now())}
           floor={shellsOnFloor ? { headTop: petFigureTop(framing), feetLine: 1 - PET_FEET_SHARE - framing.lift, height: winHeight } : null}
           onClose={() => setPetGame(null)}
           t={t}
