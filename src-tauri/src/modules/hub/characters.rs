@@ -110,6 +110,8 @@ pub async fn import_soul_gateway_character(
     }
 
     let result = store_imported_card(card, Some(avatar_data_url), overwrite)?;
+    // The card's own 3D model comes along from the hub.
+    crate::modules::avatar_hub::fetch_card_model(&result.profile.card.data.extensions).await;
     hub_installed::record(
         "character",
         name,

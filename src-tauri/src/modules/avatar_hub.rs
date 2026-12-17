@@ -304,9 +304,86 @@ pub async fn download_hub_avatar(avatar_id: &str) -> Result<HubAvatarInstalled, 
     })
 }
 
+/// The file a character card's 3D model reference ends in (`vrm/Jonas Berg.vrm` → `jonas berg.vrm`),
+/// lower case; `None` for no model, web addresses and VRoid Hub models.
+fn card_model_file(extensions: &serde_json::Value) -> Option<String> {
+    let model = ["custom_vrm", "sow_vrm"]
+        .iter()
+        .find_map(|key| extensions.get(*key).and_then(serde_json::Value::as_str))
+        .map(str::trim)
+        .filter(|model| !model.is_empty())?;
+    if model.starts_with("http://")
+        || model.starts_with("https://")
+        || model.starts_with(crate::modules::vroid_hub::PATH_PREFIX)
+    {
+        return None;
+    }
+    model
+        .rsplit(['/', '\\'])
+        .next()
+        .filter(|name| !name.is_empty())
+        .map(str::to_lowercase)
+}
+
+/// The hub's loadable 3D model of that file name.
+fn avatar_for_file<'a>(
+    registry: &'a Registry,
+    file: &str,
+    adult: bool,
+) -> Option<&'a RegistryAvatar> {
+    registry.avatars.iter().find(|a| {
+        a.kind == "vrm"
+            && !a.files.is_empty()
+            && (adult || !a.nsfw)
+            && a.entry
+                .rsplit('/')
+                .next()
+                .unwrap_or_default()
+                .to_lowercase()
+                == file
+    })
+}
+
+/// Loads the 3D model a character card from the hub names when the hub has it and it is not here
+/// yet, so the figure shows it straight away (the viewers match the card by file name). A failure
+/// only gets logged: the card stays installed and the viewer still offers the model.
+pub async fn fetch_card_model(extensions: &serde_json::Value) -> Option<HubAvatarInstalled> {
+    let file = card_model_file(extensions)?;
+    let data_dir = PathBuf::from(resolve_app_paths().data_dir);
+    let id = avatar_for_file(&registry(&data_dir), &file, crate::modules::nsfw::allowed())?
+        .id
+        .clone();
+    match download_hub_avatar(&id).await {
+        Ok(installed) => Some(installed),
+        Err(e) => {
+            tracing::warn!("3D-Modell {id} der Karte nicht geladen: {e}");
+            None
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_card_names_its_hub_model_by_file() {
+        let registry = parse_registry(BUNDLED_REGISTRY).unwrap();
+        let vrm = registry
+            .avatars
+            .iter()
+            .find(|a| a.kind == "vrm" && !a.files.is_empty() && !a.nsfw)
+            .expect("a loadable VRM in the shipped registry");
+        let card = serde_json::json!({ "custom_vrm": format!("vrm/{}", vrm.entry.to_uppercase()) });
+        let file = card_model_file(&card).unwrap();
+        assert_eq!(avatar_for_file(&registry, &file, false).unwrap().id, vrm.id);
+
+        for model in ["", "https://example.com/a.vrm", "vroid:123"] {
+            assert!(card_model_file(&serde_json::json!({ "custom_vrm": model })).is_none());
+        }
+        assert!(card_model_file(&serde_json::json!({})).is_none());
+        assert!(avatar_for_file(&registry, "nicht-da.vrm", true).is_none());
+    }
 
     #[test]
     fn registry_paths_use_the_platform_separator() {

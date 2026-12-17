@@ -42,11 +42,14 @@ export const installScene = (scene: GatewaySceneEntry) =>
 /**
  * Installs a gateway character. An update replaces the installed card (the old one goes to the
  * trash, chats and memories stay); a new one asks before replacing an own card of that name.
+ * The card's 3D model comes along from the hub (backend), so the model list is read again.
  */
-export const installCharacter = (char: GatewayCharacterEntry, status: HubStatus) => {
+export const installCharacter = async (char: GatewayCharacterEntry, status: HubStatus) => {
   const run = (overwrite: boolean) =>
     api.importSoulGatewayCharacter(char.name, char.author, char.download_url, overwrite, char.revision, char.updated);
-  return status === 'update' ? run(true) : importWithOverwrite(run);
+  const res = await (status === 'update' ? run(true) : importWithOverwrite(run));
+  if (res) await useAppStore.getState().refreshVrmModels().catch(() => {});
+  return res;
 };
 
 /** Lorebook import with library refresh and toast. */
