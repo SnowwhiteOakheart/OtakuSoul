@@ -110,4 +110,21 @@ describe('own games in the chat', () => {
     fireEvent.click(screen.getByText('Spieleordner öffnen'));
     expect(api.openScriptGamesFolder).toHaveBeenCalled();
   });
+
+  it('games from the hub: load one, then it is among the games; own files can be contributed', async () => {
+    const item = { id: 'nim', name: 'Streichhölzer', hint: 'Wer das letzte nimmt, verliert.', author: 'OtakuSoul', license: 'CC0 1.0', license_url: '', size_bytes: 3393 };
+    vi.mocked(api.getHubGames).mockResolvedValueOnce([{ ...item, installed: false, update: false }]).mockResolvedValue([{ ...item, installed: true, update: false }]);
+    vi.mocked(api.installHubGame).mockResolvedValue({ ...item, installed: true, update: false });
+    vi.mocked(api.listScriptGames).mockResolvedValue([{ file: 'mein.js', code: 'var game = { id: "mein", name: "Mein Spiel" };', source: 'folder' }]);
+    vi.mocked(api.checkGameContribution).mockResolvedValue([]);
+    useAppStore.setState({ setActiveTab: vi.fn() } as never);
+    render(<GamesView />);
+    fireEvent.click(await screen.findByText('Laden'));
+    await screen.findByText('Bereit zum Spielen');
+    expect(api.installHubGame).toHaveBeenCalledWith('nim', 'de');
+    expect(api.listScriptGames).toHaveBeenCalled();
+    fireEvent.click(await screen.findByText('Zum Hub beisteuern', {}, { timeout: 5000 }));
+    await screen.findByText('Zum Hub beisteuern', { selector: 'h2' });
+    expect(api.checkGameContribution).toHaveBeenCalledWith({ id: 'mein', name: { de: 'Mein Spiel' }, hint: {}, code: expect.stringContaining('Mein Spiel') });
+  }, 15_000);
 });

@@ -133,6 +133,31 @@ pub fn list_installed_hub_items() -> Vec<crate::modules::hub_installed::Installe
 }
 
 // ---------------------------------------------------------------------------------------
+// Mini-games from the hub (`modules/hub_games.rs`, B17 step 2)
+// ---------------------------------------------------------------------------------------
+
+/// The games offered in the hub, with what is installed.
+#[tauri::command(async)]
+pub fn get_hub_games(lang: String) -> Vec<crate::modules::hub_games::HubGameItem> {
+    crate::modules::hub_games::catalog(&lang)
+}
+
+/// Loads a hub game (or its newer version), SHA-256 checked.
+#[tauri::command]
+pub async fn install_hub_game(
+    game_id: String,
+    lang: String,
+) -> Result<crate::modules::hub_games::HubGameItem, String> {
+    crate::modules::hub_games::install(&game_id, &lang).await
+}
+
+/// Removes an installed hub game.
+#[tauri::command(async)]
+pub fn remove_hub_game(game_id: String) -> Result<(), String> {
+    crate::modules::hub_games::remove(&game_id)
+}
+
+// ---------------------------------------------------------------------------------------
 // Contributing to the hub (`modules/contribution.rs`)
 // ---------------------------------------------------------------------------------------
 
@@ -216,6 +241,30 @@ pub fn export_lorebook_contribution(
     let findings = check_lorebook(&lorebook);
     let files = lorebook_files(&lorebook, &info)?;
     let (bytes, result) = prepare(Kind::Lorebook, &lorebook.name, &info, &findings, files)?;
+    std::fs::write(&target_path, bytes).map_err(|e| e.to_string())?;
+    Ok(result)
+}
+
+/// What the hub needs of a mini-game script, before it is contributed.
+#[tauri::command(async)]
+pub fn check_game_contribution(
+    game: crate::modules::contribution::GameContribution,
+) -> Vec<crate::modules::contribution::Finding> {
+    crate::modules::contribution::check_game(&game)
+}
+
+/// Writes the contribution package of a mini-game to `target_path` (a ZIP).
+#[tauri::command(async)]
+pub fn export_game_contribution(
+    game: crate::modules::contribution::GameContribution,
+    title: String,
+    info: crate::modules::contribution::SubmissionInfo,
+    target_path: String,
+) -> Result<crate::modules::contribution::ContributionResult, String> {
+    use crate::modules::contribution::{Kind, check_game, game_files, prepare};
+    let findings = check_game(&game);
+    let files = game_files(&game, &info)?;
+    let (bytes, result) = prepare(Kind::Game, &title, &info, &findings, files)?;
     std::fs::write(&target_path, bytes).map_err(|e| e.to_string())?;
     Ok(result)
 }

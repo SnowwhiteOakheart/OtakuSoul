@@ -1,7 +1,11 @@
-import { FolderOpen, Gamepad2, RefreshCw } from 'lucide-react';
+import { useState } from 'react';
+import { FolderOpen, Gamepad2, RefreshCw, Share2 } from 'lucide-react';
 import { api } from '../../services/api';
 import { reportFailure } from '../../store/reportFailure';
-import { useScriptGames } from '../../games/script/catalog';
+import { useScriptGames, type ScriptGameInfo } from '../../games/script/catalog';
+import { pickText, type Localized } from '../../games/script/validate';
+import { ContributeDialog } from '../hub/ContributeDialog';
+import { HubGamesList } from './HubGamesList';
 import { useStoreFields } from '../../store/useAppStore';
 import { useTranslation } from '../../i18n';
 import { useGameStore, type GameId } from '../../games/gameStore';
@@ -58,6 +62,13 @@ export function GamesView() {
           <GameTiles onPick={play} disabled={!ready} large />
         </section>
         <OwnGames />
+        <section aria-labelledby="games-hub">
+          <h2 id="games-hub" className="text-sm font-semibold text-slate-100">
+            {t('games.hub.title')}
+          </h2>
+          <p className="mt-1 max-w-2xl text-xs text-slate-400">{t('games.hub.hint')}</p>
+          <HubGamesList />
+        </section>
         <section aria-labelledby="games-pet">
           <h2 id="games-pet" className="text-sm font-semibold text-slate-100">
             {t('games.view.atPet')}
@@ -87,8 +98,11 @@ export function GamesView() {
 
 /** Own games as JavaScript files: where they go, how to start, and what failed to load. */
 function OwnGames() {
-  const { t } = useTranslation();
-  const { problems, loading, load } = useScriptGames();
+  const { t, currentLanguage } = useTranslation();
+  const { games, problems, loading, load } = useScriptGames();
+  const [sharing, setSharing] = useState<ScriptGameInfo | null>(null);
+  const mine = games.filter((g) => g.source === 'folder');
+  const asMap = (text: Localized): Record<string, string> => (typeof text === 'string' ? (text ? { [currentLanguage]: text } : {}) : text);
   return (
     <section aria-labelledby="games-own" data-own-games>
       <h2 id="games-own" className="text-sm font-semibold text-slate-100">
@@ -115,6 +129,35 @@ function OwnGames() {
           {t('games.view.reload')}
         </button>
       </div>
+      {mine.length > 0 && (
+        <ul className="mt-2 space-y-1" data-own-games-list>
+          {mine.map((game) => (
+            <li key={game.id} className="flex items-center gap-2 text-xs text-slate-300">
+              <span className="font-medium text-slate-100">{pickText(game.name, currentLanguage)}</span>
+              <span className="font-mono text-slate-500">{game.file}</span>
+              <button
+                type="button"
+                onClick={() => setSharing(game)}
+                data-own-game-share={game.id}
+                className="ml-auto flex items-center gap-1 rounded-md px-2 py-0.5 text-accent-300 hover:bg-slate-800"
+              >
+                <Share2 className="h-3.5 w-3.5" />
+                {t('games.view.share')}
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+      {sharing && (
+        <ContributeDialog
+          target={{
+            kind: 'game',
+            title: pickText(sharing.name, currentLanguage),
+            game: { id: sharing.id.slice('script:'.length), name: asMap(sharing.name), hint: asMap(sharing.hint), code: sharing.code },
+          }}
+          onClose={() => setSharing(null)}
+        />
+      )}
       {problems.length > 0 && (
         <div className="mt-2 rounded-lg border border-rose-900/60 bg-rose-950/30 px-3 py-2 text-xs" data-own-games-problems>
           <p className="font-medium text-rose-200">{t('games.view.problems')}</p>

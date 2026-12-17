@@ -11,17 +11,28 @@ import { ModalOverlay } from '../ui/ModalOverlay';
 import { toast } from '../ui/feedback';
 import type { CharacterProfile, Lorebook } from '../../types';
 import type { Finding } from '../../types/generated/Finding';
+import type { GameContribution } from '../../types/generated/GameContribution';
 
-/** What is contributed: a character card, a story (scene) of the Stage or a lorebook. */
+/** What is contributed: a character card, a story (scene) of the Stage, a lorebook or a mini-game. */
 export type ContributionTarget =
   | { kind: 'character'; profile: CharacterProfile }
   | { kind: 'story'; sceneId: string; title: string }
-  | { kind: 'lorebook'; lorebook: Lorebook };
+  | { kind: 'lorebook'; lorebook: Lorebook }
+  | { kind: 'game'; game: GameContribution; title: string };
 
 const LICENSES = ['CC0-1.0', 'CC-BY-4.0', 'CC-BY-SA-4.0'] as const;
 
 const targetTitle = (target: ContributionTarget) =>
   target.kind === 'character' ? target.profile.card.data.name : target.kind === 'lorebook' ? target.lorebook.name : target.title;
+
+const checkTarget = (target: ContributionTarget): Promise<Finding[]> =>
+  target.kind === 'character'
+    ? api.checkCharacterContribution(target.profile)
+    : target.kind === 'lorebook'
+      ? api.checkLorebookContribution(target.lorebook)
+      : target.kind === 'game'
+        ? api.checkGameContribution(target.game)
+        : api.checkStoryContribution(target.sceneId);
 
 const targetIsAdult = (target: ContributionTarget) => {
   const extensions =
@@ -45,13 +56,7 @@ export const ContributeDialog: React.FC<{ target: ContributionTarget; onClose: (
 
   useEffect(() => {
     let alive = true;
-    const check =
-      target.kind === 'character'
-        ? api.checkCharacterContribution(target.profile)
-        : target.kind === 'lorebook'
-          ? api.checkLorebookContribution(target.lorebook)
-          : api.checkStoryContribution(target.sceneId);
-    check
+    checkTarget(target)
       .then((result) => alive && setFindings(result))
       .catch((e: unknown) => {
         if (!alive) return;
@@ -83,7 +88,9 @@ export const ContributeDialog: React.FC<{ target: ContributionTarget; onClose: (
           ? await api.exportCharacterContribution(target.profile, info, targetPath)
           : target.kind === 'lorebook'
             ? await api.exportLorebookContribution(target.lorebook, info, targetPath)
-            : await api.exportStoryContribution(target.sceneId, info, targetPath);
+            : target.kind === 'game'
+              ? await api.exportGameContribution(target.game, target.title, info, targetPath)
+              : await api.exportStoryContribution(target.sceneId, info, targetPath);
       if (openIssue) {
         await openUrl(result.issue_url);
         toast.success(t('contribute.done'));

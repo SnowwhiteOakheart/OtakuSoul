@@ -164,6 +164,7 @@ pub fn run() {
             tauri::async_runtime::spawn(modules::model_catalog::refresh());
             tauri::async_runtime::spawn(modules::motion_packs::refresh_registry());
             tauri::async_runtime::spawn(modules::accessories::refresh_registry());
+            tauri::async_runtime::spawn(modules::hub_games::refresh_registry());
             tauri::async_runtime::spawn(modules::avatar_hub::refresh_registry());
             tauri::async_runtime::spawn(modules::stage_music::refresh_registry());
             tauri::async_runtime::spawn(modules::vroid_hub::sync());
@@ -510,6 +511,11 @@ pub fn run() {
             commands::app::open_ui_locales_folder,
             commands::app::list_script_games,
             commands::app::open_script_games_folder,
+            commands::hub::get_hub_games,
+            commands::hub::install_hub_game,
+            commands::hub::remove_hub_game,
+            commands::hub::check_game_contribution,
+            commands::hub::export_game_contribution,
             commands::app::import_ui_language,
             commands::app::remove_ui_language,
             commands::characters::scan_characters,

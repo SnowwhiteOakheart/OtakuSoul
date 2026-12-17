@@ -2,6 +2,8 @@ import { invoke } from '@tauri-apps/api/core';
 import { importResult } from './shared';
 import type { ContributionResult } from '../../types/generated/ContributionResult';
 import type { Finding } from '../../types/generated/Finding';
+import type { HubGameItem } from '../../types/generated/HubGameItem';
+import type { GameContribution } from '../../types/generated/GameContribution';
 import type { SubmissionInfo } from '../../types/generated/SubmissionInfo';
 import type {
   CharacterImportResult,
@@ -132,7 +134,30 @@ export const hubApi = {
     return await invoke<InstalledHubItem[]>('list_installed_hub_items');
   },
 
+  // Mini-games from the hub (B17 step 2)
+  getHubGames: async (lang: string): Promise<HubGameItem[]> => {
+    return await invoke<HubGameItem[]>('get_hub_games', { lang });
+  },
+
+  /** Loads a hub game or its newer version (SHA-256 checked). */
+  installHubGame: async (gameId: string, lang: string): Promise<HubGameItem> => {
+    return await invoke<HubGameItem>('install_hub_game', { gameId, lang });
+  },
+
+  removeHubGame: async (gameId: string): Promise<void> => {
+    await invoke('remove_hub_game', { gameId });
+  },
+
   // Hub Contributions (B4)
+  /** What the hub needs of a mini-game script before it is contributed. */
+  checkGameContribution: async (game: GameContribution): Promise<Finding[]> => {
+    return await invoke<Finding[]>('check_game_contribution', { game });
+  },
+
+  exportGameContribution: async (game: GameContribution, title: string, info: SubmissionInfo, targetPath: string): Promise<ContributionResult> => {
+    return await invoke<ContributionResult>('export_game_contribution', { game, title, info, targetPath });
+  },
+
   /** What the hub needs of a character before it is contributed. */
   checkCharacterContribution: async (profile: CharacterProfile): Promise<Finding[]> => {
     return await invoke<Finding[]>('check_character_contribution', { profile });

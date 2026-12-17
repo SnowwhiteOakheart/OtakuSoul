@@ -1,4 +1,4 @@
-//! Contributing own characters, stories and lorebooks to the hub (`otakusoul-data`): a check of what the
+//! Contributing own characters, stories, lorebooks and mini-games to the hub (`otakusoul-data`): a check of what the
 //! hub needs, a ZIP package in the repository's layout (card, scene or lorebook, manifest with licence and
 //! age mark, instructions) and the address of a prefilled issue in the data repository. The app
 //! holds no GitHub token: the user attaches the package to the issue, the maintainers review it.
@@ -71,6 +71,8 @@ pub enum Kind {
     Character,
     Story,
     Lorebook,
+    /// A mini-game script (B17 step 2).
+    Game,
 }
 
 impl Kind {
@@ -79,6 +81,7 @@ impl Kind {
             "character" => Ok(Self::Character),
             "story" => Ok(Self::Story),
             "lorebook" => Ok(Self::Lorebook),
+            "game" => Ok(Self::Game),
             _ => Err(crate::err!("backend.contribution.kind", kind = kind)),
         }
     }
@@ -88,6 +91,7 @@ impl Kind {
             Self::Character => "character",
             Self::Story => "story",
             Self::Lorebook => "lorebook",
+            Self::Game => "game",
         }
     }
 }
@@ -255,6 +259,76 @@ fn chain_targets(book: &Lorebook) -> std::collections::HashMap<String, usize> {
         targets.remove(&key);
     }
     targets
+}
+
+/// A mini-game for the hub: its script and what the app read from it in the sandbox.
+#[derive(Debug, Clone, Deserialize, TS)]
+#[ts(export)]
+pub struct GameContribution {
+    pub id: String,
+    /// Name and hint per language (`de`, `en` …).
+    pub name: std::collections::BTreeMap<String, String>,
+    pub hint: std::collections::BTreeMap<String, String>,
+    pub code: String,
+}
+
+/// Longest game script the app runs (`GAME_LIMITS.codeChars` in `src/games/script/host.ts`).
+const MAX_GAME_CHARS: usize = 100_000;
+
+fn game_id_ok(id: &str) -> bool {
+    let mut chars = id.chars();
+    chars
+        .next()
+        .is_some_and(|c| c.is_ascii_lowercase() || c.is_ascii_digit())
+        && id.len() <= 40
+        && chars.all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '-' || c == '_')
+}
+
+pub fn check_game(game: &GameContribution) -> Vec<Finding> {
+    let mut found = Vec::new();
+    if !game_id_ok(&game.id) {
+        found.push(error("gameIdInvalid"));
+    }
+    if game.name.values().all(|n| blank(n)) {
+        found.push(error("nameMissing"));
+    }
+    let chars = game.code.chars().count();
+    if blank(&game.code) || chars > MAX_GAME_CHARS {
+        found.push(error("gameCodeSize"));
+    }
+    if !game.code.contains("game") {
+        found.push(error("gameObjectMissing"));
+    }
+    if game.hint.values().all(|h| blank(h)) {
+        found.push(warning("descriptionMissing", ""));
+    }
+    if !game.name.contains_key("en") {
+        found.push(warning("noEnglish", ""));
+    }
+    found
+}
+
+/// The script as it is, plus its names for the registry entry (`games/<id>.json`).
+pub fn game_files(
+    game: &GameContribution,
+    info: &SubmissionInfo,
+) -> Result<Vec<(String, Vec<u8>)>, String> {
+    let entry = serde_json::json!({
+        "id": game.id,
+        "name": game.name,
+        "hint": game.hint,
+        "author": info.author.trim(),
+        "license": info.license,
+    });
+    let json = serde_json::to_string_pretty(&entry)
+        .map_err(|e| crate::err!("backend.contribution.serialize", error = e))?;
+    Ok(vec![
+        (
+            format!("games/{}.js", game.id),
+            game.code.clone().into_bytes(),
+        ),
+        (format!("games/{}.json", game.id), json.into_bytes()),
+    ])
 }
 
 fn validate_info(info: &SubmissionInfo) -> Result<(), String> {
@@ -670,5 +744,78 @@ mod tests {
         assert!(validate_info(&bad).is_err());
         assert_eq!(slug("Ünï cödé / Ä"), "n_c_d");
         assert_eq!(slug("???"), "beitrag");
+    }
+
+    fn game() -> GameContribution {
+        GameContribution {
+            id: "mein-spiel".into(),
+            name: [("de".to_string(), "Mein Spiel".to_string())].into(),
+            hint: Default::default(),
+            code: "var game = { id: 'mein-spiel' };".into(),
+        }
+    }
+
+    #[test]
+    fn games_need_an_id_a_name_and_a_script() {
+        assert!(check_game(&game()).iter().all(|f| !f.error));
+        let codes = |g: &GameContribution| {
+            check_game(g)
+                .into_iter()
+                .map(|f| f.code)
+                .collect::<Vec<_>>()
+        };
+        assert!(codes(&game()).contains(&"noEnglish".to_string()));
+        let mut bad = game();
+        bad.id = "../Böse".into();
+        bad.code = String::new();
+        bad.name.clear();
+        let found = codes(&bad);
+        for code in [
+            "gameIdInvalid",
+            "nameMissing",
+            "gameCodeSize",
+            "gameObjectMissing",
+        ] {
+            assert!(
+                found.contains(&code.to_string()),
+                "{code} fehlt in {found:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn a_game_package_holds_script_and_registry_names() {
+        let files = game_files(&game(), &info(false)).unwrap();
+        let (bytes, result) = prepare(
+            Kind::Game,
+            "Mein Spiel",
+            &info(false),
+            &check_game(&game()),
+            files,
+        )
+        .unwrap();
+        assert!(result.issue_url.contains("otakusoul-data/issues/new"));
+        let mut zip = zip::ZipArchive::new(std::io::Cursor::new(bytes)).unwrap();
+        let mut entry = String::new();
+        zip.by_name("games/mein-spiel.json")
+            .unwrap()
+            .read_to_string(&mut entry)
+            .unwrap();
+        assert!(
+            entry.contains("\"Mein Spiel\"") && entry.contains("CC0-1.0"),
+            "{entry}"
+        );
+        let mut script = String::new();
+        zip.by_name("games/mein-spiel.js")
+            .unwrap()
+            .read_to_string(&mut script)
+            .unwrap();
+        assert_eq!(script, game().code);
+        let mut manifest = String::new();
+        zip.by_name("EINREICHUNG.json")
+            .unwrap()
+            .read_to_string(&mut manifest)
+            .unwrap();
+        assert!(manifest.contains("\"kind\": \"game\""));
     }
 }

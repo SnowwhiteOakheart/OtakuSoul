@@ -1,0 +1,49 @@
+{
+  "version": 1,
+  "items": [
+    {
+      "id": "dots-and-boxes",
+      "name": {
+        "de": "Käsekästchen",
+        "en": "Dots and Boxes",
+        "ru": "Точки и квадраты",
+        "ja": "ドット・アンド・ボックス"
+      },
+      "hint": {
+        "de": "Striche ziehen, Kästchen schließen – wer eins zumacht, ist noch mal dran.",
+        "en": "Draw lines, close boxes – closing one gives you another turn.",
+        "ru": "Проводи линии и замыкай квадраты – кто замкнул, ходит ещё раз.",
+        "ja": "線を引いて箱を閉じよう。閉じたらもう一度引ける。"
+      },
+      "author": "OtakuSoul",
+      "license": "CC0 1.0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "file": "dots-and-boxes.js",
+      "url": "https://raw.githubusercontent.com/SnowwhiteOakheart/otakusoul-data/main/games/dots-and-boxes.js",
+      "sha256": "04fa027da07164629b9a8d0b53a04d7b000e563b64ee8cca8e48675af82fe87e",
+      "size_bytes": 4089
+    },
+    {
+      "id": "nim",
+      "name": {
+        "de": "Streichhölzer",
+        "en": "Matchsticks",
+        "ru": "Спички",
+        "ja": "マッチ棒取り"
+      },
+      "hint": {
+        "de": "Nimm aus einer Reihe so viele Hölzer, wie Du willst – wer das letzte nimmt, verliert.",
+        "en": "Take as many matches as you like from one row – whoever takes the last one loses.",
+        "ru": "Бери сколько угодно спичек из одного ряда – кто возьмёт последнюю, проиграл.",
+        "ja": "一つの列から好きなだけ取ろう。最後の一本を取った人の負け。"
+      },
+      "author": "OtakuSoul",
+      "license": "CC0 1.0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "file": "nim.js",
+      "url": "https://raw.githubusercontent.com/SnowwhiteOakheart/otakusoul-data/main/games/nim.js",
+      "sha256": "e8511bc3d624116cb8a384e7db3f34ed97166bd8b8ac2612ac2ea9d6b08c0773",
+      "size_bytes": 3393
+    }
+  ]
+}
