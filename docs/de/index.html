@@ -3,116 +3,175 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="OtakuSoul ist eine kostenlose Open-Source-App für Chats mit KI-Figuren, interaktive Geschichten und taktische 5e-Abenteuer. Nach der Einrichtung kannst du mit lokalen KI-Modellen komplett offline spielen.">
-  <meta property="og:title" content="OtakuSoul · KI-Rollenspiel auf deinem Rechner">
-  <meta property="og:description" content="Spiele mit mehreren KI-Figuren. Schreibe, sprich, höre zu und illustriere deine Szenen.">
-  <meta property="og:image" content="https://snowwhiteoakheart.github.io/OtakuSoul/assets/social-preview-v3.jpg">
-  <meta name="theme-color" content="#100c19">
-  <title>OtakuSoul · KI-Rollenspiel auf deinem Rechner</title>
+  <title>OtakuSoul · KI-Charaktere, Rollenspiel und Desktop-Pet</title>
+  <meta name="description" content="Chatte mit KI-Charakteren, die sich an Dich erinnern. Spiele Geschichten und elf Minispiele oder hol Dir Shiori auf den Desktop. Kostenlos und lokal nutzbar.">
+  <meta name="theme-color" content="#100d1b">
+  <link rel="canonical" href="https://snowwhiteoakheart.github.io/OtakuSoul/de/">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="OtakuSoul · KI-Charaktere, Rollenspiel und Desktop-Pet">
+  <meta property="og:description" content="Chatte mit KI-Charakteren, die sich an Dich erinnern. Spiele Geschichten und elf Minispiele oder hol Dir Shiori auf den Desktop. Kostenlos und lokal nutzbar.">
+  <meta property="og:image" content="https://snowwhiteoakheart.github.io/OtakuSoul/assets/shiori-social.jpg">
+  <meta property="og:image:alt" content="Shiori und das OtakuSoul-Maskottchen in der Bibliothek">
+  <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" href="../assets/otakusoul-icon.png" type="image/png">
-  <link rel="stylesheet" href="../site.css">
   <link rel="alternate" hreflang="de" href="./">
   <link rel="alternate" hreflang="en" href="../?lang=en">
   <script src="../site-language.js"></script>
+  <link rel="stylesheet" href="../site.css">
+  <script defer src="../tour.js"></script>
 </head>
 <body>
 <a class="skip" href="#main">Zum Inhalt</a>
 <header class="site-header">
   <nav class="wrap nav" aria-label="Hauptnavigation">
-    <a class="brand" href="./"><img src="../assets/otakusoul-icon.png" width="28" height="28" alt="">OtakuSoul</a>
-    <div class="nav-links"><a href="#features">Funktionen</a><a href="help.html">Hilfe</a><a class="nav-cta" href="#download">Download</a><a href="../?lang=en" hreflang="en" lang="en">English</a></div>
+    <a class="brand" href="./"><img src="../assets/otakusoul-icon.png" width="36" height="36" alt="">OtakuSoul</a>
+    <div class="nav-links"><a href="#features">Entdecken</a><a href="#pet">Desktop-Pet</a><a href="#hub">Hub</a><a href="help.html">Hilfe</a></div>
+    <div class="utilities"><a class="language" href="../?lang=en" hreflang="en" lang="en" aria-label="English"><svg class="icon" aria-hidden="true"><use href="../assets/icons.svg#globe"/></svg> EN</a><a class="nav-cta" href="#download"><svg class="icon" aria-hidden="true"><use href="../assets/icons.svg#download"/></svg> Download</a></div>
   </nav>
 </header>
 <main id="main">
   <section class="hero">
-    <div class="hero-art" aria-hidden="true"></div>
+    <img class="hero-art" fetchpriority="high" src="../assets/shiori-library.webp" alt="" width="1774" height="887">
     <div class="wrap hero-content">
-      <p class="eyebrow">KOSTENLOSE OPEN-SOURCE-DESKTOP-APP</p>
-      <h1>Rollenspiel mit<br> <em>KI-Figuren.</em></h1>
-      <p class="lead">Erlebe interaktive Geschichten mit einer KI-Spielleitung oder chatte mit mehreren Figuren, die jeweils ihre eigene Stimme und ihr eigenes Gedächtnis haben.</p>
-      <div class="actions"><a class="button primary" href="#download">OtakuSoul herunterladen <span aria-hidden="true">↓</span></a><a class="button secondary" href="#demo">Demo ansehen <span aria-hidden="true">↘</span></a></div>
-      <p class="offline-note"><strong>100 % offline spielen mit lokaler KI.</strong> Sobald die lokalen Modelle installiert sind, laufen Chat, Rollenspiel, Spracheingabe, Sprachausgabe und Bildgenerierung auf deinem Gerät. Online-KI-Anbieter sind optional – lokal bleiben alle Gespräche privat bei dir, und du entscheidest, welche Modelle du verwendest.</p>
-      <p class="fine">Windows · Linux · macOS</p>
-      <p class="fine">Die App bringt Deutsch, Englisch, Russisch und Japanisch als Oberflächensprachen mit.</p>
-    </div>
-  </section>
-
-  <section class="wrap section" id="features">
-    <p class="eyebrow">01 / APP ENTDECKEN</p>
-    <h2>Drei Arten zu spielen</h2>
-    <div class="feature-grid">
-      <article class="feature"><img src="../assets/screenshots/de/memory-chat.png" alt="Shiori erinnert sich in einem neuen Chat an ein Klavierkonzert" width="2100" height="1350" loading="lazy"><div><h3>Charakterchat</h3><p>Chatte mit einer einzelnen Figur oder lade eine Gruppe ein. Sprich eine Figur beim Namen an, wähle aus, wer als Nächstes antwortet, oder lass alle nacheinander reagieren.</p></div></article>
-      <article class="feature"><img src="../assets/screenshots/de/story-play.png" alt="Eine interaktive Geschichte auf der Bühne" width="2100" height="1350" loading="lazy"><div><h3>Interaktive Geschichten</h3><p>Wähle auf der Bühne eine Geschichte aus oder erstelle deine eigene. Entscheide, was du sagst, tust, denkst oder flüsterst. Die KI-Spielleitung erzählt und deine Begleiter reagieren.</p></div></article>
-      <article class="feature"><img src="../assets/screenshots/de/stage-5e-board.png" alt="Eine taktische 5e-Begegnung auf einer Kampfkarte" width="2100" height="1350" loading="lazy"><div><h3>Taktische 5e-Abenteuer</h3><p>Erkunde einen Dungeon, würfle und bewege deine Gruppe auf einer Kampfkarte. Die Regel-Engine wertet Aktionen aus und die Spielleitung erzählt, was passiert.</p></div></article>
-    </div>
-    <article class="pet-feature">
-      <h3>Deine Figur lebt auf deinem PC</h3>
-      <p>Unter Windows und Linux läuft deine Figur als 3D-Avatar (VRM, GLB/glTF oder MMD) über deinen Desktop. Kraule sie am Kopf, trag sie herum, lies ihre Sprechblasen, antworte im Schnell-Chat oder schalte das Mikrofon ein und rede einfach mit ihr. Lade eine zweite Figur als Gast mit eigener Stimme ein und zieh ihr Zubehör aus dem Hub an. Auch ohne KI-Anfragen hat sie ein Eigenleben: Jede Figur hat ihr eigenes Wesen, klettert auf ein Fenster und setzt sich eine Weile hin, holt einen geworfenen Ball zurück, klopft an die Scheibe, wenn du sie lange nicht beachtest, und verbringt Zeit mit dem Gast. Sie lernt deine Gewohnheiten und ihren Lieblingsplatz, und eure Bindung wächst mit der Zeit: Sie begrüßt dich morgens, erinnert dich an Pausen und liest beim Pomodoro-Fokus neben dir ein Buch. Unter Windows und KDE Plasma mit Wayland klettert sie auch auf Fensterkanten.</p>
-    </article>
-    <div class="capabilities">
-      <article><span>01</span><h3>Sprachanrufe und eigene Stimmen</h3><p>Sprich mit deinen Figuren und falle ihnen natürlich ins Wort. Gib deinen Geschichten eine Erzählerstimme, entwirf Stimmen mit VoiceDesign oder OmniVoice aus einer Beschreibung oder klone sie mit Einwilligung lokal.</p></article>
-      <article><span>02</span><h3>Lebendige Avatare und Porträts</h3><p>Gib jeder Figur Ausdruck im Chat: mit bis zu 15 Emotionsbildern, einem lippensynchronen Porträt ohne GPU-Last, eigenen 3D-Modellen (VRM, GLB/glTF, MMD), Live2D-Modellen oder Avataren aus dem VRoid Hub.</p></article>
-      <article><span>03</span><h3>Bilder, Soundtrack und Studios</h3><p>Illustriere einen Moment oder bitte deine Figur um ein Selfie. Die Musik passt sich der Geschichte an und lässt sich lokal per KI erzeugen. Im Song-Studio und im Bild-Studio entstehen außerdem eigene Songs und Bilder mit deinen lokalen Modellen.</p></article>
-      <article><span>04</span><h3>Langzeitgedächtnis und SillyTavern-Import</h3><p>Entdecke eure Geschichte im Beziehungs-Atlas, verzweige in einen „Was wäre, wenn …?“-Chat mit eigenem Gedächtnis oder importiere Karten und Lorebooks aus SillyTavern. Eine ganze Figur gibst du Freunden in einer Datei weiter – Karte, Lorebooks, Stimme und, wenn seine Lizenz es erlaubt, den 3D-Avatar.</p></article>
-    </div>
-    <div class="feature-grid story-extras">
-      <article><h3>Deine Figur meldet sich von selbst</h3><p>Lies ihr Tagebuch und ihre Abendreflexionen. Wenn du möchtest, kann sie dir auch von sich aus schreiben.</p></article>
-      <article><h3>Abenteuer speichern und teilen</h3><p>Exportiere Story-Akte als Webtoon, EPUB-Buch oder eigenständige HTML-Seite, die sich im Browser öffnen lässt.</p></article>
-      <article><h3>Auf dem Sofa weiterchatten</h3><p>Scanne den QR-Code und chatte auf dem Smartphone oder Tablet im selben WLAN weiter.</p></article>
-    </div>
-    <div class="studios">
-      <h3>Song-Studio und Bild-Studio</h3>
-      <p class="section-intro">Erschaffe eigene Werke mit Deinen lokalen Modellen – ohne Cloud und ohne Abo.</p>
-      <div class="feature-grid">
-        <article class="feature"><img src="../assets/screenshots/de/song-studio.png" alt="Song-Studio mit Liedtext, Stil und einer Liste eigener Songs" width="1400" height="900" loading="lazy"><div><h3>Song-Studio</h3><p>Beschreibe Stil und Stimmung, schreib einen Liedtext mit Strophe und Refrain oder lass ihn von der KI schreiben – ACE-Step erzeugt daraus einen Song mit Gesang oder instrumental. Gesangssprache, Länge, Tempo und Versionen wählst Du selbst, die Songs landen in Deinem Musikordner.</p></div></article>
-        <article class="feature"><img src="../assets/screenshots/de/image-studio.png" alt="Bild-Studio mit Bildmodell, LoRAs und einer Galerie eigener Bilder" width="1400" height="900" loading="lazy"><div><h3>Bild-Studio</h3><p>Beschreibe ein Motiv und erzeuge bis zu acht Bilder auf einmal – mit dem Bildmodell Deiner Wahl, im passenden Format und mit LoRAs für einen eigenen Stil. Die Galerie zeigt Deine Bilder samt Beschreibung, mit einem Klick übernimmst Du die Einstellungen für das nächste Bild.</p></div></article>
+      <a class="release" href="#features"><svg class="icon" aria-hidden="true"><use href="../assets/icons.svg#star"/></svg> Neu in 0.8.2 · 11 Minispiele <svg class="icon" aria-hidden="true"><use href="../assets/icons.svg#arrow"/></svg></a>
+      <h1>Deine Geschichte<br><em>lebt weiter.</em></h1>
+      <p class="lead">Triff KI-Charaktere, die sich an Dich erinnern. Spielt, plaudert und erlebt Geschichten zusammen. Mit lokalen Modellen geht das auch offline.</p>
+      <div class="actions">
+        <a class="button primary" href="#download"><svg class="icon" aria-hidden="true"><use href="../assets/icons.svg#download"/></svg> Kostenlos laden</a>
+        <a class="button secondary" href="#demo"><svg class="icon" aria-hidden="true"><use href="../assets/icons.svg#play"/></svg> Demo ansehen</a>
       </div>
+      <p class="platforms">Windows <span>·</span> Linux <span>·</span> macOS <span>|</span> Open Source</p>
     </div>
   </section>
 
-  <section class="demo section" id="demo">
-    <div class="wrap split">
+  <section class="wrap section tour" id="features">
+    <p class="eyebrow">OtakuSoul 0.8.2</p>
+    <h2>Ein Blick in die App</h2>
+    <div class="switcher" hidden role="group" aria-label="Ansicht auswählen">
+      <button type="button" aria-controls="view-games"><svg class="icon" aria-hidden="true"><use href="../assets/icons.svg#games"/></svg> Minispiele</button>
+      <button type="button" aria-controls="view-chat"><svg class="icon" aria-hidden="true"><use href="../assets/icons.svg#chat"/></svg> Chat</button>
+      <button type="button" aria-controls="view-stories"><svg class="icon" aria-hidden="true"><use href="../assets/icons.svg#stories"/></svg> Geschichten</button>
+      <button type="button" aria-controls="view-dice"><svg class="icon" aria-hidden="true"><use href="../assets/icons.svg#dice"/></svg> 5e-Abenteuer</button>
+      <button type="button" aria-controls="view-art"><svg class="icon" aria-hidden="true"><use href="../assets/icons.svg#art"/></svg> Bild-Studio</button>
+      <button type="button" aria-controls="view-music"><svg class="icon" aria-hidden="true"><use href="../assets/icons.svg#music"/></svg> Song-Studio</button>
+    </div>
+    <article class="split view" id="view-games">
+      <a class="shot" href="../assets/tour/de/four-in-a-row.webp" aria-label="Vergrößern · Shiori spielt Vier gewinnt im Chat"><img loading="lazy" src="../assets/tour/de/four-in-a-row.webp" width="1400" height="900" alt="Shiori spielt Vier gewinnt im Chat"><span><svg class="icon" aria-hidden="true"><use href="../assets/icons.svg#zoom"/></svg></span></a>
       <div>
-        <p class="eyebrow">02 / DEMO ANSEHEN</p>
-        <h2>Mach dort weiter, wo du aufgehört hast</h2>
-        <p>Erzähl Shiori von deinem Klavierkonzert. Wenn du später ein neues Gespräch beginnst, kann sie darauf zurückkommen. Jede Figur behält ihre eigenen Erinnerungen, auch in Gruppenchats.</p>
-        <p class="fine">15 Sekunden aus der Desktop-App mit vorbereiteten Antworten. <a href="../assets/demo/de-memory.mp4">MP4 öffnen</a></p>
+        <h3>Lust auf eine Revanche?</h3>
+        <p>Fordere Shiori bei Vier gewinnt heraus oder bluffe beim Mäxchen mit der ganzen Gruppe. Wie stark Deine Gegner spielen, hängt von ihrem Wesen ab. Die Bilanz bleibt auch nach der Partie erhalten.</p>
+        <p>Sechs Duelle, drei Gruppenspiele und zwei Spiele am Desktop-Pet. Alle elf laufen ohne KI. Auf Wunsch kommentiert das Chatmodell die Partie.</p>
+        <a class="text-link" data-preview href="../assets/tour/de/games.webp">Alle 11 Spiele ansehen <svg class="icon" aria-hidden="true"><use href="../assets/icons.svg#zoom"/></svg></a>
       </div>
-      <video controls playsinline preload="none" poster="../assets/screenshots/de/memory-chat.png" aria-label="Stumme Demo, in der Shiori sich an ein Klavierkonzert erinnert"><source src="../assets/demo/de-memory.mp4" type="video/mp4"><a href="../assets/demo/de-memory.mp4">Demovideo herunterladen</a></video>
+    </article>
+    <article class="split view" id="view-chat">
+      <a class="shot" href="../assets/tour/de/chat.webp" aria-label="Vergrößern · Shiori empfiehlt Kai einen Roman"><img loading="lazy" src="../assets/tour/de/chat.webp" width="1400" height="900" alt="Shiori empfiehlt Kai einen Roman"><span><svg class="icon" aria-hidden="true"><use href="../assets/icons.svg#zoom"/></svg></span></a>
+      <div>
+        <h3>Ein Buchtipp von Shiori</h3>
+        <p>Frag nach einem Buchtipp und Du bekommst gleich drei Leselisten. Jede Figur hat eigene Erinnerungen und eine eigene Stimme. Im Gruppenchat entscheidest Du, wer als Nächstes spricht.</p>
+        <p>Neugierig, wie das Gespräch sonst verlaufen wäre? Öffne einen neuen Zweig mit eigenem Gedächtnis.</p>
+      </div>
+    </article>
+    <article class="split view" id="view-stories">
+      <a class="shot" href="../assets/tour/de/story-gallery.webp" aria-label="Vergrößern · Geschichtengalerie in Stage"><img loading="lazy" src="../assets/tour/de/story-gallery.webp" width="1400" height="900" alt="Geschichtengalerie in Stage"><span><svg class="icon" aria-hidden="true"><use href="../assets/icons.svg#zoom"/></svg></span></a>
+      <div>
+        <h3>Dein Auftritt beim Schulfest</h3>
+        <p>Shiori steht kurz vor ihrer ersten Lesung. Das Publikum wartet. Sprichst Du ihr Mut zu oder steigst Du mit auf die Bühne? Die KI übernimmt die Spielleitung und reagiert auf Deine Entscheidungen.</p>
+        <p>Wähle eine Geschichte in Stage oder schreibe Deine eigene. Teile einzelne Akte als Webtoon, EPUB oder HTML.</p>
+      </div>
+    </article>
+    <article class="split view" id="view-dice">
+      <a class="shot" href="../assets/tour/de/stage-5e-board.webp" aria-label="Vergrößern · Kampf gegen Goblins in der Gruft auf dem 5e-Spielbrett"><img loading="lazy" src="../assets/tour/de/stage-5e-board.webp" width="1400" height="900" alt="Kampf gegen Goblins in der Gruft auf dem 5e-Spielbrett"><span><svg class="icon" aria-hidden="true"><use href="../assets/icons.svg#zoom"/></svg></span></a>
+      <div>
+        <h3>Würfle um Initiative</h3>
+        <p>Zwei Goblins versperren den Weg durch die Gruft. Rückst Du mit dem Schwert vor oder lässt Du Lirwen aus sicherer Entfernung zaubern?</p>
+        <p>Auf dem Spielbrett bewegst Du Deine Gruppe. Das 5e-Regelwerk entscheidet über Treffer und Schaden, die Spielleitung erzählt, was passiert.</p>
+      </div>
+    </article>
+    <article class="split view" id="view-art">
+      <a class="shot" href="../assets/tour/de/image-studio.webp" aria-label="Vergrößern · Bild-Studio mit Modellauswahl und Porträtgalerie"><img loading="lazy" src="../assets/tour/de/image-studio.webp" width="1400" height="900" alt="Bild-Studio mit Modellauswahl und Porträtgalerie"><span><svg class="icon" aria-hidden="true"><use href="../assets/icons.svg#zoom"/></svg></span></a>
+      <div>
+        <h3>Ein Bild für Deine Szene</h3>
+        <p>Halte einen Moment direkt aus dem Chat fest oder beschreibe im Bild-Studio, was Du vor Augen hast. Wähle Dein lokales Modell, den Stil und das passende Format.</p>
+        <p>Erzeuge bis zu acht Varianten auf einmal und nutze Dein Lieblingsbild als Hintergrund im Chat.</p>
+      </div>
+    </article>
+    <article class="split view" id="view-music">
+      <a class="shot" href="../assets/tour/de/song-studio.webp" aria-label="Vergrößern · Song-Studio mit Liedtext, Musikstil und Titelliste"><img loading="lazy" src="../assets/tour/de/song-studio.webp" width="1400" height="900" alt="Song-Studio mit Liedtext, Musikstil und Titelliste"><span><svg class="icon" aria-hidden="true"><use href="../assets/icons.svg#zoom"/></svg></span></a>
+      <div>
+        <h3>Wie klingt Dein Abenteuer?</h3>
+        <p>Ein Popsong für das Schulfest oder leise Lautenmusik am Lagerfeuer? Beschreibe die Stimmung und schreib den Text selbst oder lass Dir dabei helfen.</p>
+        <p>Mit ACE-Step erzeugst Du lokal Musik mit oder ohne Gesang. In Stage wechselt die Musik passend zur Szene.</p>
+      </div>
+    </article>
+  </section>
+
+  <section class="band" id="pet">
+    <div class="wrap split section">
+      <div>
+        <p class="eyebrow">Desktop-Pet · Windows und Linux</p>
+        <h2>Unter welchem Becher ist die Kugel?</h2>
+        <p>Pass gut auf, wenn Shiori die Becher mischt. Vielleicht verrät Dir ihr Blick, wo die Kugel steckt. Für eine schnelle Revanche gibt es Schere, Stein, Papier.</p>
+        <p>Auch zwischen den Spielen hat Deine Figur ein Eigenleben. Sie holt den Ball zurück, macht ein Nickerchen und streckt sich beim Aufwachen. Per Mikrofon oder Schnellchat bleibst Du mit ihr im Gespräch.</p>
+        <a class="text-link" href="help.html#pet">Desktop-Pet einrichten <svg class="icon" aria-hidden="true"><use href="../assets/icons.svg#arrow"/></svg></a>
+      </div>
+      <figure class="pet">
+        <img src="../assets/tour/de/pet.webp" width="550" height="789" loading="lazy" alt="Shioris 3D-Avatar zeigt beim Hütchenspiel die Kugel">
+        <figcaption>Shiori Amane · 3D © Snowwhite Oakheart · <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a></figcaption>
+      </figure>
     </div>
+  </section>
+
+  <section class="wrap split section" id="demo">
+    <div>
+      <p class="eyebrow">Chat-Demo · 15 Sekunden</p>
+      <h2>„Wie lief Dein Klavierkonzert?“</h2>
+      <p>Du erzählst Shiori von Deinem Klavierabend. In einem neuen Chat greift sie das Thema wieder auf. Im Beziehungsatlas kannst Du nachsehen, welche Momente Euch verbinden.</p>
+      <p class="fine">Beispielgespräch mit vorgegebenen Antworten, ohne Ton. <a href="../assets/demo/de-memory.mp4">MP4 öffnen</a></p>
+    </div>
+    <video width="1280" height="822" controls playsinline preload="none" poster="../assets/tour/de/memory-chat.webp" aria-label="Shiori erinnert sich an den Klavierabend"><source src="../assets/demo/de-memory.mp4" type="video/mp4"></video>
   </section>
 
   <section class="wrap section" id="hub">
-    <p class="eyebrow">03 / INHALTE IM HUB</p>
-    <h2>Entdecke neue Geschichten und Figuren</h2>
-    <p class="section-intro"><strong>Entdecke über 65 Figuren, rund 60 Geschichten und Szenen, 27 Lorebooks und eine Auswahl an Avataren.</strong></p>
-    <p class="section-intro">Der Entwickler von OtakuSoul und die Community pflegen einen gemeinsamen Katalog. Im <strong>Hub</strong> der App kannst du einzelne Inhalte nachladen oder ganze Sammlungen mit Figuren, Lorebooks und Szenen installieren. Alle können eigene Inhalte zur Prüfung einreichen.</p>
-    <div class="capabilities">
-      <article><h3>Geschichten und Szenen</h3><p>Finde neue Abenteuer und Ausgangssituationen für die Bühne.</p></article>
-      <article><h3>Charaktere</h3><p>Lade neue Figuren für Chats und Geschichten herunter.</p></article>
-      <article><h3>Avatar-Modelle</h3><p>Gib deinen Figuren einen neuen Look mit 3D-Avataren (VRM, GLB/glTF, MMD) oder Live2D-Avataren.</p></article>
-      <article><h3>Lorebooks</h3><p>Gib der KI Hintergrundwissen über die Figuren, Orte und Regeln einer Welt.</p></article>
+    <div class="split">
+      <a class="shot" href="../assets/tour/de/character-library.webp" aria-label="Vergrößern · Die vier Startcharaktere Faelion, Lirwen, Shiori und Sota"><img loading="lazy" src="../assets/tour/de/character-library.webp" width="1400" height="900" alt="Die vier Startcharaktere Faelion, Lirwen, Shiori und Sota"><span><svg class="icon" aria-hidden="true"><use href="../assets/icons.svg#zoom"/></svg></span></a>
+      <div>
+        <p class="eyebrow">Charaktere und Hub</p>
+        <h2>Wer spielt mit?</h2>
+        <p>Starte mit Shiori, Sota, Lirwen oder Faelion. Im Hub findest Du weitere Charaktere, Avatare und ganze Geschichten samt Weltbüchern. Gibt es das auf einer Karte angegebene VRM-Modell im Hub, installiert OtakuSoul es gleich mit.</p>
+        <a class="text-link" href="help.html#hub">Inhalte hinzufügen <svg class="icon" aria-hidden="true"><use href="../assets/icons.svg#arrow"/></svg></a>
+      </div>
     </div>
-    <div class="actions"><a class="button secondary" href="help.html#hub">Inhalte hinzufügen <span aria-hidden="true">→</span></a></div>
+    <div class="extras">
+      <article><h3>Eine eigene Stimme</h3><p>Lege eine Standardstimme für alle Figuren ohne eigene Stimme fest. Mit VoiceDesign übst Du Gefühle ein, damit Freude oder Sorge auch zu hören sind.</p></article>
+      <article><h3>Deine Charaktere</h3><p>Importiere SillyTavern-Karten und Weltbücher. Teile eine Figur mit Stimme und, wenn die Lizenz es erlaubt, ihrem 3D-Modell in einer Datei.</p></article>
+      <article><h3>Vom Sofa aus</h3><p>Scanne den QR-Code in der App und chatte auf Deinem Handy oder Tablet im heimischen WLAN weiter. OtakuSoul läuft dabei auf Deinem Rechner.</p></article>
+    </div>
   </section>
 
-  <section class="wrap section" id="download">
-    <p class="eyebrow">04 / OTAKUSOUL HERUNTERLADEN</p>
-    <h2>Installieren und losspielen</h2>
-    <p class="section-intro">Öffne das neueste GitHub-Release und wähle unter <strong>Assets</strong> die passende Installationsdatei. Der Einrichtungsassistent hilft dir, ein KI-Modell auszuwählen.</p>
-    <div class="hardware">
-      <h3>Läuft das auf meinem PC?</h3>
-      <p>Die Einrichtung läuft direkt in der App. Der Assistent prüft Grafikkarte, Arbeitsspeicher und freien Speicherplatz und empfiehlt ein Modell. Du brauchst weder Python noch ein Terminal oder einen separat eingerichteten Server.</p>
-      <p>Etwa 6–8 GB Grafikspeicher sind ein Richtwert für ein kompaktes lokales Chatmodell. Ohne eigene Grafikkarte kannst du <strong>Mit OpenRouter anmelden</strong> wählen. Ohne Guthaben stellt OtakuSoul ein kostenloses Modell ein.</p>
+  <section class="band" id="download">
+    <div class="wrap section">
+      <img class="mascot" src="../assets/mascot-hello.webp" width="180" height="180" loading="lazy" alt="">
+      <p class="eyebrow">Kostenlos und quelloffen</p>
+      <h2>OtakuSoul herunterladen</h2>
+      <p class="intro">Wähle auf GitHub unter <strong>Assets</strong> die Datei für Deinen Rechner. Der Assistent prüft Deine Hardware und empfiehlt ein Chatmodell. Nach dem Herunterladen der lokalen Modelle kannst Du offline spielen. Cloud-Anbieter sind optional.</p>
+      <div class="extras">
+        <article><h3>Windows</h3><p>Windows 10 / 11 · x64<br><code>…_x64-setup.exe</code></p></article>
+        <article><h3>Linux</h3><p>AppImage · x86-64<br>Debian / Ubuntu · <code>…_amd64.deb</code></p></article>
+        <article><h3>macOS</h3><p>macOS 13+ · Apple Silicon<br><code>…_aarch64.dmg</code></p></article>
+      </div>
+      <div class="actions">
+        <a class="button primary" href="https://github.com/SnowwhiteOakheart/OtakuSoul/releases/latest"><svg class="icon" aria-hidden="true"><use href="../assets/icons.svg#download"/></svg> Aktuelles Release auf GitHub</a>
+        <a class="button secondary" href="help.html#install">Hilfe zur Installation <svg class="icon" aria-hidden="true"><use href="../assets/icons.svg#arrow"/></svg></a>
+      </div>
+      <p class="fine">App-Sprachen · Deutsch, Englisch, Japanisch und Russisch</p>
     </div>
-    <div class="feature-grid downloads">
-      <article><h3>Windows</h3><p>Starte das Installationsprogramm <code>x64-setup.exe</code> unter Windows 10 oder 11.</p></article>
-      <article><h3>Linux</h3><p>Nutze die Datei <code>amd64.AppImage</code> oder installiere unter Debian oder Ubuntu das Paket <code>amd64.deb</code>.</p></article>
-      <article><h3>macOS</h3><p>Öffne auf Macs mit Apple-Chip (ab macOS 13) die Datei <code>aarch64.dmg</code> und ziehe OtakuSoul in den Ordner „Programme“.</p><p>Wenn macOS den ersten Start blockiert, versuche die App zu öffnen. Wähle dann für die Datei aus dem offiziellen Release <strong>Systemeinstellungen → Datenschutz &amp; Sicherheit → Dennoch öffnen</strong>.</p></article>
-    </div>
-    <div class="actions"><a class="button primary" href="https://github.com/SnowwhiteOakheart/OtakuSoul/releases/latest">Zum neuesten Release <span aria-hidden="true">↗</span></a><a class="button secondary" href="help.html">Einrichtungsanleitung lesen <span aria-hidden="true">→</span></a></div>
   </section>
 </main>
-<footer class="site-footer"><div class="wrap footer-content"><a class="brand" href="./">OtakuSoul</a><div><a href="help.html">Hilfe</a><a href="https://github.com/SnowwhiteOakheart/OtakuSoul">GitHub</a><a href="https://github.com/SnowwhiteOakheart/OtakuSoul/issues">Problem melden</a></div></div></footer>
+<footer class="site-footer"><div class="wrap footer-content"><a class="brand" href="./"><img src="../assets/otakusoul-icon.png" width="36" height="36" alt="">OtakuSoul</a><div><a href="help.html">Hilfe</a><a href="https://github.com/SnowwhiteOakheart/OtakuSoul">GitHub</a><a href="https://github.com/SnowwhiteOakheart/OtakuSoul/issues">Problem melden</a></div></div></footer>
+<dialog id="preview" aria-label="App-Ansicht">
+  <form method="dialog"><button aria-label="Schließen" autofocus>×</button></form>
+  <img alt="">
+</dialog>
 </body>
 </html>

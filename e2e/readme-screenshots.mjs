@@ -114,8 +114,8 @@ async function session(settings, run) {
       console.log(`  ${lang}/${name}.png`);
     },
     click: (element) => browser.execute((el) => el.click(), element),
-    // Ctrl+1 … 9 in the order of the navigation (home, chat, stage, companion, characters, persona, lorebooks, hub, songs).
-    tab: (n) => browser.execute((key) => window.dispatchEvent(new KeyboardEvent('keydown', { key, ctrlKey: true })), String(n)),
+    // Use translated labels so inserting another tab doesn't change the screenshots.
+    tab: async (name) => browser.execute((el) => el.click(), await browser.$(`nav button[title^="${t('nav.' + name)}"]`)),
     // oxlint-disable-next-line no-underscore-dangle -- Tauri IPC in a disposable profile
     invoke: (command, args = {}) => browser.execute((cmd, payload) => window.__TAURI_INTERNALS__.invoke(cmd, payload), command, args),
   };
@@ -136,7 +136,7 @@ await session({ start_tab: 'home', stage_last_scene: '', active_character_id: 's
   await browser.pause(1000);
   await browser.$('[data-home]').waitForDisplayed({ timeout: 30_000 });
 
-  await tab(3);
+  await tab('stage');
   await browser.$('[data-story-gallery]').waitForDisplayed({ timeout: 15_000 });
   await shot('story-gallery');
 
@@ -166,7 +166,7 @@ await session({ start_tab: 'home', stage_last_scene: '', active_character_id: 's
   await shot('story-wizard');
   await browser.keys('Escape');
 
-  await tab(1);
+  await tab('home');
   await browser.$('[data-home-card="stage"]').waitForDisplayed({ timeout: 10_000 });
   await shot('home');
 
@@ -180,7 +180,23 @@ await session({ start_tab: 'home', stage_last_scene: '', active_character_id: 's
   await browser.waitUntil(() => browser.execute((reply) => document.body.innerText.includes(reply), TEXT.chatReply.slice(-30)), { timeout: 30_000 });
   await shot('chat');
 
-  await tab(5);
+  await tab('games');
+  const game = await browser.$('[data-game-pick="connectFour"]');
+  await game.waitForEnabled({ timeout: 10_000 });
+  await shot('games');
+  await click(game);
+  await browser.$('[data-game="connectFour"]').waitForDisplayed({ timeout: 10_000 });
+  for (const column of [3, 3, 2, 4]) {
+    const move = await browser.$(`[data-game-column="${column}"]`);
+    await move.waitForEnabled({ timeout: 10_000 });
+    await click(move);
+    await browser.waitUntil(() => browser.execute(() =>
+      document.querySelectorAll('[data-game-cell="character"]').length === document.querySelectorAll('[data-game-cell="you"]').length
+    ), { timeout: 10_000 });
+  }
+  await shot('four-in-a-row');
+
+  await tab('characters');
   await browser.pause(800);
   await shot('character-library');
   // The preview button of the first card (each card has several buttons).
