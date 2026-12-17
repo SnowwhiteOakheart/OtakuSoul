@@ -1,6 +1,6 @@
 # Changelog
 
-## [Unveröffentlicht]
+## [0.8.2]
 
 ### Neu
 
@@ -10,7 +10,16 @@
 - Eigener Menüpunkt „Spiele“ in der Seitenleiste: alle Spiele auf einen Blick, ein Klick öffnet das Spiel im aktuellen Chat.
 - Standard-Stimme für alle Figuren: Im Stimmdialog übernimmt „Als Standard für alle“ Sprachausgabe, Spracherkennung und Effekte für jede Figur ohne eigene Stimme (bisher fiel sie auf Edge-TTS zurück). Die Stimmbeschreibung kommt weiter von der jeweiligen Karte. Auch die im Einrichtungsassistenten geladene Stimme gilt jetzt für alle Figuren.
 - Bleibt nach einem Absturz oder harten Beenden ein lokaler llama-server zurück, beendet die App ihn beim nächsten Start selbst, statt mit „Port … ist nicht verfügbar“ abzubrechen. Fremde Programme bleiben unberührt.
-- Hütchenspiel mit dem Desktop-Pet: Es mischt drei Becher, je nach Wesen schneller und öfter, und Du suchst die Kugel.
+- Hütchenspiel mit dem Desktop-Pet: Es mischt drei Becher, je nach Wesen schneller und öfter, und Du suchst die Kugel. Eine VRM-Figur setzt sich dafür im Schneidersitz auf den Boden, versteckt die Kugel mit der Hand und schiebt die Becher mit den eigenen Händen. Manchmal verrät ihr Blick den richtigen Becher.
+- Schere, Stein, Papier am Pet mit Countdown, Handzeichen der Figur, Laune und Rivalität: Je nach Wesen will das Pet Revanche, blufft, schummelt oder schmollt nach zu vielen Niederlagen. Bei Spiellust lädt es Dich von selbst ein.
+- Lebendigeres Desktop-Pet: natürlicher Blick statt Dauerstarren auf den Zeiger (zu Dir beim Zuhören, nach oben beim Nachdenken, zu neuen Fenstern), natürlicherer Lidschlag, Atmen nach Anstrengung, schwere Lider und Hinsetzen zum Dösen, Strecken nach dem Aufwachen. VRM-Figuren reagieren mit dem Körper (Jubeln, Zusammenzucken, Winken, Gähnen, Hand am Kinn), zucken bei plötzlichem Lärm am Rechner zusammen, werden verlegen, wenn der Zeiger lange vor dem Gesicht ruht, und merken sich Stupsen und Streicheln.
+- Gefühle für VoiceDesign-Stimmen: „Gefühle einüben“ in den Stimmeinstellungen erzeugt je Gefühl eine Klon-Referenz, die der Kartenstimme am nächsten kommt. Im Gespräch spricht jeder Satz dann mit dem Klang seines Gefühls.
+- Figuren aus dem Hub bringen ihr 3D-Modell mit: Nennt die Karte ein VRM, das der Hub anbietet, wird es beim Installieren (auch als Sammlung oder Update) gleich geladen und ist der Figur zugeordnet.
+
+### Behoben
+
+- Ist ein VRoid-Hub-Modell der Standard-Avatar und Du bist abgemeldet, melden andere Figuren nicht mehr „nicht angemeldet“. Stattdessen zeigen sie ein anderes vorhandenes Modell.
+- Desktop-Pet: Die Füße stehen auf der Taskleiste statt darüber zu schweben. Das Kürzel schickt das Pet auch weg, wenn es selbst vorne ist. Die Kopfneigung stimmt auch bei VRM-0.x-Figuren.
 
 ## [0.8.1]
 
