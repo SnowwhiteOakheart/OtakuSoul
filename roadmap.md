@@ -86,7 +86,7 @@ zugänglicher oder verlässlicher, und was stärkt den Kern (Pet, Gedächtnis, P
 > Musik) per GPU-Test bestätigt, die Sprechblasen passen, G4/G5 sind erledigt. Sync bleibt bewusst ungeprüft.
 
 - [ ] **A1 · VRoid Hub bei pixiv melden** – **Antrag am 15.12.2026 verschickt** (mit 0.8.1, Prüfung zur
-  „Certified App“, <https://developer.vroid.com/en/api/recognize.html>); pixiv meldet derzeit viele Anträge, die Prüfung
+  „Certified App“, <https://developer.vroid.com/en/api/recognize.html>); Eingang am 16.12.2026 bestätigt (interne Prüfung, laut pixiv „einige Monate“), die Prüfung
   kann länger dauern. Offen: Antwort abwarten, ggf. Rückfragen beantworten. Bis zur Freigabe liefert VRoid Hub nur
   eigene und zum Download freigegebene Modelle, mit Ratenlimit je App. Rahmen und Pflichten: siehe
   [Referenz: VRoid Hub](#referenz-vroid-hub).
