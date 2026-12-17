@@ -1,6 +1,12 @@
 # OtakuSoul
 
-**English** · [Deutsch](README.de.md)
+**English** · [Deutsch](README.de.md) · **[Download for free](https://github.com/SnowwhiteOakheart/OtakuSoul/releases/latest)** · [Website](https://snowwhiteoakheart.github.io/OtakuSoul/?lang=en) · [Demo](#demo) · [Getting started](#quick-start)
+
+[![Shiori opens a book in the library and the OtakuSoul mascot floats out of its pages.](docs/assets/shiori-library.webp)](https://snowwhiteoakheart.github.io/OtakuSoul/?lang=en)
+
+**Your story lives on.** Meet AI characters who remember you. Tell Shiori about your upcoming recital, join her at the school festival or challenge her to a game of Four in a Row.
+
+OtakuSoul is **free and open source** for Windows, Linux and macOS on Apple silicon. Download local models to play offline after setup, or connect a cloud provider.
 
 [![GitHub Release](https://img.shields.io/github/v/release/SnowwhiteOakheart/OtakuSoul?color=blue&logo=github)](https://github.com/SnowwhiteOakheart/OtakuSoul/releases/latest)
 [![Downloads](https://img.shields.io/github/downloads/SnowwhiteOakheart/OtakuSoul/total?color=success&logo=github)](https://github.com/SnowwhiteOakheart/OtakuSoul/releases)
@@ -8,40 +14,41 @@
 [![Closed Issues](https://img.shields.io/github/issues-closed/SnowwhiteOakheart/OtakuSoul?color=purple&logo=github)](https://github.com/SnowwhiteOakheart/OtakuSoul/issues?q=is%3Aissue+is%3Aclosed)
 [![License: GPL-3.0](https://img.shields.io/badge/License-GPL--3.0-blue.svg)](LICENSE)
 
-**Roleplay with a cast of AI characters.** Play interactive stories with an AI game master or try a tactical 5e adventure. Each companion has their own voice and remembers what you've shared.
+## 🎮 New in 0.8.2
 
-**Type or speak to your characters.** Hear their replies with text-to-speech (TTS) and bring scenes to life with AI-generated images.
+Open a chat and select **Games** in the sidebar to see all **eleven mini-games**. Nine open right above your messages. To play the other two, right-click your desktop pet.
 
-Free and open source for Windows, Linux and macOS. Run AI locally or connect a cloud provider.
+<p align="center">
+  <a href="docs/assets/tour/en/games.webp"><img src="docs/assets/tour/en/games.webp" width="48%" alt="Games library with nine chat games and two desktop pet games" /></a>
+  <a href="docs/assets/tour/en/four-in-a-row.webp"><img src="docs/assets/tour/en/four-in-a-row.webp" width="48%" alt="A game of Four in a Row with Shiori in chat" /></a>
+</p>
 
-**[Download the latest release](https://github.com/SnowwhiteOakheart/OtakuSoul/releases/latest)** · **[Website: features, help & setup guide](https://snowwhiteoakheart.github.io/OtakuSoul/)** · [See it in action](#demo) · [First steps](#quick-start)
+* **Go head to head** in Four in a Row, Sea Battle, Reversi, Gomoku, Nine Men's Morris or Draughts. Each character plays according to their temperament. You can also set their strength to *Easy* or *Strong*.
+* **Play as a group** in Mia (Mäxchen), Five Dice or Race Home. Moves stay out of the chat history. Games only use the chat model when you enable *AI comments*.
+* **Challenge your desktop pet** to Rock, Paper, Scissors or the Shell Game. Watch Shiori’s eyes as she shuffles the cups. She might give away where the ball is hiding.
+
+You can also set a **default voice** for your cast and **rehearse emotions** with VoiceDesign. When a character card names a **VRM avatar** available in the Hub, OtakuSoul installs it alongside the character.
+
+[Full 0.8.2 release notes](packaging/release-notes/v0.8.2.md#-english) · [Interactive tour](https://snowwhiteoakheart.github.io/OtakuSoul/?lang=en#features)
 
 <a name="demo"></a>
 
-## Meet Shiori
+## 💬 Meet Shiori
 
-![Shiori brings up the piano recital in a new chat.](docs/assets/demo/en-memory.gif)
+You tell Shiori you’re nervous about tomorrow’s piano recital. When you open a new chat later, she has a question for you.
 
-[MP4 version](docs/assets/demo/en-memory.mp4) · Scripted demo recorded in the app with a test profile.
+![Shiori asks Kai how the piano recital went in a new chat.](docs/assets/demo/en-memory.gif)
 
-## 🌸 What is OtakuSoul?
+[Watch the 15-second demo](https://snowwhiteoakheart.github.io/OtakuSoul/?lang=en#demo) · [MP4](docs/assets/demo/en-memory.mp4) · [Still image](docs/assets/tour/en/memory-chat.webp)
 
-* 💬 **Chat** with characters that have a personality, feelings and a memory.
-* 📖 **Play stories:** pick a ready-made adventure, the AI narrates, you decide what your character says and does.
-* 🎲 **Roll dice like at the table:** optional 5e rules with a battle map – the rules engine decides, the AI tells the story.
-* 🎵 **Your own songs and pictures:** the Song Studio and Image Studio create music and pictures with your local models.
+Recorded in OtakuSoul 0.8.2 with a test profile and scripted replies. The app retrieves the saved memory in the new chat.
 
-With local AI, chat processing stays on your device. The setup assistant helps you choose and download a model.
+## 🌸 Choose how to play
 
-Coming from SillyTavern? Import your character cards (PNG/JSON) and lorebooks.
-
-<table>
-  <tr>
-    <td align="center" width="33%"><img src="docs/assets/screenshots/en/memory-chat.png" alt="Chat" /><br><b>Chat</b><br><sub>Characters with feelings and a memory</sub></td>
-    <td align="center" width="33%"><img src="docs/assets/screenshots/en/story-play.png" alt="Stories" /><br><b>Stories</b><br><sub>An AI game master, your companions react</sub></td>
-    <td align="center" width="33%"><img src="docs/assets/screenshots/en/stage-5e-board.png" alt="5e adventures" /><br><b>5e adventures</b><br><sub>Real rules on a battle map</sub></td>
-  </tr>
-</table>
+* **Chat and roleplay** with one character or a whole group. Type or talk, give each character their own voice and import your SillyTavern cards (PNG/JSON) and lorebooks.
+* **Play interactive stories** with an AI game master. Decide what you say, do or think. Your companions react and bring their own memories along.
+* **Try tactical 5e adventures** with dice and a battle map. The rules engine resolves hits and damage while the game master narrates the outcome.
+* **Create art and music** for your scenes. Use local models in Image Studio and Song Studio to illustrate a moment or compose a soundtrack.
 
 ---
 
@@ -66,18 +73,18 @@ OtakuSoul updates itself: when a new version is out, a button appears in the tit
 
 ## 🚀 Your first ten minutes
 
-1. **Start the app.** The setup assistant opens and asks for your language and colour theme.
-2. **Choose the AI.**
-   * **Local** – private and free. The *“Recommended for your PC”* card checks your graphics card, memory and free disk space and puts together a matching bundle of **chat, image and voice models** (with VoiceDesign every character speaks in their own voice from the card straight away). Each part can be changed or skipped; *“Yes, download everything now”* sets everything up in the background while you click on. Under *Choose yourself*, a traffic light shows whether individual models fit your PC.
-   * **Cloud** – no strong graphics card needed. Pick a provider (OpenRouter, OpenAI, Anthropic, DeepSeek, Gemini, Mistral or your own server) and paste your API key; the link to the provider's key page is right there. Easiest: **“Sign in with OpenRouter”** – the browser opens, sign in, done; without credit the app sets a free model.
-3. **Pick a character** and, if you like, a voice and pictures – then off you go into a chat or straight into a story.
+1. **Choose your language, theme and experience level.** The setup assistant guides you through the essentials.
+2. **Decide where to run the AI.**
+   * **Locally**, OtakuSoul checks your graphics card, RAM and free disk space. Download a chat model that fits your computer. Depending on your experience level, you can also set up image and voice models at this point.
+   * **In the cloud**, start with *Sign in with OpenRouter*. If your account has no credit, OtakuSoul selects a free model. You can also enter an API key for OpenAI, Anthropic, DeepSeek, Gemini or Mistral, or connect your own server.
+3. **Pick a character.** Start a chat with Shiori. Choose **+ → Play a game** for a quick match, or open **Stage** to start a story together.
 
 <p align="center">
-  <img src="docs/assets/screenshots/en/setup-local.png" alt="Setup assistant: local AI with recommendation for your PC" width="48%" />
-  <img src="docs/assets/screenshots/en/setup-ai.png" alt="Setup assistant: cloud providers" width="48%" />
+  <a href="docs/assets/tour/en/setup-local.webp"><img src="docs/assets/tour/en/setup-local.webp" alt="Setup assistant: local AI with recommendation for your PC" width="48%" /></a>
+  <a href="docs/assets/tour/en/setup-ai.webp"><img src="docs/assets/tour/en/setup-ai.webp" alt="Setup assistant: cloud providers" width="48%" /></a>
 </p>
 
-Stuck? The **question mark** at the top right opens *First steps* and a **glossary** that explains every technical term in one sentence. Common errors come with a fix button (“Check API key”, “Choose a smaller model”, “Start local AI”). The full guide: **[Getting started with OtakuSoul](docs/guide-getting-started.md)** – more help and an overview of all features are on the **[OtakuSoul website](https://snowwhiteoakheart.github.io/OtakuSoul/help.html)**.
+Stuck? The **question mark** at the top right opens *First steps* and a **glossary** that explains every technical term in one sentence. Common errors come with a fix button (“Check API key”, “Choose a smaller model”, “Start local AI”). The full guide: **[Getting started with OtakuSoul](docs/guide-getting-started.md)** – more help and an overview of all features are on the **[OtakuSoul website](https://snowwhiteoakheart.github.io/OtakuSoul/help.html?lang=en)**.
 
 ---
 
@@ -91,12 +98,12 @@ Stuck? The **question mark** at the top right opens *First steps* and a **glossa
 The story gallery shows ready-made adventures with genre, playing time and difficulty; *For beginners* marks the easy ones. Each story has a preview with its situation, companions and ideas for your first move.
 
 <p align="center">
-  <img src="docs/assets/screenshots/en/story-gallery.png" alt="Story gallery with five starter stories and a 5e adventure" width="95%" />
+  <a href="docs/assets/tour/en/story-gallery.webp"><img src="docs/assets/tour/en/story-gallery.webp" alt="Starter stories and the 5e adventure in the Stage gallery" width="95%" /></a>
 </p>
 
 <p align="center">
-  <img src="docs/assets/screenshots/en/story-preview.png" alt="Story preview before starting" width="48%" />
-  <img src="docs/assets/screenshots/en/story-play.png" alt="Playing a story with the AI game master" width="48%" />
+  <a href="docs/assets/tour/en/story-preview.webp"><img src="docs/assets/tour/en/story-preview.webp" alt="Story preview before starting" width="48%" /></a>
+  <a href="docs/assets/tour/en/story-play.webp"><img src="docs/assets/tour/en/story-play.webp" alt="Playing a story with the AI game master" width="48%" /></a>
 </p>
 
 * **Five starter stories** ship with the app – cosy, funny, a mystery, a ghost story and science fiction – plus the three-act 5e adventure *The Crypt of Forgotten Shadows*. Related stories and series appear as **collections** with cover artwork, with a shortcut to get any missing parts from the Hub.
@@ -107,13 +114,13 @@ The story gallery shows ready-made adventures with genre, playing time and diffi
 * **Companions with a memory:** characters you know from chats bring their memories into the story and tell you at the start of a new session what they experienced in between.
 
 <p align="center">
-  <img src="docs/assets/screenshots/en/story-wizard.png" alt="Story wizard: choose a genre" width="85%" />
+  <a href="docs/assets/tour/en/story-wizard.webp"><img src="docs/assets/tour/en/story-wizard.webp" alt="Story wizard: choose a genre" width="85%" /></a>
 </p>
 
 ### 💬 Chat – characters with personality
 
 <p align="center">
-  <img src="docs/assets/screenshots/en/chat.png" alt="Chat with Shiori: portrait with emotion, mood display and reply" width="95%" />
+  <a href="docs/assets/tour/en/chat.webp"><img src="docs/assets/tour/en/chat.webp" alt="Chat with Shiori: portrait with emotion, mood display and reply" width="95%" /></a>
 </p>
 
 * The **picture changes with the emotion** of the reply – up to **15 emotion pictures** per character: six moods plus blushing, teasing, fear, disgust, crying and four romance pictures (most Hub characters bring the full set). The AI picks the expression itself; the portrait breathes gently and moves while speaking. Alternatively a **3D avatar** (VRM, MMD, glTF from games with downloadable motion packs, VRoid Hub models after signing in) or **Live2D** with lip sync. Sample models of every kind are included, and more wait in the Hub under **Avatars**. All models live in **Library → Avatars**: look at them, adjust parameters and framing, rename them and give them to characters with a tick.
@@ -129,18 +136,19 @@ The story gallery shows ready-made adventures with genre, playing time and diffi
 ### 👥 Characters – find, preview, create
 
 <p align="center">
-  <img src="docs/assets/screenshots/en/character-library.png" alt="Character library" width="48%" />
-  <img src="docs/assets/screenshots/en/character-preview.png" alt="Character preview before chatting" width="48%" />
+  <a href="docs/assets/tour/en/character-library.webp"><img src="docs/assets/tour/en/character-library.webp" alt="Character library" width="48%" /></a>
+  <a href="docs/assets/tour/en/character-preview.webp"><img src="docs/assets/tour/en/character-preview.webp" alt="Character preview before chatting" width="48%" /></a>
 </p>
 
 * **Included:** Shiori Amane, Sota Minase, Lirwen, Faelion and the four heroes of the 5e adventure. *Good to start with* marks the recommended ones.
 * **More in the Hub.** Browse characters, stories and lorebooks in **Worlds**, or find 3D and Live2D models in **Avatars**. **Collections** group related characters, lorebooks and scenes on one card with cover art and *“Install everything”*. The Hub indicates available updates. The optional 18+ section requires a one-time age confirmation.
+* **3D models from the Hub.** If a card refers to a VRM model in the Hub, the Hub downloads it and assigns it to the character. This also works for collections and updates.
 * **Create your own:** a guided assistant turns a rough idea into a complete character; SillyTavern cards (PNG/JSON) can be imported and exported.
 
 ### 🎲 5e adventures – tactics with real rules
 
 <p align="center">
-  <img src="docs/assets/screenshots/en/stage-5e-board.png" alt="5e fight on the battle map" width="95%" />
+  <a href="docs/assets/tour/en/stage-5e-board.webp"><img src="docs/assets/tour/en/stage-5e-board.webp" alt="5e fight on the battle map" width="95%" /></a>
 </p>
 
 A rules engine based on the SRD 5.1 decides every roll, hit and enemy move – the AI only narrates. Battle map with movement, reach and line of sight; spells with area preview, conditions, death saves, rests; exploration with fog of war, doors, traps and loot; level-ups to level 3. A short guide explains everything during the first fight.
@@ -150,30 +158,46 @@ In 5e adventures with a map, the story chat, party and board share one view. Use
 ### 🎵 Song Studio & Image Studio – your own music and pictures
 
 <p align="center">
-  <img src="docs/assets/screenshots/en/song-studio.png" alt="Song Studio with lyrics, style and a list of your own songs" width="48%" />
-  <img src="docs/assets/screenshots/en/image-studio.png" alt="Image Studio with image model, LoRAs and a gallery of your own pictures" width="48%" />
+  <a href="docs/assets/tour/en/song-studio.webp"><img src="docs/assets/tour/en/song-studio.webp" alt="Song Studio with lyrics, style and a list of your own songs" width="48%" /></a>
+  <a href="docs/assets/tour/en/image-studio.webp"><img src="docs/assets/tour/en/image-studio.webp" alt="Image Studio with image model, LoRAs and a gallery of your own pictures" width="48%" /></a>
 </p>
 
 * **Song Studio:** describe the style and mood, write lyrics with structure tags like `[Verse]` and `[Chorus]` or let the AI write them – or go instrumental. ACE-Step 1.5 creates the song locally on your graphics card, with vocal language, length, tempo, versions and, if you like, key and time signature. The song list plays your songs right away and loads their settings with one click.
 * **Image Studio:** describe a scene and create up to eight pictures at once – with the local image model of your choice (SD 1.5 to FLUX.2), in the right format and with LoRAs for a style of your own, including ones you add yourself. The gallery shows every picture with its description, and the preview browses with the arrow keys.
 * Songs and pictures go to a folder of your choice (default: your music or pictures folder). Both studios use the same models as stories and chat and share the graphics memory with the chat model.
 
+### 🐾 Bring Shiori to your desktop
+
+<img align="right" src="docs/assets/tour/en/pet.webp" width="21%" alt="Shiori holds up the golden ball in the shell game" />
+
+On Windows and Linux, choose **Companion → Show desktop pet**, use the tray icon or press `Ctrl+Alt+Shift+P`. The pet supports VRM, GLB/glTF and MMD avatars.
+
+* **Play together.** Right-click Shiori to open the ring menu. In the *Shell game*, she sits on the floor and shuffles the cups with her hands. In *Rock, paper, scissors*, she learns your habits and may challenge you to a rematch.
+* **Watch her reactions.** Shiori looks at you while listening, glances away when thinking and stretches after a nap. VRM characters cheer, wave and react to pokes and headpats.
+* **Keep talking.** Type in quick chat or turn on your microphone. Speech bubbles follow her voice sentence by sentence. You can interrupt or invite a second character to join you with a voice of their own.
+* **Make room.** Resize your pet with `Ctrl + mouse wheel`. Characters walk across multiple monitors and climb window edges on Windows and KDE Plasma with Wayland. Find glasses, cat ears and hats in the Hub.
+* **Spend time together.** Even without AI requests, Shiori plays fetch, learns your routines and reads beside you during Pomodoro focus sessions. She reminds you to take breaks and brings you a letter when a new message arrives.
+
+As a companion, your character can look at your screen with your permission, search the web, read the clipboard or control music. You confirm sensitive actions individually.
+
+[Set up the desktop pet](https://snowwhiteoakheart.github.io/OtakuSoul/help.html?lang=en#pet) · [Shiori Amane · 3D model by Snowwhite Oakheart, CC BY 4.0](assets/vrm/lizenzen.txt)
+
 ### 🧠 Memory, voice and more
 
 * **Characters remember you:** after a conversation the memory is updated – beliefs, mood, your relationship, topics and a diary in the first person. For every reply the character recalls the memories that fit the conversation; outdated ones are replaced instead of stored twice (and can be restored). **Plans and promises** (“I'll call you tomorrow”) are kept with a due date and come up again when they are due. *Tidy up memory* merges overlapping entries after you confirm. Every memory shows where it came from and can be corrected, pinned or forgotten. The **relationship atlas** draws the memory as a map: which experiences shaped which beliefs, next to diary and plans on a time axis.
 * **Voices & voice calls:** speech output and recognition run locally (Qwen3-TTS, Chatterbox, OmniVoice, VoxCPM2, Kokoro, TADA) or via Edge-TTS/ElevenLabs. During a **voice call** you can **cut in** at any time – speech output and generation stop immediately, your sentence seamlessly becomes the next turn, and the stored reply is trimmed to what you actually heard. *“Speak once”* checks microphone level, recognition and the character's voice in a single pass. **Clone a voice** from a short recording – the dialog suggests the best clip; only with the speaker's consent. If you like, a **narrator voice** reads the *actions* while the character speaks their own words – like an audio drama. A small AI (Silero VAD) recognises real speech: keyboard, breathing and noise no longer interrupt the character.
 * **Voices with character:** Qwen3-TTS 1.7B speaks in a chosen style and with feeling – whispering, sad, excited – to suit the reply. A card can describe its voice (tone, age, pace), and VoiceDesign turns such descriptions into several designed voices. **OmniVoice** also builds a voice from a description and shows while you type which keywords it understood; **VoxCPM2** clones voices at 48 kHz.
+* **Default voice and emotions.** Choose *Use as default for all* to apply voice, speech recognition and effects to characters without their own voice. The voice from setup also serves as a default. With VoiceDesign, *Rehearse feelings* creates a voice reference for each emotion. Shiori can sound relieved in one sentence and surprised in the next.
 * **Pictures:** generate scene pictures locally with stable-diffusion.cpp (SD 1.5 to FLUX.2). The character looks like their portrait, and on request sends you a **selfie** in the chat.
 * **Models, adapters & speed test:** downloads run over 8 connections at once and continue after an interruption, even after a restart; split GGUF files and the matching vision file come along. Every model keeps its own settings, can use **adapters (LoRA)** for storytelling style or uncensored roleplay, and can be measured and compared right on your PC with *“Test the speed”*.
-* **Desktop pet & companion:** your character lives freely on your desktop as a **3D avatar (VRM, GLB/glTF, MMD)** (clicks on empty space pass through, smooth resize via `Ctrl + mouse wheel`, soft shadow under the feet). They walk with gravity across multiple monitors, can be dragged and thrown, and on Windows as well as KDE Plasma (Wayland) stand, sit, climb and jump onto window edges or ride along on them. Hormones and time of day shape their behaviour (quieter voice at night if you like, power saving on battery, pause in fullscreen, nodding to the beat of music). They react to headpats, high-fives and holding hands, can be carried by the arm, the foot or the collar (with an optional ragdoll fall), come to your cursor on *“Come here”*, show replies sentence by sentence in sync with the voice in a speech bubble, and include a quick-chat box right on the pet (*“Say something …”*). Switch on the microphone to **talk to them face to face** (short spoken answers, you can interrupt), let them take a look at your screen after you allow it, and keep them company over fullscreen games. A **guest pet** – a second character – answers in its own voice, and **accessories** from the hub (halo, cat ears, witch hat, glasses) can be worn per model. Even without AI requests they have a **life of their own**: a temperament from the character card, plans such as climbing onto a window to sit for a while, playing fetch, knocking on the glass when you ignore them for too long, time with the guest, soft sounds and a memory of your habits and their favourite spot. Your **bond** grows over time; they greet you in the morning, remind you to take breaks, read a book next to you during **Pomodoro focus** and bring you a letter when a new message arrives. Toggle via the tray or a freely assignable shortcut (`Ctrl+Alt+Shift+P`); as a companion they can search the web, read the clipboard or control music – every sensitive action needs your confirmation.
 * **Your language:** German, English, Russian and Japanese are included. More interface languages come from the Hub or as a JSON file you import in the settings – no new app version needed.
 * **On your phone:** chat from your phone or tablet in the same Wi-Fi via QR code.
 * **Share & export:** save Stage acts and chats as a standalone **HTML page** or **EPUB** book, Stage acts also as a **webtoon** (an image column with speech bubbles, mood portraits and scene pictures). Submit your own characters and stories to the Hub right from the app – checked, packed and with a pre-filled submission.
 * **Stream with OBS:** a browser source shows your character's portrait, speech bubble and mood live in your stream (*Settings → Connections*).
 
 <p align="center">
-  <img src="docs/assets/screenshots/en/help-glossary.png" alt="Help with glossary" width="48%" />
-  <img src="docs/assets/screenshots/en/settings.png" alt="Settings in the simple view" width="48%" />
+  <a href="docs/assets/tour/en/help-glossary.webp"><img src="docs/assets/tour/en/help-glossary.webp" alt="Help with glossary" width="48%" /></a>
+  <a href="docs/assets/tour/en/settings.webp"><img src="docs/assets/tour/en/settings.webp" alt="Settings in the simple view" width="48%" /></a>
 </p>
 
 The **settings** start in a simple view; the *expert mode* adds samplers, server tuning, prompt templates, token counts and logs.
@@ -186,7 +210,7 @@ The **settings** start in a simple view; the *expert mode* adds samplers, server
 
 | Your PC | Recommendation |
 |---|---|
-| No dedicated graphics card / laptop | **Cloud AI** – every computer works, you only need an API key. |
+| No dedicated graphics card / laptop | **Cloud AI** via OpenRouter or your provider’s API key. |
 | Graphics card with 6–8 GB memory | **Local** with a compact model (Gemma 4 E4B, Qwen3.5 9B); the assistant picks a fitting one. |
 | 10–16 GB | **Local** with Gemma 4 12B – fast, sees pictures, with room for voice output and local pictures at the same time. |
 | 20 GB or more | **Local** with large models (Qwen3.6 35B-A3B from 20 GB, Gemma 4 31B from 24 GB). |
@@ -211,6 +235,7 @@ Disk space: the app itself is small; local models need about 3–22 GB each. Sup
 | Area | Details |
 |---|---|
 | 💬 **Chat** | Context management with exact token counting (llama-server `/tokenize`) or estimate for cloud, automatic summary of dropped turns, trimming in steps of a quarter window so the prompt cache keeps hitting, q8_0 KV cache by default (f16 V cache without flash attention), swipes, inline editor with draft protection, attachments (images, PDF, text; local vision via `mmproj`), translation, search (Ctrl+F), bookmarks, branching (optionally with a memory of its own: “what if …?” from any point, also from the relationship atlas), per-chat style (background, text size, ambient sound), chat tools (date/time, calculator, web search via a text tool protocol for every provider), prompt log. Group chats (guests with own memory and voice, choice of speaker, automatic rounds), reply suggestions and “write for me”, directions in ((…)), reply length per chat, word & phrase filter, repetition control, visible lorebook and memory hits per reply, “remember this message”, scene picture of a moment (also as chat background), alternative greetings as swipes, card macros (random, dice, time, notes), SillyTavern JSONL export, notifications that open the chat when clicked (Windows and Linux). |
+| 🎮 **Mini-games** | Six duels and three group games in chat, plus two desktop pet games. Local game logic handles rules and moves. Strength depends on character temperament or your selection. The app keeps score across matches. The chat model can provide optional commentary. |
 | 🎭 **Avatars** | VRM 0.x/1.0, MMD (PMX/PMD + VMD, spring-bone physics), glTF/GLB (Mixamo/Unreal/Blender/VRoid/Bip001/MMD bone aliases, ARKit morphs, bone-driven faces, embedded clips by role and mood, face editor, toon look), Live2D Cubism 2/4; VRMA and Mixamo FBX motions with retargeting, downloadable **motion packs** (`motion_packs_registry.json`, e.g. Quaternius CC0), roles for speaking/dancing/falling/sleeping/jumping/landing/yawning and procedural posture; formant-based visemes. Guide: [Your own 3D model with animations](docs/guide-3d-avatars.md). Up to 15 portrait slots per card (six moods, blush/teasing/fear/disgust/crying, four romance slots), chosen by `[emotion: …]` or cue words per language (`presets/cues/<lang>.json`); living 2D portrait (breathing, sway); avatar manager with thumbnails and per-model pet framing. |
 | 🧠 **Cognitive Memory** | Four layers (psyche, relationship, episodic topics, diary) in SQLite; router/archivist/diary agents apply a reflection in one transaction; sources, origin, pinning, review flags and change history; snapshots, import/export and Markdown sync (`MEMORY.md`, `USER.md`). FTS5 full-text search picks the memories that fit each reply (stable core in the system prompt for prompt caching); outdated memories are superseded instead of duplicated and stay restorable; plans and promises with due dates (real time or story time); habits condensed to at most 12 patterns; “tidy up memory” merges overlapping memories after confirmation; relationship atlas (beliefs, experiences, diary and plans as a graph, stored links plus links found via FTS5). |
 | 🎲 **Stage** | Two-stage game master (planner + narrator), director with addressing detection, routing and spotlight fallback so companions react themselves, scene-bound NPCs with filtered memories and promotion to full characters, world state (facts, chronicle, arcs with archiving and consistency audits), lore cards, whisper/think/direct modes, auto-play, read-aloud with narrator voice and sentence-synced speech bubbles with portrait expressions, cross-faded ambient loops; mood music chosen by the game master (`otakusoul_music` per story, cross-fades, fight and boss music, music packs) and generated in the app with ACE-Step 1.5 (acestep.cpp, model tiers, VRAM planner, optional vocals); story gallery with collections and cover art. |
@@ -232,7 +257,7 @@ No Python runtime: every engine is C++ or Rust and is downloaded on demand with 
 ```mermaid
 flowchart TD
     subgraph Frontend["Desktop frontend (React 19 + TypeScript + Tailwind 4)"]
-        UI["Start page, stories, chat, characters, settings"]
+        UI["Start page, stories, chat, games, characters, settings"]
         StageUI["Stage + 5e board"]
         AvatarUI["Avatars (Three.js VRM/MMD/glTF, PixiJS Live2D)"]
         CompanionUI["Desktop pet & companion (3D, physics, MCP)"]

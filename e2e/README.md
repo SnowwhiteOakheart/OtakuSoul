@@ -72,6 +72,10 @@ Die Suite umfasst über 90 spezialisierte Testmodule:
 - **Alte Kokoro-Sammelstimmen:** Für `onnx-local.mjs` optional `OTAKUSOUL_KOKORO_TEST_LEGACY_VOICES` auf eine vorhandene Bincode-2-Stimmdatei setzen; zusätzlich wird damit echte Synthese über den gepflegten Decoder geprüft.
 - **Echte ONNX-Inferenz in der gebauten App:** `node e2e/onnx-local.mjs`. Benötigt `OTAKUSOUL_KOKORO_TEST_MODEL` (ONNX-Datei), `OTAKUSOUL_KOKORO_TEST_VOICES` (Stimmenordner mit `af_heart` und `am_michael`) und `OTAKUSOUL_TEST_SILERO` (Silero-ONNX-Datei). Prüft Kokoro-Audio einschließlich Dekodierung im Webview und wiederholte VAD-Sessions im selben Prozess auf CPU; keine Downloads und keine Wiedergabe. Wegen der lokalen Modelle bewusst außerhalb der regulären Mock-Suite.
 - **Langchat-Messung (1000 Nachrichten):** `npm run e2e:perf`
-- **README-Screenshots:** `xvfb-run -a node e2e/readme-screenshots.mjs de|en`
+- **README-Screenshots** mit `xvfb-run -a node e2e/readme-screenshots.mjs de` und entsprechend `en` aufnehmen (Windows ohne `xvfb-run -a`). Die PNGs landen unter `docs/assets/screenshots/<lang>/` oder in `OTAKUSOUL_SHOT_DIR`. Beide READMEs und GitHub Pages verwenden die geprüften Aufnahmen als WebP unter `docs/assets/tour/<lang>/`. Nach der Sichtprüfung exportiert dieser Befehl die Spieleübersicht aus dem Projektverzeichnis.
+  ```sh
+  ffmpeg -i docs/assets/screenshots/de/games.png -c:v libwebp -quality 94 -compression_level 6 docs/assets/tour/de/games.webp
+  ```
+  Die Chatdemo mit Standbild entsteht separat mit `node e2e/readme-memory-demo.mjs de` bzw. `en` (Linux mit `xvfb-run -a`). Das Standbild `memory-chat.png` ebenfalls als WebP exportieren. `pet.webp` zeigt das separate Pet-Fenster beim Hütchenspiel.
 - **Porträt-Dev-Test:** `npm run e2e:portraits:dev`
 - **Lokale Fremd-Avatare prüfen:** `xvfb-run -a node e2e/local-avatars.mjs` (aus `assets/test-avatars/`)
