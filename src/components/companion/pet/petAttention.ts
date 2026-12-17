@@ -17,6 +17,10 @@ const NEAR = 0.45;
 const HOLD_S: [number, number] = [1.2, 3.2];
 /** A fixation elsewhere lasts this long (s, random within; short glances more often). */
 const GLANCE_S: [number, number] = [0.5, 2.6];
+/** Far from the pet a move must be this many times brisker to catch the eye. */
+const FAR_SHARE = 3;
+/** After losing interest, far moves leave it cold this long (ms). */
+const BORED_MS = 4000;
 
 type Target = 'pointer' | 'user' | 'away';
 
@@ -35,6 +39,9 @@ export class PetAttention {
   private lastAt = 0;
   private interestUntil = 0;
   private lastMovedAt = 0;
+  private staredFor = Number.NaN;
+  /** Lost interest in the pointer: far moves do not catch the eye again until then. */
+  private boredUntil = 0;
 
   constructor(private readonly random: () => number = Math.random) {}
 
@@ -58,7 +65,10 @@ export class PetAttention {
     const speed = Math.hypot(at.x - last.x, at.y - last.y) / dt;
     if (speed > 0.02) this.lastMovedAt = now;
     const near = Math.hypot(pointer.x, pointer.y) / 2 < NEAR;
-    if (speed > MOVE_NOTICED || (near && speed > MOVE_NOTICED * 0.3)) {
+    // Far off (mouse work elsewhere) only a brisk move catches the eye, and not right after it
+    // lost interest: else it would stare again all the time.
+    const far = !near && (speed < MOVE_NOTICED * FAR_SHARE || now < this.boredUntil);
+    if (!far && (speed > MOVE_NOTICED || (near && speed > MOVE_NOTICED * 0.3))) {
       this.interestUntil = now + this.span(HOLD_S) * 1000;
       if (this.target !== 'pointer') {
         this.target = 'pointer';
@@ -72,7 +82,11 @@ export class PetAttention {
    * moving: being stared at.
    */
   restingNear(now: number, pointer: Gaze, ms: number) {
-    return this.lastAt > 0 && now - this.lastMovedAt >= ms && Math.abs(pointer.x) < 0.3 && Math.abs(pointer.y) < 0.3;
+    // Once per rest: it counts again after the pointer moved.
+    if (this.staredFor === this.lastMovedAt) return false;
+    const resting = this.lastAt > 0 && now - this.lastMovedAt >= ms && Math.abs(pointer.x) < 0.3 && Math.abs(pointer.y) < 0.3;
+    if (resting) this.staredFor = this.lastMovedAt;
+    return resting;
   }
 
   /** Where to look now. */
@@ -91,6 +105,7 @@ export class PetAttention {
       this.until = this.interestUntil;
       return;
     }
+    if (this.target === 'pointer') this.boredUntil = now + BORED_MS;
     if (talking ? r < 0.8 : r < 0.4) {
       this.target = 'user';
       this.until = now + this.span(talking ? [1.5, 4] : [0.8, 2.8]) * 1000;

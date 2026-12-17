@@ -262,6 +262,8 @@ export class PetBehavior {
   private lastWobble = Number.NEGATIVE_INFINITY;
   private lastStartle = Number.NEGATIVE_INFINITY;
   private lastShy = Number.NEGATIVE_INFINITY;
+  /** Woken on the ground: seated until then. */
+  private bedUntil = Number.NEGATIVE_INFINITY;
   /** Until then the user is busy typing. */
   private busyUntil = Number.NEGATIVE_INFINITY;
   /** When the hand in rock-paper-scissors was shown. */
@@ -853,6 +855,8 @@ export class PetBehavior {
 
   /** Woken from a doze: drowsy, a hand rubbing the eyes (VRM), not a startled jump. */
   private wake(now: number) {
+    // Asleep on the ground it stays seated while it rubs its eyes, then gets up.
+    if (this.mode === 'dozing' && this.sleepsSeated()) this.bedUntil = now + 2600;
     this.react(now, 'relaxed', 2600, { x: 0, y: -0.25 });
     if (this.floorSit) this.startHands(now, 'rubEyes');
     else this.hopUntil = now + HOP_MS;
@@ -953,7 +957,7 @@ export class PetBehavior {
     // A slow wave whose top is sharp: the head sinks, then snaps back.
     const sink = Math.max(0, Math.sin(now / 1500)) ** 6 * Math.min(1, share * 1.5);
     // Heavy lids, nearly shut while the head sinks.
-    return { expression: 'relaxed', gaze: { x: 0, y: -0.25 - 0.55 * sink }, lids: Math.min(1, share) * (0.35 + 0.55 * sink) };
+    return { expression: 'neutral', gaze: { x: 0, y: -0.25 - 0.55 * sink }, lids: Math.min(1, share) * (0.35 + 0.55 * sink) };
   }
 
   /** Music plays on the computer: the figure looks relaxed and nods on the beats. */
@@ -1899,6 +1903,11 @@ export class PetBehavior {
   }
 
   /** The frame of the current mode (and action), before hands, effects and seat pose. */
+  /** A figure that can sit on the ground dozes seated there (not on a window). */
+  private sleepsSeated() {
+    return this.floorSit && this.physics && this.grounded && !this.onWindow;
+  }
+
   /** Breathing out in a sigh, the mouth opens a little. */
   private sighMouth(now: number) {
     if (this.handPose?.kind !== 'sigh') return 0;
@@ -1930,8 +1939,9 @@ export class PetBehavior {
       case 'dozing':
         {
           // A figure that can sit on the ground does not sleep standing: it sits down to doze.
-          const bed: PetSeat | null = kept ?? (this.floorSit && this.physics && this.grounded && !this.onWindow ? 'floor' : null);
-          frame = { ...still, mode: 'dozing', expression: 'relaxed', gaze: { x: 0, y: -0.8 }, loop: 'sleep', seat: bed, turn: this.seatTurn(bed), lids: 1 };
+          const bed: PetSeat | null = kept ?? (this.sleepsSeated() ? 'floor' : null);
+          // A neutral face: the shut lids do the sleeping (`relaxed` squints on top and overshoots on some rigs).
+          frame = { ...still, mode: 'dozing', expression: 'neutral', gaze: { x: 0, y: -0.8 }, loop: 'sleep', seat: bed, turn: this.seatTurn(bed), lids: 1 };
         }
         break;
       case 'dragged': {
@@ -1965,8 +1975,8 @@ export class PetBehavior {
                 mode: 'reacting',
                 expression: this.reactExpression,
                 gaze: this.reactGaze,
-                seat: kept,
-                turn: this.reactTurn && !kept ? this.reactTurn : this.seatTurn(kept),
+                seat: kept ?? (now < this.bedUntil ? 'floor' : null),
+                turn: this.reactTurn && !kept ? this.reactTurn : this.seatTurn(kept ?? (now < this.bedUntil ? 'floor' : null)),
               };
         break;
       case 'talking':
@@ -2030,7 +2040,13 @@ export class PetBehavior {
       }
       // Asleep on the ground it hugs its knees, the head on them.
       frame.seatPose =
-        frame.seat === 'edge' ? this.edgePose : this.floorGame ? 'crissCross' : frame.mode === 'dozing' && !this.keptSeat ? 'hugKnees' : this.floorPose;
+        frame.seat === 'edge'
+          ? this.edgePose
+          : this.floorGame
+            ? 'crissCross'
+            : (frame.mode === 'dozing' || now < this.bedUntil) && !this.keptSeat
+              ? 'hugKnees'
+              : this.floorPose;
     } else {
       this.nextPoseShiftAt = Number.POSITIVE_INFINITY;
       frame.seatPose = null;

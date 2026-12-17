@@ -26,10 +26,14 @@ describe('PetAttention', () => {
     // Resting first: it looks elsewhere.
     attention.see(0, edge, { x: 5, y: 0 });
     expect(attention.gaze(5000, { pointer: edge, talking: false })).not.toEqual(edge);
-    // Far off on the desktop it moves (the clamped gaze does not change): it looks over.
+    // Just after losing interest a far move leaves it cold …
     attention.see(5000, edge, { x: 5, y: 0 });
     attention.see(5050, edge, { x: 5.3, y: 0.2 });
-    expect(attention.gaze(5100, { pointer: edge, talking: false })).toEqual(edge);
+    expect(attention.gaze(5100, { pointer: edge, talking: false })).not.toEqual(edge);
+    // … later a brisk move far off on the desktop (the clamped gaze does not change) catches it.
+    attention.see(10_000, edge, { x: 5.3, y: 0.2 });
+    attention.see(10_050, edge, { x: 5.6, y: 0.4 });
+    expect(attention.gaze(10_100, { pointer: edge, talking: false })).toEqual(edge);
   });
 
   it('knows when the pointer rests right before the face', () => {
@@ -38,8 +42,10 @@ describe('PetAttention', () => {
     attention.see(0, face, { x: 2, y: 1 });
     attention.see(50, face, { x: 2.1, y: 1 });
     expect(attention.restingNear(1000, face, 3500)).toBe(false);
-    expect(attention.restingNear(4000, face, 3500)).toBe(true);
     expect(attention.restingNear(4000, { x: 0.8, y: 0 }, 3500)).toBe(false);
+    expect(attention.restingNear(4000, face, 3500)).toBe(true);
+    // Once per rest.
+    expect(attention.restingNear(9000, face, 3500)).toBe(false);
   });
 
   it('looks mostly at the user while talking', () => {

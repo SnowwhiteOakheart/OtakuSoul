@@ -163,7 +163,7 @@ const PALM_SPOT = { x: -0.1, below: 0.11, reach: 0.07 };
 /** The pointer resting right before its face this long (ms) makes it shy. */
 const STARED_MS = 3500;
 /** Desktop sound levels (`pet:audio-level`, 0…1): quiet below, then this loud at once startles it. */
-const LOUD_FROM_QUIET = { quiet: 0.05, loud: 0.45 };
+const LOUD_FROM_QUIET = { quiet: 0.05, loud: 0.4, withinMs: 400 };
 
 /**
  * Where a window's top edge is, seen from the pet (gaze -1…1): over to its side, up when it is
@@ -218,8 +218,8 @@ export const DesktopPet: React.FC = () => {
   /** The windows of the last scan (ids), to notice a new one, and their edges. */
   const knownWindows = useRef<Set<string> | null>(null);
   const lastPlatforms = useRef<Platform[]>([]);
-  /** The desktop was quiet at the last level report (a loud sound right after startles it). */
-  const audioQuiet = useRef(true);
+  /** When the desktop was last quiet (a loud sound right after startles it). */
+  const quietAt = useRef(Number.NEGATIVE_INFINITY);
   const { mode, faceOverride, hop, loop, turn, seat, seatPose, hang, recover, eat, hands, fx, build, seatRef, sittingRef, applyFrame } =
     usePetFrame();
   /** Face of the sentence the voice is reading right now. */
@@ -784,11 +784,18 @@ export const DesktopPet: React.FC = () => {
       }),
       listenOwn<number>(PET_DESKTOP_AUDIO_EVENT, ({ payload }) => {
         if (typeof payload !== 'number' || !Number.isFinite(payload)) return;
-        // A sudden loud sound out of quiet (not its own voice): it jumps.
-        const quietBefore = audioQuiet.current;
-        audioQuiet.current = payload < LOUD_FROM_QUIET.quiet;
-        if (quietBefore && payload > LOUD_FROM_QUIET.loud && prefsRef.current.reactToDesktop && !speakingRef.current) {
-          behavior.startle(performance.now());
+        // A sudden loud sound out of quiet (not its own voice): it jumps. The level is an envelope
+        // that rises over a few reports, so "sudden" is loud within a moment after the last quiet.
+        const heardAt = performance.now();
+        if (payload < LOUD_FROM_QUIET.quiet) quietAt.current = heardAt;
+        else if (
+          payload > LOUD_FROM_QUIET.loud &&
+          heardAt - quietAt.current < LOUD_FROM_QUIET.withinMs &&
+          prefsRef.current.reactToDesktop &&
+          !speakingRef.current
+        ) {
+          quietAt.current = Number.NEGATIVE_INFINITY;
+          behavior.startle(heardAt);
         }
         if (IS_GUEST_PET || !prefsRef.current.desktopLipSync || speakingRef.current || mouthOpen.current) return;
         if (payload < 0.02) {
