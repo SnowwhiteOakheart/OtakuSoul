@@ -843,16 +843,19 @@ export const DesktopPet: React.FC = () => {
         const chase = chaseRef.current;
         const dt = (polledAt - chase.t) / 1000;
         const placedNow = windowAt();
+        const flitting = dt > 0 && dt < 0.2 && placedNow ? Math.hypot(gx - chase.x, gy - chase.y) / dt / placedNow.scale : 0;
+        // Flitting right past its face: it flinches back (personal space; also without the chase).
+        if (flitting > CHASE_SPEED && inside && button !== true && y < (headEnd() + 0.08) * window.innerHeight && !overlayRef.current) {
+          behavior.dodge(performance.now());
+        }
         if (dt > 0 && dt < 0.2 && placedNow && prefsRef.current.chasePointer && prefsRef.current.physics && !hasFood()) {
-          const speed = Math.hypot(gx - chase.x, gy - chase.y) / dt / placedNow.scale;
+          const speed = flitting;
           const { innerWidth: w, innerHeight: h } = window;
           const near =
             Math.abs(gx - (placedNow.x + (w * placedNow.scale) / 2)) < w * 3 * placedNow.scale &&
             gy > placedNow.y - h * 0.5 * placedNow.scale &&
             gy < placedNow.y + h * 1.2 * placedNow.scale;
           const at = performance.now();
-          // Flitting right past its face: it flinches back (personal space).
-          if (speed > CHASE_SPEED && inside && button !== true && y < (headEnd() + 0.08) * h && !overlayRef.current) behavior.dodge(at);
           if (speed > CHASE_SPEED && near && !inside && at - chase.lastChase > CHASE_GAP_MS && !overlayRef.current) {
             chase.lastChase = at;
             if (Math.random() < 0.35 + lifeRef.current.boredom * 0.4) void comeHere('chase');
