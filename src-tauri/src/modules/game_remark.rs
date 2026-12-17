@@ -30,6 +30,12 @@ pub enum GameKind {
     Dice,
     /// A race board game for up to four.
     Race,
+    /// Twenty questions: one thinks of a thing, the other asks yes/no questions.
+    WhoAmI,
+    /// A word chain with country names (each starts with the last letter of the one before).
+    WordChain,
+    /// A categories game: a country, an animal and a food with one letter.
+    Categories,
     /// An own game script (`game_name` says which).
     Custom,
 }
@@ -46,6 +52,11 @@ impl GameKind {
             Self::Dame => "Draughts (Dame)",
             Self::Dice => "a five-dice scoring game",
             Self::Race => "a race board game",
+            Self::WhoAmI => "Twenty Questions (guessing a thing with yes/no questions)",
+            Self::WordChain => "a word chain with country names",
+            Self::Categories => {
+                "a categories word game (a country, an animal and a food with one letter)"
+            }
             Self::Custom => "a board game",
         }
     }
@@ -79,6 +90,10 @@ pub enum GameMoment {
     Maexchen,
     /// A strong move: a capture, a mill, a corner, a great roll, knocking a piece back.
     Strong,
+    /// The mover guessed wrong, or a word did not count.
+    Miss,
+    /// The mover could not think of anything and gave up.
+    Stuck,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, TS)]
@@ -153,6 +168,8 @@ fn what_happened(req: &GameRemarkRequest) -> String {
         GameMoment::Strong => {
             format!("{mover} just made a strong move (a capture or a great roll) against {other}")
         }
+        GameMoment::Miss => format!("{mover} guessed wrong (or gave a word that does not count)"),
+        GameMoment::Stuck => format!("{mover} could not think of anything and had to give up"),
         GameMoment::Maexchen => {
             format!(
                 "{mover} just called Mia (Mäxchen), the highest roll; {other} must believe or doubt"
@@ -347,5 +364,20 @@ mod tests {
         );
         req.game_name = None;
         assert!(instructions(&req).contains("playing a board game with Kai"));
+    }
+
+    #[test]
+    fn word_game_moments_are_described() {
+        let mut req = request(GameMoment::Stuck, false);
+        req.game = GameKind::WordChain;
+        let text = instructions(&req);
+        assert!(
+            text.contains("playing a word chain with country names"),
+            "{text}"
+        );
+        assert!(text.contains("Kai could not think of anything"), "{text}");
+        let mut req = request(GameMoment::Miss, true);
+        req.game = GameKind::WhoAmI;
+        assert!(instructions(&req).contains("you guessed wrong"));
     }
 }

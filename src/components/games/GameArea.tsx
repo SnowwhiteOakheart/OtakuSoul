@@ -24,6 +24,9 @@ import { DameCard } from './DameCard';
 import { DiceCard } from './DiceCard';
 import { RaceCard } from './RaceCard';
 import { ScriptGameCard } from './ScriptGameCard';
+import { WhoAmICard } from './WhoAmICard';
+import { WordChainCard } from './WordChainCard';
+import { CategoriesCard } from './CategoriesCard';
 import { isScriptGame, useScriptGames } from '../../games/script/catalog';
 import { pickText } from '../../games/script/validate';
 
@@ -38,9 +41,12 @@ export const GAMES: Record<BuiltinGameId, { cover?: string; title: TranslationKe
   gomoku: { cover: gomokuCover, title: 'games.gomoku.name', hint: 'games.gomoku.hint' },
   muehle: { cover: muehleCover, title: 'games.muehle.name', hint: 'games.muehle.hint' },
   dame: { cover: dameCover, title: 'games.dame.name', hint: 'games.dame.hint' },
+  whoAmI: { title: 'games.whoAmI.name', hint: 'games.whoAmI.hint' },
+  wordChain: { title: 'games.wordChain.name', hint: 'games.wordChain.hint' },
+  categories: { title: 'games.categories.name', hint: 'games.categories.hint' },
 };
 /** Most characters a group game takes (besides the user). */
-const MAX_CHARACTERS: Partial<Record<BuiltinGameId, number>> = { dice: 4, race: 3 };
+const MAX_CHARACTERS: Partial<Record<BuiltinGameId, number>> = { dice: 4, race: 3, categories: 4 };
 
 /**
  * The mini-game above the chat's messages (B17): the picker first, then the chosen game. Only in
@@ -72,6 +78,9 @@ export function GameArea() {
   if (game === 'dame') return <DameCard key={key} character={activeCharacter} onClose={closeGame} />;
   if (game === 'dice') return <DiceCard key={`${key}:${idsKey}`} characters={players.slice(0, MAX_CHARACTERS.dice)} onClose={closeGame} />;
   if (game === 'race') return <RaceCard key={`${key}:${idsKey}`} characters={players.slice(0, MAX_CHARACTERS.race)} onClose={closeGame} />;
+  if (game === 'whoAmI') return <WhoAmICard key={key} character={activeCharacter} onClose={closeGame} />;
+  if (game === 'wordChain') return <WordChainCard key={key} character={activeCharacter} onClose={closeGame} />;
+  if (game === 'categories') return <CategoriesCard key={`${key}:${idsKey}`} characters={players.slice(0, MAX_CHARACTERS.categories)} onClose={closeGame} />;
   if (isScriptGame(game)) {
     const own = scriptGames.games.find((g) => g.id === game);
     if (own) return <ScriptGameCard key={`${key}:${own.source}:${own.file}`} game={own} character={activeCharacter} onClose={closeGame} />;

@@ -43,9 +43,18 @@ const LINES: Record<GameMoment, { character: TranslationKey[]; user: Translation
   maexchen: {
     character: ['games.line.maexchen.character1', 'games.line.maexchen.character2'],
     user: ['games.line.maexchen.user1', 'games.line.maexchen.user2'],
-  },  strong: {
+  },
+  strong: {
     character: ['games.line.strong.character1', 'games.line.strong.character2'],
     user: ['games.line.strong.user1', 'games.line.strong.user2'],
+  },
+  miss: {
+    character: ['games.line.miss.character1', 'games.line.miss.character2'],
+    user: ['games.line.miss.user1', 'games.line.miss.user2'],
+  },
+  stuck: {
+    character: ['games.line.stuck.character1', 'games.line.stuck.character2'],
+    user: ['games.line.stuck.user1', 'games.line.stuck.user2'],
   },
 };
 
@@ -81,6 +90,10 @@ export function gameEmotion(moment: GameMoment, byCharacter: boolean): string | 
       return byCharacter ? 'pride' : 'annoyance';
     case 'maexchen':
       return byCharacter ? 'excitement' : 'nervousness';
+    case 'miss':
+      return byCharacter ? 'embarrassment' : 'amusement';
+    case 'stuck':
+      return byCharacter ? 'nervousness' : 'excitement';
     default:
       return null;
   }

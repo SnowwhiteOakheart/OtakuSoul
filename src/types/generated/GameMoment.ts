@@ -3,4 +3,4 @@
 /**
  * What just happened in the game.
  */
-export type GameMoment = "start" | "threat" | "block" | "move" | "win" | "draw" | "hit" | "sunk" | "caught" | "honest" | "maexchen" | "strong";
+export type GameMoment = "start" | "threat" | "block" | "move" | "win" | "draw" | "hit" | "sunk" | "caught" | "honest" | "maexchen" | "strong" | "miss" | "stuck";
