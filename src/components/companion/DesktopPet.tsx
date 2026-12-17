@@ -160,6 +160,8 @@ const TALK_TONE: Record<PetTalkState, string> = {
 
 /** Its palm on the pane: window heights from the middle and below the top of the head, and how near counts. */
 const PALM_SPOT = { x: -0.1, below: 0.11, reach: 0.07 };
+/** Desktop sound levels (`pet:audio-level`, 0…1): quiet below, then this loud at once startles it. */
+const LOUD_FROM_QUIET = { quiet: 0.05, loud: 0.45 };
 
 /**
  * Where a window's top edge is, seen from the pet (gaze -1…1): over to its side, up when it is
@@ -214,6 +216,8 @@ export const DesktopPet: React.FC = () => {
   /** The windows of the last scan (ids), to notice a new one, and their edges. */
   const knownWindows = useRef<Set<string> | null>(null);
   const lastPlatforms = useRef<Platform[]>([]);
+  /** The desktop was quiet at the last level report (a loud sound right after startles it). */
+  const audioQuiet = useRef(true);
   const { mode, faceOverride, hop, loop, turn, seat, seatPose, hang, recover, eat, hands, fx, build, seatRef, sittingRef, applyFrame } =
     usePetFrame();
   /** Face of the sentence the voice is reading right now. */
@@ -775,8 +779,14 @@ export const DesktopPet: React.FC = () => {
         if (!speakingRef.current) behavior.beat(performance.now());
       }),
       listenOwn<number>(PET_DESKTOP_AUDIO_EVENT, ({ payload }) => {
-        if (IS_GUEST_PET || !prefsRef.current.desktopLipSync || speakingRef.current || mouthOpen.current) return;
         if (typeof payload !== 'number' || !Number.isFinite(payload)) return;
+        // A sudden loud sound out of quiet (not its own voice): it jumps.
+        const quietBefore = audioQuiet.current;
+        audioQuiet.current = payload < LOUD_FROM_QUIET.quiet;
+        if (quietBefore && payload > LOUD_FROM_QUIET.loud && prefsRef.current.reactToDesktop && !speakingRef.current) {
+          behavior.startle(performance.now());
+        }
+        if (IS_GUEST_PET || !prefsRef.current.desktopLipSync || speakingRef.current || mouthOpen.current) return;
         if (payload < 0.02) {
           if (desktopLipActive.current) {
             desktopLipActive.current = false;
