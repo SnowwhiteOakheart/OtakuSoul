@@ -118,6 +118,8 @@ const WALK_LOOK_MS = 450;
 const WATCH_MS = 650;
 /** It flinches from a pointer shooting past its face at most this often (ms). */
 const DODGE_GAP_MS = 15_000;
+/** Typing seen at one input poll counts as busy this long (ms; the poll is every 15 s). */
+const BUSY_MS = 20_000;
 /** Rock-paper-scissors: it looks at the hand it shows this long (ms). */
 const GAME_HAND_LOOK_MS = 700;
 /** Shuffling cups it looks up at the user this long, this often (ms). */
@@ -248,6 +250,8 @@ export class PetBehavior {
   /** The hands in a game with the user (rock-paper-scissors, the shell game) and their pose id. */
   private gameHands: (GameHands & { id: number }) | null = null;
   private lastDodge = Number.NEGATIVE_INFINITY;
+  /** Until then the user is busy typing. */
+  private busyUntil = Number.NEGATIVE_INFINITY;
   /** When the hand in rock-paper-scissors was shown. */
   private shownAt = Number.NEGATIVE_INFINITY;
   /** The ball in its hands (the hands' pose id), and whether it got home with it. */
@@ -987,6 +991,11 @@ export class PetBehavior {
     }
   }
 
+  /** The user typed (input without the pointer moving): busy, so it keeps quieter a while. */
+  userBusy(now: number) {
+    this.busyUntil = now + BUSY_MS;
+  }
+
   /** Something flies by (a thrown ball): idle, it follows it with its eyes for a moment. */
   watch(now: number, gaze: Gaze) {
     if (this.mode !== 'idle' || this.focused) return;
@@ -1503,7 +1512,9 @@ export class PetBehavior {
     // night the figure yawns more and stays calm (few hops, waves and walks).
     const { fatigue, dopamine, cortisol, night } = this.drive;
     // Fond of the user it is livelier and waves more.
-    const lively = lift(dopamine) * (night ? 0.4 : 1) * (1 + this.affection * 0.08);
+    // The user is busy at the keyboard: it keeps quiet, settles down and watches rather than romping.
+    const busy = now < this.busyUntil;
+    const lively = lift(dopamine) * (night ? 0.4 : 1) * (1 + this.affection * 0.08) * (busy ? 0.45 : 1);
     // A posture chosen in the menu: no walking or sitting by itself.
     const free = this.pose === 'auto' && !this.peeking;
     const weights: [PetAction, number][] = [
@@ -1519,7 +1530,7 @@ export class PetBehavior {
       // On a window's edge it sits with the legs hanging (own pose, or a sitting motion) …
       ['sit', free && this.physics && this.onWindow && (this.sitMotion || this.floorSit) ? 25 : 0],
       // … on the ground with the knees drawn up (own pose), more often when tired.
-      ['sitFloor', free && this.grounded && this.floorSit && !this.onWindow ? 14 * (1 + above(fatigue)) : 0],
+      ['sitFloor', free && this.grounded && this.floorSit && !this.onWindow ? 14 * (1 + above(fatigue)) * (busy ? 1.8 : 1) : 0],
       ['jump', free && this.physics && this.grounded && this.canJump ? 18 : 0],
       // Fond of the user, it now and then comes over by itself.
       ['visit', free && this.physics && this.grounded && this.affection >= this.traits.visitFrom ? 4 + (this.affection - this.traits.visitFrom) * 3 : 0],
@@ -1619,6 +1630,9 @@ export class PetBehavior {
         return { expression: 'relaxed', gaze: { x: 0, y: 0.35 }, mouth: Math.sin(Math.PI * t) * 0.9 };
       case 'think':
         return { expression: 'neutral', gaze: { x: 0.45, y: 0.55 }, mouth: 0 };
+      case 'nod':
+        // Two nods with the head, also without a nodding motion (the head follows the gaze).
+        return { expression: null, gaze: { x: 0, y: 0.05 - 0.4 * Math.max(0, Math.sin(t * Math.PI * 4)) }, mouth: 0 };
       case 'wave':
         return { expression: 'happy', gaze: null, mouth: 0 };
       case 'social':

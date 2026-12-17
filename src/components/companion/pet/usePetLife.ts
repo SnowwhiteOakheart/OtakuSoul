@@ -398,11 +398,13 @@ export function usePetLife({ behavior, prefs, characterKey, nature, tastes, plac
           inputAt.current = Date.now();
           last = stamp;
           if (!first) sawActivity();
+          // Input while the pointer rested: typing – the figure keeps quieter meanwhile.
+          if (!first && Date.now() - lastPointerActive.current > INPUT_POLL_MS) behavior.userBusy(performance.now());
         })
         .catch(() => {});
     }, INPUT_POLL_MS);
     return () => window.clearInterval(poll);
-  }, [sawActivity]);
+  }, [sawActivity, behavior]);
 
   // Every half minute: needs, hints, the break reminder, the night; and remembering the user was here.
   useEffect(() => {
