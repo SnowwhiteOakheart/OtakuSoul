@@ -160,6 +160,8 @@ const TALK_TONE: Record<PetTalkState, string> = {
 
 /** Its palm on the pane: window heights from the middle and below the top of the head, and how near counts. */
 const PALM_SPOT = { x: -0.1, below: 0.11, reach: 0.07 };
+/** The pointer resting right before its face this long (ms) makes it shy. */
+const STARED_MS = 3500;
 /** Desktop sound levels (`pet:audio-level`, 0…1): quiet below, then this loud at once startles it. */
 const LOUD_FROM_QUIET = { quiet: 0.05, loud: 0.45 };
 
@@ -623,6 +625,8 @@ export const DesktopPet: React.FC = () => {
           frame.loop === 'dance' ||
           (frame.mode !== 'idle' && frame.mode !== 'sitting' && frame.mode !== 'dozing'),
       );
+      // Stared at: the pointer has rested right before its face a while.
+      if (attention.restingNear(now, pointerGaze.current, STARED_MS)) behavior.stared(now);
       if (stage) {
         const gaze = frame.gaze ?? attention.gaze(now, { pointer: pointerGaze.current, talking: frame.mode === 'talking' });
         stage.mouse.x = gaze.x;

@@ -34,6 +34,7 @@ export class PetAttention {
   private lastPointer: Gaze | null = null;
   private lastAt = 0;
   private interestUntil = 0;
+  private lastMovedAt = 0;
 
   constructor(private readonly random: () => number = Math.random) {}
 
@@ -55,6 +56,7 @@ export class PetAttention {
     this.lastAt = now;
     if (!last) return;
     const speed = Math.hypot(at.x - last.x, at.y - last.y) / dt;
+    if (speed > 0.02) this.lastMovedAt = now;
     const near = Math.hypot(pointer.x, pointer.y) / 2 < NEAR;
     if (speed > MOVE_NOTICED || (near && speed > MOVE_NOTICED * 0.3)) {
       this.interestUntil = now + this.span(HOLD_S) * 1000;
@@ -63,6 +65,14 @@ export class PetAttention {
         this.until = this.interestUntil;
       }
     }
+  }
+
+  /**
+   * The pointer has rested close before the face (`pointer` near the eyes) for `ms` without
+   * moving: being stared at.
+   */
+  restingNear(now: number, pointer: Gaze, ms: number) {
+    return this.lastAt > 0 && now - this.lastMovedAt >= ms && Math.abs(pointer.x) < 0.3 && Math.abs(pointer.y) < 0.3;
   }
 
   /** Where to look now. */

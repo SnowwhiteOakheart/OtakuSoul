@@ -32,6 +32,16 @@ describe('PetAttention', () => {
     expect(attention.gaze(5100, { pointer: edge, talking: false })).toEqual(edge);
   });
 
+  it('knows when the pointer rests right before the face', () => {
+    const attention = new PetAttention();
+    const face = { x: 0.1, y: 0.05 };
+    attention.see(0, face, { x: 2, y: 1 });
+    attention.see(50, face, { x: 2.1, y: 1 });
+    expect(attention.restingNear(1000, face, 3500)).toBe(false);
+    expect(attention.restingNear(4000, face, 3500)).toBe(true);
+    expect(attention.restingNear(4000, { x: 0.8, y: 0 }, 3500)).toBe(false);
+  });
+
   it('looks mostly at the user while talking', () => {
     const attention = new PetAttention();
     const pointer = { x: -0.9, y: 0.5 };

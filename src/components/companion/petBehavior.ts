@@ -123,6 +123,8 @@ const BUSY_MS = 20_000;
 const BUSY_POINTER_REST_MS = 10_000;
 /** A loud sound startles it at most this often (ms). */
 const STARTLE_GAP_MS = 60_000;
+/** Shy at being stared at at most this often (ms). */
+const SHY_GAP_MS = 45_000;
 /** A sigh breathes out between these (s, see `sighLift` in `handTimeline.ts`). */
 const SIGH_OUT_S = [1.0, 1.9] as const;
 /** A wobble on a moving window starts at most this often (ms). */
@@ -259,6 +261,7 @@ export class PetBehavior {
   private lastDodge = Number.NEGATIVE_INFINITY;
   private lastWobble = Number.NEGATIVE_INFINITY;
   private lastStartle = Number.NEGATIVE_INFINITY;
+  private lastShy = Number.NEGATIVE_INFINITY;
   /** Until then the user is busy typing. */
   private busyUntil = Number.NEGATIVE_INFINITY;
   /** When the hand in rock-paper-scissors was shown. */
@@ -1020,6 +1023,17 @@ export class PetBehavior {
     }
     this.react(now, 'surprised', 1200, { x: 0, y: 0.15 });
     this.body(now, 'flinch');
+  }
+
+  /** Stared at (the pointer rests before its face): shy, it blushes and looks aside, now and then. */
+  stared(now: number) {
+    if (this.mode !== 'idle' || this.focused || this.attending || now - this.lastShy < SHY_GAP_MS) return;
+    if (this.action && this.action.kind !== 'sit' && this.action.kind !== 'sitFloor') return;
+    this.lastShy = now;
+    // Seated it stays as it is (a reaction would end the sitting).
+    if (this.action !== null || this.keptSeat !== null) return;
+    this.react(now, 'blush', 2400, { x: (this.sitSide === 1 ? -1 : 1) * 0.5, y: -0.4 });
+    if (this.floorSit) this.startHands(now, 'hair');
   }
 
   /** The user typed (input without the pointer moving): busy, so it keeps quieter a while. */
