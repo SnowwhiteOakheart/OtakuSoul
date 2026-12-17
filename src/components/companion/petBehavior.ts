@@ -116,6 +116,8 @@ const DROWSY_SHARE = 0.25;
 const WALK_LOOK_MS = 450;
 /** Following a thrown ball with the eyes before it runs (ms). */
 const WATCH_MS = 650;
+/** It flinches from a pointer shooting past its face at most this often (ms). */
+const DODGE_GAP_MS = 15_000;
 /** Rock-paper-scissors: it looks at the hand it shows this long (ms). */
 const GAME_HAND_LOOK_MS = 700;
 /** Shuffling cups it looks up at the user this long, this often (ms). */
@@ -245,6 +247,7 @@ export class PetBehavior {
   private carryId: number | null = null;
   /** The hands in a game with the user (rock-paper-scissors, the shell game) and their pose id. */
   private gameHands: (GameHands & { id: number }) | null = null;
+  private lastDodge = Number.NEGATIVE_INFINITY;
   /** When the hand in rock-paper-scissors was shown. */
   private shownAt = Number.NEGATIVE_INFINITY;
   /** The ball in its hands (the hands' pose id), and whether it got home with it. */
@@ -964,6 +967,24 @@ export class PetBehavior {
     this.react(now, 'surprised', HAND_POSE_S.balance * 1000, { x: -direction * 0.2, y: -0.6 });
     if (this.floorSit) this.startHands(now, 'balance', direction === 1 ? 'left' : 'right');
     else this.hopUntil = now + HOP_MS;
+  }
+
+  /**
+   * The pointer shot right past its face: it flinches back, now and then (`DODGE_GAP_MS`);
+   * seated it only jerks its hands up, it does not get up for it.
+   */
+  dodge(now: number) {
+    if (now - this.lastDodge < DODGE_GAP_MS || this.focused || this.floorGame) return;
+    const seated = this.action?.kind === 'sit' || this.action?.kind === 'sitFloor' || this.keptSeat !== null;
+    if (this.mode === 'idle' && seated) {
+      this.lastDodge = now;
+      if (this.floorSit) this.startHands(now, 'flinch');
+    } else if (this.mode === 'idle') {
+      this.lastDodge = now;
+      this.lastPointer = now;
+      this.react(now, 'surprised', 700);
+      this.body(now, 'flinch');
+    }
   }
 
   /** Something flies by (a thrown ball): idle, it follows it with its eyes for a moment. */
@@ -1839,7 +1860,11 @@ export class PetBehavior {
     let frame: PetFrame;
     switch (this.mode) {
       case 'dozing':
-        frame = { ...still, mode: 'dozing', expression: 'relaxed', gaze: { x: 0, y: -0.8 }, loop: 'sleep', seat: kept, turn: this.seatTurn(kept) };
+        {
+          // A figure that can sit on the ground does not sleep standing: it sits down to doze.
+          const bed: PetSeat | null = kept ?? (this.floorSit && this.physics && this.grounded && !this.onWindow ? 'floor' : null);
+          frame = { ...still, mode: 'dozing', expression: 'relaxed', gaze: { x: 0, y: -0.8 }, loop: 'sleep', seat: bed, turn: this.seatTurn(bed) };
+        }
         break;
       case 'dragged': {
         // Scraped over the floor: cross while pulled, sulking while it lies still; head down a
@@ -1934,7 +1959,9 @@ export class PetBehavior {
       } else if (now >= this.nextPoseShiftAt) {
         this.pickSeatPose(now);
       }
-      frame.seatPose = frame.seat === 'edge' ? this.edgePose : this.floorGame ? 'crissCross' : this.floorPose;
+      // Asleep on the ground it hugs its knees, the head on them.
+      frame.seatPose =
+        frame.seat === 'edge' ? this.edgePose : this.floorGame ? 'crissCross' : frame.mode === 'dozing' && !this.keptSeat ? 'hugKnees' : this.floorPose;
     } else {
       this.nextPoseShiftAt = Number.POSITIVE_INFINITY;
       frame.seatPose = null;

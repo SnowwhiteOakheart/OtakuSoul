@@ -829,6 +829,8 @@ export const DesktopPet: React.FC = () => {
             gy > placedNow.y - h * 0.5 * placedNow.scale &&
             gy < placedNow.y + h * 1.2 * placedNow.scale;
           const at = performance.now();
+          // Flitting right past its face: it flinches back (personal space).
+          if (speed > CHASE_SPEED && inside && button !== true && y < (headEnd() + 0.08) * h && !overlayRef.current) behavior.dodge(at);
           if (speed > CHASE_SPEED && near && !inside && at - chase.lastChase > CHASE_GAP_MS && !overlayRef.current) {
             chase.lastChase = at;
             if (Math.random() < 0.35 + lifeRef.current.boredom * 0.4) void comeHere('chase');
