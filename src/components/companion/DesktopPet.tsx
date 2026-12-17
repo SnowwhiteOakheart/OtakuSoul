@@ -862,7 +862,8 @@ export const DesktopPet: React.FC = () => {
         const eyes = eyeLine(headEnd()) * h;
         pointerGaze.current = { x: clamp((x - w / 2) / (w / 2)), y: clamp(-(y - eyes) / (h / 2)) };
         const seenAt = performance.now();
-        attention.see(seenAt, pointerGaze.current);
+        const perHeight = h * (window.devicePixelRatio || 1);
+        attention.see(seenAt, pointerGaze.current, { x: gx / perHeight, y: gy / perHeight });
         if (stage && !gazeOverride.current) {
           const gaze = attention.gaze(seenAt, { pointer: pointerGaze.current, talking: speakingRef.current });
           stage.mouse.x = gaze.x;

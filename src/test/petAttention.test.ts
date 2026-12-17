@@ -11,13 +11,25 @@ describe('PetAttention', () => {
   it('follows a moving pointer and lets go of it once it rests', () => {
     const attention = new PetAttention(seq([0.5, 0.1, 0.9, 0.3]));
     const pointer = { x: 0.6, y: 0.2 };
-    attention.see(0, { x: 0, y: 0 });
-    attention.see(50, pointer);
+    attention.see(0, { x: 0, y: 0 }, { x: 0, y: 0 });
+    attention.see(50, pointer, { x: 0.3, y: 0.1 });
     expect(attention.gaze(100, { pointer, talking: false })).toEqual(pointer);
     // Resting for long, it does not stare at it all the time.
     const looks = new Set<string>();
     for (let now = 4000; now < 40_000; now += 100) looks.add(JSON.stringify(attention.gaze(now, { pointer, talking: false })));
     expect(looks.size).toBeGreaterThan(1);
+  });
+
+  it('notices a pointer moving far away, where the gaze is clamped at the edge', () => {
+    const attention = new PetAttention(seq([0.9, 0.9]));
+    const edge = { x: 1, y: 0 };
+    // Resting first: it looks elsewhere.
+    attention.see(0, edge, { x: 5, y: 0 });
+    expect(attention.gaze(5000, { pointer: edge, talking: false })).not.toEqual(edge);
+    // Far off on the desktop it moves (the clamped gaze does not change): it looks over.
+    attention.see(5000, edge, { x: 5, y: 0 });
+    attention.see(5050, edge, { x: 5.3, y: 0.2 });
+    expect(attention.gaze(5100, { pointer: edge, talking: false })).toEqual(edge);
   });
 
   it('looks mostly at the user while talking', () => {

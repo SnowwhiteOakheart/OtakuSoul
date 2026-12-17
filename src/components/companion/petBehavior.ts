@@ -120,6 +120,9 @@ const WATCH_MS = 650;
 const DODGE_GAP_MS = 15_000;
 /** Typing seen at one input poll counts as busy this long (ms; the poll is every 15 s). */
 const BUSY_MS = 20_000;
+const BUSY_POINTER_REST_MS = 10_000;
+/** A wobble on a moving window starts at most this often (ms). */
+const WOBBLE_GAP_MS = 1400;
 /** Rock-paper-scissors: it looks at the hand it shows this long (ms). */
 const GAME_HAND_LOOK_MS = 700;
 /** Shuffling cups it looks up at the user this long, this often (ms). */
@@ -250,6 +253,7 @@ export class PetBehavior {
   /** The hands in a game with the user (rock-paper-scissors, the shell game) and their pose id. */
   private gameHands: (GameHands & { id: number }) | null = null;
   private lastDodge = Number.NEGATIVE_INFINITY;
+  private lastWobble = Number.NEGATIVE_INFINITY;
   /** Until then the user is busy typing. */
   private busyUntil = Number.NEGATIVE_INFINITY;
   /** When the hand in rock-paper-scissors was shown. */
@@ -366,6 +370,8 @@ export class PetBehavior {
    * figures without the poses hop as before.
    */
   private body(now: number, kind: 'cheer' | 'flinch' | 'wave') {
+    // Holding the ball or a letter it keeps it in its hands (the face does the rest).
+    if (this.ballId !== null || this.carryId !== null) return;
     if (this.floorSit) this.startHands(now, kind);
     else this.hopUntil = now + HOP_MS;
   }
@@ -966,8 +972,8 @@ export class PetBehavior {
   wobble(now: number, direction: -1 | 1) {
     if (this.mode === 'dragged' || this.mode === 'falling' || this.mode === 'dozing' || this.eating) return;
     if (this.action?.kind === 'sit' || this.keptSeat) return;
-    const running = this.handPose?.kind === 'balance' && now < this.handPose.start + HAND_POSE_S.balance * 1000 - 400;
-    if (running) return;
+    if (now - this.lastWobble < WOBBLE_GAP_MS) return;
+    this.lastWobble = now;
     this.react(now, 'surprised', HAND_POSE_S.balance * 1000, { x: -direction * 0.2, y: -0.6 });
     if (this.floorSit) this.startHands(now, 'balance', direction === 1 ? 'left' : 'right');
     else this.hopUntil = now + HOP_MS;
@@ -993,7 +999,8 @@ export class PetBehavior {
 
   /** The user typed (input without the pointer moving): busy, so it keeps quieter a while. */
   userBusy(now: number) {
-    this.busyUntil = now + BUSY_MS;
+    // Only when the pointer has rested a while (else it is mouse work, not typing).
+    if (now - this.lastPointer > BUSY_POINTER_REST_MS) this.busyUntil = now + BUSY_MS;
   }
 
   /** Something flies by (a thrown ball): idle, it follows it with its eyes for a moment. */

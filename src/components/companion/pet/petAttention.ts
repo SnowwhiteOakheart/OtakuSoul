@@ -43,15 +43,18 @@ export class PetAttention {
     return low + (high - low) * r * r;
   }
 
-  /** The pointer moved (or was polled) at `now` (ms): fast or near, it catches the eye. */
-  see(now: number, pointer: Gaze) {
+  /**
+   * The pointer moved (or was polled) at `now` (ms): fast or near, it catches the eye. `at` is
+   * where it is on the whole desktop in window heights (not clamped like the gaze, so movement
+   * far from the pet counts too).
+   */
+  see(now: number, pointer: Gaze, at: Gaze) {
     const last = this.lastPointer;
     const dt = Math.max(0.016, (now - this.lastAt) / 1000);
-    this.lastPointer = pointer;
+    this.lastPointer = at;
     this.lastAt = now;
     if (!last) return;
-    // `pointer` is in half-window units; the speed in window heights per second roughly.
-    const speed = Math.hypot(pointer.x - last.x, pointer.y - last.y) / 2 / dt;
+    const speed = Math.hypot(at.x - last.x, at.y - last.y) / dt;
     const near = Math.hypot(pointer.x, pointer.y) / 2 < NEAR;
     if (speed > MOVE_NOTICED || (near && speed > MOVE_NOTICED * 0.3)) {
       this.interestUntil = now + this.span(HOLD_S) * 1000;

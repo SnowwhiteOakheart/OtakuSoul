@@ -744,34 +744,26 @@ export function createAvatarStage(container: HTMLElement, modelPath: string, opt
 
 /**
  * Natural blinking every 2.5–6 s; returns the eyelid weight for this frame. `soon` asks for a blink
- * now (people blink with a large shift of gaze), unless one ran a moment ago; `slow` stretches the
- * next blinks (drowsy: heavy lids), 1 = normal.
+ * now (people blink with a large shift of gaze), unless one ran a moment ago.
  */
 export function createBlinker() {
   let next = 2.0;
   let start = -1;
   let last = -10;
-  let duration = 0.15;
-  let slowness = 1;
+  const duration = 0.15;
   const blink = (elapsed: number) => {
-    if (start < 0 && elapsed > next) {
-      start = elapsed;
-      duration = 0.15 * slowness;
-    }
+    if (start < 0 && elapsed > next) start = elapsed;
     if (start < 0) return 0;
     const progress = (elapsed - start) / duration;
     if (progress < 1) return Math.sin(progress * Math.PI);
     start = -1;
     last = elapsed;
-    next = elapsed + (2.5 + Math.random() * 3.5) / Math.sqrt(slowness);
+    next = elapsed + 2.5 + Math.random() * 3.5;
     return 0;
   };
   return Object.assign(blink, {
     soon(elapsed: number) {
       if (start < 0 && elapsed - last > 0.8) next = Math.min(next, elapsed);
-    },
-    slow(share: number) {
-      slowness = Math.max(1, share);
     },
   });
 }
