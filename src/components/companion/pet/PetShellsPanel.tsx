@@ -109,6 +109,8 @@ export const PetShellsPanel: React.FC<PetShellsPanelProps> = ({
     callbacks.current = { playGesture, showFace, speak, shuffleHands, glanceAt, t };
   });
   const onFloor = !!floor;
+  /** The cups already hovered in this guess (a tell is rolled once each). */
+  const seen = useRef<{ phase: Phase | null; cups: Set<number> }>({ phase: null, cups: new Set() });
 
   // On the ground: sits down, then sets the cups down with both hands. Its own face again when
   // the game closes, the hands down.
@@ -216,6 +218,10 @@ export const PetShellsPanel: React.FC<PetShellsPanelProps> = ({
     if (phase.kind !== 'guess') return;
     callbacks.current.glanceAt?.(cup === null ? null : slots[cup]!);
     if (cup === null) return;
+    // Once per cup and round: sweeping over the cups again and again gives nothing more away.
+    if (seen.current.phase !== phase) seen.current = { phase, cups: new Set() };
+    if (seen.current.cups.has(cup)) return;
+    seen.current.cups.add(cup);
     if (cup === ball && Math.random() < TELL_SHARE) callbacks.current.showFace?.('surprised', 700);
     else if (cup !== ball && Math.random() < TELL_SHARE / 2) callbacks.current.showFace?.('happy', 700);
   };

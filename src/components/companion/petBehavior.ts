@@ -125,8 +125,8 @@ const BUSY_POINTER_REST_MS = 10_000;
 const STARTLE_GAP_MS = 60_000;
 /** Shy at being stared at at most this often (ms). */
 const SHY_GAP_MS = 45_000;
-/** After waking it stretches this long after the eye rub began (rubbing, getting up). */
-const WAKE_STRETCH_MS = 3400;
+/** After waking it stretches this long after the eye rub began (rubbing 2.6 s, standing up 0.9 s, a breath). */
+const WAKE_STRETCH_MS = 3900;
 /** A sigh breathes out between these (s, see `sighLift` in `handTimeline.ts`). */
 const SIGH_OUT_S = [1.0, 1.9] as const;
 /** A wobble on a moving window starts at most this often (ms). */
