@@ -136,6 +136,7 @@ import { usePetFrame } from './pet/usePetFrame';
 import { usePetFootDrag } from './pet/usePetFootDrag';
 import { usePetPointer } from './pet/usePetPointer';
 import { usePetMenuContext } from './pet/usePetMenuContext';
+import { PetAttention } from './pet/petAttention';
 
 /** Pointer flitting past faster than this (logical px/s) may start a chase. */
 const CHASE_SPEED = 1800;
@@ -192,6 +193,8 @@ export const DesktopPet: React.FC = () => {
   const [bubbleSideNow, setBubbleSideNow] = useState<BubbleSide>('center');
   const [prefs, setPrefs] = useState<PetPrefs>(loadPetPrefs);
   const [behavior] = useState(() => new PetBehavior(performance.now()));
+  /** Where it looks while the behaviour leaves the gaze free (not a stare at the pointer). */
+  const [attention] = useState(() => new PetAttention());
   const { mode, faceOverride, hop, loop, turn, seat, seatPose, hang, recover, eat, hands, fx, build, seatRef, sittingRef, applyFrame } =
     usePetFrame();
   /** Face of the sentence the voice is reading right now. */
@@ -598,7 +601,7 @@ export const DesktopPet: React.FC = () => {
           (frame.mode !== 'idle' && frame.mode !== 'sitting' && frame.mode !== 'dozing'),
       );
       if (stage) {
-        const gaze = frame.gaze ?? pointerGaze.current;
+        const gaze = frame.gaze ?? attention.gaze(now, { pointer: pointerGaze.current, talking: frame.mode === 'talking' });
         stage.mouse.x = gaze.x;
         stage.mouse.y = gaze.y;
       }
@@ -642,7 +645,7 @@ export const DesktopPet: React.FC = () => {
       }
     }, BEHAVIOR_TICK_MS);
     return () => window.clearInterval(timer);
-  }, [behavior, say, playLocalGesture, startJump, scout, walkTo, leapTo, settleDrag, setWalkDirection, onPeerCue, askRemark, comeHere, kickSupport, headEnd, windowAt, applyFrame, soundFrame, ballTick, onBallCue]);
+  }, [behavior, attention, say, playLocalGesture, startJump, scout, walkTo, leapTo, settleDrag, setWalkDirection, onPeerCue, askRemark, comeHere, kickSupport, headEnd, windowAt, applyFrame, soundFrame, ballTick, onBallCue]);
 
   // State, voice and pointer from the main window and the backend.
   useEffect(() => {
@@ -826,9 +829,12 @@ export const DesktopPet: React.FC = () => {
         // The figure looks after the pointer, also elsewhere on the desktop.
         const eyes = eyeLine(headEnd()) * h;
         pointerGaze.current = { x: clamp((x - w / 2) / (w / 2)), y: clamp(-(y - eyes) / (h / 2)) };
+        const seenAt = performance.now();
+        attention.see(seenAt, pointerGaze.current);
         if (stage && !gazeOverride.current) {
-          stage.mouse.x = pointerGaze.current.x;
-          stage.mouse.y = pointerGaze.current.y;
+          const gaze = attention.gaze(seenAt, { pointer: pointerGaze.current, talking: speakingRef.current });
+          stage.mouse.x = gaze.x;
+          stage.mouse.y = gaze.y;
         }
         if (awayRef.current) {
           setIgnore(true);
@@ -875,6 +881,7 @@ export const DesktopPet: React.FC = () => {
   }, [
     setIgnore,
     behavior,
+    attention,
     say,
     comeHere,
     resizePet,

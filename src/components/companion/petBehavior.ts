@@ -1416,7 +1416,7 @@ export class PetBehavior {
     const t = Math.min(1, (now - action.start) / (action.end - action.start));
     switch (action.kind) {
       case 'lookAround':
-        return { expression: null, gaze: action.gazes![Math.min(2, Math.floor(t * 3))]!, mouth: 0 };
+        return { expression: null, gaze: action.gazes![glanceAt(action.gazes!, t)]!, mouth: 0 };
       case 'yawn':
         return { expression: 'relaxed', gaze: { x: 0, y: 0.35 }, mouth: Math.sin(Math.PI * t) * 0.9 };
       case 'think':
@@ -1750,6 +1750,19 @@ export class PetBehavior {
       frame.seatPose = null;
     }
   }
+}
+
+/**
+ * Which of the three looks of `lookAround` holds at `t` (0…1): not three equal thirds but an
+ * uneven rhythm (a long look, a quick one, or the other way round), taken from the looks
+ * themselves so it costs no extra chance.
+ */
+export function glanceAt(gazes: Gaze[], t: number): number {
+  const [first, second] = gazes;
+  if (!first || !second) return 0;
+  const a = 0.18 + Math.min(1, Math.abs(first.x)) * 0.32;
+  const b = a + 0.18 + Math.min(1, Math.abs(second.x)) * 0.3;
+  return t < a ? 0 : t < b ? 1 : 2;
 }
 
 /** Longest speech bubble text; the rest is in the chat. */

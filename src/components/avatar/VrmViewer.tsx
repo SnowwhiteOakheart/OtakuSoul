@@ -449,6 +449,8 @@ export const VrmViewer = ({
     let hipsSmoothY: number | null = null;
     /** Augen-Mikrosakkaden und weiche Blickrichtung. */
     let nextSaccadeAt = 1.4;
+    let eyeTargetYaw = 0;
+    let eyeTargetPitch = 0;
     let saccadeX = 0;
     let saccadeY = 0;
     let eyeYaw = 0;
@@ -964,6 +966,12 @@ export const VrmViewer = ({
         // Up gets more room: the camera looks from about the middle of the body, so a small
         // turn up still reads as looking straight ahead.
         const targetPitch = THREE.MathUtils.clamp(-stage.mouse.y * (stage.mouse.y > 0 ? EYES_UP_DEG : 10) + saccadeY, -EYES_UP_DEG, 10);
+        // A large shift of gaze comes with a blink now and then, as with people.
+        if (Math.abs(targetYaw - eyeTargetYaw) > 14 || Math.abs(targetPitch - eyeTargetPitch) > 12) {
+          if (Math.random() < 0.6) blink.soon(elapsed);
+        }
+        eyeTargetYaw = targetYaw;
+        eyeTargetPitch = targetPitch;
         eyeYaw = THREE.MathUtils.lerp(eyeYaw, targetYaw, eyeLerp);
         eyePitch = THREE.MathUtils.lerp(eyePitch, targetPitch, eyeLerp);
         model.lookAt.yaw = eyeYaw;
