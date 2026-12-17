@@ -35,6 +35,9 @@ export interface ShellsFloor {
 }
 
 /** The hands: seconds per swap (null puts them down) and, on the ground, the swap they carry. */
+/** How often the figure gives itself away when the pointer is over the cup with the ball. */
+const TELL_SHARE = 0.5;
+
 export type ShuffleHands = (pace: number | null, floor?: { swap: Swap | null; step: number; ball?: { slot: number; hold: boolean } }) => void;
 
 interface PetShellsPanelProps {
@@ -48,6 +51,8 @@ interface PetShellsPanelProps {
   speak?: (text: string) => void;
   /** The figure's hands shuffling. */
   shuffleHands?: ShuffleHands;
+  /** The figure glances at the cup standing at this place (0 … 2, from the left; null: done). */
+  glanceAt?: (slot: number | null) => void;
   /**
    * The figure sits on the ground and the cups stand in front of it (a VRM that can sit there);
    * null: the cups stay in this panel and the hands shuffle in the air.
@@ -78,7 +83,19 @@ type Phase =
  * carries them past each other with its own hands (`swapMotion`: cups and hands share one path);
  * the cups are then pointed at on the ground. Other figures play it in this panel.
  */
-export const PetShellsPanel: React.FC<PetShellsPanelProps> = ({ characterId, characterName, nature, playGesture, showFace, speak, shuffleHands, floor, onClose, t }) => {
+export const PetShellsPanel: React.FC<PetShellsPanelProps> = ({
+  characterId,
+  characterName,
+  nature,
+  playGesture,
+  showFace,
+  speak,
+  shuffleHands,
+  glanceAt,
+  floor,
+  onClose,
+  t,
+}) => {
   const [record, setRecord] = useState(() => loadRecord(GAME, characterId));
   const [ball] = useState(() => Math.floor(Math.random() * CUPS));
   /** `slots[cup]`: where each cup stands (before the swap that runs now). */
@@ -87,9 +104,9 @@ export const PetShellsPanel: React.FC<PetShellsPanelProps> = ({ characterId, cha
   const [line, setLine] = useState(() => t(floor ? 'pet.shells.promptHand' : 'pet.shells.prompt'));
   /** On the ground the cups are set down a moment after it sat down. */
   const [set, setSet] = useState(!floor);
-  const callbacks = useRef({ playGesture, showFace, speak, shuffleHands, t });
+  const callbacks = useRef({ playGesture, showFace, speak, shuffleHands, glanceAt, t });
   useEffect(() => {
-    callbacks.current = { playGesture, showFace, speak, shuffleHands, t };
+    callbacks.current = { playGesture, showFace, speak, shuffleHands, glanceAt, t };
   });
   const onFloor = !!floor;
 
@@ -191,8 +208,20 @@ export const PetShellsPanel: React.FC<PetShellsPanelProps> = ({ characterId, cha
     callbacks.current.shuffleHands?.(plan.stepMs / 1000);
     callbacks.current.showFace?.('relaxed', plan.stepMs * (plan.swaps.length + 1));
   };
+  /**
+   * The user's pointer over a cup while guessing: the figure's eyes follow it, and over the right
+   * one it gives itself away now and then (a start), over a wrong one it looks pleased.
+   */
+  const hover = (cup: number | null) => {
+    if (phase.kind !== 'guess') return;
+    callbacks.current.glanceAt?.(cup === null ? null : slots[cup]!);
+    if (cup === null) return;
+    if (cup === ball && Math.random() < TELL_SHARE) callbacks.current.showFace?.('surprised', 700);
+    else if (cup !== ball && Math.random() < TELL_SHARE / 2) callbacks.current.showFace?.('happy', 700);
+  };
   const pick = (cup: number) => {
     if (phase.kind !== 'guess') return;
+    callbacks.current.glanceAt?.(null);
     setRecord(addToRecord(GAME, characterId, cup !== ball));
     setPhase({ kind: 'lift', picked: cup });
     setLine(t('pet.shells.suspense'));
@@ -248,6 +277,8 @@ export const PetShellsPanel: React.FC<PetShellsPanelProps> = ({ characterId, cha
                   type="button"
                   disabled={phase.kind !== 'guess'}
                   onClick={() => pick(cup)}
+                  onPointerEnter={() => hover(cup)}
+                  onPointerLeave={() => hover(null)}
                   aria-label={t('pet.shells.cup', { n: at + 1 })}
                   data-pet-shells-cup={cup}
                   data-pet-shells-slot={at}
@@ -291,6 +322,7 @@ export const PetShellsPanel: React.FC<PetShellsPanelProps> = ({ characterId, cha
           look={cupLook}
           canPick={phase.kind === 'guess'}
           onPick={pick}
+          onHover={hover}
           t={t}
         />
       )}
@@ -311,6 +343,8 @@ interface FloorCupsProps {
   look: (cup: number) => string;
   canPick: boolean;
   onPick: (cup: number) => void;
+  /** The pointer over a cup (null: off it). */
+  onHover: (cup: number | null) => void;
   t: PetShellsPanelProps['t'];
 }
 
@@ -319,7 +353,7 @@ interface FloorCupsProps {
  * of a swap from `swapMotion`, the same path the 3D hands follow (sizes in `FLOOR_CUPS`). The
  * frames only run during a swap; standing still nothing repaints.
  */
-function FloorCups({ floor, slots, swap, swapAt, swapMs, ballHand, ball, lifted, look, canPick, onPick, t }: FloorCupsProps) {
+function FloorCups({ floor, slots, swap, swapAt, swapMs, ballHand, ball, lifted, look, canPick, onPick, onHover, t }: FloorCupsProps) {
   const [progress, setProgress] = useState(0);
   // A swap or putting the ball down runs: a frame each time; standing still nothing repaints.
   const runFrom = swap ? swapAt : ballHand?.at || 0;
@@ -364,6 +398,8 @@ function FloorCups({ floor, slots, swap, swapAt, swapMs, ballHand, ball, lifted,
             data-pet-solid
             disabled={!canPick}
             onClick={() => onPick(cup)}
+            onPointerEnter={() => onHover(cup)}
+            onPointerLeave={() => onHover(null)}
             onPointerDown={(e) => e.stopPropagation()}
             aria-label={t('pet.shells.cup', { n: slots[cup]! + 1 })}
             data-pet-shells-cup={cup}

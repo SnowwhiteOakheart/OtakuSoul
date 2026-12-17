@@ -988,7 +988,10 @@ export const DesktopPet: React.FC = () => {
 
   // The shell game closed (or another opened): it gets up from the ground again.
   useEffect(() => {
-    if (petGame !== 'shells') behavior.setFloorGame(false);
+    if (petGame !== 'shells') {
+      behavior.setFloorGame(false);
+      behavior.glanceAtGame(null);
+    }
   }, [behavior, petGame]);
 
   const openPetGame = (game: 'rps' | 'shells') => {
@@ -1400,8 +1403,12 @@ export const DesktopPet: React.FC = () => {
           showFace={showGameFace}
           speak={speakGameLine}
           shuffleHands={(pace, floor) => behavior.setGameHands(pace ? { kind: 'shuffle', pace, floor } : null, performance.now())}
+          glanceAt={(slot) => behavior.glanceAtGame(slot === null ? null : { x: (slot - 1) * 0.35, y: shellsOnFloor ? -0.75 : -0.45 })}
           floor={shellsOnFloor ? { headTop: petFigureTop(framing), feetLine: 1 - PET_FEET_SHARE - framing.lift, height: winHeight } : null}
-          onClose={() => setPetGame(null)}
+          onClose={() => {
+            behavior.glanceAtGame(null);
+            setPetGame(null);
+          }}
           t={t}
         />
       )}

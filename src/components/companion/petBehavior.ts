@@ -268,6 +268,8 @@ export class PetBehavior {
   private busyUntil = Number.NEGATIVE_INFINITY;
   /** When the hand in rock-paper-scissors was shown. */
   private shownAt = Number.NEGATIVE_INFINITY;
+  /** Where the user points in a game at the pet (a cup). */
+  private gameLook: Gaze | null = null;
   /** The ball in its hands (the hands' pose id), and whether it got home with it. */
   private ballId: number | null = null;
   private ballHome = false;
@@ -617,6 +619,7 @@ export class PetBehavior {
    * counting, then its own hand as it is shown, then the user again. Time-driven, no chance.
    */
   private gameGaze(now: number): Gaze | null {
+    if (this.gameLook) return this.gameLook;
     const game = this.gameHands;
     if (!game) return null;
     if (game.kind === 'rps') {
@@ -633,6 +636,11 @@ export class PetBehavior {
     const swap = floor?.swap;
     // Over the two cups being swapped (slot 0 on the screen's left).
     return { x: swap ? ((swap[0] + swap[1]) / 2 - 1) * 0.35 : 0, y: down };
+  }
+
+  /** The user points at a cup while guessing: the eyes follow (null: done). */
+  glanceAtGame(gaze: Gaze | null) {
+    this.gameLook = gaze;
   }
 
   /** Whether it may kick the window it stands on (the user allowed moving windows). */
