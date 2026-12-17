@@ -207,6 +207,11 @@ export const DesktopPet: React.FC = () => {
   /** Talking by microphone (state from the main window, which listens). */
   const [talk, setTalk] = useState<PetTalkState>('off');
   const talking = talk !== 'off' && talk !== 'error' && !IS_GUEST_PET;
+  /** The conversation state for the render loop (where it looks while listening or thinking). */
+  const talkRef = useRef<PetTalkState>('off');
+  useEffect(() => {
+    talkRef.current = talking ? talk : 'off';
+  }, [talk, talking]);
   const [draft, setDraft] = useState('');
   const [bubble, setBubble] = useState<{ text: string; ms: number; chat: PetSay['chat'] | null } | null>(null);
   /** Where the bubble leans (towards the screen's middle near an edge). */
@@ -628,7 +633,17 @@ export const DesktopPet: React.FC = () => {
       // Stared at: the pointer has rested right before its face a while.
       if (attention.restingNear(now, pointerGaze.current, STARED_MS)) behavior.stared(now);
       if (stage) {
-        const gaze = frame.gaze ?? attention.gaze(now, { pointer: pointerGaze.current, talking: frame.mode === 'talking' });
+        // In a conversation by microphone it looks at the user while listening and up to one
+        // side while it thinks about the answer (the eyes drift a little, as when recalling).
+        const conversation = talkRef.current;
+        const gaze =
+          frame.gaze ??
+          (conversation === 'thinking'
+            ? { x: 0.3 + 0.06 * Math.sin(now / 900), y: 0.32 + 0.04 * Math.sin(now / 1300) }
+            : attention.gaze(now, {
+                pointer: pointerGaze.current,
+                talking: frame.mode === 'talking' || conversation === 'listening' || conversation === 'speaking',
+              }));
         stage.mouse.x = gaze.x;
         stage.mouse.y = gaze.y;
         stage.lids.closed = frame.lids;
