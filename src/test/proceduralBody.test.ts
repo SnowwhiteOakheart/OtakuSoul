@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   bodyPose,
   BodySway,
+  Breathing,
   computeSitPose,
   drift,
   EDGE_SEAT_POSES,
@@ -239,5 +240,32 @@ describe('frameInterval', () => {
     expect(frameInterval(60)).toBe(0);
     expect(frameInterval(30)).toBeCloseTo(32.33, 1);
     expect(frameInterval(20)).toBe(49);
+  });
+});
+
+describe('Breathing', () => {
+  const calm = { walking: false, windowSpeed: 0, sleep: 0 };
+  const advance = (b: Breathing, s: number, input: Parameters<Breathing['update']>[1]) => {
+    let state = b.update(0, input);
+    for (let i = 0; i < s * 10; i++) state = b.update(0.1, input);
+    return state;
+  };
+
+  it('breathes faster and deeper after a walk, and calms down only slowly', () => {
+    const rest = new Breathing();
+    const ran = new Breathing();
+    const still = advance(rest, 10, calm);
+    const walked = advance(ran, 10, { ...calm, walking: true });
+    expect(walked.depth).toBeGreaterThan(still.depth);
+    expect(walked.phase).toBeGreaterThan(still.phase);
+    expect(advance(ran, 5, calm).depth).toBeGreaterThan(1.1);
+    expect(advance(ran, 120, calm).depth).toBeLessThan(1.02);
+  });
+
+  it('breathes slower and deeper asleep', () => {
+    const awake = advance(new Breathing(), 10, calm);
+    const asleep = advance(new Breathing(), 10, { ...calm, sleep: 1 });
+    expect(asleep.phase).toBeLessThan(awake.phase);
+    expect(asleep.depth).toBeGreaterThan(awake.depth);
   });
 });

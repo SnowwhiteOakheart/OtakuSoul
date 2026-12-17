@@ -107,6 +107,49 @@ export interface BodyInput {
   mood?: string;
   /** Ob die Figur gerade spricht, für subtile Sprech-Körpersprache (optional). */
   speaking?: boolean;
+  /** Atemzug aus `Breathing` (Phase und Tiefe); ohne ihn ein ruhiger, gleichmäßiger Atem. */
+  breath?: BreathState;
+}
+
+/** Phase (radians) and depth (1 = calm) of the breath. */
+export interface BreathState {
+  phase: number;
+  depth: number;
+}
+
+/** Calm breathing: about 17 breaths a minute. */
+export const BREATH_RATE = 1.8;
+const breathAt = (t: number, state: BreathState | undefined, lag = 0): number =>
+  state ? state.depth * Math.sin(state.phase - lag) : Math.sin(t * BREATH_RATE - lag);
+
+/** Moods that quicken the breath a little. */
+const TENSE_MOODS = new Set(['fear', 'surprised', 'angry', 'aroused', 'ecstasy']);
+/** How fast exertion builds up and fades (s): out of breath quickly, calm again only slowly. */
+const EXERTION_RISE_S = 3;
+const EXERTION_FALL_S = 25;
+/** Window speed (window heights per second) that counts as being flung or falling. */
+const FLUNG_SPEED = 1.5;
+
+/**
+ * Breath that follows what the body does: walking and being flung about make it faster and
+ * deeper (and it takes a while to calm down), tension quickens it a little, sleep slows it and
+ * draws it deeper. The phase is integrated, so a change of pace never jumps.
+ */
+export class Breathing {
+  private phase = 0;
+  private exertion = 0;
+
+  update(dt: number, { walking, windowSpeed, mood, sleep }: { walking: boolean; windowSpeed: number; mood?: string; sleep: number }): BreathState {
+    if (dt > 0) {
+      const target = Math.max(walking ? 0.45 : 0, windowSpeed > FLUNG_SPEED ? 1 : 0);
+      const tau = target > this.exertion ? EXERTION_RISE_S : EXERTION_FALL_S;
+      this.exertion += (target - this.exertion) * Math.min(1, dt / tau);
+      const tense = mood && TENSE_MOODS.has(mood) ? 0.25 : 0;
+      const rate = BREATH_RATE * (1 + 0.7 * this.exertion + tense) * (1 - 0.3 * sleep);
+      this.phase = (this.phase + dt * rate) % (Math.PI * 2000);
+    }
+    return { phase: this.phase, depth: (1 + 0.9 * this.exertion) * (1 + 0.3 * sleep) };
+  }
 }
 
 interface PostureBias {
@@ -189,10 +232,10 @@ function applyRelaxedFingers(
 }
 
 /** The procedural pose for this moment. */
-export function bodyPose({ t, leftArm, rightArm, walkPhase, sway, look, mood, speaking = false }: BodyInput): BodyPose {
+export function bodyPose({ t, leftArm, rightArm, walkPhase, sway, look, mood, speaking = false, breath: breathState }: BodyInput): BodyPose {
   const bias = postureForMood(mood);
-  const breath = Math.sin(t * 1.8);
-  const breathLag = Math.sin(t * 1.8 - 0.25);
+  const breath = breathAt(t, breathState);
+  const breathLag = breathAt(t, breathState, 0.25);
   // Phasenverzögerte Gewichtsverlagerung: Hüfte führt, Wirbelsäule und Brustkorb gleichen zeitversetzt aus.
   const shift = 0.024 * bias.swayScale * drift(t, 0.4);
   const spineShift = 0.024 * bias.swayScale * drift(t - 0.18, 0.4);
@@ -413,11 +456,12 @@ export function computeSitPose(
   hipToAnkleDrop: number,
   seatPose: SeatPose,
   t = 0,
+  breathState?: BreathState,
 ): SitPoseSpec {
   const out = Math.sign(leftArm) || 1;
   const rigLegs = legs ?? DEFAULT_LEG_LENGTHS;
   const span = rigLegs.thigh + rigLegs.shin;
-  const breath = Math.sin(t * 1.8);
+  const breath = breathAt(t, breathState);
   const swayX = drift(t, 1.3);
   const swayY = drift(t, 4.7);
   const pose: BodyPose = {};

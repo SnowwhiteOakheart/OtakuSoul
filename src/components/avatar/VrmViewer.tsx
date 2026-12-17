@@ -15,7 +15,7 @@ import { loadMotionClip, AvatarMotionPlayer } from './vrmMotions';
 import type { FigureTouch } from './avatarTouch';
 import { createAvatarStage, createBlinker, neverCull, type AvatarStage } from './avatarStage';
 import { AvatarViewerChrome } from './AvatarViewerChrome';
-import { bodyPose, BodySway, computeSitPose, squatLegs, walkBob, WALK_CYCLE_HZ, type BodyBone, type LegLengths, type SeatPose } from './proceduralBody';
+import { bodyPose, Breathing, BodySway, computeSitPose, squatLegs, walkBob, WALK_CYCLE_HZ, type BodyBone, type LegLengths, type SeatPose } from './proceduralBody';
 import { PET_EDGE_SEAT, petLedgeHeight } from '../../services/avatarViewState';
 import {
   SeatEase,
@@ -382,6 +382,7 @@ export const VrmViewer = ({
 
     const blink = createBlinker();
     const sway = new BodySway();
+    const breathing = new Breathing();
     let walkPhase = 0;
     const gaitMeter = new GaitMeter();
     /** Model height (top of its bounds) and the hips' rest height, for the dip while walking. */
@@ -531,6 +532,8 @@ export const VrmViewer = ({
       // wall), so the feet never slide; the window moves in ~33 ms steps, hence the smoothing.
       const gait = gaitMeter.update(moved.dx, delta);
       if (walking) walkPhase += delta * WALK_CYCLE_HZ * Math.PI * 2 * gait;
+      const windowSpeed = Math.hypot(sway.windowSpeed.x, sway.windowSpeed.y);
+      const breath = breathing.update(delta, { walking, windowSpeed, mood: emotionRef.current, sleep: lidsClosed });
       const body = bodyPose({
         t: elapsed,
         leftArm: leftArmDirection,
@@ -540,6 +543,7 @@ export const VrmViewer = ({
         look: { x: neckX, y: neckY },
         mood: emotionRef.current,
         speaking: isSpeakingRef.current,
+        breath,
       });
       for (const [bone, [x, y, z]] of Object.entries(body)) pose(bone as BodyBone, x, y, z);
       // The hips dip between steps (only without a motion, which moves them itself).
@@ -579,7 +583,7 @@ export const VrmViewer = ({
             ? Math.max(0.05 * modelHeight, legs.ankleY - SEAT_BELOW_ANKLES * modelHeight)
             : 0.09 * modelHeight;
         const hipToAnkleDrop = legs ? hipTarget - (legs.ankleY - FEET_BELOW_ANKLES * modelHeight) : 0;
-        sitSpec = computeSitPose(leftArmDirection, legs, hipToAnkleDrop, activeSeatPose, elapsed);
+        sitSpec = computeSitPose(leftArmDirection, legs, hipToAnkleDrop, activeSeatPose, elapsed, breath);
         const poseBlend = 1 - Math.exp(-delta * 6.5);
         // Down to the ground (and up from it) through a crouch: the feet stay planted while the
         // hips go down, only then the legs move into the seat (`sitTimeline.ts`).
