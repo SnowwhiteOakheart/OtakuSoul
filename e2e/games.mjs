@@ -151,6 +151,78 @@ try {
     async () => (await domCount('[data-race-roll-button]')) === 1,
     'Wettlauf',
   );
+  // The word games: questions answered by the code, a country chain, a categories round.
+  const wordGame = async (id, what) => {
+    await jsClick(await browser.$('button[aria-label="Spiel schließen"]'));
+    await openGame(id);
+    const shown = await browser.$(`[data-game="${id}"]`);
+    await shown.waitForDisplayed({ timeout: 10_000, timeoutMsg: `${what} erscheint nicht` });
+    return shown;
+  };
+  let wordCard = await wordGame('whoAmI', 'Wer bin ich');
+  await jsClick(await browser.$('[data-whoami-mode="youGuess"]'));
+  await jsClick(await browser.$('[data-whoami-question="animal"]'));
+  await browser.$('[data-whoami-reply]').waitForDisplayed({ timeout: 10_000, timeoutMsg: 'Wer bin ich: keine Antwort der Figur' });
+  await jsClick(await browser.$('[data-whoami-question="fur"]'));
+  await browser.waitUntil(() => browser.execute(() => document.querySelectorAll('[data-whoami-log] li').length === 2), { timeout: 10_000 });
+  await wordCard.scrollIntoView();
+  await browser.saveScreenshot(path.join(screenshotDir, '141-wer-bin-ich.png'));
+
+  wordCard = await wordGame('wordChain', 'Länderkette');
+  const chainInput = await browser.$('[data-chain-input]');
+  await browser.waitUntil(() => chainInput.isEnabled(), { timeout: 15_000, timeoutMsg: 'Länderkette: nie am Zug' }).catch(async (error) => {
+    const state = await browser.execute(() => ({
+      words: [...document.querySelectorAll('[data-chain-words] li')].map((li) => li.textContent),
+      status: document.querySelector('[data-game-status]')?.textContent,
+      regions: (() => {
+        try {
+          return new Intl.DisplayNames(['de'], { type: 'region' }).of('DE');
+        } catch (e) {
+          return String(e);
+        }
+      })(),
+    }));
+    throw new Error(`${error.message}: ${JSON.stringify(state)}`);
+  });
+  const need = await browser.execute(() => document.querySelector('[data-chain-words] li:last-child')?.textContent ?? '');
+  // A country that fits the letter the character left (a few common ones; otherwise any to see the check).
+  const byLetter = { A: 'Argentinien', B: 'Brasilien', C: 'Chile', D: 'Dänemark', E: 'Estland', F: 'Frankreich', G: 'Griechenland', I: 'Italien', J: 'Japan', K: 'Kanada', L: 'Lettland', M: 'Mexiko', N: 'Norwegen', O: 'Oman', P: 'Polen', R: 'Rumänien', S: 'Spanien', T: 'Tschad', U: 'Uganda', V: 'Vietnam', Z: 'Zypern' };
+  const last = need.trim().slice(-1).toUpperCase();
+  await chainInput.setValue(byLetter[last] ?? 'Kanada');
+  await browser.execute(() => document.querySelector('[data-chain-input]').form.requestSubmit());
+  await browser.waitUntil(
+    () => browser.execute(() => (document.querySelectorAll('[data-chain-by="character"]').length >= 1 && !!document.querySelector('[data-chain-by="you"]')) || !!document.querySelector('[data-chain-problem]') || !!document.querySelector('[data-game-again]')),
+    { timeout: 15_000, timeoutMsg: 'Länderkette: weder Antwort noch Prüfung' },
+  ).catch(async (error) => {
+    const state = await browser.execute(() => ({
+      value: document.querySelector('[data-chain-input]')?.value,
+      words: [...document.querySelectorAll('[data-chain-words] li')].map((li) => li.textContent),
+      status: document.querySelector('[data-game-status]')?.textContent,
+      page: document.body.innerText.slice(0, 600),
+    }));
+    throw new Error(`${error.message}: ${JSON.stringify(state)}`);
+  });
+  await wordCard.scrollIntoView();
+  await browser.saveScreenshot(path.join(screenshotDir, '142-laenderkette.png'));
+
+  wordCard = await wordGame('categories', 'Stadt, Land, Fluss');
+  const letter = (await browser.execute(() => document.querySelector('[data-categories-letter]').textContent)).trim();
+  for (const [category, word] of [['country', 'land'], ['animal', 'tier'], ['food', 'essen']])
+    await (await browser.$(`[data-categories-input="${category}"]`)).setValue(`${letter}${word}`);
+  await jsClick(await browser.$('[data-categories-stop]'));
+  await browser.$('[data-categories-result]').waitForDisplayed({ timeout: 10_000, timeoutMsg: 'Stadt, Land, Fluss: keine Auswertung' });
+  await jsClick(await browser.$('[data-categories-accept="animal"]'));
+  await wordCard.scrollIntoView();
+  await browser.saveScreenshot(path.join(screenshotDir, '143-stadt-land-fluss.png'));
+
+  // An own game in the sandbox: the shipped example.
+  wordCard = await wordGame('script:tic-tac-toe', 'Drei in einer Reihe');
+  await browser.waitUntil(() => browser.execute(() => !!document.querySelector('[data-script-cell="4"]:not(:disabled)')), { timeout: 20_000, timeoutMsg: 'Skriptspiel lädt nicht' });
+  await jsClick(await browser.$('[data-script-cell="4"]'));
+  await browser.waitUntil(async () => (await count('character')) === 1, { timeout: 15_000, timeoutMsg: 'Skriptspiel: Figur zieht nicht' });
+  await wordCard.scrollIntoView();
+  await browser.saveScreenshot(path.join(screenshotDir, '144-eigenes-spiel.png'));
+
   // The side bar's „Spiele“: the overview opens a game in the chat.
   await jsClick(await browser.$('button[aria-label="Spiel schließen"]'));
   await browser.execute(() => [...document.querySelectorAll('nav button')].find((b) => b.textContent.trim() === 'Spiele')?.click());
@@ -165,7 +237,7 @@ try {
   const [session] = await invoke('list_chat_sessions', { characterId: settings.active_character_id });
   const stored = await invoke('get_chat_messages', { chatId: session.id });
   assert.equal(stored.length, before, `Spiel hat Nachrichten im Chat hinterlassen: ${JSON.stringify(stored.map((m) => [m.role, m.content.slice(0, 60)]))}`);
-  console.log('Minispiele: Auswahl, Vier gewinnt (feste und KI-Kommentare), Schiffe versenken, Mäxchen, Reversi, Gomoku, Mühle, Dame, Fünf Würfel und Wettlauf im Chat; Chat unberührt.');
+  console.log('Minispiele: Auswahl, Vier gewinnt (feste und KI-Kommentare), Schiffe versenken, Mäxchen, Reversi, Gomoku, Mühle, Dame, Fünf Würfel, Wettlauf, Wer bin ich, Länderkette, Stadt-Land-Fluss und ein Skriptspiel im Chat; Chat unberührt.');
 } finally {
   await close();
 }

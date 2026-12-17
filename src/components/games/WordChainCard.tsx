@@ -40,7 +40,10 @@ export function WordChainCard({ character, onClose }: { character: CharacterProf
     comment({ moment: 'start', speaker: character, byCharacter: true, record });
   }, [comment, character, record]);
 
-  useEffect(() => end.current?.scrollIntoView?.({ block: 'nearest' }), [chain.words.length]);
+  // Braces: newer browsers return a promise from scrollIntoView, React would take it for a cleanup.
+  useEffect(() => {
+    end.current?.scrollIntoView?.({ block: 'nearest' });
+  }, [chain.words.length]);
 
   const finish = (next: WordChain) => {
     const characterWon = next.winner === 1;
