@@ -140,6 +140,9 @@ describe('PetBehavior', () => {
     run(sleepy, 0, DOZE_AFTER_MS + 200);
     expect(sleepy.pat(DOZE_AFTER_MS + 300, 'body')).toBe('woken');
     expect(sleepy.tick(DOZE_AFTER_MS + 300).frame).toMatchObject({ expression: 'relaxed', hands: { kind: 'rubEyes' } });
+    // Up again, it stretches once.
+    run(sleepy, DOZE_AFTER_MS + 300, DOZE_AFTER_MS + 3800);
+    expect(sleepy.tick(DOZE_AFTER_MS + 3800).frame.hands?.kind).toBe('stretch');
   });
 
   it('dozes off sooner when tired or at night', () => {

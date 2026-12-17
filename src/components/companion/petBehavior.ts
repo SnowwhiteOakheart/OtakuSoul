@@ -125,6 +125,8 @@ const BUSY_POINTER_REST_MS = 10_000;
 const STARTLE_GAP_MS = 60_000;
 /** Shy at being stared at at most this often (ms). */
 const SHY_GAP_MS = 45_000;
+/** After waking it stretches this long after the eye rub began (rubbing, getting up). */
+const WAKE_STRETCH_MS = 3400;
 /** A sigh breathes out between these (s, see `sighLift` in `handTimeline.ts`). */
 const SIGH_OUT_S = [1.0, 1.9] as const;
 /** A wobble on a moving window starts at most this often (ms). */
@@ -264,6 +266,8 @@ export class PetBehavior {
   private lastShy = Number.NEGATIVE_INFINITY;
   /** Woken on the ground: seated until then. */
   private bedUntil = Number.NEGATIVE_INFINITY;
+  /** Up again after a doze: when it stretches (VRM). */
+  private stretchAt = Number.POSITIVE_INFINITY;
   /** Until then the user is busy typing. */
   private busyUntil = Number.NEGATIVE_INFINITY;
   /** When the hand in rock-paper-scissors was shown. */
@@ -866,8 +870,11 @@ export class PetBehavior {
     // Asleep on the ground it stays seated while it rubs its eyes, then gets up.
     if (this.mode === 'dozing' && this.sleepsSeated()) this.bedUntil = now + 2600;
     this.react(now, 'relaxed', 2600, { x: 0, y: -0.25 });
-    if (this.floorSit) this.startHands(now, 'rubEyes');
-    else this.hopUntil = now + HOP_MS;
+    if (this.floorSit) {
+      this.startHands(now, 'rubEyes');
+      // Properly awake it stretches once, without a word (not the break reminder).
+      this.stretchAt = now + WAKE_STRETCH_MS;
+    } else this.hopUntil = now + HOP_MS;
   }
 
   /** Something small with its own hands, chosen by how it feels (`fidget` action). */
@@ -1886,6 +1893,13 @@ export class PetBehavior {
       }
     }
     if (this.handPose && now >= this.handPose.start + HAND_POSE_S[this.handPose.kind] * 1000) this.handPose = null;
+    if (now >= this.stretchAt) {
+      this.stretchAt = Number.POSITIVE_INFINITY;
+      // Only when nothing else has its hands or attention by now.
+      if (this.mode === 'idle' && !this.handPose && this.ballId === null && this.carryId === null && !this.attending && !this.focused) {
+        this.startHands(now, 'stretch');
+      }
+    }
     if (this.fx && now >= this.fx.until) this.fx = null;
   }
 
