@@ -745,23 +745,33 @@ export function createAvatarStage(container: HTMLElement, modelPath: string, opt
   return stage;
 }
 
+/** One blink (s) and the share of it the lid takes to close. */
+const BLINK_S = 0.2;
+const BLINK_CLOSE = 0.35;
+/** How often a blink comes twice. */
+const DOUBLE_BLINK_SHARE = 0.1;
+
 /**
- * Natural blinking every 2.5–6 s; returns the eyelid weight for this frame. `soon` asks for a blink
- * now (people blink with a large shift of gaze), unless one ran a moment ago.
+ * Natural blinking, mostly every 2–4 s, now and then much later or twice in a row; returns the
+ * eyelid weight for this frame. `soon` asks for a blink now (people blink with a large shift of
+ * gaze), unless one ran a moment ago.
  */
-export function createBlinker() {
+export function createBlinker(random: () => number = Math.random) {
   let next = 2.0;
   let start = -1;
   let last = -10;
-  const duration = 0.15;
   const blink = (elapsed: number) => {
     if (start < 0 && elapsed > next) start = elapsed;
     if (start < 0) return 0;
-    const progress = (elapsed - start) / duration;
-    if (progress < 1) return Math.sin(progress * Math.PI);
+    const progress = (elapsed - start) / BLINK_S;
+    // The lid drops fast and lifts more slowly.
+    if (progress < BLINK_CLOSE) return Math.sin((progress / BLINK_CLOSE) * (Math.PI / 2));
+    if (progress < 1) return Math.cos(((progress - BLINK_CLOSE) / (1 - BLINK_CLOSE)) * (Math.PI / 2));
     start = -1;
     last = elapsed;
-    next = elapsed + 2.5 + Math.random() * 3.5;
+    // Now and then a second blink right after; otherwise mostly short gaps, a few long ones.
+    const r = random();
+    next = elapsed + (r < DOUBLE_BLINK_SHARE ? 0.12 : 1.8 + 4.5 * r * r);
     return 0;
   };
   return Object.assign(blink, {
