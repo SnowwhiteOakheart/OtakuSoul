@@ -43,7 +43,7 @@ export interface PetHands {
    * `shuffle` on the ground: the cups stand on the floor in front of the seated figure and the
    * hands carry them (`swapMotion` in `games/shells.ts`); a new `step` starts the next swap.
    */
-  floor?: { swap: [number, number] | null; step: number };
+  floor?: { swap: [number, number] | null; step: number; ball?: { slot: number; hold: boolean } };
 }
 
 /** Caught a window's edge: hangs this long … */

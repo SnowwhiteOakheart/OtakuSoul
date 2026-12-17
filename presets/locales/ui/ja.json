@@ -2216,6 +2216,7 @@
   "pet.rps.declined": "いいよ、またあとでね。",
   "pet.shells": "カップゲーム",
   "pet.shells.prompt": "ボールはこのカップの下。準備はいい？",
+  "pet.shells.promptHand": "ボール見える？カップの下に入れるから、よく見ててね！",
   "pet.shells.watch": "よく見ててね…",
   "pet.shells.guess": "ボールはどこ？",
   "pet.shells.found": "見つけた――いい目してるね！",

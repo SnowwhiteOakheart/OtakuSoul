@@ -476,8 +476,9 @@ export function computeSitPose(
     }
   } else if (seatPose === 'sideSit') {
     // Seitensitz / Mermaid: beide Beine sanft zur rechten Seite eingeschlagen, Oberkörper leicht gegenläufig aufrecht
-    pose.hips = [0, 0.08 + swayX * 0.02, out * (-0.04 + swayY * 0.015)];
-    pose.spine = [0.1 + breath * 0.012, -0.06 + swayX * 0.03, out * (0.06 - swayY * 0.015)];
+    // On the ground the hips (and with them the legs) stay put; the sway is the upper body's.
+    pose.hips = [0, 0.08, out * -0.04];
+    pose.spine = [0.1 + breath * 0.012, -0.06 + swayX * 0.05, out * (0.06 + swayY * 0.012)];
     pose.chest = [0.05 + breath * 0.015, -0.04 + swayX * 0.03, out * 0.04];
     pose.upperChest = [0.02 + Math.sin(t * 1.8 - 0.2) * 0.01, 0, 0];
     pose.neck = [-0.08 + swayY * 0.03 - breath * 0.008, swayX * 0.05, out * (0.04 + swayY * 0.03)];
@@ -498,8 +499,8 @@ export function computeSitPose(
     const bent = legReach(rigLegs, 0.45 * span, hipToAnkleDrop);
     const ext = legReach(rigLegs, 0.72 * span, hipToAnkleDrop);
 
-    pose.hips = [0, 0.05 + swayX * 0.025, out * (0.025 + swayY * 0.012)];
-    pose.spine = [0.15 + breath * 0.012, -0.03 + swayX * 0.03, -out * 0.02];
+    pose.hips = [0, 0.05, out * 0.025];
+    pose.spine = [0.15 + breath * 0.012, -0.03 + swayX * 0.055, -out * (0.02 - swayY * 0.012)];
     pose.chest = [0.06 + breath * 0.015, swayX * 0.03, -out * 0.01];
     pose.upperChest = [0.025 + Math.sin(t * 1.8 - 0.2) * 0.01, 0, 0];
     pose.neck = [-0.14 + swayY * 0.03 - breath * 0.008, swayX * 0.05, -out * (0.04 - swayY * 0.03)];
@@ -518,8 +519,8 @@ export function computeSitPose(
     rightHand = { alongLeg: 0.55, forwardOffset: 0.01, upOffset: 0.03, sideOffset: -0.02 };
   } else if (seatPose === 'crissCross') {
     // Moderater Schneidersitz: Knie dezent geöffnet, Schienbeine sauber gekreuzt, gerade Haltung
-    pose.hips = [0, swayX * 0.025, swayY * 0.012];
-    pose.spine = [0.11 + breath * 0.012, swayX * 0.03, -swayY * 0.01];
+    pose.hips = [0, 0, 0];
+    pose.spine = [0.11 + breath * 0.012, swayX * 0.055, -swayY * 0.022];
     pose.chest = [0.05 + breath * 0.015, swayX * 0.03, 0];
     pose.upperChest = [0.02 + Math.sin(t * 1.8 - 0.2) * 0.01, 0, 0];
     pose.neck = [-0.1 + swayY * 0.03 - breath * 0.008, swayX * 0.05, out * swayY * 0.03];
@@ -541,8 +542,8 @@ export function computeSitPose(
     const leftLeg = legReach(rigLegs, 0.47 * span, hipToAnkleDrop);
     const rightLeg = legReach(rigLegs, 0.49 * span, hipToAnkleDrop);
 
-    pose.hips = [0, swayX * 0.02, swayY * 0.012];
-    pose.spine = [0.21 + breath * 0.012, swayX * 0.025, -swayY * 0.01];
+    pose.hips = [0, 0, 0];
+    pose.spine = [0.21 + breath * 0.012, swayX * 0.045, -swayY * 0.022];
     pose.chest = [0.1 + breath * 0.015, swayX * 0.025, 0];
     pose.upperChest = [0.03 + Math.sin(t * 1.8 - 0.2) * 0.01, 0, 0];
     pose.neck = [-0.19 + swayY * 0.03 - breath * 0.008, swayX * 0.04, out * (0.03 + swayY * 0.025)];

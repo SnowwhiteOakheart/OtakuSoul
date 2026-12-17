@@ -30,7 +30,7 @@ import {
 import { reachWithArm } from './armReach';
 import { eatReach, type PetEat } from './eatTimeline';
 import { climbLift, drawn, fivePress, handWeight, heartAt, jumpCrouch, kickLift, knockPress, rpsCurled, rpsPump, shuffleSway, stretchArch, type PetHands } from './handTimeline';
-import { FLOOR_CUPS, swapMotion } from '../../games/shells';
+import { FLOOR_CUPS, PLACE_MS, handHeight, placeMotion, swapMotion } from '../../games/shells';
 import { HangRig, isSkirtJoint } from './petHang';
 import { GaitMeter } from './gait';
 import type { Hang, Recover } from './hangTimeline';
@@ -324,6 +324,8 @@ export const VrmViewer = ({
         const head = loaded.humanoid.getRawBoneNode('head');
         modelHeight = new THREE.Box3().setFromObject(loaded.scene).max.y;
         hipsRestY = loaded.humanoid.getNormalizedBoneNode('hips')?.position.y ?? null;
+        const hipsAt = loaded.humanoid.getNormalizedBoneNode('hips')?.position;
+        hipsRestXZ = hipsAt ? [hipsAt.x, hipsAt.z] : null;
         // The legs as built (rest pose): sitting fits them to the ground instead of guessing.
         const at = (bone: 'leftUpperLeg' | 'leftLowerLeg' | 'leftFoot') =>
           loaded.humanoid.getRawBoneNode(bone)?.getWorldPosition(new THREE.Vector3());
@@ -365,6 +367,8 @@ export const VrmViewer = ({
     /** Model height (top of its bounds) and the hips' rest height, for the dip while walking. */
     let modelHeight = 0;
     let hipsRestY: number | null = null;
+    /** Where the hips are sideways and in depth at rest: seated, a motion must not slide them over the ground. */
+    let hipsRestXZ: [number, number] | null = null;
     /** How far the figure has sat down (0 standing … 1 sitting), eased; and where (kept while it gets up). */
     let seat = 0;
     const seatEase = new SeatEase();
@@ -589,6 +593,12 @@ export const VrmViewer = ({
         }
         const hipsTarget = legs ? hipsRestY + (hipTarget - legs.hipY) : hipTarget;
         hips.position.y = THREE.MathUtils.lerp(hips.position.y, hipsTarget, hipsWay);
+        // Seated the hips stay where they sit: the idle motion's sway would slide the whole
+        // figure, legs and all, over the ground (it would seem to float).
+        if (hipsRestXZ) {
+          hips.position.x = THREE.MathUtils.lerp(hips.position.x, hipsRestXZ[0], seat);
+          hips.position.z = THREE.MathUtils.lerp(hips.position.z, hipsRestXZ[1], seat);
+        }
         // On the way down or up the weight goes over the feet: the upper body leans forward
         // (most when half seated) while the head keeps looking ahead. Not while getting up after a fall.
         if (rigSeat === null && seatEase.moving) {
@@ -849,12 +859,15 @@ export const VrmViewer = ({
             } else if (handPose.kind === 'shuffle' && handPose.floor) {
               // The cups on the ground in front of it (`swapMotion`, shared with the cups drawn
               // over the figure): the hand on the user's left is the figure's right one.
-              const motion = swapMotion(handPose.floor.swap, (elapsed - floorStepStart) / Math.max(0.1, handPose.pace ?? 0.4));
+              const { ball } = handPose.floor;
+              const motion = ball
+                ? placeMotion(ball.slot, ball.hold ? 0 : (elapsed - floorStepStart) / (PLACE_MS / 1000))
+                : swapMotion(handPose.floor.swap, (elapsed - floorStepStart) / Math.max(0.1, handPose.pace ?? 0.4));
               const spot = motion.hands[side === 'right' ? 0 : 1];
               const feetY = model.scene.getWorldPosition(eatOther).y;
               hipsNode
                 .getWorldPosition(handTarget)
-                .setY(feetY + (FLOOR_CUPS.height + 0.03 + 0.05 * spot.lift) * modelHeight)
+                .setY(feetY + handHeight(spot.lift) * modelHeight)
                 .addScaledVector(eatFront, (FLOOR_CUPS.front + FLOOR_CUPS.depth * spot.depth) * modelHeight)
                 .addScaledVector(eatLeft, (spot.x - 1) * FLOOR_CUPS.gap * modelHeight);
             } else if (handPose.kind === 'shuffle') {

@@ -2215,6 +2215,7 @@
   "pet.rps.declined": "Schon gut, vielleicht später.",
   "pet.shells": "Hütchenspiel",
   "pet.shells.prompt": "Unter diesem Becher liegt die Kugel. Bereit?",
+  "pet.shells.promptHand": "Siehst du die Kugel? Ich leg sie unter einen Becher – pass gut auf!",
   "pet.shells.watch": "Gut aufpassen …",
   "pet.shells.guess": "Wo ist die Kugel?",
   "pet.shells.found": "Gefunden – du hast gute Augen!",

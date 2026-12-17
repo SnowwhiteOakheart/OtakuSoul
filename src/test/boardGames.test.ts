@@ -7,7 +7,7 @@ import { MILLS, NEIGHBOURS, muehle, removable } from '../games/muehle';
 import { SIZE as DSIZE, dame, type DameState, type Piece } from '../games/dame';
 import { BONUS, CATEGORIES, dice, scoreFor, total } from '../games/dice';
 import { OUT, TRACK, race, square, type RaceState } from '../games/race';
-import { afterShuffle, applySwap, planShuffle, swapMotion, SWAP_CARRY_END, SWAP_REACH } from '../games/shells';
+import { afterShuffle, applySwap, GROUND_LIFT, placeMotion, planShuffle, swapMotion, SWAP_CARRY_END, SWAP_REACH } from '../games/shells';
 
 const strong: PlayStyle = { skill: 1, risk: 0 };
 const weak: PlayStyle = { skill: 0, risk: 1 };
@@ -287,6 +287,22 @@ describe('Hütchenspiel', () => {
     const slow = planShuffle({ skill: 0, risk: 0 }, () => 0.5);
     expect(quick.stepMs).toBeLessThan(slow.stepMs);
     expect(quick.swaps.length).toBeGreaterThan(slow.swaps.length);
+  });
+
+  it('puts the ball under its cup by hand, the other hand lifting the cup', () => {
+    const shown = placeMotion(2, 0);
+    // Held up in the hand nearest the cup (the second one for the right cup).
+    expect(shown.ball).toEqual(shown.hands[1]);
+    expect(shown.cupUp).toBe(0);
+    const down = placeMotion(2, 0.65);
+    expect(down.hands[1]).toMatchObject({ x: 2, lift: GROUND_LIFT });
+    expect(down.ball).toMatchObject({ x: 2, depth: 0 });
+    expect(down.cupUp).toBe(1);
+    expect(down.hands[0].x).toBeGreaterThan(1);
+    const done = placeMotion(0, 1);
+    expect(done.ball).toBeNull();
+    expect(done.cupUp).toBe(0);
+    expect(done.hands.map((h) => [h.x, h.lift])).toEqual([[0, 0.5], [2, 0.5]]);
   });
 
   it('on the ground only swaps cups side by side', () => {

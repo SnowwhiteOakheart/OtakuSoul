@@ -3,7 +3,7 @@ import type React from 'react';
 import { X } from 'lucide-react';
 import type { TranslationKey } from '../../../i18n';
 import type { MotionRole } from '../../../utils/avatarGestures';
-import { CUPS, FLOOR_CUPS, applySwap, planShuffle, swapMotion, type ShellsPlan, type Swap } from '../../../games/shells';
+import { CUPS, CUP_TIP, FLOOR_CUPS, PLACE_MS, applySwap, handHeight, placeMotion, planShuffle, swapMotion, type HandSpot, type ShellsPlan, type Swap } from '../../../games/shells';
 import { addToRecord, loadRecord } from '../../../games/gamePrefs';
 import { playStyle } from '../../../games/playStyle';
 import type { Nature } from './petTemperament';
@@ -35,7 +35,7 @@ export interface ShellsFloor {
 }
 
 /** The hands: seconds per swap (null puts them down) and, on the ground, the swap they carry. */
-export type ShuffleHands = (pace: number | null, floor?: { swap: Swap | null; step: number }) => void;
+export type ShuffleHands = (pace: number | null, floor?: { swap: Swap | null; step: number; ball?: { slot: number; hold: boolean } }) => void;
 
 interface PetShellsPanelProps {
   characterId: string;
@@ -59,6 +59,8 @@ interface PetShellsPanelProps {
 
 type Phase =
   | { kind: 'show' }
+  /** On the ground: the hand puts the ball under its cup (since `at`), then the shuffle starts. */
+  | { kind: 'place'; at: number }
   /** `step`: the swap that runs now (`plan.swaps[step]`), started at `at` (ms, performance clock). */
   | { kind: 'shuffle'; plan: ShellsPlan; step: number; at: number }
   | { kind: 'guess' }
@@ -82,7 +84,7 @@ export const PetShellsPanel: React.FC<PetShellsPanelProps> = ({ characterId, cha
   /** `slots[cup]`: where each cup stands (before the swap that runs now). */
   const [slots, setSlots] = useState(START);
   const [phase, setPhase] = useState<Phase>({ kind: 'show' });
-  const [line, setLine] = useState(() => t('pet.shells.prompt'));
+  const [line, setLine] = useState(() => t(floor ? 'pet.shells.promptHand' : 'pet.shells.prompt'));
   /** On the ground the cups are set down a moment after it sat down. */
   const [set, setSet] = useState(!floor);
   const callbacks = useRef({ playGesture, showFace, speak, shuffleHands, t });
@@ -95,10 +97,7 @@ export const PetShellsPanel: React.FC<PetShellsPanelProps> = ({ characterId, cha
   // the game closes, the hands down.
   useEffect(() => {
     const timer = onFloor
-      ? setTimeout(() => {
-          setSet(true);
-          callbacks.current.shuffleHands?.(0.5, { swap: null, step: 0 });
-        }, SHELLS_SET_DOWN_MS)
+      ? setTimeout(() => setSet(true), SHELLS_SET_DOWN_MS)
       : undefined;
     return () => {
       clearTimeout(timer);
@@ -116,8 +115,23 @@ export const PetShellsPanel: React.FC<PetShellsPanelProps> = ({ characterId, cha
     return callbacks.current.t(pool[Math.floor(Math.random() * pool.length)]!);
   };
 
+  // On the ground, waiting to start: it holds the ball up in its hand for you to see.
+  const ballSlot = slots[ball]!;
+  useEffect(() => {
+    if (onFloor && set && phase.kind === 'show') callbacks.current.shuffleHands?.(0.5, { swap: null, step: -2, ball: { slot: ballSlot, hold: true } });
+  }, [onFloor, set, phase.kind, ballSlot]);
+
   useEffect(() => {
     const { t: tr, shuffleHands: hands, showFace: face, playGesture: gesture } = callbacks.current;
+    if (phase.kind === 'place') {
+      hands?.(0.5, { swap: null, step: -1, ball: { slot: ballSlot, hold: false } });
+      const timer = setTimeout(() => {
+        const plan = planShuffle(playStyle(nature, 'nature'), Math.random, true);
+        setPhase({ kind: 'shuffle', plan, step: 0, at: performance.now() });
+        callbacks.current.showFace?.('relaxed', plan.stepMs * (plan.swaps.length + 1));
+      }, PLACE_MS);
+      return () => clearTimeout(timer);
+    }
     if (phase.kind === 'shuffle') {
       const swap = phase.plan.swaps[phase.step];
       if (!swap) {
@@ -165,10 +179,16 @@ export const PetShellsPanel: React.FC<PetShellsPanelProps> = ({ characterId, cha
 
   const start = () => {
     if (!set) return;
-    const plan = planShuffle(playStyle(nature, 'nature'), Math.random, onFloor);
+    if (onFloor) {
+      // First the ball goes under its cup, by hand.
+      setPhase({ kind: 'place', at: performance.now() });
+      say(t('pet.shells.watch'));
+      return;
+    }
+    const plan = planShuffle(playStyle(nature, 'nature'), Math.random);
     setPhase({ kind: 'shuffle', plan, step: 0, at: performance.now() });
     say(t('pet.shells.watch'));
-    if (!onFloor) callbacks.current.shuffleHands?.(plan.stepMs / 1000);
+    callbacks.current.shuffleHands?.(plan.stepMs / 1000);
     callbacks.current.showFace?.('relaxed', plan.stepMs * (plan.swaps.length + 1));
   };
   const pick = (cup: number) => {
@@ -179,14 +199,14 @@ export const PetShellsPanel: React.FC<PetShellsPanelProps> = ({ characterId, cha
   };
   const again = () => {
     setPhase({ kind: 'show' });
-    setLine(t('pet.shells.prompt'));
+    setLine(t(onFloor ? 'pet.shells.promptHand' : 'pet.shells.prompt'));
     callbacks.current.showFace?.(null);
   };
 
   const shuffling = phase.kind === 'shuffle';
   const swapNow = shuffling ? (phase.plan.swaps[phase.step] ?? null) : null;
   const lifted = (cup: number) =>
-    phase.kind === 'show' ? cup === ball : phase.kind === 'reveal' && (cup === phase.picked || (phase.ball && cup === ball));
+    phase.kind === 'show' ? !onFloor && cup === ball : phase.kind === 'reveal' && (cup === phase.picked || (phase.ball && cup === ball));
   const duration = shuffling ? phase.plan.stepMs * 0.85 : 250;
   const cupLook = (cup: number) =>
     `${lifted(cup) ? '-translate-y-6' : ''} ${phase.kind === 'lift' && cup === phase.picked ? 'pet-shells-wobble' : ''} ${
@@ -265,6 +285,7 @@ export const PetShellsPanel: React.FC<PetShellsPanelProps> = ({ characterId, cha
           swap={swapNow}
           swapAt={shuffling ? phase.at : 0}
           swapMs={shuffling ? phase.plan.stepMs : 0}
+          ballHand={phase.kind === 'show' ? { slot: ballSlot, at: 0 } : phase.kind === 'place' ? { slot: ballSlot, at: phase.at } : null}
           ball={ball}
           lifted={lifted}
           look={cupLook}
@@ -283,6 +304,8 @@ interface FloorCupsProps {
   swap: Swap | null;
   swapAt: number;
   swapMs: number;
+  /** The ball in its hand: held up (`at` 0) or being put under the cup at `slot` since `at`. */
+  ballHand: { slot: number; at: number } | null;
   ball: number;
   lifted: (cup: number) => boolean;
   look: (cup: number) => string;
@@ -296,26 +319,42 @@ interface FloorCupsProps {
  * of a swap from `swapMotion`, the same path the 3D hands follow (sizes in `FLOOR_CUPS`). The
  * frames only run during a swap; standing still nothing repaints.
  */
-function FloorCups({ floor, slots, swap, swapAt, swapMs, ball, lifted, look, canPick, onPick, t }: FloorCupsProps) {
+function FloorCups({ floor, slots, swap, swapAt, swapMs, ballHand, ball, lifted, look, canPick, onPick, t }: FloorCupsProps) {
   const [progress, setProgress] = useState(0);
+  // A swap or putting the ball down runs: a frame each time; standing still nothing repaints.
+  const runFrom = swap ? swapAt : ballHand?.at || 0;
+  const runMs = swap ? swapMs : ballHand?.at ? PLACE_MS : 0;
   useEffect(() => {
-    if (!swap || swapMs <= 0) return undefined;
+    if (!runFrom || runMs <= 0) return undefined;
     let frame = 0;
     const step = () => {
-      const share = Math.min(1, (performance.now() - swapAt) / swapMs);
+      const share = Math.min(1, (performance.now() - runFrom) / runMs);
       setProgress(share);
       if (share < 1) frame = requestAnimationFrame(step);
     };
     frame = requestAnimationFrame(step);
     return () => cancelAnimationFrame(frame);
-  }, [swap, swapAt, swapMs]);
+  }, [runFrom, runMs]);
   const motion = swapMotion(swap, swap ? progress : 0);
+  const placing = ballHand && !swap ? placeMotion(ballHand.slot, ballHand.at ? progress : 0) : null;
   const figure = (floor.feetLine - floor.headTop) * floor.height;
   const cupHeight = FLOOR_CUPS.height * figure;
+  const ballSize = cupHeight * 0.45;
+  /** The ball where the hand holds it (or on the ground): the same height the 3D hand goes to. */
+  const ballAt = (spot: HandSpot): React.CSSProperties => ({
+    left: `calc(50% + ${Math.round((spot.x - 1) * FLOOR_CUPS.gap * figure)}px)`,
+    top: `calc(${floor.feetLine * 100}% - ${Math.round(Math.max(0, handHeight(spot.lift)) * figure)}px)`,
+    width: ballSize,
+    height: ballSize,
+    transform: `translate(-50%, -100%) scale(${1 + 0.12 * spot.depth})`,
+  });
   return (
     <div className="pointer-events-none absolute inset-0" data-pet-shells-ground>
+      {placing?.ball && <img src={ballImage} alt="" className="absolute" style={{ ...ballAt(placing.ball), zIndex: progress >= 0.6 && ballHand?.at ? 0 : 20 }} data-pet-shells-ball data-pet-shells-hand-ball draggable={false} />}
       {START.map((cup) => {
         const spot = motion.cups[slots[cup]!]!;
+        // Tipped up for the ball to go under it.
+        const tip = placing && cup === ball ? placing.cupUp * CUP_TIP * cupHeight : 0;
         // Towards the user: a little lower and larger; away: higher and smaller.
         const scale = 1 + 0.12 * spot.depth;
         return (
@@ -337,11 +376,11 @@ function FloorCups({ floor, slots, swap, swapAt, swapMs, ball, lifted, look, can
               width: cupHeight * 1.2,
               zIndex: spot.depth > 0 ? 2 : 1,
               // Seen nearly level: towards the user barely lower, away a little higher.
-              transform: `translate(-50%, calc(-100% + ${Math.round(spot.depth * (spot.depth > 0 ? 0.02 : 0.06) * figure)}px)) scale(${scale})`,
+              transform: `translate(-50%, calc(-100% + ${Math.round(spot.depth * (spot.depth > 0 ? 0.02 : 0.06) * figure - tip)}px)) scale(${scale})`,
             }}
           >
             {cup === ball && lifted(cup) && (
-              <img src={ballImage} alt="" className="absolute bottom-0 z-10" style={{ height: cupHeight * 0.35 }} data-pet-shells-ball draggable={false} />
+              <img src={ballImage} alt="" className="absolute bottom-0 z-10" style={{ height: ballSize }} data-pet-shells-ball draggable={false} />
             )}
             <img
               src={cupImage}

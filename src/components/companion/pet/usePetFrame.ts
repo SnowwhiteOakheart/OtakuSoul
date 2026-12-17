@@ -49,6 +49,8 @@ export function usePetFrame() {
       was?.shape === frame.hands?.shape &&
       was?.pace === frame.hands?.pace &&
       was?.floor?.step === frame.hands?.floor?.step &&
+      was?.floor?.ball?.hold === frame.hands?.floor?.ball?.hold &&
+      !!was?.floor?.ball === !!frame.hands?.floor?.ball &&
       !!was?.floor === !!frame.hands?.floor
         ? was
         : frame.hands,

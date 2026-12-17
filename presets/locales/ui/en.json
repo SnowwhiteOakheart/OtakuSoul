@@ -2215,6 +2215,7 @@
   "pet.rps.declined": "That's okay, maybe later.",
   "pet.shells": "Shell game",
   "pet.shells.prompt": "The ball is under this cup. Ready?",
+  "pet.shells.promptHand": "See the ball? I'll put it under a cup – watch closely!",
   "pet.shells.watch": "Watch closely …",
   "pet.shells.guess": "Where's the ball?",
   "pet.shells.found": "Found it – sharp eyes!",

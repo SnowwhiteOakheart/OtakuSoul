@@ -7,6 +7,7 @@ vi.mock('../services/api', async () => (await import('./mockApi')).apiModule);
 import { useAppStore } from '../store/useAppStore';
 import { GameArea } from '../components/games/GameArea';
 import { PetShellsPanel, SHELLS_SET_DOWN_MS } from '../components/companion/pet/PetShellsPanel';
+import { PLACE_MS } from '../games/shells';
 import { GamesView } from '../components/games/GamesView';
 import { useGameStore, type GameId } from '../games/gameStore';
 import { loadRecord } from '../games/gamePrefs';
@@ -187,8 +188,15 @@ describe('PetShellsPanel on the ground', () => {
       expect(document.querySelector<HTMLButtonElement>('[data-pet-shells-start]')!.disabled).toBe(true);
       act(() => vi.advanceTimersByTime(SHELLS_SET_DOWN_MS));
       expect(document.querySelectorAll('[data-pet-shells-ground] [data-pet-shells-cup]')).toHaveLength(3);
-      expect(shuffleHands).toHaveBeenLastCalledWith(0.5, { swap: null, step: 0 });
+      // It holds the ball up in its hand, the ball shown above the ground.
+      expect(shuffleHands.mock.calls.at(-1)![1]).toMatchObject({ swap: null, ball: { hold: true } });
+      expect(document.querySelector('[data-pet-shells-hand-ball]')).not.toBeNull();
       fireEvent.click(document.querySelector('[data-pet-shells-start]')!);
+      // First the hand puts the ball under its cup, then the shuffle starts.
+      expect(document.querySelector('[data-pet-shells-phase="place"]')).not.toBeNull();
+      expect(shuffleHands.mock.calls.at(-1)![1]).toMatchObject({ ball: { hold: false } });
+      act(() => vi.advanceTimersByTime(PLACE_MS));
+      expect(document.querySelector('[data-pet-shells-phase="shuffle"]')).not.toBeNull();
       const [pace, carried] = shuffleHands.mock.calls.at(-1)!;
       expect(pace).toBeGreaterThan(0);
       expect(carried.step).toBe(0);

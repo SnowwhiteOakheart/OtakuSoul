@@ -109,3 +109,59 @@ export function swapMotion(swap: Swap | null, progress: number): SwapMotion {
  * drawn over the figure share these, so the hands land on the cups.
  */
 export const FLOOR_CUPS = { gap: 0.13, front: 0.2, depth: 0.09, height: 0.075 } as const;
+
+/** Putting the ball under its cup on the ground takes this long (ms), before the shuffle. */
+export const PLACE_MS = 2200;
+/** A hand's lift (`HandSpot.lift`) that brings it down to the ground, and the lift holding the ball up to show it. */
+export const GROUND_LIFT = -1.9;
+export const SHOW_LIFT = 3;
+/** How high the cup is tipped up to slip the ball under it (share of its height). */
+export const CUP_TIP = 0.7;
+
+export interface PlaceMotion {
+  hands: [HandSpot, HandSpot];
+  /** The ball: in the hand or on the ground; null once its cup covers it. */
+  ball: HandSpot | null;
+  /** How far the ball's cup is tipped up (0 standing … 1 at `CUP_TIP`). */
+  cupUp: number;
+}
+
+const mix = (a: HandSpot, b: HandSpot, k: number): HandSpot => ({
+  x: a.x + (b.x - a.x) * k,
+  depth: a.depth + (b.depth - a.depth) * k,
+  lift: a.lift + (b.lift - a.lift) * k,
+});
+
+/**
+ * Showing the ball and putting it under its cup: one hand holds the ball up (`progress` 0: shown,
+ * waiting), carries it over the cup while the other hand tips the cup up, sets the ball down in
+ * front under it, and both go back to rest as the cup comes down.
+ */
+export function placeMotion(slot: number, progress: number): PlaceMotion {
+  const [left, right] = rest();
+  // The hand nearer the cup brings the ball (from in front), the other one tips the cup.
+  const holder = slot >= CUPS - 1 ? 1 : 0;
+  const home = holder === 0 ? left : right;
+  const otherHome = holder === 0 ? right : left;
+  const shown: HandSpot = { x: home.x, depth: 0.6, lift: SHOW_LIFT };
+  const over: HandSpot = { x: slot, depth: 0.5, lift: 1.4 };
+  const down: HandSpot = { x: slot, depth: 0.25, lift: GROUND_LIFT };
+  let hand: HandSpot;
+  if (progress < 0.35) hand = mix(shown, over, ease(progress / 0.35));
+  else if (progress < 0.6) hand = mix(over, down, ease((progress - 0.35) / 0.25));
+  else if (progress < 0.75) hand = down;
+  else hand = mix(down, home, ease((progress - 0.75) / 0.25));
+  const cupUp = progress < 0.15 ? 0 : progress < 0.35 ? ease((progress - 0.15) / 0.2) : progress < 0.7 ? 1 : 1 - ease((progress - 0.7) / 0.15);
+  // The other hand on the cup's top, going up and down with it.
+  // The wrist stays a little on its own side: the palm reaches over onto the cup.
+  const side = otherHome.x < slot ? -0.4 : otherHome.x > slot ? 0.4 : 0;
+  const onCup: HandSpot = { x: slot + side, depth: -0.15, lift: cupUp * CUP_TIP * 0.9 };
+  const reach = progress < 0.15 ? ease(progress / 0.15) : progress < 0.85 ? 1 : 1 - ease((progress - 0.85) / 0.15);
+  const tipper = mix(otherHome, onCup, reach);
+  const ball = progress < 0.6 ? hand : progress < 0.85 ? { ...down, depth: 0 } : null;
+  const hands = (holder === 0 ? [hand, tipper] : [tipper, hand]) as [HandSpot, HandSpot];
+  return { hands, ball, cupUp };
+}
+
+/** Height of a hand over the ground (figure heights) for its `lift`: the 3D hand and the ball in it. */
+export const handHeight = (lift: number) => FLOOR_CUPS.height + 0.03 + 0.05 * lift;

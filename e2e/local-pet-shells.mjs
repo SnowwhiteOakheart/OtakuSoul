@@ -45,7 +45,17 @@ try {
     await browser.pause(ms === 300 ? 300 : ms - [300, 800, 1600, 2600][[300, 800, 1600, 2600].indexOf(ms) - 1]);
     await shot(`1-hinsetzen-${ms}`);
   }
+  // Waiting seated with the ball in hand: the body may sway, but must not float (`warten-*`).
+  for (let i = 0; i < 6; i++) {
+    await browser.pause(500);
+    await shot(`1-warten-${i}`);
+  }
   await browser.execute(() => document.querySelector('[data-pet-shells-start]')?.click());
+  // The ball goes under its cup by hand.
+  for (let i = 0; i < 14; i++) {
+    await shot(`1-kugel-${String(i).padStart(2, '0')}`);
+    await browser.pause(120);
+  }
   // A few frames per swap until it is done.
   for (let i = 0; i < 40; i++) {
     const phase = await browser.execute(() => document.querySelector('[data-pet-shells]')?.getAttribute('data-pet-shells-phase'));
