@@ -94,14 +94,85 @@ function run(quickjs: QuickJSWASMModule, code: string, text: string, info: Scrip
   }
 }
 
-function describe(error: unknown): string {
+function describe(error: unknown, timeoutMs: number = SCRIPT_LIMITS.timeoutMs): string {
   // QuickJS's interrupt handler: the deadline passed (an endless loop or a very slow pattern).
   if (error && typeof error === 'object' && (error as { message?: unknown }).message === 'interrupted') {
-    return `took longer than ${SCRIPT_LIMITS.timeoutMs} ms (endless loop?)`;
+    return `took longer than ${timeoutMs} ms (endless loop?)`;
   }
   if (error && typeof error === 'object') {
     const { name, message } = error as { name?: unknown; message?: unknown };
     if (typeof message === 'string') return typeof name === 'string' && name ? `${name}: ${message}` : message;
   }
   return String(error);
+}
+
+/** Limits of a `runCall` (games use larger ones than the reply scripts). */
+export interface CallLimits {
+  codeChars: number;
+  /** Longest JSON handed in or taken back (characters). */
+  jsonChars: number;
+  memoryBytes: number;
+  stackBytes: number;
+  timeoutMs: number;
+}
+
+export type CallResult = { ok: true; json: string } | { ok: false; error: string; broken?: boolean };
+
+/**
+ * Loads `code`, then `prelude` (the app's helpers, after the script so it cannot replace them),
+ * then evaluates `entry` with the global `__input` holding `input` as a JSON string. `entry` must
+ * give back a string (JSON), which the caller parses and checks: nothing in it is trusted.
+ */
+export function runCall(quickjs: QuickJSWASMModule, code: string, prelude: string, entry: string, input: string, limits: CallLimits): CallResult {
+  if (code.length > limits.codeChars) return { ok: false, error: `script longer than ${limits.codeChars} characters` };
+  if (input.length > limits.jsonChars) return { ok: false, error: 'state too large' };
+  try {
+    return callIn(quickjs, code, prelude, entry, input, limits);
+  } catch (e) {
+    return { ok: false, error: e instanceof Error ? e.message : String(e), broken: true };
+  }
+}
+
+function callIn(quickjs: QuickJSWASMModule, code: string, prelude: string, entry: string, input: string, limits: CallLimits): CallResult {
+  const runtime = quickjs.newRuntime();
+  runtime.setMemoryLimit(limits.memoryBytes);
+  runtime.setMaxStackSize(limits.stackBytes);
+  runtime.setInterruptHandler(shouldInterruptAfterDeadline(Date.now() + limits.timeoutMs));
+  const vm = runtime.newContext();
+  try {
+    for (const [source, file] of [[code, 'game.js'], [prelude, 'host.js']] as const) {
+      const loaded = vm.evalCode(source, file);
+      if (loaded.error) {
+        const error = vm.dump(loaded.error);
+        loaded.error.dispose();
+        return { ok: false, error: describe(error, limits.timeoutMs) };
+      }
+      loaded.value.dispose();
+    }
+    const handle = vm.newString(input);
+    vm.setProp(vm.global, '__input', handle);
+    handle.dispose();
+    const called = vm.evalCode(entry, 'call.js');
+    if (called.error) {
+      const error = vm.dump(called.error);
+      called.error.dispose();
+      return { ok: false, error: describe(error, limits.timeoutMs) };
+    }
+    const kind = vm.typeof(called.value);
+    const out = kind === 'string' ? vm.getString(called.value) : null;
+    called.value.dispose();
+    if (out === null) return { ok: false, error: `the call returned ${kind}, not JSON` };
+    if (out.length > limits.jsonChars) return { ok: false, error: 'result too large' };
+    return { ok: true, json: out };
+  } catch (e) {
+    return { ok: false, error: e instanceof Error ? e.message : String(e) };
+  } finally {
+    try {
+      vm.dispose();
+      runtime.dispose();
+    } catch (e) {
+      // eslint-disable-next-line no-unsafe-finally
+      return { ok: false, error: `script stopped: ${e instanceof Error ? e.message : String(e)}`, broken: true };
+    }
+  }
 }

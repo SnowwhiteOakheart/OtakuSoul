@@ -10,6 +10,7 @@ import { gameEmotion, gameLineKey } from '../../games/gameLines';
 import { loadGamePrefs, saveGamePrefs, type GamePrefs, type GameRecord } from '../../games/gamePrefs';
 import { playStyle } from '../../games/playStyle';
 import type { GameId } from '../../games/gameStore';
+import { isScriptGame } from '../../games/script/catalog';
 import type { GameMoment } from '../../types/generated/GameMoment';
 import type { CharacterProfile } from '../../types';
 import type { PlayStyle } from '../../games/types';
@@ -39,7 +40,7 @@ export interface CommentArgs {
  * a newer comment drops an older one still on its way). The avatar shows the mood when the
  * chat's own character speaks.
  */
-export function useGameTable(game: GameId) {
+export function useGameTable(game: GameId, gameName?: string) {
   const { activeCharacter, replyLanguage, setCurrentEmotion } = useStoreFields('activeCharacter', 'replyLanguage', 'setCurrentEmotion');
   const [prefs, setPrefs] = useState<GamePrefs>(loadGamePrefs);
   const [remark, setRemark] = useState<Remark | null>(null);
@@ -83,7 +84,7 @@ export function useGameTable(game: GameId) {
       setRemark({ name, text: '', pending: true });
       api
         .gameRemark({
-          game,
+          ...(isScriptGame(game) ? { game: 'custom' as const, game_name: gameName ?? '' } : { game }),
           moment,
           by_character: byCharacter,
           char_name: name,
@@ -102,7 +103,7 @@ export function useGameTable(game: GameId) {
         })
         .catch(fixed);
     },
-    [game, nameOf, activeCharacter?.id, setCurrentEmotion, prefs.aiRemarks],
+    [game, gameName, nameOf, activeCharacter?.id, setCurrentEmotion, prefs.aiRemarks],
   );
 
   return { prefs, updatePrefs, remark, comment, nameOf, styleOf };

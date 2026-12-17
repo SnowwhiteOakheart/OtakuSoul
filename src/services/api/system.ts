@@ -2,6 +2,7 @@ import { invoke } from '@tauri-apps/api/core';
 import { listen, UnlistenFn } from '@tauri-apps/api/event';
 import type { OpenRouterLogin } from '../../types/generated/OpenRouterLogin';
 import type { UiLanguage } from '../../types/generated/UiLanguage';
+import type { ScriptGameFile } from '../../types/generated/ScriptGameFile';
 import type {
   AppPaths,
   AppSettings,
@@ -114,6 +115,16 @@ export const systemApi = {
   /** Opens the folder for own translations (with `_template.json` to copy). */
   openUiLocalesFolder: async (): Promise<void> => {
     await invoke('open_ui_locales_folder');
+  },
+
+  /** Own mini-games from `<Daten>/games/` (B17 step 2); they run in the game sandbox. */
+  listScriptGames: async (): Promise<ScriptGameFile[]> => {
+    return await invoke<ScriptGameFile[]>('list_script_games');
+  },
+
+  /** Opens the folder for own games (with the template `_template.js`). */
+  openScriptGamesFolder: async (): Promise<void> => {
+    await invoke('open_script_games_folder');
   },
 
   openAvatarFolder: async (): Promise<void> => {

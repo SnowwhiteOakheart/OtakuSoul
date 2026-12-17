@@ -3,7 +3,12 @@ import type { GameKind } from "./GameKind";
 import type { GameMoment } from "./GameMoment";
 import type { LlmProviderType } from "./LlmProviderType";
 
-export type GameRemarkRequest = { game: GameKind, moment: GameMoment, 
+export type GameRemarkRequest = { game: GameKind, 
+/**
+ * The name of an own game (`Custom`); written by its author, so it goes into the prompt
+ * only as a short, quoted name.
+ */
+game_name?: string, moment: GameMoment, 
 /**
  * The character made the move (else the user did); unused for `Start` and `Draw`.
  */

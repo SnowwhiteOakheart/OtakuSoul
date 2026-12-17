@@ -508,6 +508,8 @@ pub fn run() {
             commands::app::list_ui_languages,
             commands::app::load_ui_language,
             commands::app::open_ui_locales_folder,
+            commands::app::list_script_games,
+            commands::app::open_script_games_folder,
             commands::app::import_ui_language,
             commands::app::remove_ui_language,
             commands::characters::scan_characters,

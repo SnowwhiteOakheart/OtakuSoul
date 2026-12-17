@@ -15,6 +15,14 @@ interface DuelOptions {
 const defaultChance = (moment: MoveEvent) => (moment === 'move' ? 0.2 : 1);
 
 /**
+ * How long the character thinks before a move, like a person: never the same pause twice, a
+ * little longer when there is more to weigh (`options` moves). At most 1.4 × `base` plus 400 ms.
+ */
+export function humanPause(options: number, base = 650): number {
+  return Math.round(base * (0.6 + Math.random() * 0.8) + Math.min(400, Math.max(0, options - 1) * 25));
+}
+
+/**
  * A two-player game against the chat's character: who starts changes every game (the starter is
  * player 0), the character moves after a short pause, the end counts in the record, and moments
  * get a comment. The card only draws the board and calls `play`.
@@ -57,7 +65,7 @@ export function useDuel<S, M>(game: GameId, def: GameDef<S, M>, character: Chara
   const characterMove = useEffectEvent(() => play(def.chooseMove(state, styleOf(character), Math.random)));
   useEffect(() => {
     if (!characterTurn) return;
-    const timer = setTimeout(characterMove, thinkMs);
+    const timer = setTimeout(characterMove, Math.round(thinkMs * (0.6 + Math.random() * 0.8)));
     return () => clearTimeout(timer);
   }, [characterTurn, state, thinkMs]);
 

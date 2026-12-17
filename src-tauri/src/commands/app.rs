@@ -83,6 +83,24 @@ pub fn open_ui_locales_folder(app: tauri::AppHandle) -> Result<(), String> {
         .map_err(|e| crate::err!("backend.common.openFolder", error = e))
 }
 
+/// Own mini-games (`<Daten>/games/*.js`, B17 step 2); they run in the frontend's sandbox.
+#[tauri::command]
+pub async fn list_script_games() -> Vec<crate::modules::script_games::ScriptGameFile> {
+    tokio::task::spawn_blocking(crate::modules::script_games::list_all)
+        .await
+        .unwrap_or_default()
+}
+
+/// Opens the games folder (with the template `_template.js`).
+#[tauri::command]
+pub fn open_script_games_folder(app: tauri::AppHandle) -> Result<(), String> {
+    use tauri_plugin_opener::OpenerExt;
+    let dir = crate::modules::script_games::prepare_dir()?;
+    app.opener()
+        .open_path(dir.to_string_lossy(), None::<&str>)
+        .map_err(|e| crate::err!("backend.common.openFolder", error = e))
+}
+
 #[tauri::command]
 pub async fn scan_models() -> Vec<crate::modules::paths::ScannedModel> {
     tokio::task::spawn_blocking(crate::modules::paths::scan_available_models)

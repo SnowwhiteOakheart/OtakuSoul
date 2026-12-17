@@ -1,4 +1,5 @@
-import { Gamepad2, X } from 'lucide-react';
+import { useEffect } from 'react';
+import { Gamepad2, Puzzle, X } from 'lucide-react';
 import connectFourCover from '../../assets/games/cover-connect-four.webp';
 import battleshipCover from '../../assets/games/cover-battleship.webp';
 import maexchenCover from '../../assets/games/cover-maexchen.webp';
@@ -12,7 +13,7 @@ import { useStoreFields } from '../../store/useAppStore';
 import { useTranslation } from '../../i18n';
 import type { TranslationKey } from '../../i18n/types';
 import { chatSpeakers } from '../../utils/groupChat';
-import { GAME_IDS, useGameStore, type GameId } from '../../games/gameStore';
+import { GAME_IDS, useGameStore, type BuiltinGameId, type GameId } from '../../games/gameStore';
 import { ConnectFourCard } from './ConnectFourCard';
 import { BattleshipCard } from './BattleshipCard';
 import { MaexchenCard } from './MaexchenCard';
@@ -22,9 +23,12 @@ import { MuehleCard } from './MuehleCard';
 import { DameCard } from './DameCard';
 import { DiceCard } from './DiceCard';
 import { RaceCard } from './RaceCard';
+import { ScriptGameCard } from './ScriptGameCard';
+import { isScriptGame, useScriptGames } from '../../games/script/catalog';
+import { pickText } from '../../games/script/validate';
 
 /** The picker's tiles; a game without its own picture shows a gamepad. */
-export const GAMES: Record<GameId, { cover?: string; title: TranslationKey; hint: TranslationKey }> = {
+export const GAMES: Record<BuiltinGameId, { cover?: string; title: TranslationKey; hint: TranslationKey }> = {
   connectFour: { cover: connectFourCover, title: 'games.connectFour.name', hint: 'games.connectFour.hint' },
   battleship: { cover: battleshipCover, title: 'games.battleship.name', hint: 'games.battleship.hint' },
   maexchen: { cover: maexchenCover, title: 'games.maexchen.name', hint: 'games.maexchen.hint' },
@@ -36,7 +40,7 @@ export const GAMES: Record<GameId, { cover?: string; title: TranslationKey; hint
   dame: { cover: dameCover, title: 'games.dame.name', hint: 'games.dame.hint' },
 };
 /** Most characters a group game takes (besides the user). */
-const MAX_CHARACTERS: Partial<Record<GameId, number>> = { dice: 4, race: 3 };
+const MAX_CHARACTERS: Partial<Record<BuiltinGameId, number>> = { dice: 4, race: 3 };
 
 /**
  * The mini-game above the chat's messages (B17): the picker first, then the chosen game. Only in
@@ -49,6 +53,11 @@ export function GameArea() {
     'activeChatId', 'activeCharacter', 'chatSessions', 'availableCharacters',
   );
   const { chatId, game, openGame, closeGame } = useGameStore();
+  const scriptGames = useScriptGames();
+  const { loaded: scriptsLoaded, load: loadScripts } = scriptGames;
+  useEffect(() => {
+    if (isScriptGame(game) && !scriptsLoaded) void loadScripts();
+  }, [game, scriptsLoaded, loadScripts]);
   const players = chatSpeakers(activeCharacter, chatSessions.find((s) => s.id === activeChatId), availableCharacters).map((s) => s.character);
   // A new game when someone joins or leaves.
   const idsKey = players.map((c) => c.id).join('|');
@@ -63,6 +72,11 @@ export function GameArea() {
   if (game === 'dame') return <DameCard key={key} character={activeCharacter} onClose={closeGame} />;
   if (game === 'dice') return <DiceCard key={`${key}:${idsKey}`} characters={players.slice(0, MAX_CHARACTERS.dice)} onClose={closeGame} />;
   if (game === 'race') return <RaceCard key={`${key}:${idsKey}`} characters={players.slice(0, MAX_CHARACTERS.race)} onClose={closeGame} />;
+  if (isScriptGame(game)) {
+    const own = scriptGames.games.find((g) => g.id === game);
+    if (own) return <ScriptGameCard key={`${key}:${own.source}:${own.file}`} game={own} character={activeCharacter} onClose={closeGame} />;
+    if (!scriptsLoaded) return null;
+  }
   return <GamePicker onPick={(id) => openGame(activeChatId, id)} onClose={closeGame} />;
 }
 
@@ -87,14 +101,18 @@ function GamePicker({ onPick, onClose }: { onPick: (game: GameId) => void; onClo
   );
 }
 
-/** The games as tiles (picker above the chat, games view). */
+/** The games as tiles (picker above the chat, games view); own games follow the built-in ones. */
 export function GameTiles({ onPick, disabled = false, large = false }: { onPick: (game: GameId) => void; disabled?: boolean; large?: boolean }) {
-  const { t } = useTranslation();
+  const { t, currentLanguage } = useTranslation();
+  const { games: own, loaded, load } = useScriptGames();
+  useEffect(() => {
+    if (!loaded) void load();
+  }, [loaded, load]);
+  const size = large ? 'h-20 w-20' : 'h-14 w-14';
   return (
     <div className={`mt-2 grid gap-2 ${large ? 'grid-cols-[repeat(auto-fill,minmax(17rem,1fr))]' : 'grid-cols-[repeat(auto-fill,minmax(14rem,1fr))]'}`}>
       {GAME_IDS.map((id) => {
         const { cover, title, hint } = GAMES[id];
-        const size = large ? 'h-20 w-20' : 'h-14 w-14';
         return (
           <button
             key={id}
@@ -120,6 +138,37 @@ export function GameTiles({ onPick, disabled = false, large = false }: { onPick:
           </button>
         );
       })}
+      {own.map((game) => {
+        const title = pickText(game.name, currentLanguage);
+        const hint = pickText(game.hint, currentLanguage);
+        return (
+          <button
+            key={game.id}
+            type="button"
+            disabled={disabled}
+            onClick={() => onPick(game.id)}
+            data-game-pick={game.id}
+            aria-label={title}
+            title={hint || title}
+            className="flex items-center gap-3 rounded-xl border border-slate-700/70 bg-slate-800/50 p-2 text-left enabled:hover:border-accent-500/60 enabled:hover:bg-slate-800 disabled:opacity-50"
+          >
+            <span className={`flex ${size} shrink-0 items-center justify-center rounded-lg bg-slate-700/40`} aria-hidden>
+              <Puzzle className="h-6 w-6 text-accent-300" />
+            </span>
+            <span className="min-w-0">
+              <span className="block text-sm font-medium text-slate-100">{title}</span>
+              <span className="block text-xs text-slate-400">{hint}</span>
+              <span className="mt-0.5 inline-block rounded bg-slate-700/60 px-1.5 text-[10px] text-slate-300">{t(SOURCE_LABELS[game.source])}</span>
+            </span>
+          </button>
+        );
+      })}
     </div>
   );
 }
+
+const SOURCE_LABELS = {
+  bundled: 'games.source.bundled',
+  folder: 'games.source.folder',
+  hub: 'games.source.hub',
+} as const satisfies Record<string, TranslationKey>;

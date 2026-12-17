@@ -1,4 +1,7 @@
-import { Gamepad2 } from 'lucide-react';
+import { FolderOpen, Gamepad2, RefreshCw } from 'lucide-react';
+import { api } from '../../services/api';
+import { reportFailure } from '../../store/reportFailure';
+import { useScriptGames } from '../../games/script/catalog';
 import { useStoreFields } from '../../store/useAppStore';
 import { useTranslation } from '../../i18n';
 import { useGameStore, type GameId } from '../../games/gameStore';
@@ -54,6 +57,7 @@ export function GamesView() {
           )}
           <GameTiles onPick={play} disabled={!ready} large />
         </section>
+        <OwnGames />
         <section aria-labelledby="games-pet">
           <h2 id="games-pet" className="text-sm font-semibold text-slate-100">
             {t('games.view.atPet')}
@@ -78,5 +82,51 @@ export function GamesView() {
         </section>
       </div>
     </div>
+  );
+}
+
+/** Own games as JavaScript files: where they go, how to start, and what failed to load. */
+function OwnGames() {
+  const { t } = useTranslation();
+  const { problems, loading, load } = useScriptGames();
+  return (
+    <section aria-labelledby="games-own" data-own-games>
+      <h2 id="games-own" className="text-sm font-semibold text-slate-100">
+        {t('games.view.own')}
+      </h2>
+      <p className="mt-1 max-w-2xl text-xs text-slate-400">{t('games.view.ownHint')}</p>
+      <div className="mt-2 flex flex-wrap gap-2">
+        <button
+          type="button"
+          onClick={() => api.openScriptGamesFolder().catch((e) => reportFailure('Opening the games folder failed:', e))}
+          className="flex items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-800/60 px-3 py-1.5 text-xs text-slate-200 hover:bg-slate-800"
+        >
+          <FolderOpen className="h-3.5 w-3.5" />
+          {t('games.view.openFolder')}
+        </button>
+        <button
+          type="button"
+          onClick={() => void load()}
+          disabled={loading}
+          data-own-games-reload
+          className="flex items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-800/60 px-3 py-1.5 text-xs text-slate-200 enabled:hover:bg-slate-800 disabled:opacity-50"
+        >
+          <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
+          {t('games.view.reload')}
+        </button>
+      </div>
+      {problems.length > 0 && (
+        <div className="mt-2 rounded-lg border border-rose-900/60 bg-rose-950/30 px-3 py-2 text-xs" data-own-games-problems>
+          <p className="font-medium text-rose-200">{t('games.view.problems')}</p>
+          <ul className="mt-1 space-y-0.5 text-rose-100/90">
+            {problems.map((p) => (
+              <li key={`${p.source}:${p.file}`}>
+                <span className="font-mono">{p.file}</span>: {p.error}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+    </section>
   );
 }
