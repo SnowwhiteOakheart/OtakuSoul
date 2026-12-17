@@ -30,6 +30,7 @@ import {
 import { reachWithArm } from './armReach';
 import { eatReach, type PetEat } from './eatTimeline';
 import { climbLift, drawn, fivePress, handWeight, heartAt, jumpCrouch, kickLift, knockPress, rpsCurled, rpsPump, shuffleSway, stretchArch, type PetHands } from './handTimeline';
+import { FLOOR_CUPS, swapMotion } from '../../games/shells';
 import { HangRig, isSkirtJoint } from './petHang';
 import { GaitMeter } from './gait';
 import type { Hang, Recover } from './hangTimeline';
@@ -419,6 +420,9 @@ export const VrmViewer = ({
     // Other hand poses (`handTimeline.ts`): which one and since when (own clock).
     let handsSeen: number | null = null;
     let handsStart = 0;
+    /** The swap on the ground that runs now (`PetHands.floor.step`) and since when. */
+    let floorStep = -1;
+    let floorStepStart = 0;
     /** Rock-paper-scissors: how far the shown hand is thrust out (0 counting … 1 shown). */
     let rpsOut = 0;
     /** In the air (0 … 1, eased), whether it was last frame, and when it last landed (own clock). */
@@ -686,6 +690,10 @@ export const VrmViewer = ({
         handsStart = elapsed;
       }
       const handT = elapsed - handsStart;
+      if (handPose?.kind === 'shuffle' && handPose.floor && handPose.floor.step !== floorStep) {
+        floorStep = handPose.floor.step;
+        floorStepStart = elapsed;
+      }
       const handShare = handPose && !hangRef.current && !toMouth ? handWeight(handPose.kind, handT) : 0;
       const rpsShown = handPose?.kind === 'rps' && !!handPose.shape && handPose.shape !== 'fist';
       rpsOut += ((rpsShown ? 1 : 0) - rpsOut) * Math.min(1, delta * 14);
@@ -793,6 +801,10 @@ export const VrmViewer = ({
               node('rightMiddleProximal')?.quaternion.multiply(poseQuaternion.setFromEuler(poseEuler.set(0, -0.12 * handShare, 0)));
             }
           }
+          // Shuffling cups on the ground: it leans forward over them.
+          if (handPose.kind === 'shuffle' && handPose.floor) {
+            spine?.quaternion.multiply(poseQuaternion.setFromEuler(poseEuler.set(0.45 * handShare * leftArmDirection, 0, 0)));
+          }
           if (handPose.kind === 'knock' || handPose.kind === 'draw') {
             spine?.quaternion.multiply(poseQuaternion.setFromEuler(poseEuler.set(0.14 * handShare * leftArmDirection, 0, 0)));
             // Drawing, the index finger stays out.
@@ -834,6 +846,17 @@ export const VrmViewer = ({
                 .addScaledVector(upAxis, (0.02 + 0.03 * fivePress(handT)) * modelHeight)
                 .addScaledVector(eatLeft, out * 0.07 * modelHeight)
                 .addScaledVector(eatFront, (0.1 + 0.16 * fivePress(handT)) * modelHeight);
+            } else if (handPose.kind === 'shuffle' && handPose.floor) {
+              // The cups on the ground in front of it (`swapMotion`, shared with the cups drawn
+              // over the figure): the hand on the user's left is the figure's right one.
+              const motion = swapMotion(handPose.floor.swap, (elapsed - floorStepStart) / Math.max(0.1, handPose.pace ?? 0.4));
+              const spot = motion.hands[side === 'right' ? 0 : 1];
+              const feetY = model.scene.getWorldPosition(eatOther).y;
+              hipsNode
+                .getWorldPosition(handTarget)
+                .setY(feetY + (FLOOR_CUPS.height + 0.03 + 0.05 * spot.lift) * modelHeight)
+                .addScaledVector(eatFront, (FLOOR_CUPS.front + FLOOR_CUPS.depth * spot.depth) * modelHeight)
+                .addScaledVector(eatLeft, (spot.x - 1) * FLOOR_CUPS.gap * modelHeight);
             } else if (handPose.kind === 'shuffle') {
               // Sliding cups on a table in front of the belly: the hands pass each other, a little lift between.
               const sway = shuffleSway(handT, handPose.pace);

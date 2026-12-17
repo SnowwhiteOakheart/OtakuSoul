@@ -576,7 +576,16 @@
     25% { transform: rotate(-6deg); }
     75% { transform: rotate(6deg); }
   }
+  /* Set down on the ground by the figure's hands (once). */
+  .pet-shells-set {
+    animation: pet-shells-set 0.5s ease-out;
+  }
+  @keyframes pet-shells-set {
+    from { opacity: 0; margin-top: -18px; }
+    to { opacity: 1; margin-top: 0; }
+  }
   @media (prefers-reduced-motion: reduce) {
+    .pet-shells-set,
     .pet-shells-wobble,
     .pet-rps-pump,
     .pet-rps-show,

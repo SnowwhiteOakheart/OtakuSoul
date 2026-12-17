@@ -43,7 +43,16 @@ export function usePetFrame() {
     setHang(frame.hang);
     setRecover((was) => (was?.id === frame.recover?.id ? was : frame.recover));
     setEat((was) => (was?.id === frame.eat?.id ? was : frame.eat));
-    setHands((was) => (was?.id === frame.hands?.id && was?.kind === frame.hands?.kind && was?.shape === frame.hands?.shape && was?.pace === frame.hands?.pace ? was : frame.hands));
+    setHands((was) =>
+      was?.id === frame.hands?.id &&
+      was?.kind === frame.hands?.kind &&
+      was?.shape === frame.hands?.shape &&
+      was?.pace === frame.hands?.pace &&
+      was?.floor?.step === frame.hands?.floor?.step &&
+      !!was?.floor === !!frame.hands?.floor
+        ? was
+        : frame.hands,
+    );
     setFx((was) => (was?.id === frame.fx?.id ? was : frame.fx));
     setBuild((was) => (was?.id === frame.build?.id ? was : frame.build));
     seatRef.current = frame.seat;

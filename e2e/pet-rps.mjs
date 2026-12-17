@@ -68,6 +68,11 @@ try {
   await fromRing('Hütchenspiel');
   const shells = await browser.$('[data-pet-shells]');
   await shells.waitForDisplayed({ timeout: 10_000, timeoutMsg: 'Hütchenspiel fehlt' });
+  // A figure that sits on the ground sets the cups down first: the start waits for it.
+  await browser.waitUntil(() => browser.execute(() => document.querySelector('[data-pet-shells-start]')?.disabled === false), {
+    timeout: 10_000,
+    timeoutMsg: 'Becher werden nicht hingestellt',
+  });
   await browser.execute(() => document.querySelector('[data-pet-shells-start]').click());
   await browser.waitUntil(() => browser.execute(() => document.querySelector('[data-pet-shells]')?.getAttribute('data-pet-shells-phase') === 'guess'), {
     timeout: 15_000,

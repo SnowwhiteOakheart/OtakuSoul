@@ -7,7 +7,7 @@ import { MILLS, NEIGHBOURS, muehle, removable } from '../games/muehle';
 import { SIZE as DSIZE, dame, type DameState, type Piece } from '../games/dame';
 import { BONUS, CATEGORIES, dice, scoreFor, total } from '../games/dice';
 import { OUT, TRACK, race, square, type RaceState } from '../games/race';
-import { afterShuffle, applySwap, planShuffle } from '../games/shells';
+import { afterShuffle, applySwap, planShuffle, swapMotion, SWAP_CARRY_END, SWAP_REACH } from '../games/shells';
 
 const strong: PlayStyle = { skill: 1, risk: 0 };
 const weak: PlayStyle = { skill: 0, risk: 1 };
@@ -287,5 +287,32 @@ describe('Hütchenspiel', () => {
     const slow = planShuffle({ skill: 0, risk: 0 }, () => 0.5);
     expect(quick.stepMs).toBeLessThan(slow.stepMs);
     expect(quick.swaps.length).toBeGreaterThan(slow.swaps.length);
+  });
+
+  it('on the ground only swaps cups side by side', () => {
+    const plan = planShuffle({ skill: 1, risk: 1 }, seededRandom(5), true);
+    for (const [a, b] of plan.swaps) expect(Math.abs(a - b)).toBe(1);
+  });
+
+  it('moves cups and hands on one path: reach, carry past each other, back to rest', () => {
+    const still = swapMotion(null, 0.5);
+    expect(still.cups.map((c) => c.x)).toEqual([0, 1, 2]);
+    expect(still.hands.map((h) => h.x)).toEqual([0, 2]);
+    // Reached: the hands are on the two cups, which have not moved yet.
+    const reached = swapMotion([1, 2], SWAP_REACH);
+    expect(reached.cups[1]).toEqual({ x: 1, depth: 0 });
+    expect(reached.hands[0]).toMatchObject({ x: 1, lift: 0 });
+    expect(reached.hands[1]).toMatchObject({ x: 2, lift: 0 });
+    // Halfway the left cup passes in front, the right one behind; the hands hold them.
+    const half = swapMotion([2, 1], (SWAP_REACH + SWAP_CARRY_END) / 2);
+    expect(half.cups[1]!.x).toBeCloseTo(1.5);
+    expect(half.cups[1]!.depth).toBeGreaterThan(0);
+    expect(half.cups[2]!.depth).toBeLessThan(0);
+    expect(half.hands[0]).toMatchObject({ ...half.cups[1], lift: 0 });
+    expect(half.hands[1]).toMatchObject({ ...half.cups[2], lift: 0 });
+    // Carried: swapped places; at the end the hands are back at rest.
+    expect(swapMotion([1, 2], SWAP_CARRY_END).cups.map((c) => c.x)).toEqual([0, 2, 1]);
+    expect(swapMotion([1, 2], 1).hands.map((h) => [h.x, h.lift])).toEqual([[0, 0.5], [2, 0.5]]);
+    expect(swapMotion([1, 2], 1).cups[0]).toEqual({ x: 0, depth: 0 });
   });
 });

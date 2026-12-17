@@ -181,6 +181,8 @@ export const DesktopPet: React.FC = () => {
   const [petGame, setPetGame] = useState<'rps' | 'shells' | null>(null);
   /** It asked for a round of rock-paper-scissors and waits for the answer. */
   const [rpsAsk, setRpsAsk] = useState<'invite' | 'comeback' | null>(null);
+  /** The shell game is played on the ground (the figure could sit down for it). */
+  const [shellsOnFloor, setShellsOnFloor] = useState(false);
   /** Talking by microphone (state from the main window, which listens). */
   const [talk, setTalk] = useState<PetTalkState>('off');
   const talking = talk !== 'off' && talk !== 'error' && !IS_GUEST_PET;
@@ -919,8 +921,15 @@ export const DesktopPet: React.FC = () => {
     void api.showMainWindow().catch(() => {});
   };
 
+  // The shell game closed (or another opened): it gets up from the ground again.
+  useEffect(() => {
+    if (petGame !== 'shells') behavior.setFloorGame(false);
+  }, [behavior, petGame]);
+
   const openPetGame = (game: 'rps' | 'shells') => {
     setRpsAsk(null);
+    // The shell game on the ground where the figure can sit there; otherwise in the panel.
+    setShellsOnFloor(behavior.setFloorGame(game === 'shells'));
     setStatusOpen(false);
     setComposeOpen(false);
     setPetGame(game);
@@ -1317,7 +1326,8 @@ export const DesktopPet: React.FC = () => {
           playGesture={playLocalGesture}
           showFace={showGameFace}
           speak={speakGameLine}
-          shuffleHands={(pace) => behavior.setGameHands(pace ? { kind: 'shuffle', pace } : null)}
+          shuffleHands={(pace, floor) => behavior.setGameHands(pace ? { kind: 'shuffle', pace, floor } : null)}
+          floor={shellsOnFloor ? { headTop: petFigureTop(framing), feetLine: 1 - PET_FEET_SHARE - framing.lift, height: winHeight } : null}
           onClose={() => setPetGame(null)}
           t={t}
         />

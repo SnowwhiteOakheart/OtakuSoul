@@ -140,7 +140,7 @@ interface RunningAction {
 const STOOD_MS = 3000;
 
 /** The hands in a game with the user (`setGameHands`). */
-export type GameHands = { kind: 'rps'; shape: RpsShape } | { kind: 'shuffle'; pace: number };
+export type GameHands = { kind: 'rps'; shape: RpsShape } | { kind: 'shuffle'; pace: number; floor?: PetHands['floor'] };
 
 export class PetBehavior {
   private mode: PetMode = 'idle';
@@ -170,6 +170,8 @@ export class PetBehavior {
   private sitMotion = false;
   /** The figure can sit down on the ground by itself (VRM: a pose of its own). */
   private floorSit = false;
+  /** Playing on the ground (the shell game): seated cross-legged facing the user (`setFloorGame`). */
+  private floorGame = false;
   /** Posture chosen in the menu: `auto` decides itself, `stand` never walks or sits, `sit` stays seated. */
   private pose: PetPose = 'auto';
   /** Which way it turns while seated (chosen anew each time it sits down). */
@@ -478,6 +480,26 @@ export class PetBehavior {
       if (this.action?.kind === 'sitFloor' || this.action?.kind === 'sit') this.action = null;
       this.nextActionAt = Math.max(this.nextActionAt, now + this.gap());
     }
+  }
+
+  /** Whether it can sit down on the ground for a game right now (a VRM on the ground, not on a window). */
+  get canFloorGame() {
+    return this.floorSit && this.grounded && !this.onWindow;
+  }
+
+  /**
+   * A game on the ground (the shell game): it sits down cross-legged facing the user and starts
+   * nothing else until it ends. False when it cannot sit on the ground now (then it plays standing).
+   */
+  setFloorGame(on: boolean): boolean {
+    if (!on) {
+      this.floorGame = false;
+      return false;
+    }
+    if (!this.floorGame && !this.canFloorGame) return false;
+    this.floorGame = true;
+    if (!this.action?.come) this.action = null;
+    return true;
   }
 
   /** In focus or by a game right now (the caller keeps quiet then). */
@@ -957,12 +979,14 @@ export class PetBehavior {
 
   /** Seated because the menu says so (and the figure can): on a window's edge or the ground. */
   private get keptSeat(): PetSeat | null {
+    if (this.floorGame && this.floorSit && this.grounded && !this.onWindow) return 'floor';
     if (this.pose !== 'sit' || !this.floorSit || !this.grounded || this.action?.kind === 'walk') return null;
     return this.onWindow ? 'edge' : 'floor';
   }
 
   /** Turn of a seated figure: to its side. */
   private seatTurn(seat: PetSeat | null): number {
+    if (this.floorGame) return 0;
     return seat ? this.sitSide * SIT_TURN : 0;
   }
 
@@ -1571,6 +1595,9 @@ export class PetBehavior {
     }
     if (this.mode !== 'idle') {
       this.action = null;
+    } else if (this.floorGame) {
+      // Playing on the ground: it stays seated and starts nothing else.
+      this.action = null;
     } else if (this.focused) {
       // Focus or a game: it sits down (to read in focus, where it can) and starts nothing else.
       if (!this.action && !this.attending) this.sitToRead(now);
@@ -1717,7 +1744,7 @@ export class PetBehavior {
       } else if (now >= this.nextPoseShiftAt) {
         this.pickSeatPose(now);
       }
-      frame.seatPose = frame.seat === 'edge' ? this.edgePose : this.floorPose;
+      frame.seatPose = frame.seat === 'edge' ? this.edgePose : this.floorGame ? 'crissCross' : this.floorPose;
     } else {
       this.nextPoseShiftAt = Number.POSITIVE_INFINITY;
       frame.seatPose = null;

@@ -39,6 +39,11 @@ export interface PetHands {
   shape?: RpsShape;
   /** Seconds per swap in `shuffle`. */
   pace?: number;
+  /**
+   * `shuffle` on the ground: the cups stand on the floor in front of the seated figure and the
+   * hands carry them (`swapMotion` in `games/shells.ts`); a new `step` starts the next swap.
+   */
+  floor?: { swap: [number, number] | null; step: number };
 }
 
 /** Caught a window's edge: hangs this long … */

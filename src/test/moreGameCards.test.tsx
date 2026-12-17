@@ -6,7 +6,7 @@ vi.mock('../services/api', async () => (await import('./mockApi')).apiModule);
 
 import { useAppStore } from '../store/useAppStore';
 import { GameArea } from '../components/games/GameArea';
-import { PetShellsPanel } from '../components/companion/pet/PetShellsPanel';
+import { PetShellsPanel, SHELLS_SET_DOWN_MS } from '../components/companion/pet/PetShellsPanel';
 import { GamesView } from '../components/games/GamesView';
 import { useGameStore, type GameId } from '../games/gameStore';
 import { loadRecord } from '../games/gamePrefs';
@@ -161,6 +161,49 @@ describe('PetShellsPanel', () => {
     expect(record.won + record.lost).toBe(1);
     unmount();
     expect(showFace).toHaveBeenLastCalledWith(null);
+  });
+});
+
+describe('PetShellsPanel on the ground', () => {
+  it('sits down, sets the cups down and carries them with the hands', () => {
+    vi.useFakeTimers();
+    try {
+      const shuffleHands = vi.fn();
+      const { unmount } = render(
+        <PetShellsPanel
+          characterId="ayu"
+          characterName="Ayu"
+          nature="curious"
+          playGesture={vi.fn()}
+          shuffleHands={shuffleHands}
+          floor={{ headTop: 0.1, feetLine: 0.98, height: 440 }}
+          onClose={vi.fn()}
+          t={translate}
+        />,
+      );
+      // No cups in the panel; on the ground only once they are set down.
+      expect(document.querySelector('[data-pet-shells-floor]')).not.toBeNull();
+      expect(document.querySelector('[data-pet-shells-cup]')).toBeNull();
+      expect(document.querySelector<HTMLButtonElement>('[data-pet-shells-start]')!.disabled).toBe(true);
+      act(() => vi.advanceTimersByTime(SHELLS_SET_DOWN_MS));
+      expect(document.querySelectorAll('[data-pet-shells-ground] [data-pet-shells-cup]')).toHaveLength(3);
+      expect(shuffleHands).toHaveBeenLastCalledWith(0.5, { swap: null, step: 0 });
+      fireEvent.click(document.querySelector('[data-pet-shells-start]')!);
+      const [pace, carried] = shuffleHands.mock.calls.at(-1)!;
+      expect(pace).toBeGreaterThan(0);
+      expect(carried.step).toBe(0);
+      expect(Math.abs(carried.swap[0] - carried.swap[1])).toBe(1);
+      for (let i = 0; i < 40 && document.querySelector('[data-pet-shells-phase="shuffle"]'); i++) act(() => vi.advanceTimersByTime(600));
+      expect(document.querySelector('[data-pet-shells-phase="guess"]')).not.toBeNull();
+      // Waiting for the guess the hands stay by the cups.
+      expect(shuffleHands.mock.calls.at(-1)![1].swap).toBeNull();
+      fireEvent.click(document.querySelector('[data-pet-shells-cup="0"]')!);
+      expect(document.querySelector('[data-pet-shells-phase="lift"]')).not.toBeNull();
+      unmount();
+      expect(shuffleHands).toHaveBeenLastCalledWith(null);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });
 
