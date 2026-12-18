@@ -99,7 +99,7 @@ impl ChatPage {
     fn pump_avatar_frames(&mut self, _window: &mut Window, cx: &mut Context<Self>) {
         let Some(frames) = self.avatar.as_ref().map(|a| a.frames.clone()) else { return };
         cx.spawn(async move |this, cx| {
-            // Takt statt recv_async: dessen Waker weckt den Executor von gpui-fast nicht.
+            // Takt statt recv_async: unter gpui-fast kam dessen Wecken nicht an (mit gpui-pre ungeprüft).
             loop {
                 cx.background_executor().timer(std::time::Duration::from_millis(16)).await;
                 let frame = match frames.try_recv() {
@@ -273,7 +273,7 @@ impl ChatPage {
                     .child(div().size_2().rounded_full().bg(rgb(0x22c55e)))
                     .child("Server läuft"),
             )
-            .child(pill().child(div().size_7().rounded_full().bg(rgb(0x3a4256))).child("Sebastian"))
+            .child(pill().child(div().size_7().rounded_full().bg(rgb(0x3a4256))).child("Du"))
             .children(["list-checks", "command", "sparkles", "circle-question-mark", "info"].map(|n| {
                 div().size(px(40.)).rounded_lg().border_1().border_color(rgb(BORDER)).flex().items_center().justify_center()
                     .child(icon(n, 0xc7cede, 18.))
