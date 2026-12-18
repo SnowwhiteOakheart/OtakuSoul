@@ -40,7 +40,7 @@ zugänglicher oder verlässlicher, und was stärkt den Kern (Pet, Gedächtnis, P
 | **C** | **Später – größere Vorhaben** | | | |
 | C8 | Desktop-Pet perfektionieren (Fenster-Interaktion bleibt Kern) | ★★★ | L | Zeit, Windows/KDE-Prüfplatz |
 | C1 | Zugriff von unterwegs (Relay), danach Handy-App | ★★★ | XL | Relay-Dienst, Sicherheitskonzept |
-| C7 | Mitguck-Modus: Rest (Webcam und Blick im Sprachanruf unter echten Bedingungen prüfen) | ★★ | L | Vision-Modell, Datenschutzkonzept |
+| C7 | Mitguck-Modus: Rest (Webcam am Pet mit echter Kamera, Blick unter Linux prüfen) | ★★ | L | Vision-Modell, Datenschutzkonzept |
 | **D** | **Plattformen & Technik – nur mit Hardware oder bei Gelegenheit** | | | |
 | D1 | Desktop-Pet unter macOS | ★★ | M | Mac |
 | D2 | Apple Metal: richtiger GPU-Speicher | ★★ | S | Mac |
@@ -201,8 +201,8 @@ zugänglicher oder verlässlicher, und was stärkt den Kern (Pet, Gedächtnis, P
   Rückfrage, nie gespeichert; E2E mit künstlicher Kamera) – *nicht mit echter Kamera geprüft* (Berechtigungsabfrage
   von WebView2 im kleinen Pet-Fenster, WebKitGTK unter Linux). Blick im Sprachanruf gebaut (18.12.2026:
   ein Fenster oder ein Webcam-Foto je Klick, nach Freigabe einmal mit dem nächsten Satz, nie gespeichert; E2E mit
-  künstlichem Mikrofon, künstlicher Kamera und echtem Testfenster unter Windows) – *nicht unter echten Bedingungen geprüft* (echte Kamera, Linux,
-  echtes sehendes Modell). Offen: laufender Blick ohne Klick (bewusst nicht gebaut), Wayland/macOS.
+  künstlichem Mikrofon, künstlicher Kamera und echtem Testfenster) – am 18.12.2026 vom Nutzer unter Windows mit
+  echter Kamera bestätigt; *unter Linux nicht geprüft*. Offen: laufender Blick ohne Klick (bewusst nicht gebaut), Wayland/macOS.
 
 ## D. Plattformen & Technik – nur mit Hardware oder bei Gelegenheit
 
