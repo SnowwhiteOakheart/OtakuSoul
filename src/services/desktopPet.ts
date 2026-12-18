@@ -715,6 +715,70 @@ export function loadWornAccessories(model: string): string[] {
 }
 
 const ACCESSORIES_EVENT = 'otakusoul-accessories';
+const FIT_KEY = 'otakusoul.desktopPetAccessoryFit';
+
+/**
+ * How an accessory sits on one figure, in head units (1 = head bone to top of head): `lift` up,
+ * `forward` towards the face, `size` as a factor. Nothing stored: as modelled.
+ */
+export interface AccessoryFit {
+  lift: number;
+  forward: number;
+  size: number;
+}
+
+export const DEFAULT_FIT: AccessoryFit = { lift: 0, forward: 0, size: 1 };
+
+/** What the user may set (a hat on tall hair, glasses on a small head). */
+export const FIT_LIMITS = {
+  lift: [-1, 1.5],
+  forward: [-0.6, 0.6],
+  size: [0.5, 2],
+} as const satisfies Record<keyof AccessoryFit, readonly [number, number]>;
+
+const clampFit = (value: unknown, key: keyof AccessoryFit): number => {
+  const [low, high] = FIT_LIMITS[key];
+  return typeof value === 'number' && Number.isFinite(value) ? Math.min(high, Math.max(low, value)) : DEFAULT_FIT[key];
+};
+
+/** A stored fit, checked; anything odd falls back to the default. */
+export function sanitizeFit(raw: unknown): AccessoryFit {
+  const value = raw && typeof raw === 'object' ? (raw as Record<string, unknown>) : {};
+  return { lift: clampFit(value.lift, 'lift'), forward: clampFit(value.forward, 'forward'), size: clampFit(value.size, 'size') };
+}
+
+const sameFit = (a: AccessoryFit, b: AccessoryFit) => a.lift === b.lift && a.forward === b.forward && a.size === b.size;
+
+function loadAllFits(): Record<string, Record<string, unknown>> {
+  try {
+    const raw = JSON.parse(localStorage.getItem(FIT_KEY) ?? '{}') as unknown;
+    return raw && typeof raw === 'object' ? (raw as Record<string, Record<string, unknown>>) : {};
+  } catch {
+    return {};
+  }
+}
+
+/** How the accessory `id` sits on the model (the default when never adjusted). */
+export function loadAccessoryFit(model: string, id: string): AccessoryFit {
+  return sanitizeFit(loadAllFits()[model]?.[id]);
+}
+
+/** Stores how the accessory `id` sits on the model; the default removes the entry. */
+export function saveAccessoryFit(model: string, id: string, fit: AccessoryFit) {
+  try {
+    const all = loadAllFits();
+    const perModel = { ...(all[model] ?? {}) };
+    const clean = sanitizeFit(fit);
+    if (sameFit(clean, DEFAULT_FIT)) delete perModel[id];
+    else perModel[id] = clean;
+    if (Object.keys(perModel).length > 0) all[model] = perModel;
+    else delete all[model];
+    localStorage.setItem(FIT_KEY, JSON.stringify(all));
+  } catch {
+    // Only a convenience: it sits as modelled next time.
+  }
+  window.dispatchEvent(new CustomEvent<string>(ACCESSORIES_EVENT, { detail: model }));
+}
 
 export function saveWornAccessories(model: string, ids: string[]) {
   savePerModel(ACCESSORIES_KEY, model, ids);
@@ -723,13 +787,13 @@ export function saveWornAccessories(model: string, ids: string[]) {
 }
 
 /**
- * Calls `listener` when what a model wears changes, here or in another window (the model, or
+ * Calls `listener` when what a model wears (or how it sits) changes, here or in another window (the model, or
  * `undefined` when it is not known which). Returns the function that stops listening.
  */
 export function onWornAccessoriesChange(listener: (model: string | undefined) => void): () => void {
   const here = (event: Event) => listener((event as CustomEvent<string>).detail);
   const elsewhere = (event: StorageEvent) => {
-    if (event.key === ACCESSORIES_KEY || event.key === null) listener(undefined);
+    if (event.key === ACCESSORIES_KEY || event.key === FIT_KEY || event.key === null) listener(undefined);
   };
   window.addEventListener(ACCESSORIES_EVENT, here);
   window.addEventListener('storage', elsewhere);

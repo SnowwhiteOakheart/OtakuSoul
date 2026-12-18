@@ -1,6 +1,7 @@
 // Desktop pet wears accessories from the hub (halo, glasses …) on the head of a 3D figure: the
 // downloaded files are found, the stored choice for the model is put on, they are no hideable
-// part of the model, and the pet still shows the whole figure. Screenshots for the eye.
+// part of the model, the seat can be adjusted per figure, and the pet still shows the whole
+// figure. Screenshots for the eye.
 //
 // The accessory files come from the data repository next to this one (`../otakusoul-data`), or
 // from the hub when it is not there. `PET_ACCESSORY_MODELS` (paths, ";"-separated) checks other
@@ -78,6 +79,26 @@ try {
   );
   await browser.pause(1000);
   await browser.saveScreenshot(path.join(screenshotDir, '118-manager-accessories.png'));
+  // The seat per figure: the halo higher and bigger on this model, stored for it alone.
+  const fit = await browser.$('[data-avatar-accessory-fit="halo"]');
+  await fit.waitForExist({ timeout: 10_000, timeoutMsg: 'Sitz-Regler für den Heiligenschein fehlen' });
+  await browser.execute((details) => {
+    details.open = true;
+    const set = (key, value) => {
+      const input = details.querySelector(`input[data-fit="${key}"]`);
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(input, String(value));
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+    };
+    set('lift', 0.4);
+    set('size', 1.5);
+  }, fit);
+  const stored = await browser.execute(() => JSON.parse(localStorage.getItem('otakusoul.desktopPetAccessoryFit') ?? '{}'));
+  const seats = Object.values(stored);
+  assert.equal(seats.length, 1, `Sitz nicht für genau eine Figur gespeichert: ${JSON.stringify(stored)}`);
+  assert.deepEqual(seats[0].halo, { lift: 0.4, forward: 0, size: 1.5 }, `Sitz falsch gespeichert: ${JSON.stringify(stored)}`);
+  await fit.scrollIntoView();
+  await browser.pause(1000);
+  await browser.saveScreenshot(path.join(screenshotDir, '118-manager-accessory-fit.png'));
   const looks = [['halo', 'round-glasses'], ['cat-ears'], ['witch-hat']];
   // Each figure wears its look (stored per model, as the pet menu does).
   await browser.execute((key, value) => localStorage.setItem(key, value), 'otakusoul.desktopPetAccessories',

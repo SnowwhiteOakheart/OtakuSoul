@@ -1,5 +1,5 @@
 import { api } from '../../services/api';
-import { loadWornAccessories, onWornAccessoriesChange } from '../../services/desktopPet';
+import { loadAccessoryFit, loadWornAccessories, onWornAccessoriesChange } from '../../services/desktopPet';
 import type { AccessoryItem } from '../../types/generated/AccessoryItem';
 import type { WornAccessory } from './accessoryRig';
 
@@ -42,7 +42,7 @@ export async function wearAccessories(stage: Wearer | null, modelPath: string, i
   const read = await Promise.all(
     worn.map((item) =>
       bytesOf(item.path!).then(
-        (bytes) => ({ id: item.id, bytes }),
+        (bytes): WornAccessory => ({ id: item.id, bytes, fit: loadAccessoryFit(modelPath, item.id) }),
         () => null,
       ),
     ),

@@ -1,10 +1,20 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 
-/** An accessory to wear: its id and the bytes of its `.glb`. */
+/** How an accessory sits on this figure, in head units (see `AccessoryFit` in the pet service). */
+export interface Fit {
+  lift: number;
+  forward: number;
+  size: number;
+}
+
+const AS_MODELLED: Fit = { lift: 0, forward: 0, size: 1 };
+
+/** An accessory to wear: its id, the bytes of its `.glb` and, if adjusted, how it sits. */
 export interface WornAccessory {
   id: string;
   bytes: ArrayBuffer;
+  fit?: Fit;
 }
 
 /** Marks the root of a worn accessory: it belongs to no model part (hiding parts skips it). */
@@ -44,8 +54,9 @@ export class AccessoryRig {
   private headY = 0;
   private topY = 0;
   private readonly worn = new Map<string, THREE.Group>();
-  /** Highest point of each accessory above its origin, in head units. */
+  /** Highest point of each accessory above its origin as modelled, in head units. */
   private readonly tops = new Map<string, number>();
+  private readonly fits = new Map<string, Fit>();
   private wanted: WornAccessory[] = [];
   private loading = 0;
   private disposed = false;
@@ -84,6 +95,14 @@ export class AccessoryRig {
     this.head.add(group);
   }
 
+  /** Moves the accessory inside its head-unit group: lifted, pushed forward and scaled. */
+  private fit(group: THREE.Group, fit: Fit) {
+    const inner = group.children[0];
+    if (!inner) return;
+    inner.position.set(0, fit.lift, fit.forward);
+    inner.scale.setScalar(fit.size);
+  }
+
   /** Wears exactly these (others come off); files are parsed once and kept while worn. */
   async wear(items: readonly WornAccessory[]) {
     this.wanted = [...items];
@@ -95,6 +114,15 @@ export class AccessoryRig {
       disposeTree(group);
       this.worn.delete(id);
       this.tops.delete(id);
+      this.fits.delete(id);
+    }
+    // Worn already: only the seat may have changed.
+    for (const item of items) {
+      const group = this.worn.get(item.id);
+      if (!group) continue;
+      const fit = item.fit ?? AS_MODELLED;
+      this.fits.set(item.id, fit);
+      this.fit(group, fit);
     }
     for (const item of items) {
       if (this.worn.has(item.id)) continue;
@@ -115,6 +143,9 @@ export class AccessoryRig {
         });
         group.add(gltf.scene);
         this.tops.set(item.id, new THREE.Box3().setFromObject(gltf.scene).max.y);
+        const fit = item.fit ?? AS_MODELLED;
+        this.fits.set(item.id, fit);
+        this.fit(group, fit);
         this.worn.set(item.id, group);
         this.place(group);
       } catch (error) {
@@ -127,7 +158,12 @@ export class AccessoryRig {
   /** How far the worn accessories reach above the figure's top (world units, 0 if not). */
   headroom(): number {
     if (!this.head || this.worn.size === 0) return 0;
-    const highest = Math.max(...this.tops.values());
+    const highest = Math.max(
+      ...[...this.tops].map(([id, top]) => {
+        const fit = this.fits.get(id) ?? AS_MODELLED;
+        return fit.lift + top * fit.size;
+      }),
+    );
     return Math.max(0, this.headY + highest * this.unit - this.topY);
   }
 
@@ -144,6 +180,7 @@ export class AccessoryRig {
     }
     this.worn.clear();
     this.tops.clear();
+    this.fits.clear();
     this.head = null;
   }
 }
