@@ -14,22 +14,25 @@ OtakuSoul ist **kostenlos und quelloffen** für Windows, Linux und macOS mit App
 [![Closed Issues](https://img.shields.io/github/issues-closed/SnowwhiteOakheart/OtakuSoul?color=purple&logo=github)](https://github.com/SnowwhiteOakheart/OtakuSoul/issues?q=is%3Aissue+is%3Aclosed)
 [![License: GPL-3.0](https://img.shields.io/badge/License-GPL--3.0-blue.svg)](LICENSE)
 
-## 🎮 Neu in 0.8.2
+## 🎮 Neu in 0.8.3
 
-Öffne einen Chat und wähle **Spiele** in der Seitenleiste. Dort findest Du alle **elf Minispiele**. Die neun Chatspiele starten direkt über den Nachrichten. Die anderen beiden spielst Du per Rechtsklick auf Dein Desktop-Pet.
+**Zeig Deiner Figur etwas.** Klick im Sprachanruf auf das Auge und wähle ein offenes Fenster oder ein Webcam-Foto. Nach Deiner Freigabe geht das Bild einmal mit Deinem nächsten Satz mit. Auch Dein Desktop-Pet kann Dich ansehen: Rechtsklick und *Schau mich an (Webcam)*. OtakuSoul speichert diese Bilder nie. Du brauchst ein Modell, das Bilder sieht.
+
+Öffne einen Chat und wähle **Spiele** in der Seitenleiste: Dort warten jetzt **16 Minispiele**. Die 13 Chatspiele starten direkt über den Nachrichten. Die anderen drei spielst Du per Rechtsklick auf Dein Desktop-Pet.
 
 <p align="center">
-  <a href="docs/assets/tour/de/games.webp"><img src="docs/assets/tour/de/games.webp" width="48%" alt="Spieleübersicht mit neun Chatspielen und zwei Spielen am Desktop-Pet" /></a>
+  <a href="docs/assets/tour/de/games.webp"><img src="docs/assets/tour/de/games.webp" width="48%" alt="Spieleübersicht mit den Chatspielen, darunter die neuen Wortspiele" /></a>
   <a href="docs/assets/tour/de/four-in-a-row.webp"><img src="docs/assets/tour/de/four-in-a-row.webp" width="48%" alt="Eine laufende Partie Vier gewinnt mit Shiori im Chat" /></a>
 </p>
 
-* **Zu zweit** spielst Du Vier gewinnt, Schiffe versenken, Reversi, Gomoku, Mühle oder Dame. Wie stark Deine Figur spielt, hängt von ihrem Wesen ab. Du kannst auch *Leicht* oder *Stark* wählen.
-* **In der Gruppe** könnt Ihr bei Mäxchen bluffen, gemeinsam Fünf Würfel spielen oder Euch einen Wettlauf liefern. Die Spielzüge erscheinen nicht im Chatverlauf. Das Chatmodell kommt nur für die optionalen *Kommentare mit KI* zum Einsatz.
-* **Am Desktop-Pet** spielst Du Schere, Stein, Papier oder das Hütchenspiel. Achte auf Shioris Blick, wenn sie die Becher mischt. Vielleicht verrät sie Dir, wo die Kugel steckt.
+* **Zu zweit** spielst Du Vier gewinnt, Schiffe versenken, Reversi, Gomoku, Mühle oder Dame. Neu sind Drei in einer Reihe, *Wer bin ich?* und die Länderkette. Wie stark Deine Figur spielt, hängt von ihrem Wesen ab. Du kannst auch *Leicht* oder *Stark* wählen.
+* **In der Gruppe** könnt Ihr bei Mäxchen bluffen, gemeinsam Fünf Würfel spielen oder Euch einen Wettlauf liefern. Neu dabei ist Stadt, Land, Fluss. Die Spielzüge erscheinen nicht im Chatverlauf. Das Chatmodell kommt nur für die optionalen *Kommentare mit KI* zum Einsatz.
+* **Am Desktop-Pet** spielst Du Schere, Stein, Papier, das Hütchenspiel oder Verstecken. Achte auf Shioris Blick, wenn sie die Becher mischt. Vielleicht verrät sie Dir, wo die Kugel steckt.
+* **Noch mehr Spiele:** Lade Käsekästchen oder Streichhölzer aus dem Hub oder schreib Dein eigenes Brettspiel in JavaScript. Es läuft in einer Sandbox.
 
-Du kannst eine **Standardstimme** festlegen und mit VoiceDesign **Gefühle einüben**. Nennt eine Charakterkarte ein **VRM-Modell** aus dem Hub, installiert OtakuSoul es gleich mit.
+Für 3D-Avatare gibt es im Hub **fünf neue Zubehörteile**: Hasenohren, Krone, Teufelshörner, Haarschleife und Blumenkranz. Wie sie sitzen, stellst Du im Avatar-Manager ein.
 
-[Alle Änderungen in 0.8.2](packaging/release-notes/v0.8.2.md#-deutsch) · [Interaktiver Rundgang](https://snowwhiteoakheart.github.io/OtakuSoul/de/#features)
+[Alle Änderungen in 0.8.3](packaging/release-notes/v0.8.3.md#-deutsch) · [Interaktiver Rundgang](https://snowwhiteoakheart.github.io/OtakuSoul/de/#features)
 
 <a name="demo"></a>
 
@@ -175,7 +178,7 @@ Unter Windows und Linux holst Du Deine Figur mit **Companion → Desktop-Pet anz
 * **Spiel mit ihr.** Ein Rechtsklick öffnet das Ringmenü. Beim *Hütchenspiel* setzt sich Shiori auf den Boden und mischt die Becher mit den Händen. Bei *Schere, Stein, Papier* merkt sie sich Deine Gewohnheiten und fordert Dich manchmal selbst zur Revanche heraus.
 * **Achte auf ihre Reaktionen.** Shiori schaut Dich beim Zuhören an, blickt beim Nachdenken zur Seite und streckt sich nach einem Nickerchen. VRM-Figuren jubeln, winken und reagieren auf Stupsen und Streicheln.
 * **Bleibt im Gespräch.** Schreib im Schnellchat oder sprich ins Mikrofon. Sprechblasen folgen der Stimme Satz für Satz. Du kannst sie unterbrechen und einen zweiten Charakter mit eigener Stimme als Gast einladen.
-* **Gib ihr Platz.** Mit `Strg + Mausrad` passt Du die Größe an. Die Figur läuft über mehrere Monitore und klettert unter Windows und KDE Plasma mit Wayland auf Fensterkanten. Im Hub findest Du Zubehör wie Brillen, Katzenohren und Hüte.
+* **Gib ihr Platz.** Mit `Strg + Mausrad` passt Du die Größe an. Die Figur läuft über mehrere Monitore und klettert unter Windows und KDE Plasma mit Wayland auf Fensterkanten, neu auch unter Linux mit X11 (noch wenig erprobt). Im Hub findest Du Zubehör wie Brillen, Kronen, Katzenohren und Hüte.
 * **Verbringt Zeit zusammen.** Auch ohne KI-Anfragen holt Shiori einen geworfenen Ball zurück, lernt Deine Gewohnheiten kennen und liest im Pomodoro-Fokus neben Dir ein Buch. Sie erinnert Dich an Pausen und bringt Dir bei neuen Nachrichten einen Brief.
 
 Als Companion kann Deine Figur mit Deiner Freigabe auf Deinen Bildschirm schauen, im Web suchen, die Zwischenablage lesen oder Musik steuern. Sensible Aktionen bestätigst Du einzeln.

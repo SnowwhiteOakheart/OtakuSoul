@@ -14,22 +14,25 @@ OtakuSoul is **free and open source** for Windows, Linux and macOS on Apple sili
 [![Closed Issues](https://img.shields.io/github/issues-closed/SnowwhiteOakheart/OtakuSoul?color=purple&logo=github)](https://github.com/SnowwhiteOakheart/OtakuSoul/issues?q=is%3Aissue+is%3Aclosed)
 [![License: GPL-3.0](https://img.shields.io/badge/License-GPL--3.0-blue.svg)](LICENSE)
 
-## 🎮 New in 0.8.2
+## 🎮 New in 0.8.3
 
-Open a chat and select **Games** in the sidebar to see all **eleven mini-games**. Nine open right above your messages. To play the other two, right-click your desktop pet.
+**Show your character something.** Click the eye during a voice call and pick an open window or take one webcam photo. After your approval, the picture goes along once with your next sentence. Your desktop pet can take a look at you too: right-click and choose *Look at me (webcam)*. OtakuSoul never stores these pictures. You need a model that understands images.
+
+Open a chat and select **Games** in the sidebar: there are now **16 mini-games**. Thirteen open right above your messages. To play the other three, right-click your desktop pet.
 
 <p align="center">
-  <a href="docs/assets/tour/en/games.webp"><img src="docs/assets/tour/en/games.webp" width="48%" alt="Games library with nine chat games and two desktop pet games" /></a>
+  <a href="docs/assets/tour/en/games.webp"><img src="docs/assets/tour/en/games.webp" width="48%" alt="Games library with the chat games, including the new word games" /></a>
   <a href="docs/assets/tour/en/four-in-a-row.webp"><img src="docs/assets/tour/en/four-in-a-row.webp" width="48%" alt="A game of Four in a Row with Shiori in chat" /></a>
 </p>
 
-* **Go head to head** in Four in a Row, Sea Battle, Reversi, Gomoku, Nine Men's Morris or Draughts. Each character plays according to their temperament. You can also set their strength to *Easy* or *Strong*.
-* **Play as a group** in Mia (Mäxchen), Five Dice or Race Home. Moves stay out of the chat history. Games only use the chat model when you enable *AI comments*.
-* **Challenge your desktop pet** to Rock, Paper, Scissors or the Shell Game. Watch Shiori’s eyes as she shuffles the cups. She might give away where the ball is hiding.
+* **Go head to head** in Four in a Row, Sea Battle, Reversi, Gomoku, Nine Men's Morris or Draughts. New are Three in a Row, *Who am I?* and the country chain. Each character plays according to their temperament. You can also set their strength to *Easy* or *Strong*.
+* **Play as a group** in Mia (Mäxchen), Five Dice, Race Home or the new word game Categories. Moves stay out of the chat history. Games only use the chat model when you enable *AI comments*.
+* **Challenge your desktop pet** to Rock, Paper, Scissors, the Shell Game or Hide and Seek. Watch Shiori’s eyes as she shuffles the cups. She might give away where the ball is hiding.
+* **Add more games.** Load Dots and Boxes or Matchsticks from the Hub, or write your own board game in JavaScript. It runs in a sandbox.
 
-You can also set a **default voice** for your cast and **rehearse emotions** with VoiceDesign. When a character card names a **VRM avatar** available in the Hub, OtakuSoul installs it alongside the character.
+For 3D avatars, the Hub has **five new accessories**: bunny ears, a crown, little horns, a hair bow and a flower crown. Adjust how each one sits in the avatar manager.
 
-[Full 0.8.2 release notes](packaging/release-notes/v0.8.2.md#-english) · [Interactive tour](https://snowwhiteoakheart.github.io/OtakuSoul/?lang=en#features)
+[Full 0.8.3 release notes](packaging/release-notes/v0.8.3.md#-english) · [Interactive tour](https://snowwhiteoakheart.github.io/OtakuSoul/?lang=en#features)
 
 <a name="demo"></a>
 
@@ -175,7 +178,7 @@ On Windows and Linux, choose **Companion → Show desktop pet**, use the tray ic
 * **Play together.** Right-click Shiori to open the ring menu. In the *Shell game*, she sits on the floor and shuffles the cups with her hands. In *Rock, paper, scissors*, she learns your habits and may challenge you to a rematch.
 * **Watch her reactions.** Shiori looks at you while listening, glances away when thinking and stretches after a nap. VRM characters cheer, wave and react to pokes and headpats.
 * **Keep talking.** Type in quick chat or turn on your microphone. Speech bubbles follow her voice sentence by sentence. You can interrupt or invite a second character to join you with a voice of their own.
-* **Make room.** Resize your pet with `Ctrl + mouse wheel`. Characters walk across multiple monitors and climb window edges on Windows and KDE Plasma with Wayland. Find glasses, cat ears and hats in the Hub.
+* **Make room.** Resize your pet with `Ctrl + mouse wheel`. Characters walk across multiple monitors and climb window edges on Windows and KDE Plasma with Wayland, and on Linux with X11 (new, not yet widely tested). Find glasses, crowns, cat ears and hats in the Hub.
 * **Spend time together.** Even without AI requests, Shiori plays fetch, learns your routines and reads beside you during Pomodoro focus sessions. She reminds you to take breaks and brings you a letter when a new message arrives.
 
 As a companion, your character can look at your screen with your permission, search the web, read the clipboard or control music. You confirm sensitive actions individually.
