@@ -101,7 +101,7 @@ Einordnung:
    Zeilen und kann einen Bruchteil von dem, was `src/components/avatar/` (rund 9.000 Zeilen, dazu
    three-vrm, three-mmd, pixi-live2d) heute leistet: Federknochen, VRMA/FBX/VMD-Animationen mit
    Retargeting, Ragdoll, Sitzen, Essen, Zubehör, glTF, MMD, Live2D, Berührung, Lipsync. Für Live2D
-   gibt es in Rust keinen brauchbaren Ersatz.
+   gibt es mit Ayagami und Mocari junge Rust-Runtimes (nicht getestet, Nachtrag unten).
 7. **Kein Web mehr für das OBS-Overlay.** Das Overlay (`/overlay`) bräuchte weiterhin eine
    Web-Variante. Es gäbe also dauerhaft zwei Darstellungen des Avatars.
 8. **Tests:** Die WebDriver-E2E-Suite (tauri-driver), Screenshots und die README-Demo funktionieren
@@ -119,8 +119,8 @@ Einordnung:
   `components/avatar/` und `components/avatars/`, bleiben etwa 84.000): mit der rscode-Methode
   (React als Vorlage, Ansicht für Ansicht, Screenshot-Vergleich) grob **2–4 Monate** konzentrierte
   Arbeit. Das deckt sich mit der ersten Schätzung.
-- **3D/Live2D nativ auf heutigem Stand:** eher **3–6 Monate** zusätzlich, und Live2D bliebe
-  ungelöst. Das ist der teuerste und riskanteste Teil.
+- **3D/Live2D nativ auf heutigem Stand:** eher **3–6 Monate** zusätzlich; Live2D
+  hinge an jungen Bibliotheken. Das ist der teuerste und riskanteste Teil.
 
 ## Empfehlung
 
@@ -139,3 +139,9 @@ Sinnvolle nächste Schritte, falls Du weitermachen willst:
 3. Die Backend-Entkopplung lohnt sich unabhängig davon: Die Chat-Logik, die heute im Frontend steckt
    (`resolvePromptWithLore`, Teile von `chatSlice`), ins Rust-Backend zu ziehen, macht jede spätere
    native Oberfläche (und die Android-App) billiger.
+
+## Nachtrag 18.12.2026: VRM-Bibliotheken in Rust
+
+Entscheidung: beobachten statt weiterbauen (Roadmap E13 auf `main`, dort stehen Kandidaten und Kriterien). Die erste
+Fassung behauptete, für Live2D gebe es in Rust keinen Ersatz; das war falsch. Ayagami und Mocari laden `.moc3` und
+rendern mit wgpu. Keiner der Kandidaten wurde hier ausprobiert, die Angaben stammen aus den Projektseiten.
