@@ -1,6 +1,6 @@
 {
-  "version": "3.9.0",
-  "last_updated": "2026-10-25",
+  "version": "3.10.0",
+  "last_updated": "2026-12-19",
   "notes": {
     "de": "Empfohlene Startmodelle für den Einrichtungsassistenten von OtakuSoul. Die App bringt eine Kopie mit und lädt beim Start diese Datei; die höhere `version` gilt. Für neue Empfehlungen hier Einträge ändern und `version` erhöhen. Nur Modelle, die ohne Anmeldung ladbar sind, mit SHA-256 der Datei auf Hugging Face; Modelle ohne freie Lizenz tragen license_note und werden in der App gekennzeichnet; ungültige Einträge überspringt die App. Automatisch empfohlen wird (nur unter frei lizenzierten) das bevorzugte Modell, wenn es in Grafikspeicher − `desktop_reserve_mb` passt, sonst das größte passende. Einträge mit `\"auto_pick\": false` stehen in der Liste, werden aber nie automatisch empfohlen. Keine Modellgewichte in diesem Repository. `model_defaults` legt Server- und Sampler-Werte für Modellfamilien fest (Teiltext im Dateinamen unter `match`); sie gelten für Modelle, für die noch kein Profil gespeichert ist. `chat_loras` sind LoRA-Adapter für Chat-Modelle (`base`: IDs der passenden Modelle, `file`: Pfad im Repository), geladen mit `--lora`; Einträge mit `\"nsfw\": true` zeigt die App nur mit aktiver 18+-Freigabe.",
     "en": "Recommended starter models for the OtakuSoul setup wizard. The app ships a copy and loads this file at start; the higher `version` wins. For new recommendations, change the entries here and raise `version`. Only models downloadable without sign-in, with the SHA-256 of the file on Hugging Face; models without an open licence carry license_note and are marked in the app; the app skips invalid entries. Among openly licensed models, the preferred one is recommended when it fits into VRAM − `desktop_reserve_mb`, otherwise the largest one that fits. Entries with `\"auto_pick\": false` are listed but never recommended automatically. No model weights in this repository. `model_defaults` sets server and sampler values for model families (text in the file name under `match`); they apply to models without a saved profile yet. `chat_loras` are LoRA adapters for chat models (`base`: ids of the matching models, `file`: path in the repository), loaded with `--lora`; the app only shows entries with `\"nsfw\": true` while adult content is on.",
@@ -217,6 +217,37 @@
       }
     },
     {
+      "id": "orion-26b-a4b",
+      "name": "Orion 26B-A4B v1.1 (MoE)",
+      "hf_id": "bartowski/TheDrummer_Orion-26B-A4B-v1.1-GGUF",
+      "file": "TheDrummer_Orion-26B-A4B-v1.1-Q4_K_M.gguf",
+      "size_bytes": 17966167008,
+      "sha256": "b0374debf3034de2c149ef4e3c3d3f30b67d27df0158ef620a445c2598754813",
+      "license": "unknown",
+      "quantization": "Q4_K_M",
+      "runtime": "standard",
+      "preferred": false,
+      "vram_mb": 18400,
+      "min_vram_gb": 20,
+      "description": {
+        "de": "Rollenspiel-Version von Gemma 4 26B-A4B vom Macher von Cydonia: lebendige Figuren, lange Antworten und trotzdem sehr schnell (gemessen 110 Tokens/s auf 24 GB). Blieb im Test auch auf Russisch und Japanisch sauber in der Sprache. Kann Bilder sehen (die Vision-Datei lädt die App mit).",
+        "en": "Roleplay version of Gemma 4 26B-A4B by the maker of Cydonia: lively characters, long replies and still very fast (measured 110 tokens/s on 24 GB). In our test it also kept cleanly to Russian and Japanese. Can see pictures (the app downloads the vision file with it).",
+        "ru": "Ролевая версия Gemma 4 26B-A4B от автора Cydonia: живые персонажи, длинные ответы и при этом очень высокая скорость (110 токенов/с на 24 ГБ). В нашем тесте не сбивалась с русского и японского. Видит изображения (файл зрения приложение загрузит само).",
+        "ja": "Cydoniaの作者によるGemma 4 26B-A4Bのロールプレイ版: 生き生きとしたキャラクターと長めの返答、それでいて非常に高速 (24GBで実測110トークン/秒)。テストではロシア語と日本語でも言語が混ざりませんでした。画像認識にも対応 (必要なファイルはアプリが一緒にダウンロードします)。"
+      },
+      "license_note": {
+        "de": "Der Autor gibt keine Lizenz an; das Basismodell (Gemma 4) steht unter Apache-2.0. Nutzung auf eigene Verantwortung.",
+        "en": "The author states no licence; the base model (Gemma 4) is Apache-2.0. Use at your own discretion.",
+        "ru": "Автор не указал лицензию; базовая модель (Gemma 4) распространяется под Apache-2.0. Используйте на своё усмотрение.",
+        "ja": "作者によるライセンス明記はありませんが、ベースモデル (Gemma 4) はApache-2.0です。ご自身の判断でご利用ください。"
+      },
+      "mmproj": {
+        "file": "mmproj-TheDrummer_Orion-26B-A4B-v1.1-f16.gguf",
+        "size_bytes": 1193058368,
+        "sha256": "bbf83f3a6e1edd3ce8affa2d39981df05591aa222d380f1b52f2be0e8726c9c9"
+      }
+    },
+    {
       "id": "gemma-4-31b",
       "name": "Gemma 4 31B",
       "hf_id": "unsloth/gemma-4-31B-it-GGUF",
@@ -234,6 +265,27 @@
         "en": "The large Gemma 4 model for 24 GB cards: the family's best storytelling. Slow on 16 GB (8 tokens/s).",
         "ru": "Большая модель Gemma 4 для карт на 24 ГБ: лучшее повествование в семействе. На 16 ГБ медленно (8 токенов/с).",
         "ja": "24GB GPU向けGemma 4大型モデル: シリーズ最高峰のストーリーテリング品質を誇ります。16GBでは低速動作となります (8トークン/秒)。"
+      }
+    },
+    {
+      "id": "equinox-31b",
+      "name": "Equinox 31B",
+      "hf_id": "LatitudeGames/Equinox-31B-GGUF",
+      "file": "Equinox-31B-Q4_K_M.gguf",
+      "size_bytes": 18687062400,
+      "sha256": "81d3e7d47d4a95569e3170f5f3d6c27fcba986c6b668184ef2ee390442a37b42",
+      "license": "Apache-2.0",
+      "quantization": "Q4_K_M",
+      "runtime": "standard",
+      "preferred": false,
+      "auto_pick": false,
+      "vram_mb": 20300,
+      "min_vram_gb": 22,
+      "description": {
+        "de": "Rollenspiel-Version von Gemma 4 31B von den Machern von AI Dungeon und Hearthfire: ruhige, gefühlvolle Szenen ebenso wie düstere Abenteuer, eher kurze und pointierte Antworten. Für 24-GB-Karten (gemessen 25 Tokens/s).",
+        "en": "Roleplay version of Gemma 4 31B by the makers of AI Dungeon and Hearthfire: quiet, emotional scenes as well as dark adventures, with rather short, pointed replies. For 24 GB cards (measured 25 tokens/s).",
+        "ru": "Ролевая версия Gemma 4 31B от создателей AI Dungeon и Hearthfire: и спокойные, эмоциональные сцены, и мрачные приключения, ответы скорее короткие и меткие. Для карт на 24 ГБ (25 токенов/с).",
+        "ja": "AI DungeonとHearthfireの制作チームによるGemma 4 31Bのロールプレイ版: 静かで情感のある場面からダークな冒険まで対応し、返答は短めで的確。24GB GPU向け (実測25トークン/秒)。"
       }
     }
   ],
