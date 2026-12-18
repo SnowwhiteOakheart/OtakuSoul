@@ -1,6 +1,6 @@
 # 🗺️ OtakuSoul – Roadmap (offen)
 
-> Stand: 15.12.2026 (0.8.0 vorbereitet; zuletzt komplett überarbeitet am 06.12.2026).
+> Stand: 18.12.2026 (0.8.0 vorbereitet; zuletzt komplett überarbeitet am 06.12.2026).
 > Diese Datei ist die **einzige** Liste offener Punkte; `roadmap_abgeschlossen.md` (nur lokal, nicht im Repository)
 > enthält alles Erledigte. Die offenen Punkte der lokalen `Roadmap_DesktopPet.md` stehen jetzt unter C8.
 > Offene Punkte sind Vorschläge, keine zugesagten Features. Erledigtes wird abgehakt und beim nächsten Aufräumen
@@ -54,6 +54,7 @@ zugänglicher oder verlässlicher, und was stärkt den Kern (Pet, Gedächtnis, P
 | E9 | Linux-Abhängigkeiten ohne Wartung: wartet auf zbus-6-Plugins, keyring bzw. Tauri 3 | ★★ | M | stabile Upstream-Versionen |
 | E11 | Mehrere Pets gleichzeitig (früher C6, herabgestuft) | ★ | L | C8 fertig |
 | E12 | Signierte Installer (früher A5) – kein Zertifikat, solange die App unbekannt ist | ★★★ | S–M | Zertifikat bzw. Apple-Konto (Kosten) |
+| E13 | Native Rust-Oberfläche (GPUI) – beobachten, bis VRM in Rust weit genug ist | ★★ | XL | reife VRM-Bibliothek, stabiles GPUI |
 | **F** | **Eingefroren – bleibt, wird aber nicht ausgebaut** (siehe unten) | | | |
 | **X** | **Verworfen bzw. entfernt** (siehe unten) | | | |
 
@@ -245,6 +246,21 @@ zugänglicher oder verlässlicher, und was stärkt den Kern (Pet, Gedächtnis, P
   (statt Rechtsklick → Öffnen bzw. `xattr`) im Release-Workflow. *Kosten:* Zertifikat bzw. Apple Developer Account
   (~99 $/Jahr). Wiederaufnehmen, wenn die Nutzerzahl wächst; bis dahin erklären README und Installationsanleitung die
   Warnung.
+
+- [ ] **E13 · Native Rust-Oberfläche statt Tauri/React** (geparkt 18.12.2026, Entscheidung des Nutzers: beobachten und erst
+  weitermachen, wenn VRM in Rust weit genug ist). Der Prototyp der Chat-Seite (GPUI, eigener VRM-Renderer) und die Messwerte
+  liegen auf dem Branch `spike/native-chat` (`spikes/native-chat/BEWERTUNG.md`).
+  - *Beobachten, VRM:* [`vrm-runtime`](https://github.com/nanowater/vrm-runtime-rs) (ohne Engine, nur VRM 1.0, seit der
+    Veröffentlichung im August ohne Commit), [`gpui-vrm`/WeebUI](https://github.com/Rukafuu/weebui) (direkt für GPUI, VRM 0/1, sehr
+    jung), `pocket-vrm` in [PocketJS](https://github.com/pocket-nexus/pocketjs) (VRM 0.x),
+    [`bevy_vrm1`](https://github.com/not-elm/bevy_vrm1) (am aktivsten, nur VRM 1.0, an Bevy gebunden) und
+    [`bevy_vrm`](https://github.com/unavi-xyz/bevy_vrm) (VRM 0/1, noch ohne Ausdrücke).
+  - *Beobachten, übrige Formate:* Live2D mit [Ayagami](https://github.com/AyagamiDev/ayagami) und
+    [Mocari](https://github.com/Eatgrapes/Mocari), MMD mit `mmd-anim` (Animation und Physik, kein Renderer).
+  - *Wiederaufnehmen, wenn alles zutrifft:* (1) eine gepflegte Bibliothek kann VRM 0.x **und** 1.0 mit MToon samt Outlines,
+    Federknochen mit Kollision, Ausdrücken, Blickrichtung und VRMA; (2) sie läuft ohne Bevy oder lässt sich sauber in ein
+    GPUI-Fenster einbetten; (3) GPUI zeichnet unter Windows stabil und nimmt eine fremde GPU-Textur ohne Umweg über den
+    Arbeitsspeicher an. Erster Schritt ist dann ein natives Desktop-Pet, nicht die Chat-Seite.
 
 ## F. Eingefroren – bleibt, wird aber nicht ausgebaut
 
