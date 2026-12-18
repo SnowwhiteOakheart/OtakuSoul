@@ -1,5 +1,25 @@
 # Changelog
 
+## [0.8.3]
+
+### Neu
+
+- Blick im Sprachanruf: Über das Auge zeigst Du der Figur ein offenes Fenster oder ein Webcam-Foto. Nach Deiner Freigabe geht das Bild einmal mit Deinem nächsten Satz mit. Es wird nie gespeichert und braucht ein Modell, das Bilder sieht.
+- Desktop-Pet: „Schau mich an (Webcam)“ macht ein einzelnes Foto, danach ist die Kamera sofort wieder aus. Die Freigabe zeigt genau dieses Foto.
+- Wortspiele im Chat: „Wer bin ich?“ in beide Richtungen, Länderkette und Stadt, Land, Fluss mit allen Figuren.
+- Spiele aus dem Hub: Käsekästchen und Streichhölzer lassen sich unter „Spiele“ laden.
+- Eigene Brettspiele für zwei als JavaScript-Datei in einer Sandbox, mit Beispiel und Vorlage. Über „Zum Hub beisteuern“ gibst Du sie weiter.
+- Verstecken mit dem Desktop-Pet: Es versteckt sich hinter einem offenen Fenster (Windows) oder am Bildschirmrand, ein Klick findet es.
+- Neues Zubehör im Hub: Hasenohren, Krone, Teufelshörner, Haarschleife und Blumenkranz.
+- Zubehör sitzt je Figur nach Wunsch: Höhe, vor/zurück und Größe im Avatar-Manager.
+- Desktop-Pet unter Linux mit X11: Es läuft und sitzt auf Fensterkanten und schubst Fenster an (noch nicht in einer echten X11-Sitzung geprüft).
+- Snowwhite Oakheart bewegt im Leerlauf ab und zu ihre Flügel.
+
+### Behoben
+
+- Ist das eigene VRoid-Hub-Modell einer Figur nicht verfügbar, weil Du abgemeldet bist, springt ein anderes Modell ein, statt dass die Bühne leer bleibt.
+- Freigabe-Anfragen aus dem Pet-Fenster erscheinen sofort im Hauptfenster.
+
 ## [0.8.2]
 
 ### Neu
