@@ -472,6 +472,8 @@ pub fn run() {
             commands::companion::resolve_tool_call,
             commands::companion::request_webcam_look,
             commands::companion::peek_webcam_photo,
+            commands::companion::list_look_windows,
+            commands::companion::discard_look,
             commands::companion::update_companion_settings,
             commands::companion::get_companion_environment_snapshot,
             commands::companion::detect_desktop_window,

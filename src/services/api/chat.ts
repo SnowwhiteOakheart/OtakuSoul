@@ -24,8 +24,9 @@ import type {
 export const chatApi = {
   /** `contextTokens`: context window of a cloud model; a local server reports its own. */
   /** `tools`: the model may call the chat tools (date/time, calculator, web search). */
-  sendChatMessage: async (request: ChatRequest, generationId: string, contextTokens?: number, tools = false): Promise<DoneEvent> => {
-    return await invoke<DoneEvent>('send_chat_message', { request, generationId, contextTokens: contextTokens ?? null, tools });
+  /** `look`: an approved picture (tool call id) that goes with the latest user message, once. */
+  sendChatMessage: async (request: ChatRequest, generationId: string, contextTokens?: number, tools = false, look?: string): Promise<DoneEvent> => {
+    return await invoke<DoneEvent>('send_chat_message', { request, generationId, contextTokens: contextTokens ?? null, tools, look: look ?? null });
   },
 
   abortChatGeneration: async (): Promise<void> => {

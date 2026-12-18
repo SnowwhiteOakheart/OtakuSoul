@@ -7,6 +7,8 @@ import { streamingTts } from '../../services/streamingTts';
 import { BARGE_IN_DEFAULTS, VoiceCapture, VoiceCaptureResult } from '../../services/voiceCapture';
 import { translate, type TranslationKey } from '../../i18n';
 import { VoiceCallOverlay } from './VoiceCallOverlay';
+import { useCallLook } from './useCallLook';
+import type { ChatLook } from '../../store/slices/chat/types';
 import { useStoreFields } from '../../store/useAppStore';
 import { usePersistentFlag, usePersistentText } from '../../hooks/usePersistentFlag';
 import { chatSpeakers, presentedAs } from '../../utils/groupChat';
@@ -21,7 +23,8 @@ interface VoiceCallControlsProps {
   config: VoiceConfig | null;
   isGenerating: boolean;
   onDraft: (text: string) => void;
-  onSend: (text: string) => Promise<void>;
+  /** `look`: what the user shows the character with this message (call). */
+  onSend: (text: string, look?: ChatLook) => Promise<void>;
   onAbort: () => Promise<void>;
   onEnsureAutoTts: () => void;
   /** Barge-in: the user interrupted the reply after hearing `heard` of it. */
@@ -77,6 +80,8 @@ export function VoiceCallControls({
   /** Until when saying just the wake word keeps the next utterance addressed. */
   const wakeArmedUntilRef = useRef(0);
 
+  const look = useCallLook();
+
   const updateCallActive = (active: boolean) => {
     callActiveRef.current = active;
     setCallActive(active);
@@ -95,6 +100,7 @@ export function VoiceCallControls({
     setState('error');
     setLevel(0);
     updateCallActive(false);
+    look.drop();
   };
 
   /**
@@ -202,7 +208,9 @@ export function VoiceCallControls({
       // Not with a wake word: any voice in the room would cut her off.
       const listenAlong = callActiveRef.current && config.stt.barge_in !== false && !wakeRef.current.on;
       if (listenAlong) await beginListening(true, true);
-      const sending = onSend(text);
+      // Only a message that really goes out takes the picture along.
+      const shown = callActiveRef.current ? look.take() : undefined;
+      const sending = shown ? onSend(text, shown).finally(() => look.release(shown)) : onSend(text);
       sendingRef.current = sending;
       await sending;
       if (turn !== turnRef.current) return;
@@ -252,6 +260,7 @@ export function VoiceCallControls({
   const stopCall = async () => {
     turnRef.current += 1;
     updateCallActive(false);
+    look.drop();
     setInterrupted(false);
     wakeArmedUntilRef.current = 0;
     setWakeArmed(false);
@@ -359,6 +368,7 @@ export function VoiceCallControls({
           micDisabled={!config || config.stt.engine === 'disabled' || (busy && !canCutIn)}
           onMic={() => void togglePushToTalk()}
           onEnd={() => void stopCall()}
+          look={look}
           wake={{ on: wakeOn, phrase: wakePhrase, word: wakeWords[0] ?? '', armed: wakeArmed, setOn: setWakeOn, setPhrase: setWakePhrase }}
         />
       )}

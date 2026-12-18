@@ -1,3 +1,6 @@
+import type { TranslationKey } from '../../../i18n';
+import { errorMessage } from '../../../utils/errors';
+
 /** The longest side of the photo sent along (enough for a vision model, small to send). */
 export const WEBCAM_MAX_SIDE = 640;
 /** The camera adjusts its exposure for a moment before the photo. */
@@ -42,4 +45,16 @@ export async function takeWebcamPhoto(): Promise<string> {
     for (const track of stream.getTracks()) track.stop();
     video.srcObject = null;
   }
+}
+
+/** Why the camera gave no photo, in plain words (no permission, no camera, anything else). */
+export function webcamTrouble(
+  e: unknown,
+  t: (key: TranslationKey, params?: Record<string, string | number>) => string,
+): string {
+  const name = e instanceof Error ? e.name : '';
+  const message = e instanceof Error ? e.message : '';
+  if (name === 'NotAllowedError' || name === 'SecurityError') return t('pet.webcamDenied');
+  if (name === 'NotFoundError' || name === 'OverconstrainedError' || message === 'no-camera') return t('pet.webcamMissing');
+  return t('pet.webcamFailed', { error: errorMessage(e) });
 }

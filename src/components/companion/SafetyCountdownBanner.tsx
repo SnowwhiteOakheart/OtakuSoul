@@ -56,7 +56,7 @@ const SafetyCountdown = ({ pendingCall, totalSeconds, resolveToolCall, sessionOf
   }, [webcam, pendingCall.id]);
 
   return (
-    <div className="fixed top-20 right-6 z-50 max-w-lg w-full p-4 rounded-2xl bg-slate-900 border-2 border-amber-500/80 shadow-2xl shadow-amber-950/50 backdrop-blur-xl animate-in slide-in-from-top duration-300">
+    <div className="fixed top-20 right-6 z-[60] max-w-lg w-full p-4 rounded-2xl bg-slate-900 border-2 border-amber-500/80 shadow-2xl shadow-amber-950/50 backdrop-blur-xl animate-in slide-in-from-top duration-300">
       <div className="flex items-start gap-3">
         <div className="p-2 rounded-xl bg-amber-500/20 border border-amber-500/40 text-amber-400 shrink-0">
           <ShieldAlert className="w-6 h-6 animate-pulse" />

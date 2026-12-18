@@ -2,11 +2,12 @@ import { useEffect, useRef, useState } from 'react';
 import { emitTo } from '@tauri-apps/api/event';
 import { api } from '../../../services/api';
 import { listenOwn, PET_LOOKED_EVENT, PET_PICKED_EVENT, PET_REMARK_EVENT, type PetRemark } from '../../../services/desktopPet';
-import type { JsonObject, ToolCallRequest, ToolExecutionResult } from '../../../types';
+import type { JsonObject, ToolCallRequest } from '../../../types';
 import type { TranslationKey } from '../../../i18n';
 import { errorCode, errorMessage } from '../../../utils/errors';
 import type { PetArea } from './petArea';
-import { takeWebcamPhoto } from './webcamPhoto';
+import { takeWebcamPhoto, webcamTrouble } from './webcamPhoto';
+import { toolAnswer } from '../toolAnswer';
 
 /**
  * What the pet is shown: the whole screen, the window used last, a part the user marks, or the
@@ -25,15 +26,6 @@ interface UsePetLookArgs {
 const PICKER_GONE_MS = 250;
 /** The sign goes away by itself if the main window never reports back (closed, reloaded). */
 const LOOK_LIMIT_MS = 180_000;
-
-/** Why the camera gave no photo, in plain words (no permission, no camera, anything else). */
-function webcamTrouble(e: unknown, t: UsePetLookArgs['t']): string {
-  const name = e instanceof Error ? e.name : '';
-  const message = e instanceof Error ? e.message : '';
-  if (name === 'NotAllowedError' || name === 'SecurityError') return t('pet.webcamDenied');
-  if (name === 'NotFoundError' || name === 'OverconstrainedError' || message === 'no-camera') return t('pet.webcamMissing');
-  return t('pet.webcamFailed', { error: errorMessage(e) });
-}
 
 const pause = (ms: number) => new Promise<void>((resolve) => window.setTimeout(resolve, ms));
 
@@ -74,19 +66,6 @@ export function usePetLook({ say, t, requestToolCall, countdownSeconds }: UsePet
     const timer = window.setTimeout(() => setLooking(null), LOOK_LIMIT_MS);
     return () => window.clearTimeout(timer);
   }, [looking]);
-
-  /** The call's result once it is there; `null` when nobody answered. */
-  const answered = async (id: string): Promise<ToolExecutionResult | null> => {
-    const until = performance.now() + (countdownSeconds + 10) * 1000;
-    while (performance.now() < until) {
-      const state = await api.getCompanionState().catch(() => null);
-      // Between the answer and the finished picture the call is in neither list: keep waiting.
-      const done = state?.tool_history.find((result) => result.call_id === id);
-      if (done) return done;
-      await pause(500);
-    }
-    return null;
-  };
 
   const look = async (target: PetLookTarget = 'screen') => {
     // One look at a time: the newest picture replaces the one still waiting.
@@ -132,7 +111,7 @@ export function usePetLook({ say, t, requestToolCall, countdownSeconds }: UsePet
         say(t('pet.confirmInApp'));
         await api.showMainForConsent();
       }
-      const done = await answered(request.id);
+      const done = await toolAnswer(request.id, countdownSeconds);
       if (!done?.success) {
         if (seeing) setLooking(null);
         // Refused or run out is the user's answer; only a picture that failed says why.

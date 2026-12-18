@@ -386,6 +386,7 @@ export function createChatTurnsSlice(rt: ChatRuntime, set: ChatSet, get: ChatGet
           preparation,
           whisperTo: whispered,
           talk: options?.talk,
+          look: options?.look,
           instruction: whispered
             ? (name) => `[${userName} whispered this to ${name} alone. ${name} answers quietly, only for ${userName}; the others do not hear what is said.]`
             : undefined,

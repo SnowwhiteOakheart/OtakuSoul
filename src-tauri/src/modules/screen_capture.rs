@@ -184,6 +184,46 @@ pub async fn screenshot(args: Option<&Value>) -> Result<String, String> {
     .map_err(|e| format!("Tokio-Task fehlgeschlagen: {e}"))?
 }
 
+/// An open window of another program, to choose what the character sees in a voice call.
+#[derive(Debug, Clone, PartialEq, serde::Serialize)]
+pub struct OpenWindow {
+    pub id: u32,
+    pub title: String,
+}
+
+/// Smaller windows are helpers of the system or a program, nothing anyone wants to show.
+const MIN_WINDOW_SIDE: u32 = 120;
+/// So many windows are offered at most, the topmost first.
+const MAX_WINDOWS: usize = 12;
+
+/// The open windows of other programs, topmost first (none in a Wayland session, where programs
+/// cannot see each other's windows).
+pub fn open_windows() -> Vec<OpenWindow> {
+    let own = std::process::id();
+    let Ok(windows) = xcap::Window::all() else {
+        return Vec::new();
+    };
+    windows
+        .into_iter()
+        .filter(|w| {
+            w.pid().is_ok_and(|pid| pid != own)
+                && !w.is_minimized().unwrap_or(true)
+                && w.width().is_ok_and(|side| side >= MIN_WINDOW_SIDE)
+                && w.height().is_ok_and(|side| side >= MIN_WINDOW_SIDE)
+        })
+        .filter_map(|w| {
+            let title: String = w.title().ok()?.trim().chars().take(120).collect();
+            // The desktop itself is a window under Windows.
+            let shell = title.is_empty() || title == "Program Manager";
+            (!shell).then_some(OpenWindow {
+                id: w.id().ok()?,
+                title,
+            })
+        })
+        .take(MAX_WINDOWS)
+        .collect()
+}
+
 /// Title of an open window (its program where it has none), `None` when it is gone or minimised.
 pub fn window_title(id: u32) -> Option<String> {
     let window = xcap::Window::all()

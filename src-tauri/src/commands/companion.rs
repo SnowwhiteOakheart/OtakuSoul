@@ -71,6 +71,20 @@ pub fn peek_webcam_photo(state: State<'_, AppState>, call_id: String) -> Option<
     state.companion_engine.peek_webcam(&call_id)
 }
 
+/// The open windows of other programs, to choose one the character may see in a voice call.
+#[tauri::command]
+pub async fn list_look_windows() -> Vec<crate::modules::screen_capture::OpenWindow> {
+    tokio::task::spawn_blocking(crate::modules::screen_capture::open_windows)
+        .await
+        .unwrap_or_default()
+}
+
+/// Forgets an approved picture that is not needed any more (taken back, call ended).
+#[tauri::command]
+pub fn discard_look(state: State<'_, AppState>, call_id: String) {
+    let _ = state.companion_engine.take_screen(&call_id);
+}
+
 #[tauri::command]
 pub async fn resolve_tool_call(
     app: AppHandle,

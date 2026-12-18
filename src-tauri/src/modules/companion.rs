@@ -607,7 +607,7 @@ impl CompanionEngine {
     }
 
     #[cfg(test)]
-    fn keep_screen(&self, call_id: &str, url: &str) {
+    pub(crate) fn keep_screen(&self, call_id: &str, url: &str) {
         *self.last_screen.lock() = Some((call_id.to_string(), url.to_string()));
     }
 

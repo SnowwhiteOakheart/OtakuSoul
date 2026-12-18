@@ -5,6 +5,7 @@ import { extractStateUpdates, applyStateUpdates } from '../../../utils/statePars
 import { withoutEmotionTag } from '../../../utils/replyTags';
 import { petCharacter } from '../../../components/companion/pet/petCard';
 import { petMindPrompt } from '../../../services/petMindPrompt';
+import { lookInstruction } from '../../../utils/callLook';
 import { spokenWords, talkInstruction, talkSampling } from '../../../utils/talkMode';
 import { chatSampling, llmTarget, hitKey, resolvePromptWithLore, type PromptSpeaker } from '../../helpers';
 import { waitWithAbort } from '../../../utils/cancellation';
@@ -12,7 +13,7 @@ import { languageCode, localizeCard } from '../../../utils/cardI18n';
 import { applyRepliesAsync, forPromptAsync } from '../../../utils/replyFilters';
 import { chatSpeakers, groupHistory, memoryCharacter, memoryId, memoryIdFor, presentedAs, privateView, relationBetween } from '../../../utils/groupChat';
 import type { ChatMessage, DoneEvent, ReplyIdeasRequest, StoredChatMessage } from '../../../types';
-import type { ChatGet, ChatSet } from './types';
+import type { ChatGet, ChatLook, ChatSet } from './types';
 import { makeRoomForChat, postHistory, toFlat, withAuthorNote, withEmotionTag } from './helpers';
 import { contextBreakdown } from '../../../utils/contextParts';
 
@@ -204,6 +205,8 @@ export function createChatRuntime(set: ChatSet, get: ChatGet) {
     whisperTo?: string;
     /** Spoken face to face (desktop pet): a short reply of words only, quickly, no thinking. */
     talk?: boolean;
+    /** A picture the user shows with their message (voice call). */
+    look?: ChatLook;
   }) => {
     const { chatId, charId, history, speakerId, generationId, preparation } = run;
     // The local AI starts with the first message (the task list shows the loading).
@@ -220,6 +223,7 @@ export function createChatRuntime(set: ChatSet, get: ChatGet) {
     payloadMessages.push(...postHistory(prompt));
     if (run.instruction) payloadMessages.push({ role: 'system', content: run.instruction(setup.name) });
     else if (run.nudge) payloadMessages.push({ role: 'system', content: `[It is ${setup.name}'s turn to speak.]` });
+    if (run.look) payloadMessages.push({ role: 'system', content: lookInstruction(run.look, get().activePersona.name) });
     // Last, so it outweighs the roleplay formatting of the main prompt.
     if (run.talk) {
       // The pet's own needs and what it lived through today (only of the character it shows).
@@ -246,7 +250,7 @@ export function createChatRuntime(set: ChatSet, get: ChatGet) {
       // Talking: no thinking step and a short reply, so she answers quickly.
       reasoning_mode: run.talk ? false : state.serverConfig.reasoning_mode,
       sampling: run.talk ? talkSampling(chatSampling(state)) : chatSampling(state),
-    }, generationId, state.selectedBackend === 'cloud' ? state.cloudContextTokens : undefined, state.chatTools);
+    }, generationId, state.selectedBackend === 'cloud' ? state.cloudContextTokens : undefined, state.chatTools, ...(run.look ? [run.look.callId] : []));
     if (!inContext(chatId, charId) && !keepsPartial(done, chatId, charId)) return null;
 
     // <state> tags update the HUD; the user's replacement rules apply first.

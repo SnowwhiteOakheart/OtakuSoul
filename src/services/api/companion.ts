@@ -224,6 +224,16 @@ export const companionApi = {
     return await invoke<string | null>('peek_webcam_photo', { callId });
   },
 
+  /** The open windows of other programs, topmost first, to show one in a voice call. */
+  listLookWindows: async (): Promise<{ id: number; title: string }[]> => {
+    return await invoke('list_look_windows');
+  },
+
+  /** Forgets an approved picture that was not sent (taken back, call ended). */
+  discardLook: async (callId: string): Promise<void> => {
+    await invoke('discard_look', { callId });
+  },
+
   /** Brings the main window up for the approval of a look; it steps aside again for the picture. */
   showMainForConsent: async (): Promise<void> => {
     await invoke('show_main_for_consent');

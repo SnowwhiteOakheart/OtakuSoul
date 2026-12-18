@@ -40,7 +40,7 @@ zugänglicher oder verlässlicher, und was stärkt den Kern (Pet, Gedächtnis, P
 | **C** | **Später – größere Vorhaben** | | | |
 | C8 | Desktop-Pet perfektionieren (Fenster-Interaktion bleibt Kern) | ★★★ | L | Zeit, Windows/KDE-Prüfplatz |
 | C1 | Zugriff von unterwegs (Relay), danach Handy-App | ★★★ | XL | Relay-Dienst, Sicherheitskonzept |
-| C7 | Mitguck-Modus: Rest (Webcam mit echter Kamera prüfen, Blick im Sprachanruf) | ★★ | L | Vision-Modell, Datenschutzkonzept |
+| C7 | Mitguck-Modus: Rest (Webcam und Blick im Sprachanruf unter echten Bedingungen prüfen) | ★★ | L | Vision-Modell, Datenschutzkonzept |
 | **D** | **Plattformen & Technik – nur mit Hardware oder bei Gelegenheit** | | | |
 | D1 | Desktop-Pet unter macOS | ★★ | M | Mac |
 | D2 | Apple Metal: richtiger GPU-Speicher | ★★ | S | Mac |
@@ -185,7 +185,8 @@ zugänglicher oder verlässlicher, und was stärkt den Kern (Pet, Gedächtnis, P
     eigene Schnellgespräch mit dem Gast steht (11.12.2026, mit der Stimme der Gast-Figur, nicht gespeichert). Zubehör
     als Hub-Kategorie steht (10.12.2026, Halo, Katzenohren, Hexenhut, Brille), seit 11.12. auch im Chat-Avatar und an
     glTF/MMD-Figuren (Auswahl im Avatar-Manager); Feinsitz je Figur steht (18.12.2026: Höhe, vor/zurück, Größe je Teil und Modell im Avatar-Manager, wirkt in Chat,
-    Vorschau und Pet); offen: weitere Teile, Feinsitz von Hand an einer MMD-Figur mit hohem Haar ausprobieren. (Wake-Word im Sprachanruf erledigt 07.12.2026.)
+    Vorschau und Pet); weitere Teile stehen (18.12.2026: Hasenohren, Krone, Hörner, Haarschleife, Blumenkranz,
+    nur an einer VRM-Figur angesehen); offen: Feinsitz von Hand an einer MMD-Figur mit hohem Haar ausprobieren. (Wake-Word im Sprachanruf erledigt 07.12.2026.)
   - macOS und weitere Linux-Sitzungen über D1/D3.
 - [ ] **C1 · Zugriff von unterwegs:** Web-Client außerhalb des WLANs über eine verschlüsselte Relay-Verbindung ohne
   Portfreigabe, mit Push-Benachrichtigungen; danach eine eigene Handy-App über Tauri 2 (Android/iOS) prüfen. *Nutzen:*
@@ -198,7 +199,10 @@ zugänglicher oder verlässlicher, und was stärkt den Kern (Pet, Gedächtnis, P
   und Anzeige während des Blicks stehen (Windows, Linux/X11). Stand 18.12.2026: Webcam gebaut („Schau mich an“
   im Pet-Ring: ein Foto auf Klick, Kamera sofort aus, Anzeige am Pet, das Foto selbst in der Freigabe, immer mit
   Rückfrage, nie gespeichert; E2E mit künstlicher Kamera) – *nicht mit echter Kamera geprüft* (Berechtigungsabfrage
-  von WebView2 im kleinen Pet-Fenster, WebKitGTK unter Linux). Offen: Blick im Sprachanruf, Wayland/macOS.
+  von WebView2 im kleinen Pet-Fenster, WebKitGTK unter Linux). Blick im Sprachanruf gebaut (18.12.2026:
+  ein Fenster oder ein Webcam-Foto je Klick, nach Freigabe einmal mit dem nächsten Satz, nie gespeichert; E2E mit
+  künstlichem Mikrofon und künstlicher Kamera) – *nicht unter echten Bedingungen geprüft* (echte Kamera, echtes Fenster,
+  echtes sehendes Modell). Offen: laufender Blick ohne Klick (bewusst nicht gebaut), Wayland/macOS.
 
 ## D. Plattformen & Technik – nur mit Hardware oder bei Gelegenheit
 

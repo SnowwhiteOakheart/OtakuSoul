@@ -335,7 +335,7 @@ export const ChatComposer: React.FC = () => {
           config={activeVoiceConfig}
           isGenerating={isGenerating}
           onDraft={setInput}
-          onSend={sendMessage}
+          onSend={(text, look) => (look ? sendMessage(text, [], undefined, undefined, undefined, { look }) : sendMessage(text))}
           onAbort={abortGeneration}
           onEnsureAutoTts={() => setAutoTtsEnabled(true)}
           onInterrupted={async (heard) => {

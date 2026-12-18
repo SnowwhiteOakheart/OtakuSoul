@@ -15,6 +15,14 @@ import type {
 export interface SendOptions {
   /** A quick spoken exchange: a short reply of words only (no actions), no thinking step. */
   talk?: boolean;
+  /** What the user shows the character with this message in a voice call; it is never stored. */
+  look?: ChatLook;
+}
+
+/** A picture the user approved: its tool call, and whether it is a window or the user themself. */
+export interface ChatLook {
+  callId: string;
+  kind: 'window' | 'webcam';
 }
 
 export type ChatSet = Parameters<SliceCreator<ChatSlice>>[0];

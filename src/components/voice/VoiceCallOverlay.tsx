@@ -1,10 +1,12 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { Captions, CaptionsOff, Ear, Maximize2, Mic, Minimize2, PhoneOff } from 'lucide-react';
+import { Captions, CaptionsOff, Ear, Eye, Maximize2, Mic, Minimize2, PhoneOff } from 'lucide-react';
 import { useStoreFields } from '../../store/useAppStore';
 import { useTranslation, type TranslationKey } from '../../i18n';
 import { audioPlayer } from '../../services/audioPlayer';
 import { usePersistentFlag } from '../../hooks/usePersistentFlag';
+import { CallLookBadge, CallLookPanel } from './CallLookPanel';
+import type { CallLook, LookWindow } from './useCallLook';
 import { chatSpeakers, presentedAs } from '../../utils/groupChat';
 
 const SAMPLES = 48;
@@ -75,14 +77,21 @@ interface VoiceCallOverlayProps {
   onMic: () => void;
   onEnd: () => void;
   wake?: CallWakeWord;
+  /** Showing the character a window or oneself. */
+  look?: CallLook;
 }
 
 /**
  * Call mode: a calm full view while a voice call runs – the character in focus, a live waveform,
  * the conversation as captions that can be hidden, and a small dock to keep chatting beside it.
  */
-export function VoiceCallOverlay({ stateLabel, state, level, micLabel, micDisabled, onMic, onEnd, wake }: VoiceCallOverlayProps) {
+export function VoiceCallOverlay({ stateLabel, state, level, micLabel, micDisabled, onMic, onEnd, wake, look }: VoiceCallOverlayProps) {
   const { t } = useTranslation();
+  const [choosing, setChoosing] = useState(false);
+  const pick = (target: LookWindow | 'webcam') => {
+    setChoosing(false);
+    void look?.show(target);
+  };
   const [minimized, setMinimized] = usePersistentFlag('otakusoul.call.minimized', false);
   const [captions, setCaptions] = usePersistentFlag('otakusoul.call.captions', true);
   const {
@@ -108,12 +117,14 @@ export function VoiceCallOverlay({ stateLabel, state, level, micLabel, micDisabl
     const onKey = (event: KeyboardEvent) => {
       if (event.key === 'Escape' && !event.defaultPrevented) {
         event.preventDefault();
-        setMinimized(true);
+        // First the list of what to show, then the view.
+        if (choosing) setChoosing(false);
+        else setMinimized(true);
       }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [minimized, setMinimized]);
+  }, [minimized, setMinimized, choosing]);
   const listening = state === 'listening';
   const status = t(stateLabel);
   // While listening with a wake word: say who has to be addressed.
@@ -133,6 +144,19 @@ export function VoiceCallOverlay({ stateLabel, state, level, micLabel, micDisabl
       >
         <Mic className={compact ? 'w-4 h-4' : 'w-5 h-5'} />
       </button>
+      {look && (
+        <button
+          type="button"
+          onClick={() => setChoosing(!choosing)}
+          aria-expanded={choosing}
+          aria-label={t('voice.look.title')}
+          title={t('voice.look.title')}
+          data-call-look-toggle
+          className={`${compact ? 'p-2' : 'p-3'} rounded-full border border-slate-600 bg-slate-800 text-slate-100 hover:bg-slate-700`}
+        >
+          <Eye className={compact ? 'w-4 h-4' : 'w-5 h-5'} />
+        </button>
+      )}
       {!compact && (
         <button
           type="button"
@@ -184,6 +208,12 @@ export function VoiceCallOverlay({ stateLabel, state, level, micLabel, micDisabl
         </div>
         <CallWaveform level={level} listening={listening} className="h-6 w-24 text-cyan-400" />
         {controls(true)}
+        {look && (
+          <div className="absolute bottom-full right-0 mb-2 flex flex-col items-end gap-2">
+            {choosing && <CallLookPanel onPick={pick} className="w-72" />}
+            <CallLookBadge look={look} />
+          </div>
+        )}
       </div>,
       document.body,
     );
@@ -229,7 +259,11 @@ export function VoiceCallOverlay({ stateLabel, state, level, micLabel, micDisabl
           )}
         </div>
       )}
-      {controls(false)}
+      {look && <CallLookBadge look={look} />}
+      <div className="relative">
+        {controls(false)}
+        {look && choosing && <CallLookPanel onPick={pick} className="absolute bottom-full left-1/2 mb-2 w-80 -translate-x-1/2" />}
+      </div>
       {wake && (
         <div className="flex flex-wrap items-center justify-center gap-2 text-xs text-slate-300">
           <button
