@@ -208,8 +208,10 @@ zugänglicher oder verlässlicher, und was stärkt den Kern (Pet, Gedächtnis, P
   sofortiges Drag-Ende und Werfen; Vollbild/Sperre (`CGSessionCopyCurrentDictionary`).
 - [ ] **D2 · Apple Metal:** `recommendedMaxWorkingSetSize` statt des gesamten Arbeitsspeichers als GPU-Speicher
   (falsche Modellempfehlungen auf Macs).
-- [ ] **D3 · Desktop-Pet unter Linux – Folgestufe:** Grundstufe und KDE Wayland erledigt (30.10.2026). Offen:
-  Fensterkanten in X11-Sitzungen über `_NET_CLIENT_LIST_STACKING`; GNOME-Wayland (bleibt ohne Click-Through und Kanten);
+- [ ] **D3 · Desktop-Pet unter Linux – Folgestufe:** Grundstufe und KDE Wayland erledigt (30.10.2026). Fensterkanten
+  und Anschubsen in X11-Sitzungen über `_NET_CLIENT_LIST_STACKING` bzw. `_NET_MOVERESIZE_WINDOW` gebaut (18.12.2026,
+  Unit-Tests, Linux-Clippy) – *nicht in einer echten X11-Sitzung geprüft* (WSL hat keinen Fenstermanager; prüfen, dass
+  das Pet-Fenster selbst nicht als Kante auftaucht). Verstecken bleibt unter X11 am Bildschirmrand. Offen: GNOME-Wayland (bleibt ohne Click-Through und Kanten);
   Musik/Takt über den PipeWire-Monitor; Stehen auf Fenstern und Werfen von Hand unter KDE prüfen.
 
 ## E. Geparkt – wartet auf andere oder nur bei Bedarf

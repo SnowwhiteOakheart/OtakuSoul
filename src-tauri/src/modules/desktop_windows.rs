@@ -6,7 +6,8 @@
 //!
 //! On Linux the pet reads the mouse button over X11 (also XWayland) and the lock screen over
 //! D-Bus. Under KDE Wayland a KWin script (`kwin_bridge`) reports pointer, active window and
-//! window edges; in an X11 session the fullscreen window comes from X11, edges not yet.
+//! window edges; in an X11 session fullscreen window and edges come from the window manager
+//! (`_NET_ACTIVE_WINDOW`, `_NET_CLIENT_LIST_STACKING`).
 
 use serde::Serialize;
 
@@ -417,10 +418,18 @@ pub fn nudge_window(id: &str, dx: i32, exclude: isize) -> bool {
     win::nudge(id, dx.clamp(-64, 64), exclude)
 }
 
-/// KDE Wayland: the KWin script moves it (`kwin_bridge::nudge`).
+/// KDE Wayland: the KWin script moves it (`kwin_bridge::nudge`); X11: the window manager
+/// (`_NET_MOVERESIZE_WINDOW`).
 #[cfg(target_os = "linux")]
 pub fn nudge_window(id: &str, dx: i32, _exclude: isize) -> bool {
-    dx != 0 && crate::modules::kwin_bridge::nudge(id, dx.clamp(-64, 64))
+    let dx = dx.clamp(-64, 64);
+    if dx == 0 {
+        return false;
+    }
+    if crate::modules::kwin_bridge::alive() {
+        return crate::modules::kwin_bridge::nudge(id, dx);
+    }
+    u32::from_str_radix(id, 16).is_ok_and(|window| linux::nudge(window, dx))
 }
 
 #[cfg(not(any(windows, target_os = "linux")))]
@@ -509,10 +518,12 @@ pub fn scan(exclude: isize) -> Vec<Platform> {
     visible_edges(&win::visible_windows(exclude))
 }
 
-/// Under KDE Wayland from the KWin script; elsewhere on Linux none yet.
+/// Under KDE Wayland from the KWin script, in an X11 session from the window manager's
+/// stacking list; elsewhere (GNOME Wayland …) none.
 #[cfg(target_os = "linux")]
 pub fn scan(_exclude: isize) -> Vec<Platform> {
     crate::modules::kwin_bridge::windows()
+        .or_else(|| linux::clients().map(|stack| x11_windows(&stack)))
         .map(|windows| visible_edges(&windows))
         .unwrap_or_default()
 }
@@ -525,6 +536,66 @@ pub fn wayland_session() -> bool {
 #[cfg(not(any(windows, target_os = "linux")))]
 pub fn scan(_exclude: isize) -> Vec<Platform> {
     Vec::new()
+}
+
+/// One managed window of an X11 session as the scan sees it (physical px, root coordinates).
+#[cfg_attr(not(target_os = "linux"), allow(dead_code))]
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct XClient {
+    pub id: u32,
+    /// The client area's origin and size (without the window manager's frame).
+    pub x: i32,
+    pub y: i32,
+    pub width: u32,
+    pub height: u32,
+    /// `_NET_FRAME_EXTENTS` (left, right, top, bottom): the frame the window manager draws around.
+    pub frame: Option<[u32; 4]>,
+    /// `_GTK_FRAME_EXTENTS`: the shadow a client-side decorated window draws inside its area.
+    pub gtk_frame: Option<[u32; 4]>,
+    /// A normal window or a dialog (not a dock, panel, desktop, menu or tooltip).
+    pub normal: bool,
+    /// Minimised (`_NET_WM_STATE_HIDDEN`).
+    pub hidden: bool,
+    /// On the current virtual desktop (or on all of them).
+    pub on_desktop: bool,
+    /// One of the app's own overlay windows (the pet and its companions).
+    pub own_overlay: bool,
+    /// Neither maximised nor fullscreen.
+    pub plain: bool,
+}
+
+/// Smaller X11 windows (tooltips that slipped through, tiny popups) are skipped, as on Windows.
+const X_MIN_WIDTH: i32 = 120;
+const X_MIN_HEIGHT: i32 = 60;
+
+impl XClient {
+    /// The visible outline: the client area plus the window manager's frame (title bar), minus
+    /// the invisible shadow of client-side decorations.
+    pub fn outline(&self) -> WinRect {
+        let [fl, fr, ft, fb] = self.frame.unwrap_or_default().map(|v| v as i32);
+        let [gl, gr, gt, gb] = self.gtk_frame.unwrap_or_default().map(|v| v as i32);
+        let right = self.x + self.width as i32;
+        let bottom = self.y + self.height as i32;
+        WinRect {
+            left: self.x - fl + gl,
+            top: self.y - ft + gt,
+            right: right + fr - gr,
+            bottom: bottom + fb - gb,
+        }
+    }
+}
+
+/// The windows to stand on from `_NET_CLIENT_LIST_STACKING` (bottom to top), top to bottom
+/// like `visible_edges` wants them; ids as hex like on Windows.
+#[cfg_attr(not(target_os = "linux"), allow(dead_code))]
+pub fn x11_windows(stack: &[XClient]) -> Vec<(String, WinRect)> {
+    stack
+        .iter()
+        .rev()
+        .filter(|c| c.normal && !c.hidden && c.on_desktop && !c.own_overlay)
+        .map(|c| (format!("{:x}", c.id), c.outline()))
+        .filter(|(_, r)| r.right - r.left >= X_MIN_WIDTH && r.bottom - r.top >= X_MIN_HEIGHT)
+        .collect()
 }
 
 #[cfg(target_os = "linux")]
@@ -542,6 +613,7 @@ mod linux {
         state: Atom,
         fullscreen: Atom,
         pid: Atom,
+        atoms: ScanAtoms,
     }
 
     impl X11 {
@@ -562,20 +634,116 @@ mod linux {
                 state: atom("_NET_WM_STATE")?,
                 fullscreen: atom("_NET_WM_STATE_FULLSCREEN")?,
                 pid: atom("_NET_WM_PID")?,
+                atoms: ScanAtoms {
+                    stacking: atom("_NET_CLIENT_LIST_STACKING")?,
+                    window_type: atom("_NET_WM_WINDOW_TYPE")?,
+                    type_normal: atom("_NET_WM_WINDOW_TYPE_NORMAL")?,
+                    type_dialog: atom("_NET_WM_WINDOW_TYPE_DIALOG")?,
+                    hidden: atom("_NET_WM_STATE_HIDDEN")?,
+                    skip_taskbar: atom("_NET_WM_STATE_SKIP_TASKBAR")?,
+                    maximized_vert: atom("_NET_WM_STATE_MAXIMIZED_VERT")?,
+                    maximized_horz: atom("_NET_WM_STATE_MAXIMIZED_HORZ")?,
+                    desktop: atom("_NET_WM_DESKTOP")?,
+                    current_desktop: atom("_NET_CURRENT_DESKTOP")?,
+                    frame_extents: atom("_NET_FRAME_EXTENTS")?,
+                    gtk_frame_extents: atom("_GTK_FRAME_EXTENTS")?,
+                    move_resize: atom("_NET_MOVERESIZE_WINDOW")?,
+                },
                 conn,
                 root,
             })
         }
 
         fn property(&self, window: Window, name: Atom, kind: AtomEnum) -> Option<Vec<u32>> {
+            self.property_long(window, name, kind, 64)
+        }
+
+        /// Up to `length` 32-bit values of a property; `None` when it is missing or of another type.
+        fn property_long(
+            &self,
+            window: Window,
+            name: Atom,
+            kind: AtomEnum,
+            length: u32,
+        ) -> Option<Vec<u32>> {
             let reply = self
                 .conn
-                .get_property(false, window, name, kind, 0, 64)
+                .get_property(false, window, name, kind, 0, length)
                 .ok()?
                 .reply()
                 .ok()?;
             Some(reply.value32()?.collect())
         }
+
+        /// What the scan needs to know about one managed window (`_NET_CLIENT_LIST_STACKING`).
+        fn client(&self, window: Window, current_desktop: Option<u32>) -> Option<super::XClient> {
+            let geometry = self.conn.get_geometry(window).ok()?.reply().ok()?;
+            let origin = self
+                .conn
+                .translate_coordinates(window, self.root, 0, 0)
+                .ok()?
+                .reply()
+                .ok()?;
+            let types = self
+                .property(window, self.atoms.window_type, AtomEnum::ATOM)
+                .unwrap_or_default();
+            let states = self
+                .property(window, self.state, AtomEnum::ATOM)
+                .unwrap_or_default();
+            let desktop = self
+                .property(window, self.atoms.desktop, AtomEnum::CARDINAL)
+                .and_then(|d| d.first().copied());
+            let own = self
+                .property(window, self.pid, AtomEnum::CARDINAL)
+                .and_then(|pid| pid.first().copied())
+                .is_some_and(|pid| pid == std::process::id());
+            let extents = |name: Atom| {
+                self.property(window, name, AtomEnum::CARDINAL)
+                    .filter(|values| values.len() == 4)
+                    .map(|v| [v[0], v[1], v[2], v[3]])
+            };
+            let a = &self.atoms;
+            Some(super::XClient {
+                id: window,
+                x: i32::from(origin.dst_x),
+                y: i32::from(origin.dst_y),
+                width: u32::from(geometry.width),
+                height: u32::from(geometry.height),
+                frame: extents(a.frame_extents),
+                gtk_frame: extents(a.gtk_frame_extents),
+                normal: types.is_empty()
+                    || types
+                        .iter()
+                        .any(|t| *t == a.type_normal || *t == a.type_dialog),
+                hidden: states.contains(&a.hidden),
+                on_desktop: match (desktop, current_desktop) {
+                    (Some(0xFFFF_FFFF), _) | (None, _) | (_, None) => true,
+                    (Some(desktop), Some(current)) => desktop == current,
+                },
+                // The pet's own windows (always on top, not in the task bar); the main window counts.
+                own_overlay: own && states.contains(&a.skip_taskbar),
+                plain: !states.iter().any(|s| {
+                    *s == self.fullscreen || *s == a.maximized_vert || *s == a.maximized_horz
+                }),
+            })
+        }
+    }
+
+    /// Atoms of the window scan; interned once with the connection.
+    struct ScanAtoms {
+        stacking: Atom,
+        window_type: Atom,
+        type_normal: Atom,
+        type_dialog: Atom,
+        hidden: Atom,
+        skip_taskbar: Atom,
+        maximized_vert: Atom,
+        maximized_horz: Atom,
+        desktop: Atom,
+        current_desktop: Atom,
+        frame_extents: Atom,
+        gtk_frame_extents: Atom,
+        move_resize: Atom,
     }
 
     /// One connection for the pet's watch threads; dropped on an error and opened again later.
@@ -644,6 +812,67 @@ mod linux {
             Some((fullscreen, active as isize))
         })
         .unwrap_or((false, 0))
+    }
+
+    /// The managed windows of an X11 session, bottom to top (`_NET_CLIENT_LIST_STACKING`).
+    /// `None` under Wayland (XWayland only knows its own windows) or without an EWMH window
+    /// manager.
+    pub fn clients() -> Option<Vec<super::XClient>> {
+        if wayland_session() {
+            return None;
+        }
+        with_x11(|x| {
+            let stack = x.property_long(x.root, x.atoms.stacking, AtomEnum::WINDOW, 4096)?;
+            let current = x
+                .property(x.root, x.atoms.current_desktop, AtomEnum::CARDINAL)
+                .and_then(|d| d.first().copied());
+            // A window closed between list and query is simply left out.
+            Some(
+                stack
+                    .into_iter()
+                    .filter_map(|window| x.client(window, current))
+                    .collect(),
+            )
+        })
+    }
+
+    /// Asks the window manager to move the window `id` `dx` px sideways (`_NET_MOVERESIZE_WINDOW`,
+    /// static gravity: the client's own position, frame left alone).
+    pub fn nudge(id: u32, dx: i32) -> bool {
+        use x11rb::protocol::xproto::{ClientMessageEvent, EventMask};
+        if wayland_session() {
+            return false;
+        }
+        with_x11(|x| {
+            let current = x
+                .property(x.root, x.atoms.current_desktop, AtomEnum::CARDINAL)
+                .and_then(|d| d.first().copied());
+            let Some(client) = x.client(id, current) else {
+                return Some(false);
+            };
+            if !client.plain || !client.normal || client.hidden || client.own_overlay {
+                return Some(false);
+            }
+            // Bits 8/9: x and y given; bits 12-15: source 2 (a pager-like tool); gravity 10: static.
+            let flags: u32 = (1 << 8) | (1 << 9) | (2 << 12) | 10;
+            let event = ClientMessageEvent::new(
+                32,
+                id,
+                x.atoms.move_resize,
+                [flags, (client.x + dx) as u32, client.y as u32, 0, 0],
+            );
+            x.conn
+                .send_event(
+                    false,
+                    x.root,
+                    EventMask::SUBSTRUCTURE_REDIRECT | EventMask::SUBSTRUCTURE_NOTIFY,
+                    event,
+                )
+                .ok()?;
+            x.conn.flush().ok()?;
+            Some(true)
+        })
+        .unwrap_or(false)
     }
 
     /// The lock screen asks the session bus; it changes rarely, so the answer is kept a second.
@@ -1218,6 +1447,56 @@ mod tests {
             [150, 0, 50]
         );
         assert_eq!(average_bgra(&[]), [128, 128, 128]);
+    }
+
+    fn client(id: u32, x: i32, y: i32, width: u32, height: u32) -> XClient {
+        XClient {
+            id,
+            x,
+            y,
+            width,
+            height,
+            frame: None,
+            gtk_frame: None,
+            normal: true,
+            hidden: false,
+            on_desktop: true,
+            own_overlay: false,
+            plain: true,
+        }
+    }
+
+    #[test]
+    fn an_x11_frame_adds_the_title_bar_and_a_gtk_shadow_is_taken_off() {
+        let mut framed = client(1, 100, 130, 400, 300);
+        framed.frame = Some([2, 2, 30, 2]);
+        assert_eq!(framed.outline(), rect(98, 100, 502, 432));
+        let mut csd = client(2, 100, 100, 400, 300);
+        csd.gtk_frame = Some([20, 20, 15, 25]);
+        assert_eq!(csd.outline(), rect(120, 115, 480, 375));
+    }
+
+    #[test]
+    fn the_x11_stack_comes_top_down_without_panels_minimised_or_own_windows() {
+        let mut panel = client(0x10, 0, 0, 1920, 40);
+        panel.normal = false;
+        let mut minimised = client(0x11, 0, 100, 800, 600);
+        minimised.hidden = true;
+        let mut elsewhere = client(0x12, 0, 100, 800, 600);
+        elsewhere.on_desktop = false;
+        let mut pet = client(0x13, 300, 300, 400, 400);
+        pet.own_overlay = true;
+        let tooltip = client(0x14, 10, 10, 100, 30);
+        let bottom = client(0xa1, 0, 200, 800, 600);
+        let top = client(0xb2, 400, 100, 800, 600);
+        let stack = [bottom, panel, minimised, elsewhere, pet, tooltip, top];
+        let windows = x11_windows(&stack);
+        let ids: Vec<&str> = windows.iter().map(|(id, _)| id.as_str()).collect();
+        assert_eq!(ids, ["b2", "a1"]);
+        // The upper window cuts the lower one's edge where it lies across it.
+        let edges = visible_edges(&windows);
+        assert_eq!(edges.len(), 2);
+        assert_eq!((edges[1].left, edges[1].right), (0, 400));
     }
 
     #[test]
