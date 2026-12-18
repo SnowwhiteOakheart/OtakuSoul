@@ -43,6 +43,8 @@ export function startChain(lang: WordLang, starter: 0 | 1): WordChain {
 }
 
 const usedCodes = (chain: WordChain) => new Set(chain.words.map((w) => w.code));
+/** Countries you must at least have left after the character's first word. */
+const FAIR_OPENING = 3;
 /** In Japanese a word ending in ん ends the game for whoever says it. */
 const endsWithN = (lang: WordLang, last: string) => lang === 'ja' && last === 'ん';
 
@@ -104,11 +106,18 @@ function afterMove(chain: WordChain): WordChain {
  * The character's word, or `null` when it knows none (then it gives up). A skilled character
  * picks the country that leaves you the fewest answers; now and then (less often the better it
  * plays) it "cannot think of one" even though there is one, like a person would. It never says
- * a Japanese name ending in ん on purpose.
+ * a Japanese name ending in ん on purpose, and never opens with a name that leaves you (almost)
+ * nothing to say ("Uruguay" in German): you would have lost before your first word.
  */
 export function characterWord(chain: WordChain, style: PlayStyle, random: () => number): Said | null {
   const choices = options(chain).filter((c) => !endsWithN(chain.lang, c.last));
   if (choices.length === 0) return null;
+  if (chain.words.length === 0) {
+    const all = countries(chain.lang);
+    const fair = choices.filter((c) => all.filter((o) => o.code !== c.code && o.first === c.last && !endsWithN(chain.lang, o.last)).length >= FAIR_OPENING);
+    const pool = fair.length > 0 ? fair : choices;
+    return pool[Math.floor(random() * pool.length)]!;
+  }
   // The more words already played, the more likely a blank – a person tires.
   const blank = (1 - style.skill) * 0.04 * chain.words.length;
   if (random() < blank) return null;

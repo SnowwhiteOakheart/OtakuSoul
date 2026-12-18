@@ -160,6 +160,17 @@ describe('word chain with countries', () => {
     expect(chain.ending).not.toBe('gaveUp');
   });
 
+  it('the character never opens with a word that leaves you nothing to say', () => {
+    const random = seededRandom(3);
+    for (const lang of ['de', 'en', 'ru', 'ja'] as const)
+      for (const style of [strong, { skill: 0, risk: 1 }])
+        for (let i = 0; i < 200; i++) {
+          const chain = playCharacter(startChain(lang, 1), style, random);
+          expect(chain.winner).toBeNull();
+          expect(options(chain).length).toBeGreaterThanOrEqual(3);
+        }
+  });
+
   it('the character answers with a fitting country or gives up', () => {
     const random = seededRandom(5);
     let chain = playWord(startChain('de', 0), 'Deutschland') as ReturnType<typeof startChain>;
