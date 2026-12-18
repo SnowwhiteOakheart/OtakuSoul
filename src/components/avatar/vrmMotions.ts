@@ -224,6 +224,10 @@ export class AvatarMotionPlayer {
     this.mixer.update(delta);
   }
 
+  get isPlayingGesture(): boolean {
+    return this.gesture !== null;
+  }
+
   /** The mixer, for avatars that drive it themselves (MMD runs IK and physics after it). */
   get animationMixer(): THREE.AnimationMixer {
     return this.mixer;

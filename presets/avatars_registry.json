@@ -1,5 +1,5 @@
 {
-  "version": 2,
+  "version": 3,
   "avatars": [
     {
       "id": "vrm-seed-san",
@@ -215,8 +215,9 @@
         {
           "path": "Snowwhite Oakheart.vrm",
           "url": "https://raw.githubusercontent.com/SnowwhiteOakheart/otakusoul-data/main/avatars/vrm/Snowwhite%20Oakheart.vrm",
-          "sha256": "36b0a2760c5554c208a78a9bea21ac9a152c061393a5a0a67b97c09c6d215ed8",
-          "size_bytes": 17877924
+          "sha256": "258c3f70cd0e172e1cbbf8106b2d5caee9dfcc22d3f50e0bafd243437d02a2e8",
+          "replaces_sha256": "36b0a2760c5554c208a78a9bea21ac9a152c061393a5a0a67b97c09c6d215ed8",
+          "size_bytes": 17895936
         }
       ],
       "description": {

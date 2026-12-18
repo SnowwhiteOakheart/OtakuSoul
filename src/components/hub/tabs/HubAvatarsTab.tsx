@@ -12,6 +12,7 @@ import type { HubAvatar } from '../../../types/generated/HubAvatar';
 import { MotionPackOffer } from '../../avatars/MotionPackOffer';
 import { MotionPacks } from '../../settings/MotionPacks';
 import { AccessoryShelf } from '../AccessoryShelf';
+import { forgetAvatar } from '../../avatar/avatarCache';
 
 type Kind = 'vrm' | 'live2d';
 const KINDS: Kind[] = ['vrm', 'live2d'];
@@ -85,6 +86,7 @@ export const HubAvatarsTab = () => {
   /** Loads the figure (again a no-op when it is there) and returns what to select. */
   const fetchFigure = async (card: AvatarCard): Promise<{ kind: Kind; path: string }> => {
     const installed = await api.downloadHubAvatar(card.id);
+    if (card.kind === 'vrm' && !card.installed) forgetAvatar(installed.path);
     const store = useAppStore.getState();
     await (card.kind === 'live2d' ? store.refreshLive2dModels() : store.refreshVrmModels());
     return { kind: card.kind, path: installed.path };

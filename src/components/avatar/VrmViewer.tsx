@@ -55,6 +55,7 @@ import { HangRig, isSkirtJoint } from './petHang';
 import { GaitMeter } from './gait';
 import type { Hang, Recover } from './hangTimeline';
 import { useAvatarMotions } from './useAvatarMotions';
+import { createWingIdle } from './wingIdle';
 
 export interface AvatarViewerProps {
   modelPath: string;
@@ -289,6 +290,7 @@ export const VrmViewer = ({
     const loader = new GLTFLoader();
     loader.register((parser) => new VRMLoaderPlugin(parser));
 
+    let wingIdle: ReturnType<typeof createWingIdle> = null;
     const loadModel = async () => {
       if (!modelPath.trim()) {
         setLoading(false);
@@ -341,6 +343,7 @@ export const VrmViewer = ({
         setLoadedVrm(loaded);
 
         loaded.scene.updateMatrixWorld(true);
+        wingIdle = createWingIdle(loaded.scene);
         const head = loaded.humanoid.getRawBoneNode('head');
         modelHeight = new THREE.Box3().setFromObject(loaded.scene).max.y;
         hipsRestY = loaded.humanoid.getNormalizedBoneNode('hips')?.position.y ?? null;
@@ -1188,7 +1191,15 @@ export const VrmViewer = ({
         );
       }
 
-      // C. Spring bones (hair, cloth) and expressions.
+      // Drive the wing roots before VRM spring physics so the outer feathers follow.
+      if (wingIdle) {
+        const idle = !loopRef.current && !seatRef.current && !hangRef.current && !recoverRef.current
+          && !eatRef.current && !isSpeakingRef.current && !audioPlayer.isPlaying() && !motionPlayer?.isPlayingGesture;
+        const flapping = wingIdle.update(delta, idle);
+        if (container.hasAttribute('data-wing-flap') !== flapping) {
+          container.toggleAttribute('data-wing-flap', flapping);
+        }
+      }
       model.update(delta);
     });
 
@@ -1207,6 +1218,8 @@ export const VrmViewer = ({
       }
       // Back to the cache in its loaded pose, for the next viewer of this model.
       hangRig?.reset();
+      wingIdle?.reset();
+      container.removeAttribute('data-wing-flap');
       if (vrm) releaseAvatar(vrm);
       setLoadedVrm(null);
       setPlayingGesture('');

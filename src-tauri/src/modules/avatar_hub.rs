@@ -55,6 +55,9 @@ struct RegistryFile {
     url: String,
     sha256: String,
     size_bytes: u64,
+    /// A known unmodified older distribution that can be replaced at the same path.
+    #[serde(default)]
+    replaces_sha256: Option<String>,
 }
 
 /// An avatar as the hub shows it.
@@ -109,6 +112,9 @@ fn valid_avatar(a: &RegistryAvatar) -> bool {
         safe_relative(&f.path)
             && f.url.starts_with("https://")
             && valid_sha(&f.sha256)
+            && f.replaces_sha256
+                .as_ref()
+                .is_none_or(|sha| valid_sha(sha) && sha != &f.sha256)
             && f.size_bytes > 0
     });
     let loadable = !a.files.is_empty() && a.files.iter().any(|f| f.path == a.entry);
@@ -179,6 +185,14 @@ fn kind_dir(data_dir: &Path, kind: &str) -> PathBuf {
     }
 }
 
+fn file_is_current(file: &RegistryFile, target: &Path) -> bool {
+    target.is_file()
+        && !file
+            .replaces_sha256
+            .as_ref()
+            .is_some_and(|old| fs::read(target).is_ok_and(|bytes| sha256_hex(&bytes) == *old))
+}
+
 fn describe(a: &RegistryAvatar, lang: &str, data_dir: &Path) -> HubAvatar {
     let description = [lang, "en", "de"]
         .iter()
@@ -205,7 +219,7 @@ fn describe(a: &RegistryAvatar, lang: &str, data_dir: &Path) -> HubAvatar {
         installed: downloadable
             && a.files
                 .iter()
-                .all(|f| join_relative(&dir, &f.path).is_file()),
+                .all(|f| file_is_current(f, &join_relative(&dir, &f.path))),
         nsfw: a.nsfw,
     }
 }
@@ -264,7 +278,7 @@ pub async fn download_hub_avatar(avatar_id: &str) -> Result<HubAvatarInstalled, 
         .map_err(|e| crate::err!("backend.common.httpClient", error = e))?;
     for file in &avatar.files {
         let target = join_relative(&dir, &file.path);
-        if target.is_file() {
+        if file_is_current(file, &target) {
             continue;
         }
         info!("Lade Avatar-Datei herunter: {} von {}", file.path, file.url);
@@ -289,6 +303,10 @@ pub async fn download_hub_avatar(avatar_id: &str) -> Result<HubAvatarInstalled, 
         if let Some(parent) = target.parent() {
             fs::create_dir_all(parent)
                 .map_err(|e| crate::err!("backend.common.dirCreate", error = e))?;
+        }
+        // Preserve an existing custom copy if it appeared while the download was in flight.
+        if file_is_current(file, &target) {
+            continue;
         }
         let partial = target.with_extension("part");
         fs::write(&partial, &bytes)
@@ -441,6 +459,29 @@ mod tests {
                 .collect::<Vec<_>>(),
             ["ok"]
         );
+    }
+
+    #[test]
+    fn a_known_stock_avatar_can_be_replaced_but_a_custom_copy_is_current() {
+        let dir =
+            std::env::temp_dir().join(format!("otakusoul-avatar-upgrade-{}", std::process::id()));
+        fs::create_dir_all(&dir).unwrap();
+        let target = dir.join("avatar.vrm");
+        let file = RegistryFile {
+            path: "avatar.vrm".into(),
+            url: "https://example.com/avatar.vrm".into(),
+            sha256: sha256_hex(b"new"),
+            size_bytes: 3,
+            replaces_sha256: Some(sha256_hex(b"old")),
+        };
+        assert!(!file_is_current(&file, &target));
+        fs::write(&target, b"old").unwrap();
+        assert!(!file_is_current(&file, &target));
+        fs::write(&target, b"new").unwrap();
+        assert!(file_is_current(&file, &target));
+        fs::write(&target, b"custom").unwrap();
+        assert!(file_is_current(&file, &target));
+        fs::remove_dir_all(dir).unwrap();
     }
 
     #[test]
