@@ -1,5 +1,5 @@
 {
-  "version": 1,
+  "version": 2,
   "items": [
     {
       "id": "halo",
@@ -72,6 +72,96 @@
       "url": "https://raw.githubusercontent.com/SnowwhiteOakheart/otakusoul-data/main/avatars/accessories/round_glasses.glb",
       "sha256": "520242140a1f58364c98803cd13ec04c2cfddbaea6cfa16b1a2ef74657fe6c22",
       "size_bytes": 98112
+    },
+    {
+      "id": "bunny-ears",
+      "name": {
+        "de": "Hasenohren",
+        "en": "Bunny ears",
+        "ru": "Кроличьи ушки",
+        "ja": "うさ耳"
+      },
+      "author": "OtakuSoul",
+      "license": "CC0 1.0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "source_url": "https://github.com/SnowwhiteOakheart/otakusoul-data/blob/main/tools/make_accessories.py",
+      "anchor": "head",
+      "file": "bunny_ears.glb",
+      "url": "https://raw.githubusercontent.com/SnowwhiteOakheart/otakusoul-data/main/avatars/accessories/bunny_ears.glb",
+      "sha256": "2b59e1722ff12ed409baf7fde69f58fa1e5656c057f6bd66fc2111aba7543779",
+      "size_bytes": 152704
+    },
+    {
+      "id": "crown",
+      "name": {
+        "de": "Krone",
+        "en": "Crown",
+        "ru": "Корона",
+        "ja": "王冠"
+      },
+      "author": "OtakuSoul",
+      "license": "CC0 1.0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "source_url": "https://github.com/SnowwhiteOakheart/otakusoul-data/blob/main/tools/make_accessories.py",
+      "anchor": "head",
+      "file": "crown.glb",
+      "url": "https://raw.githubusercontent.com/SnowwhiteOakheart/otakusoul-data/main/avatars/accessories/crown.glb",
+      "sha256": "d75a90ed34aae19aba1c32346fe62c6bf27ed65cc774c7d6bb5339d849eef823",
+      "size_bytes": 171132
+    },
+    {
+      "id": "horns",
+      "name": {
+        "de": "Teufelshörner",
+        "en": "Little horns",
+        "ru": "Рожки",
+        "ja": "小さな角"
+      },
+      "author": "OtakuSoul",
+      "license": "CC0 1.0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "source_url": "https://github.com/SnowwhiteOakheart/otakusoul-data/blob/main/tools/make_accessories.py",
+      "anchor": "head",
+      "file": "horns.glb",
+      "url": "https://raw.githubusercontent.com/SnowwhiteOakheart/otakusoul-data/main/avatars/accessories/horns.glb",
+      "sha256": "00ca32500a1e5b1b40746c69ca7960f68a9d97ab0f2b9365e8d5ee20da0dc177",
+      "size_bytes": 58096
+    },
+    {
+      "id": "ribbon",
+      "name": {
+        "de": "Haarschleife",
+        "en": "Hair bow",
+        "ru": "Бант",
+        "ja": "大きなリボン"
+      },
+      "author": "OtakuSoul",
+      "license": "CC0 1.0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "source_url": "https://github.com/SnowwhiteOakheart/otakusoul-data/blob/main/tools/make_accessories.py",
+      "anchor": "head",
+      "file": "ribbon.glb",
+      "url": "https://raw.githubusercontent.com/SnowwhiteOakheart/otakusoul-data/main/avatars/accessories/ribbon.glb",
+      "sha256": "8835679b280338ce913d4d6258c17aca7a0c26c56a13ec3c246bdf86c8d39c6c",
+      "size_bytes": 85544
+    },
+    {
+      "id": "flower-crown",
+      "name": {
+        "de": "Blumenkranz",
+        "en": "Flower crown",
+        "ru": "Венок из цветов",
+        "ja": "花かんむり"
+      },
+      "author": "OtakuSoul",
+      "license": "CC0 1.0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "source_url": "https://github.com/SnowwhiteOakheart/otakusoul-data/blob/main/tools/make_accessories.py",
+      "anchor": "head",
+      "file": "flower_crown.glb",
+      "url": "https://raw.githubusercontent.com/SnowwhiteOakheart/otakusoul-data/main/avatars/accessories/flower_crown.glb",
+      "sha256": "f3c8227c6c9be6d74808a3fcb21825130c6679d4d2a945545adedb6c744d6c56",
+      "size_bytes": 647104
     }
   ]
 }

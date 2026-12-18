@@ -23,7 +23,7 @@ try {
   await browser.$('textarea[aria-label="Nachricht"]').waitForDisplayed({ timeout: 30_000 });
   // The accessories, as the hub would load them.
   const catalog = await invoke('get_accessories', { lang: 'de' });
-  assert.ok(catalog.length >= 4, 'Zubehör-Katalog fehlt');
+  assert.ok(catalog.length >= 9, 'Zubehör-Katalog fehlt');
   const target = path.join(home, 'data', 'accessories');
   mkdirSync(target, { recursive: true });
   if (existsSync(local)) {
@@ -99,7 +99,7 @@ try {
   await fit.scrollIntoView();
   await browser.pause(1000);
   await browser.saveScreenshot(path.join(screenshotDir, '118-manager-accessory-fit.png'));
-  const looks = [['halo', 'round-glasses'], ['cat-ears'], ['witch-hat']];
+  const looks = [['halo', 'round-glasses'], ['cat-ears'], ['witch-hat'], ['bunny-ears'], ['crown'], ['horns', 'ribbon'], ['flower-crown']];
   // Each figure wears its look (stored per model, as the pet menu does).
   await browser.execute((key, value) => localStorage.setItem(key, value), 'otakusoul.desktopPetAccessories',
     JSON.stringify(Object.fromEntries(imported.map((m, i) => [m.path, looks[i % looks.length]]))));
