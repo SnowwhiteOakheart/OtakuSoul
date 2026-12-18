@@ -194,7 +194,7 @@ export const HubView = () => {
                 <Icon className={`w-3.5 h-3.5 ${iconClass}`} />
                 <span>{translate ? t(label as TranslationKey) : label}</span>
                 {count === null ? (
-                  <span className="px-1.5 rounded-full bg-cyan-950/60 text-cyan-400 border border-cyan-800/40 text-[11px] font-mono">
+                  <span className="px-1.5 rounded-full bg-cyan-950/60 text-cyan-300 border border-cyan-800/40 text-[11px] font-mono">
                     {t('hub.online')}
                   </span>
                 ) : (

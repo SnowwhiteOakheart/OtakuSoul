@@ -1,5 +1,4 @@
-// Contrast of visible text in every theme, dark and light: start page, chat, story gallery,
-// characters and settings. Each text is measured against the background actually behind it
+// Contrast of visible text in every theme, dark and light, in every view of the navigation. Each text is measured against the background actually behind it
 // (semi-transparent layers composited); WCAG AA asks for 4.5:1, 3:1 for large text.
 // Usage: `xvfb-run -a node e2e/contrast.mjs` (fails when a theme has texts below the limit).
 import assert from 'node:assert/strict';
@@ -8,8 +7,8 @@ import { launch, screenshotDir } from './harness.mjs';
 
 const THEMES = ['obsidian', 'cyberpunk', 'sakura', 'midnight', 'emerald'];
 const MODES = ['dark', 'light'];
-// Ctrl+number follows the sidebar order; the settings open with Ctrl+, .
-const VIEWS = [['Start', 1], ['Chat', 2], ['Geschichten', 3], ['Charaktere', 5], ['Avatare', 6], ['Song-Studio', 9], ['Bild-Studio', null], ['Einstellungen', ',']];
+// Views by their name in the navigation (a number would silently mean another view once an entry is added).
+const VIEWS = ['Start', 'Chat', 'Stage', 'Spiele', 'Companion', 'Charaktere', 'Avatare', 'Lorebooks', 'Hub', 'Song-Studio', 'Bild-Studio', 'Einstellungen'];
 
 /** Runs in the page: texts below the WCAG limit as {text, ratio, fg, bg, where}. */
 function lowContrast() {
@@ -99,29 +98,29 @@ const failures = [];
 try {
   await browser.$('[data-home]').waitForDisplayed({ timeout: 30_000 });
   await browser.setWindowSize(1400, 900);
-  for (const theme of THEMES) {
-    for (const mode of MODES) {
-      await browser.execute((t, m) => {
-        document.documentElement.dataset.theme = t;
-        document.documentElement.dataset.colorMode = m;
-      }, theme, mode);
-      for (const [view, key] of VIEWS) {
-        if (key === null) {
-          // Views past Ctrl+9 open from the sidebar.
-          await browser.execute((el) => el.click(), await browser.$(`button=${view}`));
-        } else {
-          await browser.execute((k) => window.dispatchEvent(new KeyboardEvent('keydown', { key: String(k), ctrlKey: true })), key);
-        }
-        await browser.pause(700);
-        const found = await browser.execute(lowContrast);
-        for (const f of found) failures.push({ theme, mode, view, ...f });
-        if (view === 'Geschichten' || view === 'Charaktere') {
-          await browser.saveScreenshot(path.join(screenshotDir, `contrast-${theme}-${mode}-${view === 'Geschichten' ? 'stories' : 'characters'}.png`));
+  for (const view of VIEWS) {
+    const opened = await browser.execute((name) => {
+      const entry = [...document.querySelectorAll('nav button')].find((b) => b.textContent.trim() === name);
+      entry?.click();
+      return !!entry;
+    }, view);
+    assert.ok(opened, `Navigation ohne „${view}“`);
+    await browser.pause(700);
+    for (const theme of THEMES) {
+      for (const mode of MODES) {
+        await browser.execute((t, m) => {
+          document.documentElement.dataset.theme = t;
+          document.documentElement.dataset.colorMode = m;
+        }, theme, mode);
+        // Colour transitions of buttons must be over before measuring.
+        await browser.pause(350);
+        for (const f of await browser.execute(lowContrast)) failures.push({ theme, mode, view, ...f });
+        if (view === 'Stage' || view === 'Charaktere') {
+          await browser.saveScreenshot(path.join(screenshotDir, `contrast-${theme}-${mode}-${view === 'Stage' ? 'stories' : 'characters'}.png`));
         }
       }
-      const count = failures.filter((f) => f.theme === theme && f.mode === mode).length;
-      console.log(`${theme}/${mode}: ${count} Texte unter WCAG AA`);
     }
+    console.log(`${view}: ${failures.filter((f) => f.view === view).length} Texte unter WCAG AA`);
   }
 } finally {
   await close();

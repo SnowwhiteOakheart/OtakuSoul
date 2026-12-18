@@ -6,6 +6,11 @@
 
 - Navigationsleiste mit Beschriftung: Sie klappt auf, wenn Du mit der Maus darüberfährst, und zeigt die Namen aller Bereiche. Über die kleine Nadel heftest Du sie dauerhaft an. Wer sie lieber klein wie bisher hat, stellt das unter Einstellungen → Allgemein → „Navigationsleiste“ ein. Im Stil Pop stehen die Namen angeheftet unter den Symbolen, beim Darüberfahren klappt eine Übersicht unter der Leiste auf.
 
+### Behoben
+
+- Länderkette: Die Figur eröffnet nicht mehr mit einem Land, auf das es keine Antwort gibt (etwa „Uruguay“). Bisher hattest Du dann verloren, bevor Du dran warst.
+- Besser lesbar: GPU-Temperatur und „Werkzeug ausführen“ im Companion, die Freigabe-Schaltfläche und „Online“ im Hub haben jetzt genug Kontrast.
+
 ## [0.8.3]
 
 ### Neu

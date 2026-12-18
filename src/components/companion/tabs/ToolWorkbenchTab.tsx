@@ -193,7 +193,7 @@ export const ToolWorkbenchTab: React.FC = () => {
 
             <button
               type="submit"
-              className="w-full py-2.5 rounded-xl bg-linear-to-r from-emerald-600 to-cyan-600 hover:from-emerald-500 hover:to-cyan-500 text-white text-xs font-bold shadow-lg shadow-emerald-950/40 transition flex items-center justify-center gap-1.5 active:scale-95"
+              className="w-full py-2.5 rounded-xl bg-linear-to-r from-emerald-700 to-cyan-700 hover:from-emerald-600 hover:to-cyan-600 text-white text-xs font-bold shadow-lg shadow-emerald-950/40 transition flex items-center justify-center gap-1.5 active:scale-95"
             >
               <Play className="w-3.5 h-3.5 fill-white" />
               {t('comp.runTool')}
@@ -285,7 +285,7 @@ export const ToolWorkbenchTab: React.FC = () => {
                 <span className="text-slate-100 font-bold text-sm">
                   {environmentSnapshot.gpu_name || 'NVIDIA GPU'}
                 </span>
-                <span className="text-[11px] text-emerald-400 block">
+                <span className="text-[11px] text-emerald-300 block">
                   {environmentSnapshot.gpu_temp_c ? `${environmentSnapshot.gpu_temp_c}°C` : t('comp.active')} • VRAM {environmentSnapshot.gpu_vram_used_mb || 0}MB
                 </span>
               </div>

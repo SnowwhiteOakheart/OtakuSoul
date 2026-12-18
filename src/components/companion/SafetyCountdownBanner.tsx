@@ -149,7 +149,7 @@ const SafetyCountdown = ({ pendingCall, totalSeconds, resolveToolCall, sessionOf
             <button
               onClick={() => resolveToolCall(pendingCall.id, true)}
               data-safety-approve
-              className="px-4 py-1.5 rounded-xl bg-linear-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white text-xs font-bold shadow-lg shadow-emerald-950/40 transition flex items-center gap-1.5 active:scale-95"
+              className="px-4 py-1.5 rounded-xl bg-linear-to-r from-emerald-700 to-teal-700 hover:from-emerald-600 hover:to-teal-600 text-white text-xs font-bold shadow-lg shadow-emerald-950/40 transition flex items-center gap-1.5 active:scale-95"
             >
               <Check className="w-3.5 h-3.5" />
               {t('safety.approve', { seconds: secondsRemaining })}
