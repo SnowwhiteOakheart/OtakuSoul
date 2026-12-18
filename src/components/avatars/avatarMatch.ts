@@ -84,8 +84,9 @@ export const resolveVrmPath = (
     !!path && (!isVroidPath(path) || (vroidAllowedFor(character) && scanned.some((vrm) => vrm.path === path)));
   if (allowed(resolvedOwn)) return resolvedOwn;
   if (allowed(activeVrmPath)) return activeVrmPath;
-  // The default is a VRoid model that is not here (signed out): another model stands in.
-  if (isVroidPath(activeVrmPath)) return scanned.find((vrm) => !isVroidPath(vrm.path))?.path ?? '';
+  // The character's own model or the default is a VRoid model that is not here (signed out, or
+  // not allowed for this character): another model stands in instead of an empty stage.
+  if (isVroidPath(own) || isVroidPath(activeVrmPath)) return scanned.find((vrm) => !isVroidPath(vrm.path))?.path ?? '';
   return '';
 };
 

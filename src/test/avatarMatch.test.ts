@@ -35,4 +35,10 @@ describe('a VRoid Hub model', () => {
     expect(resolveVrmPath(character(''), [], 'vroid:7')).toBe('');
     expect(resolveVrmPath(character('vroid:7'), [], null)).toBe('');
   });
+
+  it('as a character’s own model gets a stand-in once signed out', () => {
+    expect(resolveVrmPath(character('vroid:7'), at('/x/A.vrm'), null)).toBe('/x/A.vrm');
+    expect(resolveVrmPath(character('vroid:7'), at('vroid:8', '/x/B.vrm'), null)).toBe('/x/B.vrm');
+    expect(resolveVrmPath(character('vroid:7'), at('/x/A.vrm', '/x/B.vrm'), '/x/B.vrm')).toBe('/x/B.vrm');
+  });
 });
