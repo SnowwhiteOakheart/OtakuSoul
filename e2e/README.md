@@ -57,7 +57,7 @@ Die Suite umfasst über 90 spezialisierte Testmodule:
    - `avatar-library.mjs`, `avatar-manager.mjs`, `avatar-missing-vrm.mjs`: Avatar-Bibliothek, Manager und Hinweis auf ein fehlendes Karten-Modell.
 
 6. **Stimme, Bildgenerierung, Modelle & Begleiter:**
-   - `voice-effects.mjs`, `voice-clone-trim.mjs`, `voice-mic-check.mjs`, `voice-barge-in.mjs`, `voice-gallery.mjs`: Audioeffekte, Wellenform-Zuschnitt für Stimmklone, Audio-Prüfstand, Ins-Wort-Fallen im Sprachanruf und Stimmgalerie.
+   - `voice-effects.mjs`, `voice-clone-trim.mjs`, `voice-mic-check.mjs`, `voice-barge-in.mjs`, `voice-call-look.mjs`, `voice-gallery.mjs`: Audioeffekte, Wellenform-Zuschnitt für Stimmklone, Audio-Prüfstand, Ins-Wort-Fallen und Blick (Fenster/Webcam) im Sprachanruf und Stimmgalerie.
    - `image-loras.mjs`: Modellfamilien-Zuordnung lokaler Bild-LoRAs.
    - `chat-loras.mjs`: LoRA-Adapter fürs Chat-Modell (Katalog je Modell, „Meine Modelle“, Startseite, 18+-Sperre, Stärke).
    - `llm-benchmark.mjs`: Geschwindigkeitstest des Chat-Modells (gespeicherte Ergebnisse, Verlauf, Sperre ohne Modell).

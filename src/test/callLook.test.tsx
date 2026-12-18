@@ -37,6 +37,18 @@ describe('look in a voice call', () => {
     await waitFor(() => expect(result.current.state).toBeNull());
   });
 
+  it('says why when the reply to the picture failed', async () => {
+    answer([{ call_id: 'call_1', success: true, output: '' }]);
+    const { result } = renderHook(() => useCallLook());
+    await act(() => result.current.show({ id: 7, title: 'Editor' }));
+    let look: ReturnType<typeof result.current.take>;
+    act(() => { look = result.current.take(); });
+    useAppStore.setState({ activeChatId: 'c', generationFailure: { chatId: 'c', message: 'Kein Bild', kind: 'send', messageId: 'm' } });
+    act(() => result.current.release(look!));
+    expect(result.current.state).toBeNull();
+    expect(result.current.trouble).toBe('Kein Bild');
+  });
+
   it('gives nothing after a refusal', async () => {
     answer([{ call_id: 'call_1', success: false, output: 'abgelehnt' }]);
     const { result } = renderHook(() => useCallLook());

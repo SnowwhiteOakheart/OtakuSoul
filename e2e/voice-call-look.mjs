@@ -2,9 +2,16 @@
 // question is reachable above the call view, the photo goes with the next sentence only, it can be
 // taken back, and it is never stored. Microphone and camera are faked.
 import assert from 'node:assert/strict';
+import { spawn } from 'node:child_process';
 import { existsSync, readdirSync } from 'node:fs';
 import path from 'node:path';
 import { launch, screenshotDir } from './harness.mjs';
+
+// Windows: a plain orange window of another program, to be shown in the call.
+const ORANGE = [230, 120, 20];
+const shownWindow = process.platform === 'win32'
+  ? spawn('powershell', ['-NoProfile', '-Command', `Add-Type -AssemblyName System.Windows.Forms,System.Drawing; $f = New-Object Windows.Forms.Form; $f.Text = 'E2E-Blick'; $f.Width = 500; $f.Height = 400; $f.BackColor = [Drawing.Color]::FromArgb(${ORANGE}); [Windows.Forms.Application]::Run($f)`], { stdio: 'ignore' })
+  : null;
 
 const { browser, mock, home, close } = await launch();
 // oxlint-disable-next-line no-underscore-dangle -- Tauri IPC in a disposable profile
@@ -136,7 +143,34 @@ try {
   await click('[data-call-look-drop]');
   assert.equal(pictureOf(await say()), undefined, 'Zurückgenommenes Foto geht mit');
 
-  // 5. Nothing of it was stored.
+  // 5. A window of another program, although the call lies in front; chosen in the small dock.
+  if (shownWindow) {
+    await click('[data-call-minimize]');
+    await click('[data-call-look-toggle]');
+    await browser.$('[data-call-look-window="E2E-Blick"]').waitForExist({ timeout: 10_000, timeoutMsg: 'Testfenster wird nicht angeboten' });
+    // For the eye, without the titles of the windows really open here.
+    await browser.execute(() => document.querySelectorAll('[data-call-look-window] span').forEach((el, i) => { el.textContent = `Fenster ${i + 1}`; }));
+    await browser.saveScreenshot(path.join(screenshotDir, '120-anruf-blick-dock.png'));
+    await click('[data-call-look-window="E2E-Blick"]');
+    await click('[data-safety-approve]');
+    await phase('ready');
+    const url = pictureOf(await say());
+    assert.match(url ?? '', /^data:image\/jpeg;base64,/, 'Fenster geht nicht mit');
+    const [width, height, ...middle] = await browser.execute(async (src) => {
+      const img = new Image();
+      img.src = src;
+      await img.decode();
+      const canvas = Object.assign(document.createElement('canvas'), { width: img.naturalWidth, height: img.naturalHeight });
+      const context = canvas.getContext('2d');
+      context.drawImage(img, 0, 0);
+      return [canvas.width, canvas.height, ...context.getImageData(canvas.width / 2, canvas.height / 2, 1, 1).data.slice(0, 3)];
+    }, url);
+    assert.ok(width > 300 && height > 200, `Bild ist ${width}×${height}`);
+    assert.ok(ORANGE.every((c, i) => Math.abs(c - middle[i]) < 25), `Nicht das gewählte Fenster: ${middle}`);
+    assert.match(JSON.stringify(mock.stats.lastChatMessages), /shows you a window/);
+  }
+
+  // 6. Nothing of it was stored.
   const stored = path.join(home, 'data', 'attachments');
   const files = existsSync(stored) ? readdirSync(stored, { recursive: true }).filter((f) => /\.(jpg|png)$/.test(String(f))) : [];
   assert.deepEqual(files, [], 'Bild auf der Platte');
@@ -145,5 +179,6 @@ try {
   console.log(`Fenster zur Auswahl: ${offered.length}`);
   console.log('Blick im Anruf: Foto erst nach dem Ja, einmal mit dem nächsten Satz, zurücknehmbar, nie gespeichert.');
 } finally {
+  shownWindow?.kill();
   await close();
 }

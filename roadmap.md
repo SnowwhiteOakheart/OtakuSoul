@@ -201,7 +201,7 @@ zugänglicher oder verlässlicher, und was stärkt den Kern (Pet, Gedächtnis, P
   Rückfrage, nie gespeichert; E2E mit künstlicher Kamera) – *nicht mit echter Kamera geprüft* (Berechtigungsabfrage
   von WebView2 im kleinen Pet-Fenster, WebKitGTK unter Linux). Blick im Sprachanruf gebaut (18.12.2026:
   ein Fenster oder ein Webcam-Foto je Klick, nach Freigabe einmal mit dem nächsten Satz, nie gespeichert; E2E mit
-  künstlichem Mikrofon und künstlicher Kamera) – *nicht unter echten Bedingungen geprüft* (echte Kamera, echtes Fenster,
+  künstlichem Mikrofon, künstlicher Kamera und echtem Testfenster unter Windows) – *nicht unter echten Bedingungen geprüft* (echte Kamera, Linux,
   echtes sehendes Modell). Offen: laufender Blick ohne Klick (bewusst nicht gebaut), Wayland/macOS.
 
 ## D. Plattformen & Technik – nur mit Hardware oder bei Gelegenheit

@@ -122,6 +122,7 @@ export function useCallLook(): CallLook {
   const take = () => {
     const look = ready.current ?? undefined;
     ready.current = null;
+    setTrouble('');
     if (look) setState((now) => now && { ...now, phase: 'seeing' });
     return look;
   };
@@ -129,6 +130,9 @@ export function useCallLook(): CallLook {
   const release = (look: ChatLook) => {
     forget(look.callId);
     setState((now) => (now?.phase === 'seeing' ? null : now));
+    // The chat's own error message lies behind the call view.
+    const { generationFailure, activeChatId } = useAppStore.getState();
+    if (generationFailure && generationFailure.chatId === activeChatId) setTrouble(generationFailure.message);
   };
 
   // Leaving the chat view ends the call: nothing stays behind.
