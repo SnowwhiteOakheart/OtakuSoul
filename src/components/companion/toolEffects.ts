@@ -5,6 +5,7 @@ export type ToolEffect =
   | 'network'
   | 'readsSystem'
   | 'readsScreen'
+  | 'readsCamera'
   | 'readsClipboard'
   | 'controlsDesktop'
   | 'external';
@@ -18,6 +19,7 @@ const EFFECTS: Record<string, ToolEffect[]> = {
   system_health_report: ['readsSystem'],
   get_environment_snapshot: ['readsSystem'],
   take_screenshot: ['readsScreen'],
+  webcam_photo: ['readsCamera'],
   read_clipboard: ['readsClipboard'],
   media_control: ['controlsDesktop'],
   app_control: ['controlsDesktop'],

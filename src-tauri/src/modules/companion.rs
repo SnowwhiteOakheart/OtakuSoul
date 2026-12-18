@@ -18,6 +18,19 @@ fn current_timestamp() -> u64 {
 
 /// Only explicitly reviewed internal tools may skip confirmation. External MCP tools,
 /// unknown tools and access to sensitive desktop contents require user approval.
+/// The pet's look through the webcam: the photo is taken in the pet window on the user's click
+/// and only goes on after an explicit yes (`request_webcam`).
+pub const WEBCAM_TOOL: &str = "webcam_photo";
+/// A webcam photo is a downscaled JPEG; anything much bigger is not one of ours.
+const WEBCAM_MAX_CHARS: usize = 3 * 1024 * 1024;
+
+fn webcam_photo_ok(photo: &str) -> bool {
+    photo.len() <= WEBCAM_MAX_CHARS
+        && ["data:image/jpeg;base64,", "data:image/png;base64,"]
+            .iter()
+            .any(|head| photo.starts_with(head) && photo.len() > head.len())
+}
+
 fn tool_allows_auto_approval(tool_name: &str) -> bool {
     matches!(
         tool_name,
@@ -404,6 +417,9 @@ pub struct CompanionEngine {
     /// The last approved screenshot (tool call id, PNG `data:` URL) until the pet's remark takes
     /// it (`take_screen`); only in memory, the newest replaces an older one.
     last_screen: parking_lot::Mutex<Option<(String, String)>>,
+    /// The webcam photo waiting for the user's answer: its call and the JPEG `data:` URL. Only
+    /// in memory; a newer photo replaces it, a refusal drops it.
+    pending_webcam: parking_lot::Mutex<Option<(String, String)>>,
 }
 
 impl Default for CompanionEngine {
@@ -441,6 +457,7 @@ impl CompanionEngine {
             mcp_manager,
             screen_granted: std::sync::atomic::AtomicBool::new(false),
             last_screen: parking_lot::Mutex::new(None),
+            pending_webcam: parking_lot::Mutex::new(None),
         }
     }
 
@@ -537,6 +554,48 @@ impl CompanionEngine {
                     .load(std::sync::atomic::Ordering::SeqCst))
     }
 
+    /// The pet took one webcam photo on the user's click: it waits for an explicit yes (never
+    /// approved on its own, not even "for this session"). The photo is checked to be a small
+    /// JPEG or PNG `data:` URL.
+    pub fn request_webcam(&self, photo: String) -> Result<ToolCallRequest, String> {
+        if !webcam_photo_ok(&photo) {
+            return Err(crate::err!("backend.pet.noWebcam"));
+        }
+        let call_id = format!("call_{}_{}", current_timestamp(), rand::random::<u16>());
+        let request = ToolCallRequest {
+            id: call_id.clone(),
+            tool_name: WEBCAM_TOOL.to_string(),
+            arguments: serde_json::json!({}),
+            requires_confirmation: true,
+            status: "pending".to_string(),
+            created_at: current_timestamp(),
+        };
+        let replaced = self.pending_webcam.lock().replace((call_id, photo));
+        let mut st = self.state.write();
+        // Only one photo waits: an older request goes with its picture.
+        if let Some((old, _)) = replaced {
+            st.pending_tool_calls.retain(|c| c.id != old);
+        }
+        st.pending_tool_calls.push(request.clone());
+        Ok(request)
+    }
+
+    /// The waiting webcam photo of this call, to show it in the approval (stays waiting).
+    pub fn peek_webcam(&self, call_id: &str) -> Option<String> {
+        self.pending_webcam
+            .lock()
+            .as_ref()
+            .filter(|(id, _)| id == call_id)
+            .map(|(_, url)| url.clone())
+    }
+
+    fn drop_webcam(&self, call_id: &str) {
+        let mut pending = self.pending_webcam.lock();
+        if pending.as_ref().is_some_and(|(id, _)| id == call_id) {
+            *pending = None;
+        }
+    }
+
     /// The screenshot of this approved tool call, once (it is forgotten when taken).
     pub fn take_screen(&self, call_id: &str) -> Option<String> {
         let mut last = self.last_screen.lock();
@@ -579,6 +638,7 @@ impl CompanionEngine {
             req_opt.ok_or_else(|| crate::err!("backend.companion.noPendingCall", id = call_id))?;
 
         if !approved {
+            self.drop_webcam(call_id);
             let result = ToolExecutionResult {
                 call_id: call_id.to_string(),
                 tool_name: req.tool_name,
@@ -715,6 +775,32 @@ impl CompanionEngine {
                             )
                         })
                         .unwrap_or_else(|e| e),
+                    executed_at: now,
+                }
+            }
+            WEBCAM_TOOL => {
+                // Approved: the photo the user saw goes where the pet's look picks it up.
+                let photo = {
+                    let mut pending = self.pending_webcam.lock();
+                    if pending.as_ref().is_some_and(|(id, _)| id == call_id) {
+                        pending.take().map(|(_, url)| url)
+                    } else {
+                        None
+                    }
+                };
+                let success = photo.is_some();
+                if let Some(url) = photo {
+                    *self.last_screen.lock() = Some((call_id.to_string(), url));
+                }
+                ToolExecutionResult {
+                    call_id: call_id.to_string(),
+                    tool_name: tool_name.to_string(),
+                    success,
+                    output: if success {
+                        "[Webcam photo approved]".to_string()
+                    } else {
+                        "Kein Webcam-Foto zu dieser Anfrage.".to_string()
+                    },
                     executed_at: now,
                 }
             }
@@ -893,6 +979,56 @@ mod tests {
         }
 
         assert!(tool_allows_auto_approval("set_timer"));
+    }
+
+    #[test]
+    fn a_webcam_photo_always_asks_and_goes_on_only_when_approved() {
+        let engine = CompanionEngine::new();
+        assert!(
+            engine
+                .request_webcam("data:text/html;base64,AA".into())
+                .is_err()
+        );
+        assert!(
+            engine
+                .request_webcam("data:image/jpeg;base64,".into())
+                .is_err()
+        );
+        let photo = "data:image/jpeg;base64,/9j/AA".to_string();
+        // Even with safe tools approved on their own it waits for the user.
+        let mut settings = engine.get_state().settings;
+        settings.auto_approve_safe_tools = true;
+        engine.update_settings(settings);
+        let first = engine.request_webcam(photo.clone()).unwrap();
+        assert!(first.requires_confirmation);
+        assert!(!tool_allows_auto_approval(WEBCAM_TOOL));
+        assert_eq!(
+            engine.peek_webcam(&first.id).as_deref(),
+            Some(photo.as_str())
+        );
+        // A newer photo replaces the older one and its request.
+        let second = engine.request_webcam(photo.clone()).unwrap();
+        assert_eq!(engine.peek_webcam(&first.id), None);
+        let pending = engine.get_state().pending_tool_calls;
+        assert!(pending.iter().all(|c| c.id != first.id));
+        // Refused: the photo is gone.
+        engine.resolve_tool_call(&second.id, false).unwrap();
+        assert_eq!(engine.peek_webcam(&second.id), None);
+        assert_eq!(engine.take_screen(&second.id), None);
+        // Approved: handed to the pet's look once.
+        let third = engine.request_webcam(photo.clone()).unwrap();
+        assert!(engine.resolve_tool_call(&third.id, true).unwrap().success);
+        assert_eq!(engine.peek_webcam(&third.id), None);
+        assert_eq!(
+            engine.take_screen(&third.id).as_deref(),
+            Some(photo.as_str())
+        );
+        // The plain tool call without a photo of its own finds nothing.
+        let bare = engine
+            .request_tool_call(WEBCAM_TOOL, serde_json::json!({}))
+            .unwrap();
+        assert!(bare.requires_confirmation);
+        assert!(!engine.resolve_tool_call(&bare.id, true).unwrap().success);
     }
 
     #[test]

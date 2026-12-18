@@ -198,10 +198,10 @@ describe('pet menu model', () => {
     expect(peek?.enabled).toBe(false);
   });
 
-  it('offers the last window and a marked part only where they exist', () => {
+  it('offers the last window and a marked part only where they exist, the webcam always', () => {
     const ids = (look: PetMenuArgs) => buildPetMenu(look).actions.find((item) => item.id === 'look')!.children!.map((item) => item.id);
-    expect(ids(args())).toEqual(['screen', 'window', 'area', 'clipboard', 'status', 'peek']);
-    expect(ids({ ...args(), lookTargets: { window: null, area: false } })).toEqual(['screen', 'clipboard', 'status', 'peek']);
+    expect(ids(args())).toEqual(['screen', 'window', 'area', 'webcam', 'clipboard', 'status', 'peek']);
+    expect(ids({ ...args(), lookTargets: { window: null, area: false } })).toEqual(['screen', 'webcam', 'clipboard', 'status', 'peek']);
   });
 
   it('switches through the shared setter', () => {

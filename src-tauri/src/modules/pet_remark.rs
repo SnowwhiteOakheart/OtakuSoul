@@ -144,6 +144,11 @@ fn what_happened(
                  You remember: \"{told}\" - {ask}. Do not make up any details"
             )
         }
+        PetEvent::Screen if detail == Some("webcam") => format!(
+            "{user} lets you see them through their webcam (the attached photo of them), like a \
+             friend glancing up at them; react warmly to their expression or what they are doing, \
+             never judge their looks or body, and never mention private things in the background"
+        ),
         PetEvent::Screen => format!(
             "{user} lets you look at their screen (the attached picture{part}), like a friend looking \
              over their shoulder; react to what is on it, and never read out private things \
@@ -343,5 +348,10 @@ mod tests {
         let mut req = request(PetEvent::Screen);
         req.detail = Some("area".into());
         assert!(instructions(&req).contains("(the attached picture, a part they marked"));
+        req.detail = Some("webcam".into());
+        let webcam = instructions(&req);
+        assert!(webcam.contains("through their webcam"), "{webcam}");
+        assert!(webcam.contains("never judge their looks"));
+        assert!(!webcam.contains("  "));
     }
 }

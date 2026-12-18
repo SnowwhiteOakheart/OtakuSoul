@@ -470,6 +470,8 @@ pub fn run() {
             commands::companion::apply_hormone_interaction,
             commands::companion::request_tool_call,
             commands::companion::resolve_tool_call,
+            commands::companion::request_webcam_look,
+            commands::companion::peek_webcam_photo,
             commands::companion::update_companion_settings,
             commands::companion::get_companion_environment_snapshot,
             commands::companion::detect_desktop_window,

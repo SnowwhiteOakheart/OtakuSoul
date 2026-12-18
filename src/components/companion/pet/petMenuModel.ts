@@ -18,6 +18,7 @@ import {
   Settings2,
   Smile,
   Timer,
+  Video,
   X,
   type LucideIcon,
 } from 'lucide-react';
@@ -278,6 +279,7 @@ export function buildPetMenu(a: PetMenuArgs): PetMenuModel {
           ? [{ id: 'window', label: t('pet.lookAtWindow', { title: shortTitle(a.lookTargets.window.title) }), icon: AppWindow, action: () => a.look('window') }]
           : []),
         ...(a.lookTargets.area ? [{ id: 'area', label: t('pet.lookAtArea'), icon: Crop, action: () => a.look('area') }] : []),
+        { id: 'webcam', label: t('pet.lookAtMe'), icon: Video, action: () => a.look('webcam') },
         { id: 'clipboard', label: t('pet.readClipboard'), icon: Clipboard, action: a.readClipboard },
         {
           id: 'status',

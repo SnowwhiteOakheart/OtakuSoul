@@ -1,7 +1,9 @@
 import React, { useEffect, useState } from 'react';
+import { listen } from '@tauri-apps/api/event';
 import { useStoreFields } from '../../store/useAppStore';
 import { ShieldAlert, Check, X, Clock, Terminal } from 'lucide-react';
 import { useTranslation } from '../../i18n';
+import { api } from '../../services/api';
 import type { ToolCallRequest, ToolExecutionResult } from '../../types';
 import { effectLabel, toolEffects } from './toolEffects';
 
@@ -36,6 +38,22 @@ const SafetyCountdown = ({ pendingCall, totalSeconds, resolveToolCall, sessionOf
   const percent = Math.round((secondsRemaining / totalSeconds) * 100);
   const effects = toolEffects(pendingCall.tool_name);
   const seen = pendingCall.tool_name === 'take_screenshot' ? pendingCall.arguments : null;
+  const webcam = pendingCall.tool_name === 'webcam_photo';
+  // The webcam photo itself is shown: the user decides on exactly this picture.
+  const [photo, setPhoto] = useState<string | null>(null);
+  useEffect(() => {
+    if (!webcam) return;
+    let live = true;
+    void api
+      .peekWebcamPhoto(pendingCall.id)
+      .then((url) => {
+        if (live) setPhoto(url);
+      })
+      .catch(() => {});
+    return () => {
+      live = false;
+    };
+  }, [webcam, pendingCall.id]);
 
   return (
     <div className="fixed top-20 right-6 z-50 max-w-lg w-full p-4 rounded-2xl bg-slate-900 border-2 border-amber-500/80 shadow-2xl shadow-amber-950/50 backdrop-blur-xl animate-in slide-in-from-top duration-300">
@@ -66,6 +84,12 @@ const SafetyCountdown = ({ pendingCall, totalSeconds, resolveToolCall, sessionOf
                 {t('safety.tool')} <strong>{pendingCall.tool_name}</strong>
               </span>
             </div>
+            {webcam && (
+              <div className="space-y-1.5 font-sans" data-webcam-approval>
+                <p className="text-sm text-slate-100">{t('safety.seesWebcam')}</p>
+                {photo && <img src={photo} alt={t('safety.webcamPhoto')} className="max-h-48 rounded-lg border border-slate-700" />}
+              </div>
+            )}
             {seen && (
               <p className="font-sans text-sm text-slate-100" data-look-target>
                 {seen.window_title
@@ -124,6 +148,7 @@ const SafetyCountdown = ({ pendingCall, totalSeconds, resolveToolCall, sessionOf
             )}
             <button
               onClick={() => resolveToolCall(pendingCall.id, true)}
+              data-safety-approve
               className="px-4 py-1.5 rounded-xl bg-linear-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white text-xs font-bold shadow-lg shadow-emerald-950/40 transition flex items-center gap-1.5 active:scale-95"
             >
               <Check className="w-3.5 h-3.5" />
@@ -136,8 +161,20 @@ const SafetyCountdown = ({ pendingCall, totalSeconds, resolveToolCall, sessionOf
   );
 };
 
+/** Sent by the backend when a call waits for approval (also one asked from the pet window). */
+const PENDING_EVENT = 'companion:pending';
+
 export const SafetyCountdownBanner: React.FC = () => {
-  const { companionState, resolveToolCall, selectedBackend } = useStoreFields('companionState', 'resolveToolCall', 'selectedBackend');
+  const { companionState, resolveToolCall, selectedBackend, fetchCompanionState } = useStoreFields(
+    'companionState',
+    'resolveToolCall',
+    'selectedBackend',
+    'fetchCompanionState',
+  );
+  useEffect(() => {
+    const unlisten = listen(PENDING_EVENT, () => void fetchCompanionState());
+    return () => void unlisten.then((stop) => stop()).catch(() => {});
+  }, [fetchCompanionState]);
   const pendingCall = companionState?.pending_tool_calls?.[0];
   if (!pendingCall) return null;
 

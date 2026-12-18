@@ -6,9 +6,13 @@ import type { JsonObject, ToolCallRequest, ToolExecutionResult } from '../../../
 import type { TranslationKey } from '../../../i18n';
 import { errorCode, errorMessage } from '../../../utils/errors';
 import type { PetArea } from './petArea';
+import { takeWebcamPhoto } from './webcamPhoto';
 
-/** What the pet is shown: the whole screen, the window used last, or a part the user marks. */
-export type PetLookTarget = 'screen' | 'window' | 'area';
+/**
+ * What the pet is shown: the whole screen, the window used last, a part the user marks, or the
+ * user through the webcam (one photo).
+ */
+export type PetLookTarget = 'screen' | 'window' | 'area' | 'webcam';
 
 interface UsePetLookArgs {
   say: (text: string) => void;
@@ -21,6 +25,15 @@ interface UsePetLookArgs {
 const PICKER_GONE_MS = 250;
 /** The sign goes away by itself if the main window never reports back (closed, reloaded). */
 const LOOK_LIMIT_MS = 180_000;
+
+/** Why the camera gave no photo, in plain words (no permission, no camera, anything else). */
+function webcamTrouble(e: unknown, t: UsePetLookArgs['t']): string {
+  const name = e instanceof Error ? e.name : '';
+  const message = e instanceof Error ? e.message : '';
+  if (name === 'NotAllowedError' || name === 'SecurityError') return t('pet.webcamDenied');
+  if (name === 'NotFoundError' || name === 'OverconstrainedError' || message === 'no-camera') return t('pet.webcamMissing');
+  return t('pet.webcamFailed', { error: errorMessage(e) });
+}
 
 const pause = (ms: number) => new Promise<void>((resolve) => window.setTimeout(resolve, ms));
 
@@ -82,7 +95,23 @@ export function usePetLook({ say, t, requestToolCall, countdownSeconds }: UsePet
     let seeing = false;
     try {
       let args: JsonObject = {};
-      if (target === 'window') {
+      let request: ToolCallRequest | null = null;
+      if (target === 'webcam') {
+        // The camera is on only for this one photo; the sign shows it from the start.
+        seeing = true;
+        setLooking('webcam');
+        let photo: string;
+        try {
+          photo = await takeWebcamPhoto();
+        } catch (e) {
+          setLooking(null);
+          seeing = false;
+          say(webcamTrouble(e, t));
+          return;
+        }
+        // The photo is shown with the question; only a yes sends it to the model.
+        request = await api.requestWebcamLook(photo);
+      } else if (target === 'window') {
         const { window: shown } = await api.getPetLookTargets();
         if (!shown) {
           say(t('pet.noWindow'));
@@ -94,21 +123,25 @@ export function usePetLook({ say, t, requestToolCall, countdownSeconds }: UsePet
         if (!area) return;
         args = area;
       }
-      const request = await requestToolCall('take_screenshot', args);
-      if (!request) return;
+      request ??= await requestToolCall('take_screenshot', args);
+      if (!request) {
+        if (seeing) setLooking(null);
+        return;
+      }
       if (request.requires_confirmation) {
         say(t('pet.confirmInApp'));
         await api.showMainForConsent();
       }
       const done = await answered(request.id);
       if (!done?.success) {
+        if (seeing) setLooking(null);
         // Refused or run out is the user's answer; only a picture that failed says why.
         if (done && errorCode(done.output)) say(t('pet.screenFailed', { error: errorMessage(done.output) }));
         return;
       }
       seeing = true;
       setLooking(target);
-      say(t('pet.screenLooking'));
+      say(t(target === 'webcam' ? 'pet.webcamLooking' : 'pet.screenLooking'));
       // The approved screenshot goes to the model with the character; the answer comes as a bubble.
       await emitTo('main', PET_REMARK_EVENT, {
         event: 'screen',

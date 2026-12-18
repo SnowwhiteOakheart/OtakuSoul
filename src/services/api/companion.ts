@@ -214,6 +214,16 @@ export const companionApi = {
     await invoke('finish_pet_picker', { area });
   },
 
+  /** One webcam photo the pet took on the user's click; it waits for the yes in the main window. */
+  requestWebcamLook: async (photo: string): Promise<ToolCallRequest> => {
+    return await invoke<ToolCallRequest>('request_webcam_look', { photo });
+  },
+
+  /** The webcam photo waiting for approval, to show it with the question. */
+  peekWebcamPhoto: async (callId: string): Promise<string | null> => {
+    return await invoke<string | null>('peek_webcam_photo', { callId });
+  },
+
   /** Brings the main window up for the approval of a look; it steps aside again for the picture. */
   showMainForConsent: async (): Promise<void> => {
     await invoke('show_main_for_consent');

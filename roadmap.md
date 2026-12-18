@@ -40,7 +40,7 @@ zugänglicher oder verlässlicher, und was stärkt den Kern (Pet, Gedächtnis, P
 | **C** | **Später – größere Vorhaben** | | | |
 | C8 | Desktop-Pet perfektionieren (Fenster-Interaktion bleibt Kern) | ★★★ | L | Zeit, Windows/KDE-Prüfplatz |
 | C1 | Zugriff von unterwegs (Relay), danach Handy-App | ★★★ | XL | Relay-Dienst, Sicherheitskonzept |
-| C7 | Mitguck-Modus: Rest (Webcam, Blick im Sprachanruf) | ★★ | L | Vision-Modell, Datenschutzkonzept |
+| C7 | Mitguck-Modus: Rest (Webcam mit echter Kamera prüfen, Blick im Sprachanruf) | ★★ | L | Vision-Modell, Datenschutzkonzept |
 | **D** | **Plattformen & Technik – nur mit Hardware oder bei Gelegenheit** | | | |
 | D1 | Desktop-Pet unter macOS | ★★ | M | Mac |
 | D2 | Apple Metal: richtiger GPU-Speicher | ★★ | S | Mac |
@@ -194,7 +194,10 @@ zugänglicher oder verlässlicher, und was stärkt den Kern (Pet, Gedächtnis, P
   Vision-Modelle. Nur mit deutlicher Anzeige und Freigabe je Sitzung.
   Stand 09.12.2026: Das Pet sieht auf Wunsch den ganzen Bildschirm (Bild nur im Speicher, an sehende Modelle, mit
   lokalem Modell Freigabe je Sitzung oder per Option). Stand 13.12.2026: zuletzt benutztes Fenster, markierter Bereich
-  und Anzeige während des Blicks stehen (Windows, Linux/X11). Offen: Webcam, Sprachanruf, Wayland/macOS.
+  und Anzeige während des Blicks stehen (Windows, Linux/X11). Stand 18.12.2026: Webcam gebaut („Schau mich an“
+  im Pet-Ring: ein Foto auf Klick, Kamera sofort aus, Anzeige am Pet, das Foto selbst in der Freigabe, immer mit
+  Rückfrage, nie gespeichert; E2E mit künstlicher Kamera) – *nicht mit echter Kamera geprüft* (Berechtigungsabfrage
+  von WebView2 im kleinen Pet-Fenster, WebKitGTK unter Linux). Offen: Blick im Sprachanruf, Wayland/macOS.
 
 ## D. Plattformen & Technik – nur mit Hardware oder bei Gelegenheit
 

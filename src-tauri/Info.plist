@@ -4,5 +4,7 @@
 <dict>
   <key>NSMicrophoneUsageDescription</key>
   <string>OtakuSoul benötigt das Mikrofon für Spracheingabe und Voice Calls.</string>
+  <key>NSCameraUsageDescription</key>
+  <string>OtakuSoul nimmt auf Deinen Klick ein einzelnes Foto auf, damit Deine Figur Dich sehen kann (nur nach Deiner Freigabe, nichts wird gespeichert).</string>
 </dict>
 </plist>
