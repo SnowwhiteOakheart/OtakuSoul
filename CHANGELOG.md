@@ -1,5 +1,11 @@
 # Changelog
 
+## [Unveröffentlicht]
+
+### Neu
+
+- Navigationsleiste mit Beschriftung: Sie klappt auf, wenn Du mit der Maus darüberfährst, und zeigt die Namen aller Bereiche. Über die kleine Nadel heftest Du sie dauerhaft an. Wer sie lieber klein wie bisher hat, stellt das unter Einstellungen → Allgemein → „Navigationsleiste“ ein. Im Stil Pop stehen die Namen angeheftet unter den Symbolen, beim Darüberfahren klappt eine Übersicht unter der Leiste auf.
+
 ## [0.8.3]
 
 ### Neu

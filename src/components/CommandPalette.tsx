@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState, type KeyboardEvent, type ReactNode } from 'react';
-import { ArrowRight, Bookmark, BookHeart, Bug, CircleHelp, Command, Cpu, Download, Drama, FileText, Globe, Image, Key, Loader2, MessageSquare, Mic, Palette, Search, Settings2, Sliders, Sparkles, Terminal, Users } from 'lucide-react';
+import { ArrowRight, Bookmark, BookHeart, Bug, CircleHelp, Command, Cpu, Download, Drama, FileText, Globe, Image, Key, Loader2, MessageSquare, Mic, Palette, PanelLeft, Search, Settings2, Sliders, Sparkles, Terminal, Users } from 'lucide-react';
 import type { SettingsSection } from '../store/useAppStore';
 import { revealSetting } from '../utils/revealSetting';
 import { useTranslation } from '../i18n';
@@ -117,6 +117,7 @@ export const CommandPalette = ({ open, onOpen, onClose }: CommandPaletteProps) =
     ...([
       ['setting-language', 'settings.language', Globe, 'language sprache oberfläche interface язык'],
       ['setting-reply-language', 'settings.replyLanguage', Globe, 'reply language antwortsprache язык ответов'],
+      ['setting-nav-mode', 'settings.navMode', PanelLeft, 'navigation leiste seitenleiste anheften nadel sidebar pin панель закрепить ナビ 固定'],
       ['setting-theme', 'settings.theme', Palette, 'theme farbe dark light hell dunkel тема цвет'],
       ['setting-close-to-tray', 'settings.closeToTray', Settings2, 'tray close schließen beenden quit трей закрыть'],
       ['setting-quick-replies', 'quickReplies.title', Settings2, 'quick reply schnellantwort knopf button sillytavern быстрый ответ'],

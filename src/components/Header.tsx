@@ -23,7 +23,8 @@ const CHROME: Record<UiStyle, { header: string; chip: string; action: string; ga
     action: 'rounded-full border border-white/10 bg-white/6 p-2 backdrop-blur-md',
   },
   pop: {
-    header: 'h-[4.5rem] px-5',
+    // Grows when the pinned tab bar wraps in a narrow window.
+    header: 'min-h-[4.5rem] px-5 py-2',
     gap: 'gap-1.5',
     chip: 'rounded-full ui-surface ui-press',
     action: 'rounded-control ui-surface ui-press p-2',
@@ -77,7 +78,7 @@ export const Header = ({ onOpenCommandPalette, variant = 'glow' }: HeaderProps) 
 
   return (
     <>
-      <header className={`relative ${chrome.header} shrink-0 flex items-center justify-between gap-4 select-none z-50`}>
+      <header className={`relative ${chrome.header} shrink-0 flex items-center justify-between gap-4 select-none z-[49]`}>
         {variant === 'glow' ? (
           <span aria-hidden />
         ) : (

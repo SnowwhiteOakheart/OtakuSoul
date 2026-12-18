@@ -969,6 +969,10 @@ export interface AppSettings {
   theme?: 'obsidian' | 'cyberpunk' | 'sakura' | 'midnight' | 'emerald' | string;
   color_mode?: 'system' | 'light' | 'dark';
   ui_style?: 'glow' | 'pop';
+  /** The navigation keeps its labels open. */
+  nav_pinned?: boolean;
+  /** Without the pin: labels while the pointer is over the navigation. */
+  nav_hover?: boolean;
   onboarding_completed?: boolean;
   stage_last_scene?: string;
   /** Page the app opens with: start page or straight into the chat. */

@@ -113,7 +113,7 @@ export function settingsForNewModel(
 }
 
 // Like a fresh install: Glow, dark.
-export const APPEARANCE_DEFAULTS = { theme: 'obsidian', colorMode: 'dark', uiStyle: 'glow' } as const;
+export const APPEARANCE_DEFAULTS = { theme: 'obsidian', colorMode: 'dark', uiStyle: 'glow', navMode: 'hover' } as const;
 
 const same = (a: unknown, b: unknown) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
 

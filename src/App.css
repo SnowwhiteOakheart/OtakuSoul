@@ -67,6 +67,14 @@
   border: var(--ui-border-width) solid var(--ui-surface-border);
 }
 
+/* Navigation lying open over the content: the style's surface on an opaque ground, so text behind it
+   does not show through. */
+@utility nav-overlay {
+  background-color: var(--theme-bg);
+  background-image: linear-gradient(var(--ui-surface-strong), var(--ui-surface-strong));
+  border-color: var(--ui-surface-border);
+}
+
 /* Solid accent fill under white text, per style (Pop light: a deeper accent2). */
 @utility bg-accent-solid {
   background-color: var(--ui-accent-solid);

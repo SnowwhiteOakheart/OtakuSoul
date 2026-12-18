@@ -224,6 +224,12 @@ pub struct AppSettings {
     /// say "classic", which loads as Glow. Independent of `theme` and `color_mode`.
     #[serde(default = "default_ui_style")]
     pub ui_style: String,
+    /// The navigation keeps its labels open and pushes the content aside.
+    #[serde(default)]
+    pub nav_pinned: bool,
+    /// Without the pin: the navigation shows its labels while the pointer is over it.
+    #[serde(default = "default_true")]
+    pub nav_hover: bool,
     /// False only on a fresh install, so the first-run wizard shows once. Settings files
     /// from before the wizard existed count as already set up.
     #[serde(default = "default_true")]
@@ -379,6 +385,8 @@ impl Default for AppSettings {
             theme: "obsidian".to_string(),
             color_mode: "system".to_string(),
             ui_style: default_ui_style(),
+            nav_pinned: false,
+            nav_hover: true,
             onboarding_completed: false,
             close_to_tray: true,
             nsfw_enabled: false,
@@ -764,6 +772,17 @@ mod tests {
         legacy.as_object_mut().unwrap().remove("ui_style");
         let loaded: AppSettings = serde_json::from_value(legacy).unwrap();
         assert_eq!(loaded.ui_style, "glow");
+    }
+
+    #[test]
+    fn test_navigation_opens_on_hover_for_legacy_settings() {
+        let mut legacy = serde_json::to_value(AppSettings::default()).unwrap();
+        let fields = legacy.as_object_mut().unwrap();
+        fields.remove("nav_pinned");
+        fields.remove("nav_hover");
+        let loaded: AppSettings = serde_json::from_value(legacy).unwrap();
+        assert!(!loaded.nav_pinned);
+        assert!(loaded.nav_hover);
     }
 
     #[test]

@@ -19,6 +19,14 @@ cloud_context_tokens: number, active_preset_id: string | null, reply_language: s
  */
 ui_style: string, 
 /**
+ * The navigation keeps its labels open and pushes the content aside.
+ */
+nav_pinned: boolean, 
+/**
+ * Without the pin: the navigation shows its labels while the pointer is over it.
+ */
+nav_hover: boolean, 
+/**
  * False only on a fresh install, so the first-run wizard shows once. Settings files
  * from before the wizard existed count as already set up.
  */

@@ -28,6 +28,7 @@ import {
   X,
 } from 'lucide-react';
 import type { ColorModePreference } from '../../../services/theme';
+import { NAV_MODES, navModeOf } from '../../../utils/navMode';
 
 const COLOR_MODES: { id: ColorModePreference; icon: typeof Monitor }[] = [
   { id: 'system', icon: Monitor },
@@ -38,14 +39,15 @@ const COLOR_MODES: { id: ColorModePreference; icon: typeof Monitor }[] = [
 export const GeneralSettings = () => {
   const { t } = useTranslation();
   const {
-    appPaths, theme, setTheme, colorMode, setColorMode, uiStyle, setUiStyle, appLanguage, setAppLanguage, setIsLogViewerOpen, setIsUpdaterOpen,
+    appPaths, theme, setTheme, colorMode, setColorMode, uiStyle, setUiStyle, navPinned, navHover, setNavMode, appLanguage, setAppLanguage, setIsLogViewerOpen, setIsUpdaterOpen,
     replyLanguage, setReplyLanguage, closeToTray, setCloseToTray,
     setActiveTab, availableLanguages, refreshLanguages, importUiLanguage, removeUiLanguage,
   } = useStoreFields(
-    'appPaths', 'theme', 'setTheme', 'colorMode', 'setColorMode', 'uiStyle', 'setUiStyle', 'appLanguage', 'setAppLanguage', 'setIsLogViewerOpen', 'setIsUpdaterOpen',
+    'appPaths', 'theme', 'setTheme', 'colorMode', 'setColorMode', 'uiStyle', 'setUiStyle', 'navPinned', 'navHover', 'setNavMode', 'appLanguage', 'setAppLanguage', 'setIsLogViewerOpen', 'setIsUpdaterOpen',
     'replyLanguage', 'setReplyLanguage', 'closeToTray', 'setCloseToTray',
     'setActiveTab', 'availableLanguages', 'refreshLanguages', 'importUiLanguage', 'removeUiLanguage',
   );
+  const navMode = navModeOf(navPinned, navHover);
   const ownLanguages = availableLanguages.filter((l) => l.custom);
 
   const importLanguage = async () => {
@@ -79,17 +81,20 @@ export const GeneralSettings = () => {
               changed={
                 (theme !== APPEARANCE_DEFAULTS.theme ? 1 : 0) +
                 (colorMode !== APPEARANCE_DEFAULTS.colorMode ? 1 : 0) +
-                (uiStyle !== APPEARANCE_DEFAULTS.uiStyle ? 1 : 0)
+                (uiStyle !== APPEARANCE_DEFAULTS.uiStyle ? 1 : 0) +
+                (navMode !== APPEARANCE_DEFAULTS.navMode ? 1 : 0)
               }
               reset={() => {
                 const [previousTheme, previousMode, previousStyle] = [theme, colorMode, uiStyle];
                 setTheme(APPEARANCE_DEFAULTS.theme);
                 setColorMode(APPEARANCE_DEFAULTS.colorMode);
                 setUiStyle(APPEARANCE_DEFAULTS.uiStyle);
+                setNavMode(APPEARANCE_DEFAULTS.navMode);
                 return () => {
                   setTheme(previousTheme);
                   setColorMode(previousMode);
                   setUiStyle(previousStyle);
+                  setNavMode(navMode);
                 };
               }}
             />
@@ -129,6 +134,29 @@ export const GeneralSettings = () => {
                 </button>
               );
             })}
+          </div>
+        </div>
+
+        <div id="setting-nav-mode" className="flex flex-col gap-3 border-b border-slate-800 pb-3 lg:flex-row lg:items-center lg:justify-between">
+          <div>
+            <h3 className="text-xs font-semibold text-slate-200">{t('settings.navMode')}</h3>
+            <p className="text-xs text-slate-400 mt-0.5">{t('settings.navModeIntro')}</p>
+          </div>
+          <div role="group" aria-label={t('settings.navMode')} className="grid grid-cols-3 shrink-0 rounded-lg border border-slate-700 bg-app/70 p-1">
+            {NAV_MODES.map((id) => (
+              <button
+                key={id}
+                type="button"
+                data-nav-mode-option={id}
+                aria-pressed={navMode === id}
+                onClick={() => setNavMode(id)}
+                className={`min-h-8 min-w-24 px-3 rounded-md text-xs font-medium transition-colors ${
+                  navMode === id ? 'bg-accent-600 text-white shadow-sm' : 'text-slate-400 hover:bg-slate-800 hover:text-slate-200'
+                }`}
+              >
+                {t(`settings.navMode.${id}`)}
+              </button>
+            ))}
           </div>
         </div>
 

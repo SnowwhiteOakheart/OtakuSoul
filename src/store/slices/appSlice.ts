@@ -31,6 +31,7 @@ import {
   type ColorModePreference,
   type UiStyle,
 } from '../../services/theme';
+import type { NavMode } from '../../utils/navMode';
 
 export type HubSubTab = 'worlds' | 'characters' | 'scenes' | 'lorebooks' | 'chub_ai' | 'avatars';
 
@@ -69,6 +70,12 @@ export interface AppSlice {
   /** Look of the interface (Glow, Pop or the old one), independent of theme and color mode. */
   uiStyle: UiStyle;
   setUiStyle: (style: UiStyle) => void;
+  /** The navigation keeps its labels open and pushes the content aside. */
+  navPinned: boolean;
+  /** Without the pin: the navigation opens while the pointer is over it. */
+  navHover: boolean;
+  setNavPinned: (pinned: boolean) => void;
+  setNavMode: (mode: NavMode) => void;
   /** False only on a fresh install; shows the first-run wizard. */
   onboardingCompleted: boolean;
   completeOnboarding: () => void;
@@ -243,6 +250,8 @@ export const createAppSlice: SliceCreator<AppSlice> = (set, get) => ({
         theme: settings.theme || 'obsidian',
         colorMode,
         uiStyle,
+        navPinned: settings.nav_pinned === true,
+        navHover: settings.nav_hover !== false,
         onboardingCompleted: settings.onboarding_completed !== false,
         closeToTray: settings.close_to_tray !== false,
         rerollRepeats: settings.reroll_repeats !== false,
@@ -381,6 +390,8 @@ export const createAppSlice: SliceCreator<AppSlice> = (set, get) => ({
         theme: state.theme,
         color_mode: state.colorMode,
         ui_style: state.uiStyle,
+        nav_pinned: state.navPinned,
+        nav_hover: state.navHover,
         onboarding_completed: state.onboardingCompleted,
         close_to_tray: state.closeToTray,
         reroll_repeats: state.rerollRepeats,
@@ -478,6 +489,21 @@ export const createAppSlice: SliceCreator<AppSlice> = (set, get) => ({
   setUiStyle: (uiStyle) => {
     set({ uiStyle });
     applyUiStyle(uiStyle);
+    get().saveCurrentSettings();
+  },
+
+  navPinned: false,
+
+  navHover: true,
+
+  // Leaves `navHover` alone: taking the pin out returns to the behaviour chosen before.
+  setNavPinned: (navPinned) => {
+    set({ navPinned });
+    get().saveCurrentSettings();
+  },
+
+  setNavMode: (mode) => {
+    set(mode === 'pinned' ? { navPinned: true } : { navPinned: false, navHover: mode === 'hover' });
     get().saveCurrentSettings();
   },
 
