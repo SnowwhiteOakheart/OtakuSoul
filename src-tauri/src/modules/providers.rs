@@ -233,12 +233,13 @@ impl ProviderRegistry {
         let model = request.model.clone().unwrap_or(default_model);
 
         // Local and unknown servers apply the model's own chat template; many of them (Qwen,
-        // Gemma, Mistral, …) reject system messages anywhere but at the start.
+        // Gemma, Mistral, …) reject system messages anywhere but at the start, and Mistral's also
+        // roles that don't alternate.
         let messages = if matches!(
             provider,
             LlmProviderType::LocalLlama | LlmProviderType::Custom
         ) {
-            system_first(&request.messages)
+            alternating_turns(&request.messages)
         } else {
             request.messages.clone()
         };
@@ -414,10 +415,15 @@ fn image_urls(msg: &crate::modules::inference::ChatMessage) -> Vec<String> {
         .collect()
 }
 
-/// Merges the leading system messages into one and turns later ones (author's note,
-/// post-history instructions) into user turns, joined with neighbouring user messages so the
-/// roles still alternate.
-fn system_first(
+/// Stands in for the user where a local history starts with the character (greeting, trimmed
+/// history). Without words, so it doesn't pull the reply towards a language.
+const OPENING_USER_TURN: &str = "...";
+
+/// Brings a history into the order strict chat templates (Mistral) insist on: one system
+/// message, then user and assistant in turn, starting with the user. Later system messages
+/// (author's note, post-history instructions) become user turns, neighbours of the same role
+/// are joined, and a history that starts with the character gets [`OPENING_USER_TURN`].
+fn alternating_turns(
     messages: &[crate::modules::inference::ChatMessage],
 ) -> Vec<crate::modules::inference::ChatMessage> {
     let leading = messages.iter().take_while(|m| m.role == "system").count();
@@ -433,6 +439,13 @@ fn system_first(
             attachments: Vec::new(),
         });
     }
+    if !messages.is_empty() && messages.get(leading).is_none_or(|m| m.role == "assistant") {
+        out.push(crate::modules::inference::ChatMessage {
+            role: "user".into(),
+            content: OPENING_USER_TURN.into(),
+            attachments: Vec::new(),
+        });
+    }
     for msg in &messages[leading..] {
         let role = if msg.role == "system" {
             "user"
@@ -440,7 +453,7 @@ fn system_first(
             msg.role.as_str()
         };
         match out.last_mut() {
-            Some(last) if role == "user" && last.role == "user" => {
+            Some(last) if last.role == role => {
                 if !msg.content.is_empty() {
                     if !last.content.is_empty() {
                         last.content.push_str("\n\n");
@@ -554,7 +567,7 @@ mod tests {
 
     #[test]
     fn system_messages_only_at_the_start() {
-        let out = system_first(&[
+        let out = alternating_turns(&[
             msg("system", "prompt"),
             msg("system", "lore"),
             msg("assistant", "Hallo!"),
@@ -570,10 +583,147 @@ mod tests {
             pairs,
             vec![
                 ("system", "prompt\n\nlore"),
+                ("user", "..."),
                 ("assistant", "Hallo!"),
                 ("user", "[Author's note]\n\nhi\n\nNachspann"),
             ]
         );
+    }
+
+    /// Roles and texts of the messages in the JSON body that goes to the server.
+    fn sent(
+        provider: LlmProviderType,
+        messages: Vec<crate::modules::inference::ChatMessage>,
+    ) -> Vec<(String, String)> {
+        let request = ChatRequest {
+            endpoint_url: "http://127.0.0.1:1/v1/chat/completions".into(),
+            api_key: None,
+            model: None,
+            messages,
+            sampling: None,
+            reasoning_mode: None,
+            provider: Some(provider),
+        };
+        let built = ProviderRegistry::build_http_request(&reqwest::Client::new(), &request)
+            .unwrap()
+            .build()
+            .unwrap();
+        let body: serde_json::Value =
+            serde_json::from_slice(built.body().unwrap().as_bytes().unwrap()).unwrap();
+        body["messages"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|m| {
+                (
+                    m["role"].as_str().unwrap().to_string(),
+                    m["content"].as_str().unwrap().to_string(),
+                )
+            })
+            .collect()
+    }
+
+    fn pairs(list: &[(&str, &str)]) -> Vec<(String, String)> {
+        list.iter()
+            .map(|(role, text)| (role.to_string(), text.to_string()))
+            .collect()
+    }
+
+    #[test]
+    fn a_greeting_gets_a_user_turn_before_it() {
+        let chat = || {
+            vec![
+                msg("system", "prompt"),
+                msg("assistant", "Willkommen!"),
+                msg("user", "Hi"),
+            ]
+        };
+        for provider in [LlmProviderType::LocalLlama, LlmProviderType::Custom] {
+            assert_eq!(
+                sent(provider, chat()),
+                pairs(&[
+                    ("system", "prompt"),
+                    ("user", "..."),
+                    ("assistant", "Willkommen!"),
+                    ("user", "Hi"),
+                ])
+            );
+        }
+        // Cloud APIs get the history as it is.
+        assert_eq!(
+            sent(LlmProviderType::OpenAi, chat()),
+            pairs(&[
+                ("system", "prompt"),
+                ("assistant", "Willkommen!"),
+                ("user", "Hi"),
+            ])
+        );
+    }
+
+    #[test]
+    fn a_history_that_starts_with_the_user_stays_as_it_is() {
+        let chat = vec![
+            msg("system", "prompt"),
+            msg("user", "Hi"),
+            msg("assistant", "Hallo!"),
+            msg("user", "Wie geht's?"),
+        ];
+        let expected: Vec<_> = chat
+            .iter()
+            .map(|m| (m.role.clone(), m.content.clone()))
+            .collect();
+        assert_eq!(sent(LlmProviderType::LocalLlama, chat), expected);
+    }
+
+    #[test]
+    fn consecutive_replies_become_one_turn() {
+        // A message the character wrote on its own follows its last reply; in a group chat the
+        // lines of the others are user turns.
+        assert_eq!(
+            sent(
+                LlmProviderType::LocalLlama,
+                vec![
+                    msg("system", "prompt"),
+                    msg("assistant", "Hallo!"),
+                    msg("assistant", "Bist Du noch da?"),
+                    msg("user", "Ben: Ja."),
+                    msg("user", "Mia: Ich auch."),
+                    msg("assistant", "Schön."),
+                    msg("system", "Setze fort."),
+                ]
+            ),
+            pairs(&[
+                ("system", "prompt"),
+                ("user", "..."),
+                ("assistant", "Hallo!\n\nBist Du noch da?"),
+                ("user", "Ben: Ja.\n\nMia: Ich auch."),
+                ("assistant", "Schön."),
+                ("user", "Setze fort."),
+            ])
+        );
+    }
+
+    #[test]
+    fn local_roles_always_alternate() {
+        // The rule of strict templates (Mistral): after the optional system message every even
+        // turn is the user's. Every mix of up to five messages.
+        let roles = ["system", "user", "assistant"];
+        for len in 1..=5u32 {
+            for mut n in 0..3usize.pow(len) {
+                let mut messages = Vec::new();
+                for _ in 0..len {
+                    messages.push(msg(roles[n % 3], "x"));
+                    n /= 3;
+                }
+                let input: Vec<_> = messages.iter().map(|m| m.role.clone()).collect();
+                let out = sent(LlmProviderType::LocalLlama, messages);
+                let turns = &out[usize::from(out[0].0 == "system")..];
+                assert!(!turns.is_empty(), "{input:?}");
+                for (i, (role, _)) in turns.iter().enumerate() {
+                    assert_eq!(role == "user", i % 2 == 0, "{input:?} -> {out:?}");
+                }
+            }
+        }
     }
 
     #[test]

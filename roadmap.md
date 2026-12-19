@@ -97,6 +97,10 @@ zugänglicher oder verlässlicher, und was stärkt den Kern (Pet, Gedächtnis, P
   Protokoll-Test gegen eigene Nextcloud: `cargo test --lib real_webdav_server -- --ignored` (siehe
   `docs/ai/memory-sqlite.md`).
 
+- [ ] **A4 · Strenge Chat-Vorlagen in der App prüfen** (19.12.2026): Die Rollenfolge für lokale Modelle (`providers::alternating_turns`)
+  ist mit Rust-Tests sowie Ministral 3 8B und Rocinante X 12B am echten llama-server geprüft, aber nicht unter echten
+  Bedingungen in der laufenden App. Neuen Chat mit Begrüßung und einen Gruppenchat durchspielen.
+
 ## V. Verfeinern – Einsteigersicht und Verlässlichkeit
 
 > Gefunden bei der Durchsicht am 06.12.2026. V1–V4 sind erledigt (06.12.2026, siehe `roadmap_abgeschlossen.md`),

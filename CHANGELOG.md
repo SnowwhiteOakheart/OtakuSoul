@@ -11,6 +11,7 @@
 
 ### Behoben
 
+- Lokale Modelle mit strenger Chat-Vorlage (etwa Rocinante oder Ministral) antworten jetzt auch in Chats, die mit der Begrüßung der Figur beginnen oder in denen sie zweimal hintereinander schreibt. Bisher brach die Antwort mit einem Serverfehler ab.
 - Länderkette: Die Figur eröffnet nicht mehr mit einem Land, auf das es keine Antwort gibt (etwa „Uruguay“). Bisher hattest Du dann verloren, bevor Du dran warst.
 - Besser lesbar: GPU-Temperatur und „Werkzeug ausführen“ im Companion, die Freigabe-Schaltfläche und „Online“ im Hub haben jetzt genug Kontrast.
 
