@@ -59,6 +59,11 @@ try {
   await openCompanionPetTab();
   assert.equal(await browser.$('#setting-desktop-pet').getText(), 'Desktop-Pet anzeigen');
   await jsClick(await browser.$('#setting-desktop-pet'));
+  // The first time it asks how the pet should be; nothing opens before that.
+  await browser.$('[data-pet-profile-dialog]').waitForDisplayed({ timeout: 10_000, timeoutMsg: 'Profil-Auswahl fehlt beim ersten Öffnen' });
+  assert.equal((await handles()).length, 1, 'Pet öffnet vor der Wahl');
+  await browser.saveScreenshot(path.join(screenshotDir, '141-pet-profile.png'));
+  await jsClick(await browser.$('[data-pet-profile-dialog] [data-pet-profile="lively"]'));
   await browser.waitUntil(async () => (await handles()).length === 2, { timeout: 20_000, timeoutMsg: 'Pet-Fenster öffnet nicht' });
   const pet = await petHandle(main);
 
@@ -92,6 +97,18 @@ try {
     timeoutMsg: 'Knopf zeigt das offene Pet nicht an',
   });
   assert.equal(await browser.$('#setting-desktop-pet').getText(), 'Ausblenden');
+  // The pet runs with the chosen switches, and the tab shows the profile. Another one reaches the open pet.
+  const pressed = (name) => browser.$(`[data-pet-profile="${name}"]`).getAttribute('aria-pressed');
+  const storedPrefs = () => browser.execute(() => JSON.parse(localStorage.getItem('otakusoul.desktopPetPrefs')));
+  assert.equal(await pressed('lively'), 'true');
+  assert.equal((await storedPrefs()).rideWindows, true);
+  await browser.$('#pet-profile-title').scrollIntoView();
+  await browser.saveScreenshot(path.join(screenshotDir, '142-pet-profile-tab.png'));
+  await jsClick(await browser.$('[data-pet-profile="quiet"]'));
+  await browser.waitUntil(async () => (await pressed('quiet')) === 'true' && (await storedPrefs()).knocks === false, { timeout: 5_000, timeoutMsg: 'Profil „Ruhig“ greift nicht' });
+  await browser.pause(1000);
+  assert.equal(await pressed('quiet'), 'true', 'Das offene Pet überschreibt das Profil');
+
   await jsClick(await browser.$('#setting-desktop-pet'));
   await browser.waitUntil(async () => (await handles()).length === 1, { timeout: 20_000, timeoutMsg: 'Pet-Fenster bleibt nach „Ausblenden“' });
 

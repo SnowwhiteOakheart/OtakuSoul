@@ -7,6 +7,9 @@ import { Eye, EyeOff, Footprints, Hand, Keyboard, MousePointerClick, Move, Menu,
 import { Toggle } from '../../ui/Toggle';
 import { LIVELINESS } from '../pet/petTemperament';
 import { PetFramePreview } from '../PetFramePreview';
+import { PetProfileDialog } from '../PetProfileDialog';
+import { PetProfilePicker } from '../PetProfilePicker';
+import { PROFILE_PREFS, profileOf } from '../../../services/petProfiles';
 import { api } from '../../../services/api';
 import { resolveGuest } from '../../../hooks/useDesktopPetGuestBridge';
 import { petModels } from '../../../hooks/useDesktopPetBridge';
@@ -27,6 +30,7 @@ import {
   PET_PREFS_EVENT,
   PET_PRESETS,
   PET_RESIZE_EVENT,
+  petIsSetUp,
   petWindowSize,
   saveGuestCharacter,
   savePetPlacement,
@@ -98,6 +102,20 @@ export const DesktopPetTab: React.FC = () => {
     void emitTo(PET_LABEL, PET_PREFS_EVENT, next).catch(() => {});
   };
 
+  // The first time, the user says how the pet should be; from the tray or the shortcut it just
+  // opens (the main window may be hidden), and the profiles are offered here.
+  const [asksProfile, setAsksProfile] = useState(false);
+  const showOrHide = () => {
+    if (!open && !petIsSetUp()) setAsksProfile(true);
+    else void toggleDesktopPet(!open);
+  };
+  const openFirst = (change: Partial<PetPrefs>) => {
+    update(change);
+    setAsksProfile(false);
+    void toggleDesktopPet(true);
+  };
+  const profile = profileOf(prefs);
+
   const pickHeight = (wanted: number) => {
     const next = clampPetHeight(wanted);
     setHeight(next);
@@ -168,7 +186,7 @@ export const DesktopPetTab: React.FC = () => {
       <div className="flex flex-wrap gap-2">
         <button
           id="setting-desktop-pet"
-          onClick={() => void toggleDesktopPet(!open)}
+          onClick={showOrHide}
           aria-pressed={open}
           className="px-4 py-2 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-white text-xs font-bold transition flex items-center gap-1.5"
         >
@@ -177,6 +195,22 @@ export const DesktopPetTab: React.FC = () => {
         </button>
       </div>
       <p className="text-xs text-slate-400" data-pet-only-3d>{t('pet.only3d')}</p>
+      {asksProfile && (
+        <PetProfileDialog
+          onPick={(picked) => openFirst(PROFILE_PREFS[picked])}
+          onLater={() => openFirst({})}
+          onClose={() => setAsksProfile(false)}
+        />
+      )}
+
+      <section className="space-y-2" aria-labelledby="pet-profile-title">
+        <h4 id="pet-profile-title" className="text-xs font-bold text-slate-400">
+          {t('pet.profile')}
+          {!profile && <span className="font-normal"> · {t('pet.profile.own')}</span>}
+        </h4>
+        <PetProfilePicker active={profile} onPick={(picked) => update(PROFILE_PREFS[picked])} />
+        <p className="text-xs text-slate-500">{t('pet.profileHint')}</p>
+      </section>
 
       <section className="space-y-2" aria-labelledby="pet-guest-title">
         <h4 id="pet-guest-title" className="text-xs font-bold text-slate-400">
@@ -296,155 +330,177 @@ export const DesktopPetTab: React.FC = () => {
             <p className="text-xs text-slate-500">{t('pet.livelinessHint')}</p>
           </div>
 
-          <div className="rounded-xl border border-slate-800 bg-app p-1">
-            <Toggle
-              id="pet-open-at-start"
-              label={t('pet.openAtStart')}
-              description={t('pet.openAtStartHint')}
-              checked={prefs.openAtStart}
-              onCheckedChange={(openAtStart) => update({ openAtStart })}
-            />
-            <Toggle id="pet-idle-actions" label={t('pet.idleActions')} checked={prefs.idleActions} onCheckedChange={(idleActions) => update({ idleActions })} />
-            <Toggle id="pet-battery-saver" label={t('pet.batterySaver')} checked={prefs.batterySaver} onCheckedChange={(batterySaver) => update({ batterySaver })} />
-            <Toggle id="pet-quiet-night" label={t('pet.quietAtNight')} checked={prefs.quietAtNight} onCheckedChange={(quietAtNight) => update({ quietAtNight })} />
-            <Toggle id="pet-react-desktop" label={t('pet.reactToDesktop')} checked={prefs.reactToDesktop} onCheckedChange={(reactToDesktop) => update({ reactToDesktop })} />
-            <Toggle id="pet-chat-bubbles" label={t('pet.chatBubbles')} checked={prefs.chatBubbles} onCheckedChange={(chatBubbles) => update({ chatBubbles })} />
-            <Toggle id="pet-physics" label={t('pet.physics')} checked={prefs.physics} onCheckedChange={(physics) => update({ physics })} />
-            <Toggle
-              id="pet-ride-windows"
-              label={t('pet.rideWindows')}
-              checked={prefs.rideWindows}
-              disabled={!prefs.physics}
-              onCheckedChange={(rideWindows) => update({ rideWindows })}
-            />
-            <Toggle
-              id="pet-ragdoll"
-              label={t('pet.ragdoll')}
-              description={t('pet.ragdollHint')}
-              checked={prefs.ragdoll}
-              onCheckedChange={(ragdoll) => update({ ragdoll })}
-            />
-            <Toggle
-              id="pet-hide-fullscreen"
-              label={t('pet.hideInFullscreen')}
-              checked={prefs.hideInFullscreen}
-              onCheckedChange={(hideInFullscreen) => update({ hideInFullscreen })}
-            />
-          </div>
+          <details className="group" data-pet-switches>
+            <summary className="cursor-pointer rounded-lg py-1 text-xs font-semibold text-slate-300 hover:text-slate-100">
+              {t('pet.allSwitches')}
+            </summary>
+            <div className="mt-2 space-y-4">
+              <div className="rounded-xl border border-slate-800 bg-app p-1">
+                <Toggle
+                  id="pet-open-at-start"
+                  label={t('pet.openAtStart')}
+                  description={t('pet.openAtStartHint')}
+                  checked={prefs.openAtStart}
+                  onCheckedChange={(openAtStart) => update({ openAtStart })}
+                />
+                <Toggle id="pet-idle-actions" label={t('pet.idleActions')} checked={prefs.idleActions} onCheckedChange={(idleActions) => update({ idleActions })} />
+                <Toggle id="pet-battery-saver" label={t('pet.batterySaver')} checked={prefs.batterySaver} onCheckedChange={(batterySaver) => update({ batterySaver })} />
+                <Toggle id="pet-quiet-night" label={t('pet.quietAtNight')} checked={prefs.quietAtNight} onCheckedChange={(quietAtNight) => update({ quietAtNight })} />
+                <Toggle id="pet-react-desktop" label={t('pet.reactToDesktop')} checked={prefs.reactToDesktop} onCheckedChange={(reactToDesktop) => update({ reactToDesktop })} />
+                <Toggle id="pet-chat-bubbles" label={t('pet.chatBubbles')} checked={prefs.chatBubbles} onCheckedChange={(chatBubbles) => update({ chatBubbles })} />
+                <Toggle id="pet-speak-remarks" label={t('pet.speakRemarks')} checked={prefs.speakRemarks} onCheckedChange={(speakRemarks) => update({ speakRemarks })} />
+                <Toggle
+                  id="pet-event-remarks"
+                  label={t('pet.eventRemarks')}
+                  checked={prefs.eventRemarks}
+                  disabled={!prefs.chatBubbles}
+                  onCheckedChange={(eventRemarks) => update({ eventRemarks })}
+                />
+                <Toggle
+                  id="pet-comment-programs"
+                  label={t('pet.commentPrograms')}
+                  checked={prefs.commentPrograms}
+                  disabled={!prefs.chatBubbles}
+                  onCheckedChange={(commentPrograms) => update({ commentPrograms })}
+                />
+                <Toggle id="pet-physics" label={t('pet.physics')} checked={prefs.physics} onCheckedChange={(physics) => update({ physics })} />
+                <Toggle
+                  id="pet-ride-windows"
+                  label={t('pet.rideWindows')}
+                  checked={prefs.rideWindows}
+                  disabled={!prefs.physics}
+                  onCheckedChange={(rideWindows) => update({ rideWindows })}
+                />
+                <Toggle
+                  id="pet-ragdoll"
+                  label={t('pet.ragdoll')}
+                  description={t('pet.ragdollHint')}
+                  checked={prefs.ragdoll}
+                  onCheckedChange={(ragdoll) => update({ ragdoll })}
+                />
+                <Toggle
+                  id="pet-hide-fullscreen"
+                  label={t('pet.hideInFullscreen')}
+                  checked={prefs.hideInFullscreen}
+                  onCheckedChange={(hideInFullscreen) => update({ hideInFullscreen })}
+                />
+              </div>
 
-          <div className="rounded-xl border border-slate-800 bg-app p-1">
-            <p className="px-2 pt-1.5 text-xs font-semibold text-slate-300">{t('pet.groupLife')}</p>
-            <Toggle id="pet-needs" label={t('pet.needsPref')} checked={prefs.needs} onCheckedChange={(needs) => update({ needs })} />
-            <Toggle
-              id="pet-knocks"
-              label={t('pet.knocks')}
-              description={t('pet.knocksHint')}
-              checked={prefs.knocks}
-              disabled={!prefs.idleActions}
-              onCheckedChange={(knocks) => update({ knocks })}
-            />
-            <Toggle
-              id="pet-knock-memories"
-              label={t('pet.knockMemories')}
-              description={t('pet.knockMemoriesHint')}
-              checked={prefs.knockMemories}
-              disabled={!prefs.idleActions || !prefs.knocks || !prefs.chatBubbles}
-              onCheckedChange={(knockMemories) => update({ knockMemories })}
-            />
-            <div className="space-y-1.5">
-              <label htmlFor="pet-sounds" className="flex justify-between text-xs font-semibold text-slate-300">
-                <span>{t('pet.sounds')}</span>
-                <span className="text-slate-500">{prefs.sounds === 0 ? t('pet.soundsOff') : `${prefs.sounds} %`}</span>
-              </label>
-              <input
-                id="pet-sounds"
-                type="range"
-                min={0}
-                max={100}
-                step={5}
-                value={prefs.sounds}
-                onChange={(e) => update({ sounds: Number(e.target.value) })}
-                aria-valuetext={prefs.sounds === 0 ? t('pet.soundsOff') : `${prefs.sounds} %`}
-                className="w-full accent-accent-500"
-              />
-              <p className="text-xs text-slate-500">{t('pet.soundsHint')}</p>
+              <div className="rounded-xl border border-slate-800 bg-app p-1">
+                <p className="px-2 pt-1.5 text-xs font-semibold text-slate-300">{t('pet.groupLife')}</p>
+                <Toggle id="pet-needs" label={t('pet.needsPref')} checked={prefs.needs} onCheckedChange={(needs) => update({ needs })} />
+                <Toggle
+                  id="pet-knocks"
+                  label={t('pet.knocks')}
+                  description={t('pet.knocksHint')}
+                  checked={prefs.knocks}
+                  disabled={!prefs.idleActions}
+                  onCheckedChange={(knocks) => update({ knocks })}
+                />
+                <Toggle
+                  id="pet-knock-memories"
+                  label={t('pet.knockMemories')}
+                  description={t('pet.knockMemoriesHint')}
+                  checked={prefs.knockMemories}
+                  disabled={!prefs.idleActions || !prefs.knocks || !prefs.chatBubbles}
+                  onCheckedChange={(knockMemories) => update({ knockMemories })}
+                />
+                <div className="space-y-1.5">
+                  <label htmlFor="pet-sounds" className="flex justify-between text-xs font-semibold text-slate-300">
+                    <span>{t('pet.sounds')}</span>
+                    <span className="text-slate-500">{prefs.sounds === 0 ? t('pet.soundsOff') : `${prefs.sounds} %`}</span>
+                  </label>
+                  <input
+                    id="pet-sounds"
+                    type="range"
+                    min={0}
+                    max={100}
+                    step={5}
+                    value={prefs.sounds}
+                    onChange={(e) => update({ sounds: Number(e.target.value) })}
+                    aria-valuetext={prefs.sounds === 0 ? t('pet.soundsOff') : `${prefs.sounds} %`}
+                    className="w-full accent-accent-500"
+                  />
+                  <p className="text-xs text-slate-500">{t('pet.soundsHint')}</p>
+                </div>
+                <Toggle
+                  id="pet-inner-life"
+                  label={t('pet.innerLife')}
+                  description={t('pet.innerLifeHint')}
+                  checked={prefs.innerLife}
+                  disabled={!prefs.idleActions}
+                  onCheckedChange={(innerLife) => update({ innerLife })}
+                />
+                <Toggle
+                  id="pet-thoughts"
+                  label={t('pet.thoughts')}
+                  description={t('pet.thoughtsHint')}
+                  checked={prefs.thoughts}
+                  disabled={!prefs.idleActions || !prefs.innerLife || !prefs.chatBubbles}
+                  onCheckedChange={(thoughts) => update({ thoughts })}
+                />
+                <Toggle
+                  id="pet-habits"
+                  label={t('pet.habits')}
+                  description={t('pet.habitsHint')}
+                  checked={prefs.habits}
+                  onCheckedChange={(habits) => update({ habits })}
+                />
+                <Toggle
+                  id="pet-company"
+                  label={t('pet.company')}
+                  description={t('pet.companyHint')}
+                  checked={prefs.company}
+                  disabled={!prefs.physics || !prefs.idleActions}
+                  onCheckedChange={(company) => update({ company })}
+                />
+                <Toggle
+                  id="pet-break-reminder"
+                  label={t('pet.breakReminder')}
+                  checked={prefs.breakReminder}
+                  onCheckedChange={(breakReminder) => update({ breakReminder })}
+                />
+                <Toggle id="pet-focus-mode" label={t('pet.focusMode')} checked={prefs.focusMode} onCheckedChange={(focusMode) => update({ focusMode })} />
+                <Toggle
+                  id="pet-chase-pointer"
+                  label={t('pet.chasePointer')}
+                  checked={prefs.chasePointer}
+                  disabled={!prefs.physics}
+                  onCheckedChange={(chasePointer) => update({ chasePointer })}
+                />
+                <Toggle id="pet-props" label={t('pet.propsPref')} checked={prefs.props} onCheckedChange={(props) => update({ props })} />
+                <Toggle id="pet-traces" label={t('pet.traces')} checked={prefs.traces} onCheckedChange={(traces) => update({ traces })} />
+                <Toggle
+                  id="pet-nudge-windows"
+                  label={t('pet.nudgeWindows')}
+                  description={t('pet.nudgeWindowsHint')}
+                  checked={prefs.nudgeWindows}
+                  disabled={!prefs.physics}
+                  onCheckedChange={(nudgeWindows) => update({ nudgeWindows })}
+                />
+                <Toggle
+                  id="pet-weather"
+                  label={t('pet.weather')}
+                  description={t('pet.weatherHint')}
+                  checked={prefs.weather}
+                  onCheckedChange={(weather) => update({ weather })}
+                />
+                <label className="block px-2 pb-2 pt-1 text-xs text-slate-400" htmlFor="pet-weather-city">
+                  {t('pet.weatherCity')}
+                  <input
+                    id="pet-weather-city"
+                    type="text"
+                    maxLength={80}
+                    autoComplete="off"
+                    value={prefs.weatherCity}
+                    placeholder={t('pet.weatherCityPlaceholder')}
+                    onChange={(e) => update({ weatherCity: e.target.value })}
+                    className="mt-1 block w-full rounded-lg border border-slate-700 bg-app px-2 py-1 text-xs text-slate-200 placeholder:text-slate-500"
+                  />
+                </label>
+              </div>
             </div>
-            <Toggle
-              id="pet-inner-life"
-              label={t('pet.innerLife')}
-              description={t('pet.innerLifeHint')}
-              checked={prefs.innerLife}
-              disabled={!prefs.idleActions}
-              onCheckedChange={(innerLife) => update({ innerLife })}
-            />
-            <Toggle
-              id="pet-thoughts"
-              label={t('pet.thoughts')}
-              description={t('pet.thoughtsHint')}
-              checked={prefs.thoughts}
-              disabled={!prefs.idleActions || !prefs.innerLife || !prefs.chatBubbles}
-              onCheckedChange={(thoughts) => update({ thoughts })}
-            />
-            <Toggle
-              id="pet-habits"
-              label={t('pet.habits')}
-              description={t('pet.habitsHint')}
-              checked={prefs.habits}
-              onCheckedChange={(habits) => update({ habits })}
-            />
-            <Toggle
-              id="pet-company"
-              label={t('pet.company')}
-              description={t('pet.companyHint')}
-              checked={prefs.company}
-              disabled={!prefs.physics || !prefs.idleActions}
-              onCheckedChange={(company) => update({ company })}
-            />
-            <Toggle
-              id="pet-break-reminder"
-              label={t('pet.breakReminder')}
-              checked={prefs.breakReminder}
-              onCheckedChange={(breakReminder) => update({ breakReminder })}
-            />
-            <Toggle id="pet-focus-mode" label={t('pet.focusMode')} checked={prefs.focusMode} onCheckedChange={(focusMode) => update({ focusMode })} />
-            <Toggle
-              id="pet-chase-pointer"
-              label={t('pet.chasePointer')}
-              checked={prefs.chasePointer}
-              disabled={!prefs.physics}
-              onCheckedChange={(chasePointer) => update({ chasePointer })}
-            />
-            <Toggle id="pet-props" label={t('pet.propsPref')} checked={prefs.props} onCheckedChange={(props) => update({ props })} />
-            <Toggle id="pet-traces" label={t('pet.traces')} checked={prefs.traces} onCheckedChange={(traces) => update({ traces })} />
-            <Toggle
-              id="pet-nudge-windows"
-              label={t('pet.nudgeWindows')}
-              description={t('pet.nudgeWindowsHint')}
-              checked={prefs.nudgeWindows}
-              disabled={!prefs.physics}
-              onCheckedChange={(nudgeWindows) => update({ nudgeWindows })}
-            />
-            <Toggle
-              id="pet-weather"
-              label={t('pet.weather')}
-              description={t('pet.weatherHint')}
-              checked={prefs.weather}
-              onCheckedChange={(weather) => update({ weather })}
-            />
-            <label className="block px-2 pb-2 pt-1 text-xs text-slate-400" htmlFor="pet-weather-city">
-              {t('pet.weatherCity')}
-              <input
-                id="pet-weather-city"
-                type="text"
-                maxLength={80}
-                autoComplete="off"
-                value={prefs.weatherCity}
-                placeholder={t('pet.weatherCityPlaceholder')}
-                onChange={(e) => update({ weatherCity: e.target.value })}
-                className="mt-1 block w-full rounded-lg border border-slate-700 bg-app px-2 py-1 text-xs text-slate-200 placeholder:text-slate-500"
-              />
-            </label>
-          </div>
+          </details>
 
           <div className="space-y-1.5">
             <p className="text-xs font-semibold text-slate-300">{t('pet.shortcut')}</p>

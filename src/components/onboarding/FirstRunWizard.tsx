@@ -40,6 +40,7 @@ import { BeginnerModelStep } from './BeginnerModelStep';
 import { ProCloudFields, ProTools } from './ProExtras';
 import { illustration } from '../ui/illustrations';
 import type { ExperienceLevel } from '../../utils/experienceLevel';
+import { CLOUD_PROVIDERS } from './cloudProviders';
 
 type Step = 'welcome' | 'level' | 'model' | 'character' | 'media' | 'done';
 
@@ -59,16 +60,6 @@ const STEP_LABEL_KEYS = {
   done: 'onboarding.stepDone',
 } as const;
 
-/** Cloud providers with a short note and where to get a key (`keyUrl`). */
-const CLOUD_PROVIDERS: { id: LlmProviderType; labelKey: TranslationKey; keyUrl?: string }[] = [
-  { id: 'open_router', labelKey: 'settings.providerOpenRouter', keyUrl: 'https://openrouter.ai/keys' },
-  { id: 'anthropic', labelKey: 'settings.providerAnthropic', keyUrl: 'https://console.anthropic.com/settings/keys' },
-  { id: 'open_ai', labelKey: 'settings.providerOpenAi', keyUrl: 'https://platform.openai.com/api-keys' },
-  { id: 'deep_seek', labelKey: 'settings.providerDeepSeek', keyUrl: 'https://platform.deepseek.com/api_keys' },
-  { id: 'gemini', labelKey: 'settings.providerGemini', keyUrl: 'https://aistudio.google.com/apikey' },
-  { id: 'mistral', labelKey: 'settings.providerMistral', keyUrl: 'https://console.mistral.ai/api-keys' },
-  { id: 'custom', labelKey: 'settings.providerCustom' },
-];
 const PROVIDER_IDS = CLOUD_PROVIDERS.map((p) => p.id);
 /** Graphics memory from which the local way is recommended (smaller cards: cloud). */
 const LOCAL_RECOMMENDED_VRAM_MB = 6 * 1024;

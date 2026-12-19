@@ -188,10 +188,10 @@ zugänglicher oder verlässlicher, und was stärkt den Kern (Pet, Gedächtnis, P
 
 - [ ] **Beim nächsten Release prüfen (P2):** Update aus dem Tray gestartet (`--hidden`), danach muss das Fenster erscheinen. Vorher
   nicht prüfbar, es braucht eine neuere veröffentlichte Version.
-- [ ] **P3 · Profile und kurze Einrichtung.** Es gibt rund 30 Einzelschalter, und gerade die lebendigen Funktionen sind ab Werk
-  aus (Ereignis-Sprüche, Programm-Kommentare, Erinnerungen beim Klopfen, Mitfahren auf Fenstern). Beim ersten Öffnen ein
-  Profil wählen – „Ruhig“, „Lebendig“, „Gesprächig“ –, Einzelschalter bleiben dahinter. Das Profil nennt klar, was
-  Modellanfragen kostet und was an einen Cloud-Anbieter geht (Programmname). Aufgabe 9 aus T1 prüft es mit.
+- [ ] **P3 · Profile und kurze Einrichtung.** Gebaut am 19.12.2026: „Ruhig“, „Lebendig“, „Gesprächig“ beim ersten Öffnen über den
+  Knopf und dauerhaft im Pet-Tab, mit Angabe von KI-Anfragen und was an einen Cloud-Anbieter geht; Einzelschalter darunter
+  eingeklappt (`services/petProfiles.ts`). *Nicht unter echten Bedingungen geprüft*: Offen ist, ob sich die Profile im Alltag
+  richtig anfühlen, vor allem wie oft „Gesprächig“ spricht. Aufgabe 9 aus T1 prüft es mit.
 - [ ] **P4 · Tanzen.** Das Bewegungspaket enthält genau einen Tanz. Eigene Tänze (`.vrma`, `.fbx`, `.vmd`) lassen sich
   importieren, aber am Pet nicht auswählen, und während der Musik bleibt derselbe Clip (`setLoopState`). Menüpunkt
   „Tanzen“ mit Auswahl und Zufall, Wechsel während der Musik, mehr frei lizenzierte Tänze als Bewegungspaket im Hub;

@@ -575,6 +575,15 @@ export function loadPetPrefs(): PetPrefs {
   }
 }
 
+/** Whether the pet's switches were ever saved (it was open once, or the user changed some). */
+export function petIsSetUp(): boolean {
+  try {
+    return localStorage.getItem(PREFS_KEY) !== null;
+  } catch {
+    return true;
+  }
+}
+
 export function savePetPrefs(prefs: PetPrefs) {
   try {
     localStorage.setItem(PREFS_KEY, JSON.stringify(prefs));
