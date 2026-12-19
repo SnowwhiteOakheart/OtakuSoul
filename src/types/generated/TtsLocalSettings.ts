@@ -10,7 +10,8 @@ export type TtsLocalSettings = {
  */
 allow_noncommercial: boolean, 
 /**
- * Speak a short AI disclosure before lines in a cloned voice (CrispASR default).
+ * Speak a short AI disclosure before lines in a cloned voice. Off by default: the app only plays
+ * speech, the disclosure matters once someone passes it on.
  */
 spoken_disclaimer: boolean, 
 /**
