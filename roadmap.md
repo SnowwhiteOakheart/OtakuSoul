@@ -38,8 +38,6 @@ zugänglicher oder verlässlicher, und was stärkt den Kern (Pet, Gedächtnis, P
 | B8 | Charakter-VRMs: Modelle für die übrigen Hub-Figuren | ★★ | S | – |
 | B17 | Minispiele: im echten Einsatz prüfen (gebaut, auch Hub-Spiele und Verstecken) | ★★ | S | Windows-Desktop, Muttersprachler |
 | **P** | **Desktop-Pet – Lücken gegenüber der Konkurrenz** | | | |
-| P1 | Stimme bei Berührung, Ton und Stimme beim Timer | ★★★ | S–M | – |
-| P2 | Mit Windows starten (freiwillig) | ★★ | S | – |
 | P3 | Profile und kurze Einrichtung statt rund 30 Schaltern | ★★★ | S–M | – |
 | P4 | Tanzmenü, Wechsel der Tänze, mehr freie Tänze | ★★★ | M | frei lizenzierte Bewegungen |
 | P5 | Wecker mit Uhrzeit, eigenem Text und mehreren Timern | ★★ | S | – |
@@ -188,13 +186,8 @@ zugänglicher oder verlässlicher, und was stärkt den Kern (Pet, Gedächtnis, P
 > Store-Texte, READMEs und Rezensionen (nicht selbst ausprobiert). Vorn liegen wir bei Physik, Fenstern, Griffen, Eigenleben und Gedächtnis; es fehlt an
 > dem, was andere sofort zeigen. Reihenfolge = Vorschlag. Verwandt: C7, C8, D1, E11, E12, E13.
 
-- [ ] **P1 · Stimme bei Berührung, Ton und Stimme beim Timer.** Gebaut am 19.12.2026: Streicheln, Stupsen und das Timer-Ende
-  sprechen mit der Figurenstimme, der Timer läutet dazu. Das Audio wird je Stimme gespeichert und in ruhigen Momenten
-  vorbereitet, sofern das nichts kostet (`petLines.ts`, `pet_lines.rs`). Reaktion auf Berührung und
-  Hand-Zeiger vom Nutzer in der App bestätigt (19.12.2026). Offen: Timer-Ende mit echter Stimme und Lautstärke der Glocke.
-- [ ] **P2 · Mit Windows starten.** Gebaut am 19.12.2026: Schalter unter Einstellungen → Allgemein, ab Werk aus, Start im Tray
-  (`modules/autostart.rs`). Nur im installierten Windows-Build angeboten, Linux und macOS nicht. *Nicht unter echten Bedingungen
-  geprüft*: Offen sind eine echte Anmeldung mit dem nächsten Installer, ein Update aus dem Tray und das Deinstallieren.
+- [ ] **Beim nächsten Release prüfen (P2):** Update aus dem Tray gestartet (`--hidden`), danach muss das Fenster erscheinen. Vorher
+  nicht prüfbar, es braucht eine neuere veröffentlichte Version.
 - [ ] **P3 · Profile und kurze Einrichtung.** Es gibt rund 30 Einzelschalter, und gerade die lebendigen Funktionen sind ab Werk
   aus (Ereignis-Sprüche, Programm-Kommentare, Erinnerungen beim Klopfen, Mitfahren auf Fenstern). Beim ersten Öffnen ein
   Profil wählen – „Ruhig“, „Lebendig“, „Gesprächig“ –, Einzelschalter bleiben dahinter. Das Profil nennt klar, was
