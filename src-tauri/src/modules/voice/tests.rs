@@ -120,6 +120,17 @@ fn roleplay_actions_become_sound_tags() {
         "[laugh] Das ist lustig. [chuckle] [sigh] \"Na gut.\""
     );
     assert!(actions_to_sound_tags("*clears her throat* Well.").contains("[clear throat]"));
+    // Higgs Audio voices more sounds, also from Russian and Japanese actions.
+    for (action, tag) in [
+        ("*weint leise*", "[cry]"),
+        ("*summt vor sich hin*", "[hum]"),
+        ("*тихо смеётся*", "[laugh]"),
+        ("*ため息をつく*", "[sigh]"),
+        ("*seufzt*", "[sigh]"),
+    ] {
+        assert_eq!(actions_to_higgs_sounds(action).trim(), tag);
+    }
+    assert_eq!(actions_to_higgs_sounds("*微笑む*"), "*微笑む*");
 }
 
 #[test]

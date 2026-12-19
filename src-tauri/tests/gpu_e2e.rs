@@ -255,6 +255,94 @@ fn median_pitch(bytes: &[u8]) -> f32 {
     pitches.get(pitches.len() / 2).copied().unwrap_or(0.0)
 }
 
+/// Higgs Audio v3 in audio.cpp through the app's own path: runtime and model come through the
+/// catalog, the reference is a synthetic casting in the test's data folder
+/// (`voice_casts/<key>.json`, `voices/cast-…`). `OTAKUSOUL_AUDIOCPP_BACKENDS` (`cuda,vulkan`)
+/// picks the builds to try.
+///
+/// ```text
+/// cargo test --test gpu_e2e higgs_voice -- --ignored --nocapture
+/// ```
+#[tokio::test(flavor = "multi_thread")]
+#[ignore = "downloads a model and needs a GPU and a voice casting"]
+async fn higgs_voice() {
+    use base64::Engine;
+    use otakusoul_lib::modules::voice::{self, TtsEngine, VoiceConfig};
+    let out = out_dir();
+    let mut settings = tts_local::load_settings();
+    settings.allow_noncommercial = true;
+    tts_local::save_settings(&settings).unwrap();
+    let model = "higgs-audio-v3";
+    tts_local::download_model_with(model, &|_| {})
+        .await
+        .unwrap();
+    let voice_id = tts_local::list_models()
+        .into_iter()
+        .find(|m| m.id == model)
+        .and_then(|m| {
+            m.voices
+                .into_iter()
+                .find(|v| v.voice_id.starts_with("cast:"))
+        })
+        .expect("ein Casting im Datenordner")
+        .voice_id;
+    let config = VoiceConfig {
+        engine: TtsEngine::Local,
+        local_model_id: Some(model.into()),
+        voice_id,
+        ..VoiceConfig::default()
+    };
+    const LONG: &str = "Da bist du ja endlich! Ich habe mir schon Sorgen gemacht, weil es draußen so stürmt. Setz dich ans Feuer, ich bringe dir eine Decke. Und dann erzählst du mir in Ruhe, was heute alles passiert ist.";
+    const LINE: &str = "Ich habe den ganzen Abend auf dich gewartet.";
+    let backends = std::env::var("OTAKUSOUL_AUDIOCPP_BACKENDS").unwrap_or("cuda".into());
+    let mut unclear = Vec::new();
+    for backend in backends.split(',') {
+        tts_local::engine().stop().await;
+        let variants = runtimes::list_variants(RuntimeKind::AudioCpp)
+            .await
+            .unwrap();
+        println!("[higgs] Varianten: {variants:?}");
+        let variant = variants
+            .iter()
+            .find(|v| v.backend.starts_with(backend))
+            .expect("variant");
+        if runtimes::installed(RuntimeKind::AudioCpp).is_none_or(|i| i.backend != variant.backend) {
+            runtimes::install_with(RuntimeKind::AudioCpp, &variant.backend, &|_| {})
+                .await
+                .unwrap();
+        }
+        for (name, text, spoken) in [
+            ("neutral", LINE.to_string(), LINE),
+            ("wuetend", format!("*funkelt wütend* {LINE}"), LINE),
+            ("traurig", format!("*weint leise* {LINE}"), LINE),
+            ("lacht", format!("*lacht* {LINE}"), LINE),
+            ("lang", LONG.to_string(), LONG),
+        ] {
+            let started = Instant::now();
+            let url = voice::synthesize_speech(&text, &config).await.unwrap();
+            let took = started.elapsed().as_secs_f32();
+            let wav = base64::engine::general_purpose::STANDARD
+                .decode(url.split_once(',').unwrap().1)
+                .unwrap();
+            let path = out.join(format!("higgs-{backend}-{name}.wav"));
+            std::fs::write(&path, &wav).unwrap();
+            let heard = transcribe(&path, "de");
+            let words = word_match(spoken, &heard);
+            println!(
+                "[higgs] {backend:<7} {name:<8} {:>5.2}s in {took:>5.2}s {:>4.0} Hz Wörter {:>3.0}% → {heard}",
+                wav_seconds(&wav),
+                median_pitch(&wav),
+                words * 100.0
+            );
+            if words < 0.8 {
+                unclear.push(format!("{backend} {name}: {heard}"));
+            }
+        }
+    }
+    tts_local::engine().stop().await;
+    assert!(unclear.is_empty(), "unverständlich: {unclear:?}");
+}
+
 /// Qwen3-TTS 1.7B CustomVoice through the app's own path (`voice::synthesize_speech`): the
 /// spoken words are always the same, only a roleplay action in front differs (removed before
 /// speaking). Its feeling must change the delivery while the line stays intelligible, and a

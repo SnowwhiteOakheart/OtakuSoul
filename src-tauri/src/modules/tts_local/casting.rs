@@ -238,6 +238,42 @@ pub(super) fn cast_reference(
     ))
 }
 
+/// Every casting on disk, by its voice description.
+pub(super) fn list_casts() -> Vec<VoiceCast> {
+    let Ok(entries) = std::fs::read_dir(casts_dir()) else {
+        return Vec::new();
+    };
+    let mut casts: Vec<VoiceCast> = entries
+        .flatten()
+        .filter_map(|e| load_cast(e.path().file_stem()?.to_str()?))
+        .filter(|cast| cast_neutral(cast).is_some())
+        .collect();
+    casts.sort_by(|a, b| a.description.cmp(&b.description));
+    casts
+}
+
+/// The neutral reference of a casting: a synthetic voice any cloning model can take.
+fn cast_neutral(cast: &VoiceCast) -> Option<ClonedVoice> {
+    let neutral = cast.feelings.iter().find(|f| f.feeling == "neutral")?;
+    voices_dir()
+        .join(format!("{}.wav", neutral.reference))
+        .is_file()
+        .then(|| synthetic_voice(&neutral.reference, &neutral.ref_text, &cast.language))
+}
+
+/// The voice `cast:<key>` names.
+pub(super) fn cast_clone(key: &str) -> Option<ClonedVoice> {
+    if !key.chars().all(|c| c.is_ascii_hexdigit()) {
+        return None;
+    }
+    cast_neutral(&load_cast(key)?)
+}
+
+/// Whether the voice is synthetic (no person was cloned).
+pub(super) fn is_synthetic(voice: &ClonedVoice) -> bool {
+    voice.consent_statement == SYNTHETIC_ATTESTATION
+}
+
 fn synthetic_voice(id: &str, ref_text: &str, language: &str) -> ClonedVoice {
     ClonedVoice {
         id: id.to_string(),
@@ -349,6 +385,7 @@ pub async fn cast_voice(
                 &line(text),
                 language,
                 1.0,
+                None,
             )
             .await?;
         let (mono, rate) = wav_mono(&wav)?;
@@ -371,6 +408,7 @@ pub async fn cast_voice(
                     &text,
                     language,
                     1.0,
+                    None,
                 )
                 .await?;
             let (samples, rate) = wav_mono(&wav)?;
@@ -407,7 +445,7 @@ pub async fn cast_voice(
             let mut closeness = f32::MAX;
             for judge_line in &judge_lines {
                 let take = engine
-                    .speak(cloner, &voice, "", "", judge_line, language, 1.0)
+                    .speak(cloner, &voice, "", "", judge_line, language, 1.0, None)
                     .await;
                 let wav = match take {
                     Ok(wav) => wav,

@@ -40,15 +40,60 @@ const SOUND_TAGS: &[(&[&str], &str)] = &[
     (&["flüster", "whisper"], "[whispering]"),
 ];
 
+/// Further sounds and languages for Higgs Audio, looked up before [`SOUND_TAGS`]. An empty tag
+/// keeps an action from matching a later, wrong one.
+const HIGGS_SOUND_TAGS: &[(&[&str], &str)] = &[
+    (&["微笑"], ""),
+    (&["хихик", "くすくす", "クスクス"], "[chuckle]"),
+    (&["смеё", "смее", "смех", "笑"], "[laugh]"),
+    (&["вздых", "вздох", "ため息"], "[sigh]"),
+    (&["кашл", "咳"], "[cough]"),
+    (
+        &[
+            "weint", "schluchz", "sobs", "sobbing", "crying", "cries", "weeps", "плач", "рыда",
+            "泣",
+        ],
+        "[cry]",
+    ),
+    (&["schnief", "sniff", "шмыг", "всхлип"], "[sniff]"),
+    (&["kreisch", "scream", "визж", "悲鳴"], "[scream]"),
+    (
+        &[
+            "schreit",
+            "brüllt",
+            "ruft laut",
+            "shout",
+            "yell",
+            "крич",
+            "叫",
+        ],
+        "[shouting]",
+    ),
+    (&["summt", "hums", "humming", "напева", "鼻歌"], "[hum]"),
+    (&["niest", "sneez", "чиха", "くしゃみ"], "[sneeze]"),
+    (&["шепч", "шёпот", "ささや", "囁"], "[whispering]"),
+];
+
+/// [`actions_to_sound_tags`] for Higgs Audio: more sounds, also from Russian and Japanese.
+pub fn actions_to_higgs_sounds(text: &str) -> String {
+    tag_actions(text, &[HIGGS_SOUND_TAGS, SOUND_TAGS])
+}
+
 /// Turns actions such as `*lacht leise*` into Chatterbox Turbo's sound tags (`[laugh]`), so
 /// the voice laughs instead of skipping the action. Other actions stay for the filter.
 pub fn actions_to_sound_tags(text: &str) -> String {
+    tag_actions(text, &[SOUND_TAGS])
+}
+
+fn tag_actions(text: &str, lists: &[&[(&[&str], &str)]]) -> String {
     ACTION_RE
         .replace_all(text, |caps: &regex::Captures| {
             let action = caps[0].to_lowercase();
-            SOUND_TAGS
+            lists
                 .iter()
+                .flat_map(|list| list.iter())
                 .find(|(keys, _)| keys.iter().any(|key| action.contains(key)))
+                .filter(|(_, tag)| !tag.is_empty())
                 .map(|(_, tag)| format!(" {tag} "))
                 .unwrap_or_else(|| caps[0].to_string())
         })

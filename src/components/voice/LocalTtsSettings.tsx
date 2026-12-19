@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { openUrl } from '@tauri-apps/plugin-opener';
 import { Check, Download, Loader2, Mic, Pencil, Play, ShieldAlert, Sparkles, Square, Trash2, Upload, Wand2, X } from 'lucide-react';
 import { api } from '../../services/api';
 import { audioPlayer, gainFromVoiceVolume } from '../../services/audioPlayer';
@@ -55,7 +56,7 @@ interface LocalTtsSettingsProps {
 }
 
 /**
- * Local multilingual speech (CrispASR): runtime, model catalog with licence notes, the
+ * Local multilingual speech (CrispASR, audio.cpp for Higgs Audio): runtime, model catalog with licence notes, the
  * opt-in for non-commercial models, voice choice and cloning a voice from a recording.
  */
 export const LocalTtsSettings = ({ config, onChange }: LocalTtsSettingsProps) => {
@@ -106,6 +107,15 @@ export const LocalTtsSettings = ({ config, onChange }: LocalTtsSettingsProps) =>
   };
 
   const handleDownload = async (model: TtsModelInfo) => {
+    // A licence no general rule covers: the user reads it and decides.
+    if (model.license_url) {
+      const agreed = await confirmDialog({
+        title: translate('localTts.licenseConfirmTitle', { name: model.name }),
+        message: translate('localTts.licenseConfirmText', { license: model.license, url: model.license_url }),
+        confirmLabel: translate('localTts.licenseConfirm'),
+      });
+      if (!agreed) return;
+    }
     setDownloading(model.id);
     setProgress(null);
     try {
@@ -175,6 +185,7 @@ export const LocalTtsSettings = ({ config, onChange }: LocalTtsSettingsProps) =>
               return (
                 <li
                   key={model.id}
+                  data-tts-model={model.id}
                   className={`rounded-lg border p-3 text-xs space-y-2 ${
                     isSelected ? 'border-accent-500/60 bg-accent-900/15' : 'border-slate-800 bg-app/60'
                   } ${model.allowed ? '' : 'opacity-60'}`}
@@ -254,6 +265,18 @@ export const LocalTtsSettings = ({ config, onChange }: LocalTtsSettingsProps) =>
                       )}
                     </div>
                   </div>
+                  {model.license_url && (
+                    <button
+                      type="button"
+                      onClick={() => void openUrl(model.license_url!).catch(() => {})}
+                      className="text-accent-300 hover:underline"
+                    >
+                      {t('localTts.licenseOpen')}
+                    </button>
+                  )}
+                  {model.runtime !== 'crisp' && model.allowed && (model.installed || isSelected || downloading === model.id) && (
+                    <RuntimeCard kind={model.runtime} />
+                  )}
                   {downloading === model.id && progress?.model_id === model.id && (
                     <div role="status" className="space-y-1 text-slate-400">
                       <span>
@@ -340,9 +363,16 @@ export const LocalTtsSettings = ({ config, onChange }: LocalTtsSettingsProps) =>
         );
       })()}
 
-      {selected?.needs_clone && <p className="text-xs text-slate-400" data-clone-hint>{t('localTts.cloneOnlyHint')}</p>}
+      {selected?.needs_clone && !(selected.feeling_tags && selected.voices.length > 0) && <p className="text-xs text-slate-400" data-clone-hint>{t('localTts.cloneOnlyHint')}</p>}
 
-      {selected?.sound_tags && <p className="text-xs text-emerald-300/90">{t('localTts.soundTagsHint')}</p>}
+      {selected?.feeling_tags ? (
+        <div className="space-y-1 text-xs" data-higgs-hint>
+          <p className="text-emerald-300/90">{t('localTts.higgsHint')}</p>
+          <p className="text-slate-400">{t('localTts.higgsNoWatermark')}</p>
+        </div>
+      ) : (
+        selected?.sound_tags && <p className="text-xs text-emerald-300/90">{t('localTts.soundTagsHint')}</p>
+      )}
 
       {selected && !selected.voice_design && (
         <label className="block">
@@ -363,19 +393,21 @@ export const LocalTtsSettings = ({ config, onChange }: LocalTtsSettingsProps) =>
         </label>
       )}
 
-      {selected?.style_control && (
+      {(selected?.style_control || selected?.feeling_tags) && (
         <div className="space-y-3" data-style-control>
-          <label className="block">
-            <span className={labelClass}>{t('localTts.styleLabel')}</span>
-            <textarea
-              value={config.local_style ?? ''}
-              onChange={(e) => onChange({ ...config, local_style: e.target.value })}
-              rows={2}
-              placeholder={t('localTts.stylePlaceholder')}
-              className={`${fieldClass} min-h-16 resize-y`}
-            />
-            <span className="mt-1 block text-[11px] text-slate-400">{t('localTts.styleHint')}</span>
-          </label>
+          {selected.style_control && (
+            <label className="block">
+              <span className={labelClass}>{t('localTts.styleLabel')}</span>
+              <textarea
+                value={config.local_style ?? ''}
+                onChange={(e) => onChange({ ...config, local_style: e.target.value })}
+                rows={2}
+                placeholder={t('localTts.stylePlaceholder')}
+                className={`${fieldClass} min-h-16 resize-y`}
+              />
+              <span className="mt-1 block text-[11px] text-slate-400">{t('localTts.styleHint')}</span>
+            </label>
+          )}
           <label className="flex items-start gap-2 text-xs text-slate-300">
             <input
               type="checkbox"

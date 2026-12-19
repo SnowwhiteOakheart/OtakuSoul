@@ -62,7 +62,7 @@ fn catalog_is_consistent() {
         // Non-commercial weights must be flagged by their licence name.
         assert_eq!(
             model.noncommercial,
-            model.license.contains("NC"),
+            model.license.contains("NC") || model.license.contains("Non-Commercial"),
             "{}",
             model.id
         );
@@ -115,4 +115,90 @@ fn slugs_voice_names() {
     let id = slug("Mein Stimm-Sample Nr. 1");
     assert!(id.starts_with("mein-stimm-sample-nr-1-"), "{id}");
     assert!(!id.contains(['/', '.', ' ']));
+}
+
+#[test]
+fn higgs_runs_in_audiocpp_and_asks_for_its_licence() {
+    use crate::modules::runtimes::RuntimeKind;
+    let higgs = catalog_model("higgs-audio-v3").unwrap();
+    assert_eq!(higgs.runtime(), RuntimeKind::AudioCpp);
+    assert!(higgs.license_url().is_some() && higgs.needs_clone);
+    assert!(resolve_voice(higgs, "cast:../../evil").is_err());
+    let qwen = catalog_model("qwen3-tts-1.7b").unwrap();
+    assert_eq!(qwen.runtime(), RuntimeKind::Crisp);
+    assert!(qwen.license_url().is_none());
+}
+
+#[test]
+fn every_feeling_has_a_higgs_tag_the_model_knows() {
+    const KNOWN: &[&str] = &[
+        "affection",
+        "amusement",
+        "anger",
+        "arousal",
+        "awe",
+        "bitterness",
+        "confusion",
+        "contemplation",
+        "contentment",
+        "determination",
+        "disgust",
+        "elation",
+        "enthusiasm",
+        "fear",
+        "helplessness",
+        "longing",
+        "pride",
+        "relief",
+        "sadness",
+        "shame",
+        "surprise",
+    ];
+    for emotion in [
+        "admiration",
+        "amusement",
+        "anger",
+        "annoyance",
+        "approval",
+        "caring",
+        "confusion",
+        "curiosity",
+        "desire",
+        "disappointment",
+        "disapproval",
+        "disgust",
+        "embarrassment",
+        "excitement",
+        "fear",
+        "gratitude",
+        "grief",
+        "joy",
+        "love",
+        "nervousness",
+        "optimism",
+        "pride",
+        "realization",
+        "relief",
+        "remorse",
+        "sadness",
+        "surprise",
+    ] {
+        let tag = super::higgs::emotion_tag(emotion);
+        assert!(
+            tag.is_some_and(|t| KNOWN.contains(&t)),
+            "{emotion}: {tag:?}"
+        );
+    }
+    assert_eq!(super::higgs::emotion_tag("neutral"), None);
+}
+
+#[test]
+fn the_dedicated_gpu_wins_over_the_integrated_one() {
+    let listing = r#"{"schema_version":1,"devices":[
+        {"backend":"vulkan","index":0,"description":"Intel(R) Graphics","type":"igpu","memory":null},
+        {"backend":"vulkan","index":1,"description":"NVIDIA","type":"gpu","memory":{"total_bytes":25309478912}},
+        {"backend":"cpu","index":0,"type":"cpu","memory":null}]}"#;
+    assert_eq!(fastest_device(listing, "vulkan"), Some(1));
+    assert_eq!(fastest_device(listing, "cuda"), None);
+    assert_eq!(fastest_device("kaputt", "vulkan"), None);
 }

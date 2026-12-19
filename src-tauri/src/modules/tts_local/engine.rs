@@ -1,4 +1,4 @@
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, OnceLock};
 use std::time::Duration;
@@ -11,19 +11,22 @@ use super::catalog::{
 };
 use super::cloning::{ClonedVoice, clone_voice_name, list_cloned_voices};
 use super::downloads::ensure_allowed;
+use super::higgs;
 use super::models::{VoicePrompt, design_description, load_settings};
 
 const TTS_PORT: u16 = 48598;
+/// Tries per sentence when Higgs misses the end of it.
+const HIGGS_ATTEMPTS: u32 = 4;
 const READY_TIMEOUT: Duration = Duration::from_secs(300);
 
-struct CrispProcess {
+struct SpeechProcess {
     child: Child,
     model_id: String,
     spoken_disclaimer: bool,
 }
 
 pub struct LocalTtsEngine {
-    process: Mutex<Option<CrispProcess>>,
+    process: Mutex<Option<SpeechProcess>>,
     logs: Arc<Mutex<std::collections::VecDeque<String>>>,
     busy: Mutex<()>,
     /// Held shared by every synthesis and exclusively by a casting run, so a chat reply cannot
@@ -68,6 +71,12 @@ pub(super) fn resolve_voice(model: &TtsModel, voice_id: &str) -> Result<VoiceCho
             .map(VoiceChoice::Clone)
             .ok_or_else(|| crate::err!("backend.tts.unknownVoice", voice = id));
     }
+    if let Some(key) = voice_id.strip_prefix("cast:") {
+        return super::casting::cast_clone(key)
+            .filter(|_| model.cloning)
+            .map(VoiceChoice::Clone)
+            .ok_or_else(|| crate::err!("backend.tts.unknownVoice", voice = key));
+    }
     let preset = voice_id.strip_prefix("preset:").unwrap_or(voice_id);
     if model.needs_clone {
         return Err(crate::err!("backend.tts.needsClone", model = model.name));
@@ -86,6 +95,119 @@ pub(super) fn resolve_voice(model: &TtsModel, voice_id: &str) -> Result<VoiceCho
         }
         _ => Ok(VoiceChoice::Default),
     }
+}
+
+/// Environment and arguments of `crispasr --server` for `model`.
+fn crispasr_args(cmd: &mut Command, backend: &str, model: &TtsModel, spoken_disclaimer: bool) {
+    // F5's text embedding runs on the CPU by default and makes it very slow; on CUDA the
+    // GPU path is several times faster (CrispASR issue #294, opt-in since 0.8.x).
+    if model.backend == "f5-tts" && backend.starts_with("cuda") {
+        cmd.env("CRISPASR_F5_EMBED_GPU", "1");
+    }
+    // TADA clones a reference WAV on the fly only with this opt-in (CrispASR #201).
+    if model.backend.starts_with("tada") {
+        cmd.env("CRISPASR_TADA_WAV_CLONE", "1");
+        // One noise draw per token can rush or drop whole phrases (GPU test: a German clone
+        // lost its first sentence); best-of-4 is far steadier and costs little.
+        cmd.env("CRISPASR_TADA_NUM_CANDIDATES", "4");
+    }
+
+    // Kokoro resolves voice packs relative to the working directory instead of
+    // `--voice-dir`, so the server runs inside the voice folder.
+    let dir = models_dir();
+    cmd.current_dir(voices_dir());
+    cmd.arg("--server")
+        .arg("--host")
+        .arg("127.0.0.1")
+        .arg("--port")
+        .arg(TTS_PORT.to_string())
+        .arg("--backend")
+        .arg(model.backend)
+        .arg("--voice-dir")
+        .arg(voices_dir());
+    for file in model.files {
+        match file.role {
+            Role::Main => {
+                cmd.arg("-m").arg(file.file.path_in(&dir));
+            }
+            Role::Codec => {
+                cmd.arg("--codec-model").arg(file.file.path_in(&dir));
+            }
+            Role::Extra => {}
+        }
+    }
+    if let Some(lang) = model.start_language {
+        cmd.arg("-l").arg(lang);
+    }
+    if !spoken_disclaimer {
+        // Turning the spoken label off means the user takes over the marking duty.
+        cmd.arg("--no-spoken-disclaimer")
+            .arg("--accept-marking-responsibility");
+    }
+}
+
+/// Arguments of `audiocpp_server` for `model`; the model itself is named in a config file.
+async fn audiocpp_args(
+    cmd: &mut Command,
+    binary: &Path,
+    backend: &str,
+    model: &TtsModel,
+) -> Result<(), String> {
+    let dir = models_dir();
+    let main = model
+        .files
+        .iter()
+        .find(|f| f.role == Role::Main)
+        .ok_or_else(|| crate::err!("backend.tts.notInstalled", model = model.name))?;
+    let backend = backend.split('-').next().unwrap_or("cpu");
+    let config = serde_json::json!({
+        "backend": backend,
+        "lazy_load": false,
+        "models": [{
+            "id": model.id,
+            "family": model.backend,
+            "path": main.file.path_in(&dir),
+            "task": "clon",
+            "mode": "offline",
+        }],
+    });
+    let path = dir.join("audiocpp-server.json");
+    std::fs::write(&path, config.to_string())
+        .map_err(|e| crate::err!("backend.common.fileWrite", error = e))?;
+    cmd.arg("--config")
+        .arg(path)
+        .arg("--no-ui")
+        .arg("--host")
+        .arg("127.0.0.1")
+        .arg("--port")
+        .arg(TTS_PORT.to_string())
+        .arg("--backend")
+        .arg(backend);
+    // Vulkan lists an integrated GPU first on many laptops, and the server takes the first one.
+    if backend == "vulkan" {
+        let listed = Command::new(binary)
+            .args(["--backend", backend, "--list-devices", "--json"])
+            .kill_on_drop(true)
+            .output();
+        if let Ok(Ok(output)) = tokio::time::timeout(Duration::from_secs(20), listed).await
+            && let Some(device) = fastest_device(&String::from_utf8_lossy(&output.stdout), backend)
+        {
+            cmd.arg("--device").arg(device.to_string());
+        }
+    }
+    Ok(())
+}
+
+/// Index of the dedicated GPU with the most memory in `--list-devices --json`, otherwise `None`
+/// (the server's own choice).
+pub(super) fn fastest_device(listing: &str, backend: &str) -> Option<u64> {
+    let json: serde_json::Value = serde_json::from_str(&listing[listing.find('{')?..]).ok()?;
+    json["devices"]
+        .as_array()?
+        .iter()
+        .filter(|d| d["backend"] == backend && d["type"] == "gpu")
+        .max_by_key(|d| d["memory"]["total_bytes"].as_u64().unwrap_or(0))?["index"]
+        .as_u64()
 }
 
 impl LocalTtsEngine {
@@ -128,7 +250,7 @@ impl LocalTtsEngine {
                     let _ = process.child.kill().await;
                 }
             }
-            tracing::info!("crispasr gestoppt ({})", process.model_id);
+            tracing::info!("Sprachserver gestoppt ({})", process.model_id);
         }
     }
 
@@ -147,9 +269,14 @@ impl LocalTtsEngine {
         }
         self.stop().await;
 
-        let runtime =
-            crate::modules::runtimes::installed(crate::modules::runtimes::RuntimeKind::Crisp)
-                .ok_or_else(|| crate::err!("backend.tts.noRuntime"))?;
+        let higgs = model.is_higgs();
+        let runtime = crate::modules::runtimes::installed(model.runtime()).ok_or_else(|| {
+            if higgs {
+                crate::err!("backend.tts.noAudiocpp", model = model.name)
+            } else {
+                crate::err!("backend.tts.noRuntime")
+            }
+        })?;
         if !is_installed(model) {
             return Err(crate::err!("backend.tts.notInstalled", model = model.name));
         }
@@ -183,49 +310,10 @@ impl LocalTtsEngine {
                 .map_err(|e| crate::err!("backend.tts.startFailed", error = e))?;
         cmd.env(var, joined);
 
-        // F5's text embedding runs on the CPU by default and makes it very slow; on CUDA the
-        // GPU path is several times faster (CrispASR issue #294, opt-in since 0.8.x).
-        if model.backend == "f5-tts" && runtime.backend.starts_with("cuda") {
-            cmd.env("CRISPASR_F5_EMBED_GPU", "1");
-        }
-        // TADA clones a reference WAV on the fly only with this opt-in (CrispASR #201).
-        if model.backend.starts_with("tada") {
-            cmd.env("CRISPASR_TADA_WAV_CLONE", "1");
-            // One noise draw per token can rush or drop whole phrases (GPU test: a German clone
-            // lost its first sentence); best-of-4 is far steadier and costs little.
-            cmd.env("CRISPASR_TADA_NUM_CANDIDATES", "4");
-        }
-
-        // Kokoro resolves voice packs relative to the working directory instead of
-        // `--voice-dir`, so the server runs inside the voice folder.
-        cmd.current_dir(voices_dir());
-        cmd.arg("--server")
-            .arg("--host")
-            .arg("127.0.0.1")
-            .arg("--port")
-            .arg(TTS_PORT.to_string())
-            .arg("--backend")
-            .arg(model.backend)
-            .arg("--voice-dir")
-            .arg(voices_dir());
-        for file in model.files {
-            match file.role {
-                Role::Main => {
-                    cmd.arg("-m").arg(file.file.path_in(&dir));
-                }
-                Role::Codec => {
-                    cmd.arg("--codec-model").arg(file.file.path_in(&dir));
-                }
-                Role::Extra => {}
-            }
-        }
-        if let Some(lang) = model.start_language {
-            cmd.arg("-l").arg(lang);
-        }
-        if !spoken_disclaimer {
-            // Turning the spoken label off means the user takes over the marking duty.
-            cmd.arg("--no-spoken-disclaimer")
-                .arg("--accept-marking-responsibility");
+        if higgs {
+            audiocpp_args(&mut cmd, &binary, &runtime.backend, model).await?;
+        } else {
+            crispasr_args(&mut cmd, &runtime.backend, model, spoken_disclaimer);
         }
         cmd.stdout(std::process::Stdio::piped())
             .stderr(std::process::Stdio::piped())
@@ -244,7 +332,16 @@ impl LocalTtsEngine {
             .store(model.vram_mb, Ordering::Relaxed);
         crate::modules::llama_manager::make_room_for_speech(model.vram_mb).await;
 
-        tracing::info!("Starte crispasr mit {}", model.id);
+        // A speech server left over from a crashed session would answer in place of this one,
+        // maybe with the other engine.
+        crate::modules::stale_servers::reap(
+            TTS_PORT,
+            &binary,
+            Some(super::catalog::data_dir().join("runtimes")),
+        )
+        .await;
+
+        tracing::info!("Starte Sprachserver mit {}", model.id);
         self.logs.lock().await.clear();
         let mut child = cmd
             .spawn()
@@ -266,7 +363,7 @@ impl LocalTtsEngine {
             tokio::spawn(async move {
                 let mut lines = BufReader::new(stream).lines();
                 while let Ok(Some(line)) = lines.next_line().await {
-                    tracing::debug!(target: "crispasr", "{line}");
+                    tracing::debug!(target: "speech_server", "{line}");
                     let mut guard = logs.lock().await;
                     if guard.len() >= 60 {
                         guard.pop_front();
@@ -275,7 +372,7 @@ impl LocalTtsEngine {
                 }
             });
         }
-        *self.process.lock().await = Some(CrispProcess {
+        *self.process.lock().await = Some(SpeechProcess {
             child,
             model_id: model.id.to_string(),
             spoken_disclaimer,
@@ -300,7 +397,7 @@ impl LocalTtsEngine {
                 .is_ok_and(|r| r.status().is_success())
             {
                 tracing::info!(
-                    "crispasr bereit nach {:.1}s",
+                    "Sprachserver bereit nach {:.1}s",
                     started.elapsed().as_secs_f32()
                 );
                 return Ok(());
@@ -371,12 +468,22 @@ impl LocalTtsEngine {
                     text,
                     language,
                     speed,
+                    None,
                 )
                 .await;
         }
         let voice = resolve_voice(model, voice_id)?;
-        self.speak(model, &voice, &description, style, text, language, speed)
-            .await
+        self.speak(
+            model,
+            &voice,
+            &description,
+            style,
+            text,
+            language,
+            speed,
+            feeling,
+        )
+        .await
     }
 
     /// Holds the engine for a whole casting run (no other synthesis swaps the model meanwhile).
@@ -395,12 +502,19 @@ impl LocalTtsEngine {
         text: &str,
         language: &str,
         speed: f32,
+        feeling: Option<&str>,
     ) -> Result<Vec<u8>, String> {
         let _busy = self.busy.lock().await;
         ensure_allowed(model)?;
         let settings = load_settings();
-        self.ensure_server(model, settings.spoken_disclaimer)
+        // Only CrispASR is started differently with the spoken label.
+        self.ensure_server(model, settings.spoken_disclaimer || model.is_higgs())
             .await?;
+        if model.is_higgs() {
+            return self
+                .speak_higgs(model, voice, text, language, speed, feeling, &settings)
+                .await;
+        }
 
         let mut body = serde_json::json!({
             "input": text,
@@ -437,26 +551,80 @@ impl LocalTtsEngine {
             }
         }
 
-        let client = reqwest::Client::builder()
-            .timeout(Duration::from_secs(300))
-            .build()
-            .map_err(|e| crate::err!("backend.common.httpClient", error = e))?;
-        let response = client
-            .post(format!("http://127.0.0.1:{TTS_PORT}/v1/audio/speech"))
-            .json(&body)
-            .send()
-            .await
-            .map_err(|e| crate::err!("backend.tts.synthFailed", error = e))?;
-        if !response.status().is_success() {
-            let text = response.text().await.unwrap_or_default();
-            return Err(crate::err!("backend.tts.synthFailed", error = text));
-        }
-        response
-            .bytes()
-            .await
-            .map(|b| b.to_vec())
-            .map_err(|e| crate::err!("backend.tts.synthFailed", error = e))
+        request_speech(&body).await
     }
+
+    /// Higgs speaks sentence by sentence, see `higgs.rs`.
+    #[allow(clippy::too_many_arguments)]
+    async fn speak_higgs(
+        &self,
+        model: &TtsModel,
+        voice: &VoiceChoice,
+        text: &str,
+        language: &str,
+        speed: f32,
+        feeling: Option<&str>,
+        settings: &super::models::TtsLocalSettings,
+    ) -> Result<Vec<u8>, String> {
+        let VoiceChoice::Clone(clone) = voice else {
+            return Err(crate::err!("backend.tts.needsClone", model = model.name));
+        };
+        let mut segments = higgs::segments(text, feeling, language, speed);
+        if segments.is_empty() {
+            return Err(crate::err!("backend.voice.nothingLeft"));
+        }
+        if settings.spoken_disclaimer && !super::casting::is_synthetic(clone) {
+            segments.insert(0, higgs::spoken_label(language).to_string());
+        }
+        let reference = voices_dir().join(format!("{}.wav", clone.id));
+        let mut parts = Vec::with_capacity(segments.len());
+        for segment in &segments {
+            let mut attempt = 1;
+            let wav = loop {
+                let body = serde_json::json!({
+                    "model": model.id,
+                    "input": segment,
+                    "response_format": "wav",
+                    "voice_ref": { "type": "path", "path": reference },
+                    "reference_text": clone.ref_text,
+                    "options": { "seed": attempt, "max_tokens": higgs::token_limit(segment) },
+                });
+                match request_speech(&body).await {
+                    // The model missed the end of the sentence: another seed finds it.
+                    Err(e) if attempt < HIGGS_ATTEMPTS && e.contains("max_tokens") => {
+                        tracing::warn!("Higgs fand kein Satzende, Versuch {}", attempt + 1);
+                        attempt += 1;
+                    }
+                    result => break result?,
+                }
+            };
+            parts.push(wav);
+        }
+        higgs::join_wavs(&parts)
+    }
+}
+
+/// One `POST /v1/audio/speech` to the running server; returns WAV bytes.
+async fn request_speech(body: &serde_json::Value) -> Result<Vec<u8>, String> {
+    let client = reqwest::Client::builder()
+        .timeout(Duration::from_secs(300))
+        .build()
+        .map_err(|e| crate::err!("backend.common.httpClient", error = e))?;
+    let response = client
+        .post(format!("http://127.0.0.1:{TTS_PORT}/v1/audio/speech"))
+        .json(body)
+        .send()
+        .await
+        .map_err(|e| crate::err!("backend.tts.synthFailed", error = e))?;
+    if !response.status().is_success() {
+        let text = response.text().await.unwrap_or_default();
+        return Err(crate::err!("backend.tts.synthFailed", error = text));
+    }
+    response
+        .bytes()
+        .await
+        .map(|b| b.to_vec())
+        .map_err(|e| crate::err!("backend.tts.synthFailed", error = e))
 }
 
 /// Synthesises for the voice settings of a character and returns a WAV data URL.

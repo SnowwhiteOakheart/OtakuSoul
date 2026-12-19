@@ -4,7 +4,7 @@ use super::edge::{
     EDGE_TTS_TRUSTED_CLIENT_TOKEN, edge_now, generate_edge_sec_ms_gec, list_edge_tts_voices,
     synthesize_edge_tts,
 };
-use super::filter::{actions_to_sound_tags, clean_text_for_tts};
+use super::filter::{actions_to_higgs_sounds, actions_to_sound_tags, clean_text_for_tts};
 use super::models::{RvcConfig, ScannedVoice, TtsEngine, VoiceConfig, http_client};
 
 /// Returns available voices for a given engine. ElevenLabs is queried live when
@@ -445,6 +445,11 @@ pub async fn synthesize_speech_in(
     let style = local_speaking_style(config, feeling.as_deref());
     let tagged;
     let text = if config.engine == TtsEngine::Local
+        && crate::modules::tts_local::speaks_higgs_sounds(config.local_model_id.as_deref())
+    {
+        tagged = actions_to_higgs_sounds(text);
+        tagged.as_str()
+    } else if config.engine == TtsEngine::Local
         && crate::modules::tts_local::speaks_sound_tags(config.local_model_id.as_deref())
     {
         tagged = actions_to_sound_tags(text);

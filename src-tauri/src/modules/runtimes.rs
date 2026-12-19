@@ -1,6 +1,6 @@
 //! Downloads prebuilt server runtimes from GitHub: official llama.cpp, the PrismML llama.cpp
 //! fork (needed for Ternary Bonsai's PQ2_0/PTQ1_0 files), stable-diffusion.cpp for local
-//! image generation, CrispASR for local speech synthesis and acestep.cpp for music.
+//! image generation, CrispASR and audio.cpp for local speech synthesis and acestep.cpp for music.
 //!
 //! llama.cpp follows its latest *stable* release (e.g. `v0.5.0`), which points to the build it
 //! was cut from through its `nightly-tag.txt` asset; the other two use their latest release.
@@ -29,18 +29,25 @@ pub enum RuntimeKind {
     /// acestep.cpp (`ace-server`) for music with ACE-Step 1.5. It has no releases of its own: the
     /// app's repository builds it (`.github/workflows/acestep.yml`) under a fixed tag.
     Ace,
+    /// audio.cpp (`audiocpp_server`), the second speech engine: voices CrispASR does not know
+    /// (Higgs Audio v3).
+    AudioCpp,
 }
 
 /// Release of this repository with the acestep.cpp builds (never "latest", that is the app).
 pub const ACESTEP_RELEASE: &str = "acestep-6013134";
 
+/// The audio.cpp release the app was tested with (it changes daily, so never "latest").
+pub const AUDIOCPP_RELEASE: &str = "v0.9.8-mr3-acemusic";
+
 impl RuntimeKind {
-    const ALL: [RuntimeKind; 5] = [
+    const ALL: [RuntimeKind; 6] = [
         RuntimeKind::Llama,
         RuntimeKind::Prism,
         RuntimeKind::Sd,
         RuntimeKind::Crisp,
         RuntimeKind::Ace,
+        RuntimeKind::AudioCpp,
     ];
 
     fn repo(self) -> &'static str {
@@ -50,6 +57,7 @@ impl RuntimeKind {
             Self::Sd => "leejet/stable-diffusion.cpp",
             Self::Crisp => "CrispStrobe/CrispASR",
             Self::Ace => "SnowwhiteOakheart/OtakuSoul",
+            Self::AudioCpp => "0xShug0/audio.cpp",
         }
     }
 
@@ -60,6 +68,7 @@ impl RuntimeKind {
             Self::Sd => "sd.cpp",
             Self::Crisp => "crispasr",
             Self::Ace => "acestep",
+            Self::AudioCpp => "audiocpp",
         }
     }
 
@@ -71,6 +80,8 @@ impl RuntimeKind {
             (Self::Crisp, false) => "crispasr",
             (Self::Ace, true) => "ace-server.exe",
             (Self::Ace, false) => "ace-server",
+            (Self::AudioCpp, true) => "audiocpp_server.exe",
+            (Self::AudioCpp, false) => "audiocpp_server",
             (_, true) => "llama-server.exe",
             (_, false) => "llama-server",
         }
@@ -335,6 +346,33 @@ fn backend_of(kind: RuntimeKind, name: &str, build: &str, platform: Platform) ->
                 .strip_suffix(&format!("-{arch}{ext}"))?
                 .to_string()
         }
+        RuntimeKind::AudioCpp => {
+            // audio-v0.9.8-bin-windows-x64-cuda13.3.zip, audio-v0.9.8-bin-ubuntu-x64-vulkan-portable
+            // .tar.gz, audio-v0.9.8-bin-macos-arm64-metal.tar.gz.
+            let (os, ext) = match platform.os {
+                Os::Linux => ("ubuntu", ".tar.gz"),
+                Os::Windows => ("windows", ".zip"),
+                Os::Mac => ("macos", ".tar.gz"),
+            };
+            let arch = if platform.arm64 { "arm64" } else { "x64" };
+            let backend = name
+                .strip_prefix(&format!("audio-{build}-bin-{os}-{arch}-"))?
+                .strip_suffix(ext)?;
+            match (backend, platform.os) {
+                // The plain CPU and Vulkan builds use the instruction set of the build machine;
+                // the portable ones run on any x64 processor.
+                ("cpu" | "vulkan", Os::Linux | Os::Windows) => return None,
+                ("cpu-portable", _) => "cpu".to_string(),
+                ("vulkan-portable", _) => "vulkan".to_string(),
+                ("cpu" | "metal", Os::Mac) => backend.to_string(),
+                // `-test` (ROCm) and `-colab` builds are not meant for end users.
+                _ => {
+                    let version = backend.strip_prefix("cuda")?;
+                    version_of(version)?;
+                    format!("cuda-{version}")
+                }
+            }
+        }
         RuntimeKind::Sd => {
             if !name.starts_with("sd-") || !name.ends_with(".zip") {
                 return None;
@@ -385,6 +423,10 @@ fn cudart_asset<'a>(
         (RuntimeKind::Sd, _) => return None,
         // CrispASR's and the acestep.cpp CUDA archives are self-contained.
         (RuntimeKind::Crisp | RuntimeKind::Ace, _) => return None,
+        (RuntimeKind::AudioCpp, Os::Windows) => vec![format!(
+            "audio-{build}-cudart-windows-{arch}-cuda{version}.zip"
+        )],
+        (RuntimeKind::AudioCpp, _) => return None,
         (_, os) => {
             let (os, ext) = match os {
                 Os::Windows => ("win", ".zip"),
@@ -462,6 +504,9 @@ async fn build_release(client: &reqwest::Client, kind: RuntimeKind) -> Result<Re
         }
         RuntimeKind::Ace => {
             fetch_release(client, format!("{}/tags/{ACESTEP_RELEASE}", kind.api())).await
+        }
+        RuntimeKind::AudioCpp => {
+            fetch_release(client, format!("{}/tags/{AUDIOCPP_RELEASE}", kind.api())).await
         }
     }
 }
@@ -1276,6 +1321,58 @@ mod tests {
             of("crispasr-windows-x86_64-cuda-non-cuda.zip", WINDOWS),
             None
         );
+    }
+
+    #[test]
+    fn recognizes_audiocpp_builds() {
+        let build = AUDIOCPP_RELEASE;
+        let of = |rest: &str, platform| {
+            let name = format!("audio-{build}-{rest}");
+            backend_of(RuntimeKind::AudioCpp, &name, build, platform)
+        };
+        assert_eq!(
+            of("bin-windows-x64-cuda13.3.zip", WINDOWS).as_deref(),
+            Some("cuda-13.3")
+        );
+        assert_eq!(
+            of("bin-windows-x64-vulkan-portable.zip", WINDOWS).as_deref(),
+            Some("vulkan")
+        );
+        assert_eq!(
+            of("bin-ubuntu-x64-cpu-portable.tar.gz", LINUX).as_deref(),
+            Some("cpu")
+        );
+        assert_eq!(
+            of("bin-macos-arm64-metal.tar.gz", MAC).as_deref(),
+            Some("metal")
+        );
+        for other in [
+            "bin-windows-x64-vulkan.zip",
+            "bin-windows-x64-rocm10.0.0-test.zip",
+            "cudart-windows-x64-cuda13.3.zip",
+            "lib-windows-x64-cuda13.3.zip",
+        ] {
+            assert_eq!(of(other, WINDOWS), None, "{other}");
+        }
+        assert_eq!(of("bin-ubuntu-x64-cuda12.8-colab.tar.gz", LINUX), None);
+
+        // The CUDA build needs its runtime archive next to it.
+        let asset = |name: String| Asset {
+            name,
+            size: 1,
+            browser_download_url: String::new(),
+            digest: None,
+        };
+        let assets = [
+            asset(format!("audio-{build}-cudart-windows-x64-cuda12.4.zip")),
+            asset(format!("audio-{build}-cudart-windows-x64-cuda13.3.zip")),
+        ];
+        let cudart = |backend| {
+            cudart_asset(RuntimeKind::AudioCpp, &assets, build, backend, WINDOWS)
+                .map(|a| a.name.clone())
+        };
+        assert_eq!(cudart("cuda-13.3"), Some(assets[1].name.clone()));
+        assert_eq!(cudart("vulkan"), None);
     }
 
     fn fake_build(root: &Path, name: &str) -> (PathBuf, RuntimeInfo) {

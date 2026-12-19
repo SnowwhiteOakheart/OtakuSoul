@@ -3,6 +3,7 @@
 use std::path::PathBuf;
 
 use crate::modules::model_files::RemoteFile;
+use crate::modules::runtimes::RuntimeKind;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(super) enum Role {
@@ -51,6 +52,31 @@ pub(super) struct TtsModel {
     pub(super) start_language: Option<&'static str>,
 }
 
+/// Backend name of Higgs Audio v3 (the model family in audio.cpp).
+const HIGGS_BACKEND: &str = "higgs_audio_tts";
+
+impl TtsModel {
+    /// Higgs Audio: feelings and sounds are tags in the text (`higgs.rs`).
+    pub(super) fn is_higgs(&self) -> bool {
+        self.backend == HIGGS_BACKEND
+    }
+
+    /// The server the model runs in.
+    pub(super) fn runtime(&self) -> RuntimeKind {
+        if self.is_higgs() {
+            RuntimeKind::AudioCpp
+        } else {
+            RuntimeKind::Crisp
+        }
+    }
+
+    /// Licence text the user has to agree to before the download (terms no short name covers).
+    pub(super) fn license_url(&self) -> Option<&'static str> {
+        self.is_higgs()
+            .then_some("https://huggingface.co/bosonai/higgs-tts-3-4b/blob/main/LICENSE")
+    }
+}
+
 const QWEN_LANGS: &[&str] = &["de", "en", "ru", "ja", "zh", "ko", "fr", "es", "it", "pt"];
 const CHATTERBOX_LANGS: &[&str] = &[
     "ar", "da", "de", "el", "en", "es", "fi", "fr", "he", "hi", "it", "ja", "ko", "ms", "nl", "no",
@@ -65,6 +91,12 @@ const OMNIVOICE_LANGS: &[&str] = &[
 const VOXCPM2_LANGS: &[&str] = &[
     "ar", "da", "de", "el", "en", "es", "fi", "fr", "he", "hi", "id", "it", "ja", "km", "ko", "lo",
     "ms", "my", "nl", "no", "pl", "pt", "ru", "sv", "sw", "th", "tl", "tr", "vi", "zh",
+];
+
+/// Common ones of the 100+ languages Higgs Audio v3 names (German tested).
+const HIGGS_LANGS: &[&str] = &[
+    "ar", "cs", "da", "de", "el", "en", "es", "fi", "fr", "he", "hi", "it", "ja", "ko", "nl", "no",
+    "pl", "pt", "ru", "sv", "tr", "uk", "zh",
 ];
 
 /// The nine built-in speakers of Qwen3-TTS CustomVoice (0.6B and 1.7B).
@@ -842,6 +874,34 @@ pub(super) const CATALOG: &[TtsModel] = &[
         voices: &[],
         start_language: None,
     },
+    // Runs in audio.cpp: CrispASR has no Higgs speech synthesis. Without a reference the voice
+    // changes with every line, so it needs a clone. Q8 sounds like the original weights
+    // (listening test 19.12.2026) and needs 5.2 instead of 8.3 GB.
+    TtsModel {
+        id: "higgs-audio-v3",
+        name: "Higgs Audio v3 4B (Stimmklon mit Gefühlen und Lauten)",
+        backend: HIGGS_BACKEND,
+        license: "Boson Higgs TTS 3 Research and Non-Commercial License",
+        noncommercial: true,
+        languages: HIGGS_LANGS,
+        cloning: true,
+        needs_clone: true,
+        clone_experimental: false,
+        voice_design: false,
+        style_control: false,
+        vram_mb: 5_600,
+        files: &[TtsFile {
+            role: Role::Main,
+            file: RemoteFile {
+                repo: "audio-cpp/audio.cpp-gguf",
+                path: "Higgs-Audio-v3-TTS-4B-GGUF/higgs-audio-v3-tts-4b-q8_0.gguf",
+                size: 5_095_359_136,
+                sha256: Some("cfa5cc01adcd199dfcf1baf0f610aa474cda83418fd1802aa6defa82d956a0e4"),
+            },
+        }],
+        voices: &[],
+        start_language: None,
+    },
 ];
 
 pub(super) fn catalog_model(id: &str) -> Result<&'static TtsModel, String> {
@@ -877,4 +937,11 @@ pub(super) fn is_installed(model: &TtsModel) -> bool {
 /// Models that voice `[laugh]`, `[sigh]` … as sounds instead of reading them (Chatterbox Turbo).
 pub fn speaks_sound_tags(model_id: Option<&str>) -> bool {
     matches!(model_id, Some("chatterbox-turbo"))
+}
+
+/// Whether `model_id` is Higgs Audio, which also cries, hums, sneezes and screams.
+pub fn speaks_higgs_sounds(model_id: Option<&str>) -> bool {
+    model_id
+        .and_then(|id| catalog_model(id).ok())
+        .is_some_and(TtsModel::is_higgs)
 }

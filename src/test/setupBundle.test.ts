@@ -10,7 +10,7 @@ import type { ImageModelInfo, StarterModel, TtsModelInfo } from '../types';
 
 const tts = (id: string, vram: number, over: Partial<TtsModelInfo> = {}): TtsModelInfo => ({
   id, name: id, license: 'Apache-2.0', noncommercial: false, allowed: true, languages: ['de', 'en'], cloning: false,
-  needs_clone: false, clone_experimental: false, voice_design: false, style_control: false, sound_tags: false,
+  needs_clone: false, clone_experimental: false, voice_design: false, style_control: false, feeling_tags: false, sound_tags: false, license_url: null, runtime: 'crisp',
   vram_mb: vram, download_bytes: 1e9, missing_bytes: 1e9, installed: false,
   voices: [{ voice_id: 'preset:ryan', label: 'Ryan', language: 'en', cloned: false }, { voice_id: 'preset:bernd', label: 'Bernd', language: 'de', cloned: false }],
   ...over,

@@ -2,8 +2,10 @@ use serde::{Deserialize, Serialize};
 use std::path::PathBuf;
 use ts_rs::TS;
 
+use super::casting::list_casts;
 use super::catalog::{CATALOG, data_dir, models_dir, speaks_sound_tags};
 use super::cloning::list_cloned_voices;
+use crate::modules::runtimes::RuntimeKind;
 
 /// App-wide settings of the local speech engine (`tts_local.json`).
 #[derive(Debug, Clone, Serialize, Deserialize, TS)]
@@ -76,7 +78,7 @@ pub fn save_settings(settings: &TtsLocalSettings) -> Result<(), String> {
 #[derive(Debug, Clone, Serialize, Deserialize, TS)]
 #[ts(export)]
 pub struct TtsVoiceInfo {
-    /// `preset:<id>`, `clone:<id>` or `design:<id>`, stored as the character's `voice_id`.
+    /// `preset:<id>`, `clone:<id>`, `cast:<key>` or `design:<id>`, stored as the character's `voice_id`.
     pub voice_id: String,
     pub label: String,
     pub language: String,
@@ -90,6 +92,10 @@ pub struct TtsModelInfo {
     pub name: String,
     pub license: String,
     pub noncommercial: bool,
+    /// Licence text to agree to before the download.
+    pub license_url: Option<String>,
+    /// The server the model runs in.
+    pub runtime: RuntimeKind,
     /// Usable under the current settings (non-commercial models need to be allowed).
     pub allowed: bool,
     pub languages: Vec<String>,
@@ -102,6 +108,8 @@ pub struct TtsModelInfo {
     /// A preset voice that takes a speaking style (`local_style` of the voice settings plus the
     /// feeling of each sentence).
     pub style_control: bool,
+    /// Takes on the feeling of each sentence without a style text (Higgs Audio).
+    pub feeling_tags: bool,
     /// Roleplay actions such as *laughs* become sounds (`speaks_sound_tags`).
     pub sound_tags: bool,
     pub vram_mb: u64,
@@ -111,10 +119,27 @@ pub struct TtsModelInfo {
     pub voices: Vec<TtsVoiceInfo>,
 }
 
+/// Name of a cast voice: that of the designed voice, otherwise the start of its description.
+fn cast_label(description: &str, designed: &[DesignedVoice]) -> String {
+    if let Some(voice) = designed
+        .iter()
+        .find(|v| v.description.trim() == description.trim())
+    {
+        return voice.name.clone();
+    }
+    let short: String = description.trim().chars().take(60).collect();
+    if short.len() < description.trim().len() {
+        format!("{}…", short.trim_end())
+    } else {
+        short
+    }
+}
+
 pub fn list_models() -> Vec<TtsModelInfo> {
     let settings = load_settings();
     let dir = models_dir();
     let clones = list_cloned_voices();
+    let casts = list_casts();
     CATALOG
         .iter()
         .map(|m| {
@@ -151,11 +176,21 @@ pub fn list_models() -> Vec<TtsModelInfo> {
                     cloned: true,
                 }));
             }
+            if m.is_higgs() {
+                voices.extend(casts.iter().map(|c| TtsVoiceInfo {
+                    voice_id: format!("cast:{}", c.key),
+                    label: cast_label(&c.description, &settings.designed_voices),
+                    language: c.language.clone(),
+                    cloned: false,
+                }));
+            }
             TtsModelInfo {
                 id: m.id.to_string(),
                 name: m.name.to_string(),
                 license: m.license.to_string(),
                 noncommercial: m.noncommercial,
+                license_url: m.license_url().map(str::to_string),
+                runtime: m.runtime(),
                 allowed: !m.noncommercial || settings.allow_noncommercial,
                 languages: m.languages.iter().map(|l| l.to_string()).collect(),
                 cloning: m.cloning,
@@ -163,7 +198,8 @@ pub fn list_models() -> Vec<TtsModelInfo> {
                 clone_experimental: m.clone_experimental,
                 voice_design: m.voice_design,
                 style_control: m.style_control,
-                sound_tags: speaks_sound_tags(Some(m.id)),
+                feeling_tags: m.is_higgs(),
+                sound_tags: m.is_higgs() || speaks_sound_tags(Some(m.id)),
                 vram_mb: m.vram_mb,
                 download_bytes,
                 missing_bytes,

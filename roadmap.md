@@ -77,7 +77,7 @@ zugänglicher oder verlässlicher, und was stärkt den Kern (Pet, Gedächtnis, P
    (echte Sitzung, echtes Konto, echte GPU) schließt ihn.
 8. **Neues nur mit Bezug zum Kern.** Neue Funktionen müssen Pet, Gedächtnis, Proaktivität oder Geschichten stärken;
    weitere Exportformate, Stimm-Engines oder Anbindungen nur auf Nachfrage. Eine weitere Engine ersetzt besser eine
-   alte, als dass sie dazukommt.
+   alte, als dass sie dazukommt (Ausnahme seit 19.12.2026: audio.cpp für Higgs Audio).
 
 ---
 
@@ -100,6 +100,15 @@ zugänglicher oder verlässlicher, und was stärkt den Kern (Pet, Gedächtnis, P
 - [ ] **A4 · Strenge Chat-Vorlagen in der App prüfen** (19.12.2026): Die Rollenfolge für lokale Modelle (`providers::alternating_turns`)
   ist mit Rust-Tests sowie Ministral 3 8B und Rocinante X 12B am echten llama-server geprüft, aber nicht unter echten
   Bedingungen in der laufenden App. Neuen Chat mit Begrüßung und einen Gruppenchat durchspielen.
+- [ ] **A5 · Higgs Audio v3 unter echten Bedingungen prüfen** (19.12.2026): geprüft sind Rust-Tests, der GPU-Test
+  `higgs_voice` (CUDA und Vulkan), die Lizenzfrage (`voice-higgs.mjs`) und „Vorlesen“ einer Begrüßung in der gebauten App.
+  Offen: Download und Laufzeit über die Oberfläche, Sprachanruf und längerer Chat neben einem lokalen Chat-Modell,
+  AMD, Linux und macOS.
+- [ ] **A6 · CrispASR gegen audio.cpp** (Wunsch vom 19.12.2026: beides anbieten oder das Bessere automatisch wählen).
+  Erste Messung, RTX 5090, Qwen3-TTS 1.7B Q8, 12–16 Sätze: audio.cpp rechnet etwas schneller (Klon 0,17 statt 0,21 s,
+  Stil 0,14 statt 0,20 s je Sekunde Ton) bei ähnlichem VRAM. Bei den eingebauten Stimmen kamen aber zweimal Lacher dazu
+  und die Längen schwankten (2,2–6,9 s statt 2,5–3,2 s). Noch zu klein und mit verschiedenen Standardwerten gemessen.
+  Offen: gleiche Sampling-Werte, mehr Sätze, VoxCPM2 und OmniVoice. Ein Wechsel lädt das Modell neu (2–3 GB).
 
 ## V. Verfeinern – Einsteigersicht und Verlässlichkeit
 
@@ -277,7 +286,7 @@ zugänglicher oder verlässlicher, und was stärkt den Kern (Pet, Gedächtnis, P
 
 - **Export:** HTML/EPUB-Replay (`replay_export.rs`) und Webtoon (`webtoon.rs`) – zwei Exportwege genügen.
 - **LLM-Benchmark** (`llm_benchmark.rs`, Expertenmodus).
-- **Lokale Stimmen:** Edge-TTS, Kokoro, die CrispASR-Modelle, OmniVoice und VoxCPM2 decken alles ab. Statt weiterer
+- **Lokale Stimmen:** Edge-TTS, Kokoro, die CrispASR-Modelle, OmniVoice, VoxCPM2 und Higgs Audio decken alles ab. Statt weiterer
   Engines je Sprache eine empfohlene Stimme festlegen und in der Ersteinrichtung vorschlagen.
 - **Live2D** bleibt als Avatar-Art (Entscheidung 06.12.2026). Die Cubism Core wird seit 08.12.2026 nicht mehr
   mitgeliefert, sondern nach Zustimmung geladen (A9); offen bleibt nur, ob Live2D die App als „Expandable Application“

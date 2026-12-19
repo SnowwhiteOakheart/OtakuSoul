@@ -4,6 +4,7 @@
 
 ### Neu
 
+- Neue Stimme: Higgs Audio v3 spricht jeden Satz mit seinem Gefühl, darunter Zuneigung, Scham, Sehnsucht oder Stolz, und macht Aktionen wie *lacht*, *seufzt*, *weint* oder *niest* hörbar. Sie nutzt Deine geklonten Stimmen oder entworfene Stimmen mit eingeübten Gefühlen und braucht etwa 5,6 GB Grafikspeicher. Die Lizenz erlaubt nur nicht kommerzielle Nutzung: Die App zeigt sie vor dem Download, Du entscheidest. Aufnahmen tragen kein Wasserzeichen.
 - Navigationsleiste mit Beschriftung: Sie klappt auf, wenn Du mit der Maus darüberfährst, und zeigt die Namen aller Bereiche. Über die kleine Nadel heftest Du sie dauerhaft an. Wer sie lieber klein wie bisher hat, stellt das unter Einstellungen → Allgemein → „Navigationsleiste“ ein. Im Stil Pop stehen die Namen angeheftet unter den Symbolen, beim Darüberfahren klappt eine Übersicht unter der Leiste auf.
 - Zwei neue Rollenspiel-Modelle in der Empfehlungsliste: Orion 26B-A4B (sehr schnell, ab 20 GB Grafikspeicher, kann Bilder sehen) und Equinox 31B (für 24-GB-Karten).
 - Bei 20 GB Grafikspeicher schlägt die App jetzt Gemma 4 26B-A4B vor statt Qwen3.6 35B-A3B. Es hielt im Test Format und Sprache zuverlässiger, bei ähnlichem Tempo, und kann Bilder sehen. Qwen3.6 bleibt in der Liste.
@@ -11,6 +12,7 @@
 
 ### Behoben
 
+- Figurenpakete: Eine geklonte Stimme wird nicht mehr als Kennung mitgegeben, die auf einem anderen Rechner stumm bliebe. Die Aufnahme selbst war nie enthalten.
 - Lokale Modelle mit strenger Chat-Vorlage (etwa Rocinante oder Ministral) antworten jetzt auch in Chats, die mit der Begrüßung der Figur beginnen oder in denen sie zweimal hintereinander schreibt. Bisher brach die Antwort mit einem Serverfehler ab.
 - Länderkette: Die Figur eröffnet nicht mehr mit einem Land, auf das es keine Antwort gibt (etwa „Uruguay“). Bisher hattest Du dann verloren, bevor Du dran warst.
 - Besser lesbar: GPU-Temperatur und „Werkzeug ausführen“ im Companion, die Freigabe-Schaltfläche und „Online“ im Hub haben jetzt genug Kontrast.

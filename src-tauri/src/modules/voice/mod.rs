@@ -17,7 +17,7 @@ pub use config::{
     save_character_voice_config, saved_character_voice_config,
 };
 pub use edge::{list_edge_tts_voices, synthesize_edge_tts};
-pub use filter::{actions_to_sound_tags, clean_text_for_tts};
+pub use filter::{actions_to_higgs_sounds, actions_to_sound_tags, clean_text_for_tts};
 pub use models::{
     RvcConfig, ScannedVoice, SttConfig, SttEngine, TtsEngine, TtsFilterMode, VoiceConfig,
     VoiceEffects,

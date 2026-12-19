@@ -5,6 +5,8 @@ import userEvent from '@testing-library/user-event';
 
 vi.mock('../services/api', async () => (await import('./mockApi')).apiModule);
 
+vi.mock('@tauri-apps/plugin-opener', () => ({ openUrl: vi.fn().mockResolvedValue(undefined) }));
+
 import { api } from '../services/api';
 import { useAppStore } from '../store/useAppStore';
 import { LocalTtsSettings } from '../components/voice/LocalTtsSettings';
@@ -25,7 +27,7 @@ const qwen: TtsModelInfo = {
   clone_experimental: false,
   voice_design: false,
   style_control: false,
-  sound_tags: false,
+  feeling_tags: false, sound_tags: false, license_url: null, runtime: 'crisp',
   vram_mb: 2000,
   download_bytes: 1.3 * GB,
   missing_bytes: 0,
@@ -169,6 +171,43 @@ describe('LocalTtsSettings', () => {
     await waitFor(() =>
       expect(api.saveTtsLocalSettings).toHaveBeenCalledWith({ allow_noncommercial: true, spoken_disclaimer: true, designed_voices: [] })
     );
+  });
+
+  it('asks for the Higgs licence before the download and offers its runtime and feelings', async () => {
+    const higgs: TtsModelInfo = {
+      ...f5,
+      id: 'higgs-audio-v3',
+      name: 'Higgs Audio v3',
+      license: 'Boson License',
+      license_url: 'https://example.org/license',
+      runtime: 'audiocpp',
+      allowed: true,
+      feeling_tags: true,
+      sound_tags: true,
+    };
+    vi.mocked(api.listTtsModels).mockResolvedValue([higgs]);
+    const user = userEvent.setup();
+    const { rerender } = render(
+      <>
+        <LocalTtsSettings config={config} onChange={vi.fn()} />
+        <FeedbackHost />
+      </>
+    );
+    const download = await screen.findByRole('button', { name: 'Download (1.00 GB)' });
+    await user.click(download);
+    expect(await screen.findByText(/decide for yourself/)).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Cancel' }));
+    expect(api.downloadTtsModel).not.toHaveBeenCalled();
+
+    await user.click(download);
+    await user.click(await screen.findByRole('button', { name: 'Licence is fine, download' }));
+    await waitFor(() => expect(api.downloadTtsModel).toHaveBeenCalledWith('higgs-audio-v3'));
+
+    rerender(<LocalTtsSettings config={{ ...config, local_model_id: higgs.id }} onChange={vi.fn()} />);
+    expect(await screen.findByText('audio.cpp runtime (Higgs Audio)')).toBeInTheDocument();
+    expect(screen.getByText(/speaks every sentence with its feeling/)).toBeInTheDocument();
+    expect(screen.getByRole('checkbox', { name: /^Speak with the feeling of the reply/ })).toBeChecked();
+    expect(screen.queryByText('Speaking style')).not.toBeInTheDocument();
   });
 
   it('only saves a cloned voice with a transcript and confirmed consent', async () => {

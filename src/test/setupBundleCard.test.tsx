@@ -27,7 +27,7 @@ const image = (id: string, recommended: boolean): ImageModelInfo => ({
 const tts: TtsModelInfo = {
   id: 'qwen3-tts-customvoice-1.7b', name: 'Qwen3-TTS 1.7B', license: 'Apache-2.0', noncommercial: false, allowed: true,
   languages: ['de', 'en'], cloning: false, needs_clone: false, clone_experimental: false, voice_design: false, style_control: true,
-  sound_tags: false, vram_mb: 3600, download_bytes: 2 * GB, missing_bytes: 2 * GB, installed: false,
+  feeling_tags: false, sound_tags: false, license_url: null, runtime: 'crisp', vram_mb: 3600, download_bytes: 2 * GB, missing_bytes: 2 * GB, installed: false,
   voices: [{ voice_id: 'preset:ryan', label: 'Ryan', language: 'en', cloned: false }],
 };
 

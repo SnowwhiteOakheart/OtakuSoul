@@ -294,11 +294,15 @@ fn bound_books(profile: &CharacterProfile) -> Vec<Lorebook> {
 
 fn shared_voice(char_id: &str) -> Option<VoiceShare> {
     let voice = crate::modules::voice::saved_character_voice_config(char_id)?;
-    let cloned = voice.engine == TtsEngine::Local
-        && crate::modules::tts_local::list_cloned_voices()
+    VoiceShare::of(&voice, only_on_this_computer(&voice))
+}
+
+/// Clones and cast voices speak from recordings in this data folder.
+fn only_on_this_computer(voice: &VoiceConfig) -> bool {
+    voice.engine == TtsEngine::Local
+        && ["clone:", "cast:"]
             .iter()
-            .any(|c| c.id == voice.voice_id);
-    VoiceShare::of(&voice, cloned)
+            .any(|kind| voice.voice_id.starts_with(kind))
 }
 
 /// Writes the package; `target` appears only once it is complete.
@@ -613,6 +617,18 @@ mod tests {
             passing_on(&json!({ "asset": { "copyright": "CC0" } })),
             None
         );
+    }
+
+    #[test]
+    fn voices_made_from_recordings_here_stay_here() {
+        let local = |voice_id: &str| VoiceConfig {
+            engine: TtsEngine::Local,
+            voice_id: voice_id.into(),
+            ..VoiceConfig::default()
+        };
+        assert!(only_on_this_computer(&local("clone:abc")));
+        assert!(only_on_this_computer(&local("cast:abc")));
+        assert!(!only_on_this_computer(&local("preset:vivian")));
     }
 
     #[test]
