@@ -11,9 +11,33 @@ describe('expression tag of a reply', () => {
     expect(emotionTagOf('Ohne Tag.')).toBeUndefined();
   });
 
+  it('reads a shortened tag at the end, but leaves other brackets alone', () => {
+    for (const reply of ['Na gut. [teasing]', 'Na gut.\n\n[Teasing] ', 'Na gut. **[teasing]**', 'Na gut. "[teasing]"']) {
+      expect(emotionTagOf(reply)).toBe('teasing');
+      expect(withoutEmotionTag(reply)).toBe('Na gut.');
+    }
+    expect(withoutEmotionTag('*lacht*[happy]')).toBe('*lacht*');
+    const hud = 'Na gut. [sad]\n<state>{"Mood": "Sad"}</state>';
+    expect(emotionTagOf(hud)).toBe('sad');
+    expect(withoutEmotionTag(hud)).not.toContain('[sad]');
+    expect(emotionTagOf('[emotion: sad] Hm. [happy]')).toBe('sad');
+    for (const other of ['Das [happy] steht mittendrin.', 'Siehe [Notiz]', 'Ein Verweis [1]', 'liste[happy]']) {
+      expect(emotionTagOf(other)).toBeUndefined();
+      expect(withoutEmotionTag(other)).toBe(other);
+    }
+  });
+
+  it('removes the marks around a tag', () => {
+    expect(withoutEmotionTag('Los. **[emotion: happy]**')).toBe('Los.');
+    expect(withoutEmotionTag('Los. "[emotion: happy]"')).toBe('Los.');
+    expect(withoutEmotionTag('*lacht* [emotion: happy] *winkt*')).toBe('*lacht*  *winkt*');
+  });
+
   it('hides a tag that is still being streamed', () => {
     expect(withoutEmotionTag('Hallo! [emo')).toBe('Hallo!');
     expect(withoutEmotionTag('Hallo! [emotion: bl')).toBe('Hallo!');
+    expect(withoutEmotionTag('Hallo! [teas')).toBe('Hallo!');
+    expect(withoutEmotionTag('Hallo! [Noti')).toBe('Hallo! [Noti');
     expect(withoutEmotionTag('Siehe [1] und [e')).toBe('Siehe [1] und');
   });
 });

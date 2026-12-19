@@ -161,6 +161,14 @@ fn reply_tags_are_not_read_aloud() {
         clean_text_for_tts("Ja. [emotion: bl", &TtsFilterMode::All, ""),
         "Ja."
     );
+    // Shortened by the model; a sentence of its own when spoken while streaming.
+    for (text, spoken) in [("Ja. [teasing]", "Ja."), ("[teasing]", "")] {
+        assert_eq!(clean_text_for_tts(text, &TtsFilterMode::All, ""), spoken);
+    }
+    assert_eq!(
+        clean_text_for_tts("Haha. [laugh]", &TtsFilterMode::All, ""),
+        "Haha. [laugh]"
+    );
 }
 
 #[test]

@@ -173,6 +173,16 @@ static EMOTION_TAG_RE: LazyLock<regex::Regex> = LazyLock::new(|| {
         .expect("static regex is valid")
 });
 
+/// The tag as some models (Ministral) shorten it: a known name alone in brackets at the very end
+/// (`[teasing]`, also in bold or quotes; HUD values may follow). Other brackets are just text.
+pub(crate) static SHORT_TAG_RE: LazyLock<regex::Regex> = LazyLock::new(|| {
+    let names = [&MOODS[..], &EXTRA_PORTRAITS[..]].concat().join("|");
+    regex::Regex::new(&format!(
+        r#"(?is)(^|\W)(?:\*{{1,3}}|["`])?\[\s*({names})\s*\](?:\*{{1,3}}|["`])?\s*(?:<state>.*)?$"#
+    ))
+    .expect("static regex is valid")
+});
+
 /// Classifies the emotional tone of a reply: its expression tag first (language independent),
 /// otherwise the cue words of all languages (`presets/cues/*.json`), roleplay actions weighted
 /// higher.
@@ -244,8 +254,9 @@ fn tagged_emotion(lower: &str) -> Option<EmotionResult> {
     let tag = EMOTION_TAG_RE
         .captures_iter(lower)
         .filter_map(|cap| cap.get(1).or_else(|| cap.get(2)))
-        .map(|m| m.as_str())
-        .last()?;
+        .last()
+        .or_else(|| SHORT_TAG_RE.captures(lower)?.get(2))?
+        .as_str();
     let (emotion, vrm, portrait) = if EXTRA_PORTRAITS.contains(&tag) {
         let emotion = emotion_of_portrait(tag);
         (emotion, map_go_emotion_to_vrm(emotion), tag)
@@ -468,6 +479,25 @@ mod tests {
         assert_eq!(result.emotion, "joy");
         assert_eq!(result.vrm_expression, "happy");
         assert_eq!(result.live2d_expression, "joy_animation");
+    }
+
+    #[test]
+    fn a_shortened_tag_counts_only_at_the_end() {
+        for text in ["*weint* Na gut. [teasing]", "Na gut.\n\n**[Teasing]**"] {
+            assert_eq!(classify_emotion(text).portrait, "teasing", "{text}");
+        }
+        assert_eq!(
+            classify_emotion("Hm. [angry] <state>{}</state>").vrm_expression,
+            "angry"
+        );
+        assert_ne!(
+            classify_emotion("Das [angry] steht mittendrin.").confidence,
+            0.95
+        );
+        assert_eq!(
+            classify_emotion("[emotion: sad] Hm. [happy]").vrm_expression,
+            "sad"
+        );
     }
 
     #[test]

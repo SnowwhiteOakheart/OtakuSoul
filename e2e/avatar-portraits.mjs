@@ -108,6 +108,14 @@ try {
   await browser.waitUntil(async () => (await browser.execute(() => document.body.innerText)).includes('Na gut, dann eben so.'),
     { timeout: 10000, timeoutMsg: 'Antwort fehlt' });
   assert.ok(!(await browser.execute(() => document.body.innerText)).includes('[emotion'), 'Tag im Chat sichtbar');
+  // Some models shorten the tag and set it in bold (Ministral).
+  mock.stats.chatReply = '„Das sagst Du nur so.“\n\n**[angry]**';
+  await browser.$('textarea[aria-label="Nachricht"]').setValue('Das war ein Scherz.');
+  await clickSend(browser);
+  await waitForPortrait('angry');
+  await browser.waitUntil(async () => (await browser.execute(() => document.body.innerText)).includes('Das sagst Du nur so.'),
+    { timeout: 10000, timeoutMsg: 'Antwort fehlt' });
+  assert.ok(!(await browser.execute(() => document.body.innerText)).includes('[angry]'), 'Kurzer Tag im Chat sichtbar');
   console.log('Portraits: manuelle Emotionen, Chatantwort, Erröten, Emotions-Tag, wieder geöffneter Chat, gespeicherte Karte und Reparatur alter Pfade bestanden.');
 } finally {
   await close();

@@ -106,6 +106,9 @@ pub fn clean_text_for_tts(raw: &str, filter_mode: &TtsFilterMode, custom_regex: 
     // 1. Remove <think>…</think> blocks (greedy within each match) and the reply's tags
     text = THINK_RE.replace_all(&text, "").to_string();
     text = REPLY_TAG_RE.replace_all(&text, "").to_string();
+    text = crate::modules::emotions::SHORT_TAG_RE
+        .replace(&text, "$1")
+        .to_string();
 
     // 2. Remove markdown code blocks
     text = CODE_BLOCK_RE.replace_all(&text, "").to_string();

@@ -1,5 +1,11 @@
 # Changelog
 
+## [Unveröffentlicht]
+
+### Behoben
+
+- Manche Modelle (etwa Ministral) kürzen den Gefühls-Tag am Ende der Antwort zu „[teasing]“ ab. Er wird jetzt erkannt, ausgeblendet und nicht mehr vorgelesen, und der Avatar zeigt das passende Gefühl.
+
 ## [0.8.4]
 
 ### Neu
