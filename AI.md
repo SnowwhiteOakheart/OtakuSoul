@@ -1,7 +1,7 @@
 # AI.md – Wegweiser für KI-Assistenten
 
 OtakuSoul: Desktop-App für KI-Rollenspiel-Charaktere mit Gedächtnis, Geschichten (Stage, optional D&D 5e) und
-Desktop-Pet (Tauri 2, Rust-Backend, React 19/TS/Vite/Tailwind 4/Zustand). Version 0.8.3.
+Desktop-Pet (Tauri 2, Rust-Backend, React 19/TS/Vite/Tailwind 4/Zustand). Version 0.8.4.
 Port des Python-Projekts *Soul of Waifu* (vollständig eigenständig und entkoppelt); **kein Python in der App**. Repo öffentlich: github.com/SnowwhiteOakheart/OtakuSoul.
 Nutzer mit „Du“ ansprechen. Antworten, Commits und Doku auf Deutsch.
 `CLAUDE.md` (Claude Code) und `AGENTS.md` (Codex, Cursor u. a.) verweisen hierher – verbindliche Kernregeln stehen in dieser Datei, ausführliche Subsystem-Details liegen modular in [`docs/ai/`](docs/ai/), damit Agenten nur das jeweils relevante Thema laden. Eine kompakte Schnellreferenz bietet [`ARCHITECTURE_INDEX.md`](ARCHITECTURE_INDEX.md).
@@ -120,7 +120,7 @@ Lies bei Aufgaben in einem Subsystem **nur** die zugehörige Moduldatei (siehe a
 
 ## Stand
 
-Stand 18.12.2026, Version 0.8.3. Erledigtes steht in `roadmap_abgeschlossen.md` (nur lokal, nicht im Repository), alles
+Stand 19.12.2026, Version 0.8.4. Erledigtes steht in `roadmap_abgeschlossen.md` (nur lokal, nicht im Repository), alles
 Offene in `roadmap.md` (einzige Liste; die frühere `Roadmap_DesktopPet.md` ist dort unter C8 aufgegangen).
 **Aktueller Schwerpunkt:** 0.8 mit Schwerpunkt Desktop-Pet ist fertig vorbereitet; nach dem Release folgen die
 Meldung bei pixiv (VRoid Hub) und die Nutzertests (T1), daneben Feinschliff am Desktop-Pet (C8).
