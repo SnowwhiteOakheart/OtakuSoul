@@ -207,6 +207,23 @@ zugänglicher oder verlässlicher, und was stärkt den Kern (Pet, Gedächtnis, P
   importieren, aber am Pet nicht auswählen, und während der Musik bleibt derselbe Clip (`setLoopState`). Menüpunkt
   „Tanzen“ mit Auswahl und Zufall, Wechsel während der Musik, mehr frei lizenzierte Tänze als Bewegungspaket im Hub;
   später Pet und Gast im selben Tanz.
+  Quellen für Bewegungen (Recherche 19.12.2026: Lizenzen gelesen, nichts ausprobiert):
+  - [ ] **Weg 1 · Quaternius ausbauen (CC0):** Universal Animation Library 1 und 2 haben zusammen rund 250 Clips, wir nutzen 8.
+    Fürs Pet: Schere/Stein/Papier, umschauen, müde stehen, Arme verschränken, im Sitzen nicken und reden, auf den Boden
+    setzen, trinken, weinen, jubeln, hinlegen. Umwandeln mit `ual_to_vrma.py` (Daten-Repo). Vorher klären, welche Clips
+    in der kostenlosen Version stecken; weitere Tänze sind in der eingesehenen Clip-Liste nicht dabei.
+  - [ ] **Weg 2 · Tänze selbst erzeugen mit [NVIDIA Kimodo](https://huggingface.co/nvidia/Kimodo-SOMA-RP-v1.2)** (Text zu Bewegung, bis
+    10 s): viele erzeugen, die besten von Hand auswählen und nur die VRMA-Dateien über den Hub ausliefern. Nur die
+    SOMA-Modelle (NVIDIA Open Model License: kommerziell erlaubt, keine Ansprüche an den Ergebnissen), nicht SMPL-X. Lokal über
+    [`kimodo.cpp`](https://github.com/localai-org/kimodo.cpp) (CPU/Vulkan), rund 1,1 GB plus 4,4–8,1 GB Textencoder (eigene
+    Llama-3-Bedingungen, vorher prüfen). Fehlt: Umrechnung vom SOMA-Skelett auf VRM, saubere Schleifen, Nacharbeit bei rutschenden
+    Füßen. Erster Schritt: ein paar Tänze als Probe. Musik versteht das Modell nicht.
+  - [ ] **Weg 3 · Später in der App:** Nutzer beschreiben eigene Bewegungen (Kimodo als optionaler Download), erst wenn Weg 2
+    überzeugt. Getrennt davon [MotionBricks](https://huggingface.co/nvidia/MotionBricks) beobachten (Übergänge zwischen Posen in
+    Echtzeit, ONNX-Modelle, NVIDIA Open Model Agreement); ob es mit unserer ONNX-Laufzeit ohne NVIDIA-Karte flüssig läuft,
+    ist offen.
+  - *Nicht nutzen:* HY-Motion 1.0 (Lizenz schließt die EU aus), Bandai-Namco-Datensatz (nur nicht kommerziell),
+    VRoid-Bewegungspaket (keine Weitergabe als Datei). Shapeweld (30 VRMA, 6 Tänze) nur nach Rückfrage zu Weitergabe und Herkunft.
 - [ ] **P5 · Wecker.** Bisher 5/15/25/45 Minuten und Pomodoro, jeweils nur einer. Dazu: freie Dauer, Uhrzeit (auch
   täglich), eigener Text, mehrere gleichzeitig (`petTimer.ts`). Verhältnis zu den Vorhaben der Figur
   (`memory/intentions.rs`) klären, damit es nicht zwei Arten von Erinnerungen gibt. Baut auf P1 auf.
