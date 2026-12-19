@@ -115,6 +115,7 @@ body:has(dialog[open]) { overflow: hidden; }
 .extras { display: grid; gap: 2.5rem; grid-template-columns: repeat(3,minmax(0, 1fr)); margin-top: 2.6rem; }
 .extras article { padding-top: 1.35rem; border-top: 1px solid #c59bff52; }
 .extras p { margin-bottom: 0; }
+.extras p + p { margin-top: .9rem; }
 #download .intro { max-width: 46rem; }
 .mascot { float: right; width: 19%; max-width: 210px; margin-left: 1rem; }
 code { color: var(--accent); overflow-wrap: anywhere; }

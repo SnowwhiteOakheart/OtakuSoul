@@ -14,25 +14,33 @@ OtakuSoul is **free and open source** for Windows, Linux and macOS on Apple sili
 [![Closed Issues](https://img.shields.io/github/issues-closed/SnowwhiteOakheart/OtakuSoul?color=purple&logo=github)](https://github.com/SnowwhiteOakheart/OtakuSoul/issues?q=is%3Aissue+is%3Aclosed)
 [![License: GPL-3.0](https://img.shields.io/badge/License-GPL--3.0-blue.svg)](LICENSE)
 
-## 🎮 New in 0.8.3
+## ✨ New in 0.8.4
 
-**Show your character something.** Click the eye during a voice call and pick an open window or take one webcam photo. After your approval, the picture goes along once with your next sentence. Your desktop pet can take a look at you too: right-click and choose *Look at me (webcam)*. OtakuSoul never stores these pictures. You need a model that understands images.
+**Hear how your character feels.** With **Higgs Audio v3**, every sentence carries its own feeling, from affection to pride. You can even hear \*laughs\*, \*sighs\* or \*sneezes\*. The model runs locally, needs about 5.6 GB of video memory and speaks with your cloned or designed voices. It is licensed for non-commercial use only. The app shows you the licence before the download.
 
-Open a chat and select **Games** in the sidebar: there are now **16 mini-games**. Thirteen open right above your messages. To play the other three, right-click your desktop pet.
+* **Navigation with names:** hover over the sidebar and it opens. Use the pin to keep it open.
+* **Better chat model suggestions:** with 8 or 20 GB of video memory, the app now suggests Gemma 4. Both versions can see images. Orion and Equinox are new for role-play.
+* **More models reply:** Rocinante, Ministral and other models with a strict chat template now cope with the character's greeting.
+
+[Full 0.8.4 release notes](packaging/release-notes/v0.8.4.md#-english) · [Interactive tour](https://snowwhiteoakheart.github.io/OtakuSoul/?lang=en#features)
+
+## 🎮 16 mini-games
+
+Open a chat and select **Games** in the sidebar: there are **16 mini-games**. Thirteen open right above your messages. To play the other three, right-click your desktop pet.
 
 <p align="center">
-  <a href="docs/assets/tour/en/games.webp"><img src="docs/assets/tour/en/games.webp" width="48%" alt="Games library with the chat games, including the new word games" /></a>
+  <a href="docs/assets/tour/en/games.webp"><img src="docs/assets/tour/en/games.webp" width="48%" alt="Games library with the chat games, including the word games" /></a>
   <a href="docs/assets/tour/en/four-in-a-row.webp"><img src="docs/assets/tour/en/four-in-a-row.webp" width="48%" alt="A game of Four in a Row with Shiori in chat" /></a>
 </p>
 
-* **Go head to head** in Four in a Row, Sea Battle, Reversi, Gomoku, Nine Men's Morris or Draughts. New are Three in a Row, *Who am I?* and the country chain. Each character plays according to their temperament. You can also set their strength to *Easy* or *Strong*.
-* **Play as a group** in Mia (Mäxchen), Five Dice, Race Home or the new word game Categories. Moves stay out of the chat history. Games only use the chat model when you enable *AI comments*.
+* **Go head to head** in Four in a Row, Sea Battle, Reversi, Gomoku, Nine Men's Morris, Draughts, Three in a Row, *Who am I?* or the country chain. Each character plays according to their temperament. You can also set their strength to *Easy* or *Strong*.
+* **Play as a group** in Mia (Mäxchen), Five Dice, Race Home or the word game Categories. Moves stay out of the chat history. Games only use the chat model when you enable *AI comments*.
 * **Challenge your desktop pet** to Rock, Paper, Scissors, the Shell Game or Hide and Seek. Watch Shiori’s eyes as she shuffles the cups. She might give away where the ball is hiding.
 * **Add more games.** Load Dots and Boxes or Matchsticks from the Hub, or write your own board game in JavaScript. It runs in a sandbox.
 
-For 3D avatars, the Hub has **five new accessories**: bunny ears, a crown, little horns, a hair bow and a flower crown. Adjust how each one sits in the avatar manager.
+For 3D avatars, the Hub has accessories such as bunny ears, a crown, little horns, a hair bow or a flower crown. Adjust how each one sits in the avatar manager.
 
-[Full 0.8.3 release notes](packaging/release-notes/v0.8.3.md#-english) · [Interactive tour](https://snowwhiteoakheart.github.io/OtakuSoul/?lang=en#features)
+**Show your character something.** Click the eye during a voice call and pick an open window or take one webcam photo. After your approval, the picture goes along once with your next sentence. Your desktop pet can take a look at you too: right-click and choose *Look at me (webcam)*. OtakuSoul never stores these pictures. You need a model that understands images.
 
 <a name="demo"></a>
 

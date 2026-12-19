@@ -14,25 +14,33 @@ OtakuSoul ist **kostenlos und quelloffen** für Windows, Linux und macOS mit App
 [![Closed Issues](https://img.shields.io/github/issues-closed/SnowwhiteOakheart/OtakuSoul?color=purple&logo=github)](https://github.com/SnowwhiteOakheart/OtakuSoul/issues?q=is%3Aissue+is%3Aclosed)
 [![License: GPL-3.0](https://img.shields.io/badge/License-GPL--3.0-blue.svg)](LICENSE)
 
-## 🎮 Neu in 0.8.3
+## ✨ Neu in 0.8.4
 
-**Zeig Deiner Figur etwas.** Klick im Sprachanruf auf das Auge und wähle ein offenes Fenster oder ein Webcam-Foto. Nach Deiner Freigabe geht das Bild einmal mit Deinem nächsten Satz mit. Auch Dein Desktop-Pet kann Dich ansehen: Rechtsklick und *Schau mich an (Webcam)*. OtakuSoul speichert diese Bilder nie. Du brauchst ein Modell, das Bilder sieht.
+**Hör, was Deine Figur fühlt.** Mit **Higgs Audio v3** bekommt jeder Satz sein Gefühl, von Zuneigung bis Stolz. Auch \*lacht\*, \*seufzt\* oder \*niest\* kannst Du hören. Das Modell läuft lokal, braucht etwa 5,6 GB Grafikspeicher und spricht mit Deinen geklonten oder entworfenen Stimmen. Es ist nur für nicht kommerzielle Nutzung lizenziert. Die App zeigt Dir die Lizenz vor dem Download.
 
-Öffne einen Chat und wähle **Spiele** in der Seitenleiste: Dort warten jetzt **16 Minispiele**. Die 13 Chatspiele starten direkt über den Nachrichten. Die anderen drei spielst Du per Rechtsklick auf Dein Desktop-Pet.
+* **Navigation mit Namen:** Fahr mit der Maus über die Seitenleiste und sie klappt auf. Mit der Nadel bleibt sie offen.
+* **Passendere Chatmodelle:** Bei 8 und 20 GB Grafikspeicher schlägt die App jetzt Gemma 4 vor. Beide Fassungen können Bilder sehen. Orion und Equinox sind neu für Rollenspiele dabei.
+* **Mehr Modelle antworten:** Rocinante, Ministral und andere Modelle mit strenger Chat-Vorlage kommen jetzt auch mit der Begrüßung der Figur zurecht.
+
+[Alle Änderungen in 0.8.4](packaging/release-notes/v0.8.4.md#-deutsch) · [Interaktiver Rundgang](https://snowwhiteoakheart.github.io/OtakuSoul/de/#features)
+
+## 🎮 16 Minispiele
+
+Öffne einen Chat und wähle **Spiele** in der Seitenleiste: Dort warten **16 Minispiele**. Die 13 Chatspiele starten direkt über den Nachrichten. Die anderen drei spielst Du per Rechtsklick auf Dein Desktop-Pet.
 
 <p align="center">
-  <a href="docs/assets/tour/de/games.webp"><img src="docs/assets/tour/de/games.webp" width="48%" alt="Spieleübersicht mit den Chatspielen, darunter die neuen Wortspiele" /></a>
+  <a href="docs/assets/tour/de/games.webp"><img src="docs/assets/tour/de/games.webp" width="48%" alt="Spieleübersicht mit den Chatspielen, darunter die Wortspiele" /></a>
   <a href="docs/assets/tour/de/four-in-a-row.webp"><img src="docs/assets/tour/de/four-in-a-row.webp" width="48%" alt="Eine laufende Partie Vier gewinnt mit Shiori im Chat" /></a>
 </p>
 
-* **Zu zweit** spielst Du Vier gewinnt, Schiffe versenken, Reversi, Gomoku, Mühle oder Dame. Neu sind Drei in einer Reihe, *Wer bin ich?* und die Länderkette. Wie stark Deine Figur spielt, hängt von ihrem Wesen ab. Du kannst auch *Leicht* oder *Stark* wählen.
-* **In der Gruppe** könnt Ihr bei Mäxchen bluffen, gemeinsam Fünf Würfel spielen oder Euch einen Wettlauf liefern. Neu dabei ist Stadt, Land, Fluss. Die Spielzüge erscheinen nicht im Chatverlauf. Das Chatmodell kommt nur für die optionalen *Kommentare mit KI* zum Einsatz.
+* **Zu zweit** spielst Du Vier gewinnt, Schiffe versenken, Reversi, Gomoku, Mühle, Dame, Drei in einer Reihe, *Wer bin ich?* oder die Länderkette. Wie stark Deine Figur spielt, hängt von ihrem Wesen ab. Du kannst auch *Leicht* oder *Stark* wählen.
+* **In der Gruppe** könnt Ihr bei Mäxchen bluffen, gemeinsam Fünf Würfel oder Stadt, Land, Fluss spielen oder Euch einen Wettlauf liefern. Die Spielzüge erscheinen nicht im Chatverlauf. Das Chatmodell kommt nur für die optionalen *Kommentare mit KI* zum Einsatz.
 * **Am Desktop-Pet** spielst Du Schere, Stein, Papier, das Hütchenspiel oder Verstecken. Achte auf Shioris Blick, wenn sie die Becher mischt. Vielleicht verrät sie Dir, wo die Kugel steckt.
 * **Noch mehr Spiele:** Lade Käsekästchen oder Streichhölzer aus dem Hub oder schreib Dein eigenes Brettspiel in JavaScript. Es läuft in einer Sandbox.
 
-Für 3D-Avatare gibt es im Hub **fünf neue Zubehörteile**: Hasenohren, Krone, Teufelshörner, Haarschleife und Blumenkranz. Wie sie sitzen, stellst Du im Avatar-Manager ein.
+Für 3D-Avatare gibt es im Hub Zubehör wie Hasenohren, Krone, Teufelshörner, Haarschleife oder Blumenkranz. Wie sie sitzen, stellst Du im Avatar-Manager ein.
 
-[Alle Änderungen in 0.8.3](packaging/release-notes/v0.8.3.md#-deutsch) · [Interaktiver Rundgang](https://snowwhiteoakheart.github.io/OtakuSoul/de/#features)
+**Zeig Deiner Figur etwas.** Klick im Sprachanruf auf das Auge und wähle ein offenes Fenster oder ein Webcam-Foto. Nach Deiner Freigabe geht das Bild einmal mit Deinem nächsten Satz mit. Auch Dein Desktop-Pet kann Dich ansehen: Rechtsklick und *Schau mich an (Webcam)*. OtakuSoul speichert diese Bilder nie. Du brauchst ein Modell, das Bilder sieht.
 
 <a name="demo"></a>
 
