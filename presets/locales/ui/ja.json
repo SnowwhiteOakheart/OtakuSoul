@@ -4434,7 +4434,7 @@
   "localTts.clonedTag": "クローン済み",
   "localTts.needsClone": "このモデルにはクローン音声が必要です（以下で作成してください）。",
   "localTts.spokenDisclaimer": "クローン音声の前にAI生成である旨のアナウンスを挿入",
-  "localTts.spokenDisclaimerHint": "音声を共有する場合は推奨されます。無効にすると、明示義務をご自身で管理することになります（純粋な個人利用では問題ありません）。実在の声優・話者のボイス（例: Kokoro Eva/Bernd）では常に保持されます。不可聴透かしは常に有効です（透かしのないHiggs Audioを除く）。",
+  "localTts.spokenDisclaimerHint": "個人で聴くだけなら不要です。配信や動画などで声を共有する場合は有効にするか、ご自身で明示してください。実在の声優・話者のボイス（例: Kokoro Eva/Bernd）では常に保持されます。不可聴透かしは常に有効です（透かしのないHiggs Audioを除く）。",
   "localTts.cloneTitle": "録音から音声をクローン",
   "localTts.cloneIntro": "BGMや反響のないクリアな音声を5〜15秒録音してください。長い録音は後からトリミング可能です。「音声クローン対応」と表示されているすべてのモデル（Qwen3-TTS、Chatterbox（実験的）、TADA、およびロック解除時のHiggs Audio・F5-TTS）で使用できます。",
   "localTts.clonedVoices": "クローン音声一覧",

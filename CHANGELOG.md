@@ -10,6 +10,10 @@
 - Bei 20 GB Grafikspeicher schlägt die App jetzt Gemma 4 26B-A4B vor statt Qwen3.6 35B-A3B. Es hielt im Test Format und Sprache zuverlässiger, bei ähnlichem Tempo, und kann Bilder sehen. Qwen3.6 bleibt in der Liste.
 - Bei 8 GB Grafikspeicher schlägt die App jetzt eine kompakte Fassung von Gemma 4 12B vor statt Qwen3.5 9B. Sie schrieb im Test das natürlichere Deutsch und kann Bilder sehen, ist aber etwas langsamer. Qwen3.5 9B bleibt in der Liste.
 
+### Geändert
+
+- Geklonte Stimmen sprechen nicht mehr von sich aus „Diese Stimme ist KI-generiert“ vorweg. Wer eine Stimme weitergibt, etwa im Stream, schaltet den Hinweis in den Stimmen-Einstellungen ein. Eine gespeicherte Einstellung bleibt.
+
 ### Behoben
 
 - Figurenpakete: Eine geklonte Stimme wird nicht mehr als Kennung mitgegeben, die auf einem anderen Rechner stumm bliebe. Die Aufnahme selbst war nie enthalten.

@@ -58,7 +58,7 @@
   - **Ein Satz je Anfrage:** Mit mehreren Sätzen übersah das Modell in 5–10 % der Anfragen das Textende und redete bis zum Token-Limit (Original wie Q8; Temperatur 0,5 schlimmer), mit Einzelsätzen in 0 von 51. Dazu ein Limit nach Satzlänge (`token_limit`) und bis zu vier Versuche mit anderem Seed.
   - **Tags:** `emotion_tag` (GoEmotion → eins der 21 Higgs-Gefühle), `voice::actions_to_higgs_sounds` (`*weint*` → `[cry]`, auch RU/JA) → `<|sfx:crying|>Huhu, `. Fremde `<|…|>` werden entfernt, ein unbekanntes Tag ließ das Modell endlos reden. `speed` nimmt der Server an, das Modell ignoriert es → `<|prosody:speed_…|>`. Flüstern wirkt auf Deutsch kaum.
   - **Stimme:** Ohne Referenz wechselt die Stimme je Satz → `needs_clone`. Neben `clone:<id>` gibt es `cast:<key>`: die neutrale Referenz eines Castings; das Gefühl kommt vom Tag.
-  - **Lizenz:** nicht kommerziell, gesperrt bis zur Freigabe, dazu Dialog mit Link vor dem Download (`license_url`). audio.cpp setzt **kein** Wasserzeichen; den gesprochenen KI-Hinweis vor echten Klonen fügt die App selbst ein (`spoken_label`).
+  - **Lizenz:** nicht kommerziell, gesperrt bis zur Freigabe, dazu Dialog mit Link vor dem Download (`license_url`). audio.cpp setzt **kein** Wasserzeichen; den gesprochenen KI-Hinweis vor echten Klonen fügt die App selbst ein (`spoken_label`, seit 19.12.2026 für beide Engines standardmäßig aus: die App spielt nur ab, nötig erst bei Weitergabe).
   - Messung (RTX 5090 Laptop, CUDA 13.3): Q8 0,22 s je Sekunde Ton, 5,2 GB; Original 0,32 s, 8,3 GB, im Hörtest kein Unterschied. GPU-Test `higgs_voice`.
 - **TADA, Chatterbox & Klon-Dialog:**
   - TADA: `CRISPASR_TADA_WAV_CLONE=1` (WAV-Klon, Encoder/Aligner neben dem Modell), `CRISPASR_TADA_NUM_CANDIDATES=4`.

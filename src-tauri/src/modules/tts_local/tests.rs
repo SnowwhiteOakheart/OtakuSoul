@@ -118,6 +118,15 @@ fn slugs_voice_names() {
 }
 
 #[test]
+fn the_spoken_ai_notice_is_off_until_the_user_turns_it_on() {
+    let fresh: super::TtsLocalSettings = serde_json::from_str("{}").unwrap();
+    assert!(!fresh.spoken_disclaimer && !super::TtsLocalSettings::default().spoken_disclaimer);
+    let on: super::TtsLocalSettings =
+        serde_json::from_str(r#"{"spoken_disclaimer":true}"#).unwrap();
+    assert!(on.spoken_disclaimer);
+}
+
+#[test]
 fn higgs_runs_in_audiocpp_and_asks_for_its_licence() {
     use crate::modules::runtimes::RuntimeKind;
     let higgs = catalog_model("higgs-audio-v3").unwrap();

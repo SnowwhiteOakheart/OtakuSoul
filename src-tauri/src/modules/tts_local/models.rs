@@ -8,14 +8,15 @@ use super::cloning::list_cloned_voices;
 use crate::modules::runtimes::RuntimeKind;
 
 /// App-wide settings of the local speech engine (`tts_local.json`).
-#[derive(Debug, Clone, Serialize, Deserialize, TS)]
+#[derive(Debug, Clone, Default, Serialize, Deserialize, TS)]
 #[ts(export)]
 pub struct TtsLocalSettings {
     /// Allow models whose weights are licensed for non-commercial use only (off by default).
     #[serde(default)]
     pub allow_noncommercial: bool,
-    /// Speak a short AI disclosure before lines in a cloned voice (CrispASR default).
-    #[serde(default = "default_true")]
+    /// Speak a short AI disclosure before lines in a cloned voice. Off by default: the app only plays
+    /// speech, the disclosure matters once someone passes it on.
+    #[serde(default)]
     pub spoken_disclaimer: bool,
     /// Voices described in words for VoiceDesign models; characters pick them as `design:<id>`.
     #[serde(default)]
@@ -29,20 +30,6 @@ pub struct DesignedVoice {
     pub id: String,
     pub name: String,
     pub description: String,
-}
-
-fn default_true() -> bool {
-    true
-}
-
-impl Default for TtsLocalSettings {
-    fn default() -> Self {
-        Self {
-            allow_noncommercial: false,
-            spoken_disclaimer: true,
-            designed_voices: Vec::new(),
-        }
-    }
 }
 
 /// The description a VoiceDesign model speaks with: the designed voice `voice_id` names
