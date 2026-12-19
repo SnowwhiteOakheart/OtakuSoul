@@ -73,6 +73,10 @@ export function floatSamplesToBase64(samples: Float32Array) {
   return btoa(binary);
 }
 
+/** Recordings running in this window (call, conversation, dictation, microphone check). */
+const recording = new Set<VoiceCapture>();
+export const microphoneOpen = () => recording.size > 0;
+
 export class VoiceCapture {
   private stream: MediaStream | null = null;
   private context: AudioContext | null = null;
@@ -134,6 +138,7 @@ export class VoiceCapture {
     this.armed = Boolean(options.bargeIn);
     this.loudMs = 0;
     this.active = true;
+    recording.add(this);
     this.vadReady = false;
     this.verdictAt = 0;
     this.processor.onaudioprocess = (event) => this.handleAudio(event);
@@ -257,6 +262,7 @@ export class VoiceCapture {
   public async stop(): Promise<VoiceCaptureResult | null> {
     if (!this.active) return null;
     this.active = false;
+    recording.delete(this);
     this.closeSpeechModel();
     const durationMs = performance.now() - this.startedAt;
 

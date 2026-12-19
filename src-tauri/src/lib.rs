@@ -601,6 +601,8 @@ pub fn run() {
             commands::voice::get_kokoro_installation,
             commands::voice::install_kokoro_model,
             commands::voice::synthesize_speech,
+            commands::voice::pet_line_audio,
+            commands::voice::prepare_pet_line,
             commands::voice::transcribe_speech,
             commands::voice::list_tts_models,
             commands::voice::omnivoice_voice_terms,

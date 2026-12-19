@@ -7,7 +7,7 @@ import { WALK_CYCLE_HZ } from '../../avatar/proceduralBody';
  * landing, chewing, a clap. Which ones and when is pure (`soundsFor`, `nextStep`); `PetSounds`
  * plays them.
  */
-export type PetSound = 'knock' | 'step' | 'land' | 'bite' | 'clap' | 'stamp' | 'squeak' | 'bounce';
+export type PetSound = 'knock' | 'step' | 'land' | 'bite' | 'clap' | 'stamp' | 'squeak' | 'bounce' | 'chime';
 
 /** What the sounds depend on, read from the behaviour's frame. */
 export interface SoundState {
@@ -51,6 +51,12 @@ interface Voice {
  */
 export const STEP_PEAK = 0.018;
 
+/** Loud enough to notice, but below what startles the pet when it hears itself (`LOUD_FROM_QUIET` in `DesktopPet`). */
+export const CHIME_PEAK = 0.3;
+/** The bell's notes (s from now) and when the line after it may start (ms). */
+export const CHIME_NOTES_S = [0, 0.28, 0.56];
+export const CHIME_MS = 1300;
+
 const VOICES: Record<PetSound, Voice[]> = {
   // Knuckles on a pane: a short dull body with a bright click.
   knock: [
@@ -71,6 +77,11 @@ const VOICES: Record<PetSound, Voice[]> = {
   stamp: [{ gain: 0.28, decay: 0.12, tone: { from: 160, to: 70 } }],
   squeak: [{ gain: 0.07, decay: 0.22, tone: { from: 900, to: 1500 } }],
   bounce: [{ gain: 0.2, decay: 0.1, tone: { from: 320, to: 170 } }],
+  // The timer: one note of a small bell, with its overtone (`CHIME_NOTES` says when).
+  chime: [
+    { gain: CHIME_PEAK * 0.8, decay: 0.75, tone: { from: 880, to: 876 } },
+    { gain: CHIME_PEAK * 0.2, decay: 0.3, tone: { from: 2640, to: 2630 } },
+  ],
 };
 
 /** Plays the sounds; the audio output opens with the first one and rests again when it is quiet. */

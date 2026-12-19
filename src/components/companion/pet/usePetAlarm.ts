@@ -5,11 +5,16 @@ import { IS_GUEST_PET } from '../../../services/desktopPet';
 import type { PetBehavior } from '../petBehavior';
 import { advance, loadTimer, saveTimer, startPomodoro, startTimer, type PetTimerState } from '../petTimer';
 import { PROACTIVE_BUBBLE_MS } from './petConstants';
+import { CHIME_MS, CHIME_NOTES_S, type PetSound } from './petSounds';
+import { timerLine } from './touchLines';
 import type { PetLife } from './usePetLife';
 
 interface UsePetAlarmArgs {
   behavior: PetBehavior;
   say: (text: string, ms?: number) => void;
+  /** Says the line out loud too (the character's voice, where it has one). */
+  speak: (spoken: string) => void;
+  playSound: (sound: PetSound, delay?: number) => void;
   /** Fullscreen or lock screen in front: a finished phase waits until the pet is back. */
   awayRef: React.RefObject<boolean>;
   lifeRef: React.RefObject<PetLife>;
@@ -23,7 +28,7 @@ export interface PetAlarm {
 }
 
 /** The alarm (timer or pomodoro), kept across restarts of the pet. */
-export function usePetAlarm({ behavior, say, awayRef, lifeRef, tRef }: UsePetAlarmArgs): PetAlarm {
+export function usePetAlarm({ behavior, say, speak, playSound, awayRef, lifeRef, tRef }: UsePetAlarmArgs): PetAlarm {
   const [alarm, setAlarm] = useState<PetTimerState | null>(loadTimer);
   const timerRef = useRef(alarm);
   const startAlarm = useCallback((kind: 'timer' | 'pomodoro', minutes = 0) => {
@@ -55,10 +60,12 @@ export function usePetAlarm({ behavior, say, awayRef, lifeRef, tRef }: UsePetAla
       } else {
         behavior.announce(performance.now());
       }
-      const key = finished === 'work' ? 'pet.pomodoroBreak' : finished === 'break' ? 'pet.pomodoroWork' : 'pet.timerDone';
-      say(tRef.current(key), PROACTIVE_BUBBLE_MS);
+      const { text, spoken } = timerLine(finished, tRef.current);
+      say(text, PROACTIVE_BUBBLE_MS);
+      for (const at of CHIME_NOTES_S) playSound('chime', at);
+      window.setTimeout(() => speak(spoken), CHIME_MS);
     }, 2000);
     return () => window.clearInterval(check);
-  }, [behavior, say, awayRef, lifeRef, tRef]);
+  }, [behavior, say, speak, playSound, awayRef, lifeRef, tRef]);
   return { alarm, startAlarm, stopAlarm };
 }

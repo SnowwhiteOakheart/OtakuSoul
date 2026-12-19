@@ -80,6 +80,7 @@ pub mod hub_games;
 pub mod mobile;
 pub mod overlay;
 pub mod pet_guest_chat;
+pub mod pet_lines;
 pub mod pet_remark;
 pub mod pet_weather;
 pub mod replay_export;

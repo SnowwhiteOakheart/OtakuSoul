@@ -188,11 +188,10 @@ zugänglicher oder verlässlicher, und was stärkt den Kern (Pet, Gedächtnis, P
 > Store-Texte, READMEs und Rezensionen (nicht selbst ausprobiert). Vorn liegen wir bei Physik, Fenstern, Griffen, Eigenleben und Gedächtnis; es fehlt an
 > dem, was andere sofort zeigen. Reihenfolge = Vorschlag. Verwandt: C7, C8, D1, E11, E12, E13.
 
-- [ ] **P1 · Stimme bei Berührung, Ton und Stimme beim Timer.** Sprüche beim Streicheln und Stupsen (`pat` in
-  `DesktopPet.tsx`) sind nur Blasen, Spielsprüche werden dagegen schon gesprochen (`speakGameLine` → `pet:game-line`).
-  Feste Sprüche je Figurenstimme vorab erzeugen und zwischenspeichern, damit sie ohne Wartezeit kommen; `speakRemarks`,
-  Nachtlautstärke und laufende Antworten beachten. Das Timer-Ende (`usePetAlarm.ts`) bekommt Klang und Stimme, bisher
-  nur Winken und Blase.
+- [ ] **P1 · Stimme bei Berührung, Ton und Stimme beim Timer.** Gebaut am 19.12.2026: Streicheln, Stupsen und das Timer-Ende
+  sprechen mit der Figurenstimme, der Timer läutet dazu. Das Audio wird je Stimme gespeichert und in ruhigen Momenten
+  vorbereitet, sofern das nichts kostet (`petLines.ts`, `pet_lines.rs`). *Nicht unter echten Bedingungen geprüft*, nur per E2E mit
+  Test-Stimme. Offen: Wartezeit beim ersten Mal mit echter Stimme (Edge, lokal), Lautstärke der Glocke, Gefühl beim Hören.
 - [ ] **P2 · Mit Windows starten.** „Beim Start öffnen“ gilt erst, wenn die App läuft. Autostart (z. B.
   `tauri-plugin-autostart`) mit dem Hauptfenster im Tray, nur auf Wunsch, jederzeit abschaltbar und beim Deinstallieren
   entfernt: Ungewollter Autostart ist bei solchen Programmen ein häufiger Kritikpunkt.

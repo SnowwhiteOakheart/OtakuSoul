@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { KNOCK_HITS_S } from '../components/avatar/handTimeline';
-import { soundsFor, STEP_PEAK, stepGap, type SoundState } from '../components/companion/pet/petSounds';
+import { CHIME_PEAK, soundsFor, STEP_PEAK, stepGap, type SoundState } from '../components/companion/pet/petSounds';
 
 const quiet: SoundState = { fx: null, hands: null, eat: null, falling: false };
 
@@ -19,5 +19,8 @@ describe('petSounds', () => {
   it('steps faster when running, too soft to count as music', () => {
     expect(stepGap(2)).toBeLessThan(stepGap(1));
     expect(STEP_PEAK).toBeLessThan(0.02);
+  });
+  it('rings without startling itself (0.4 out of quiet)', () => {
+    expect(CHIME_PEAK).toBeLessThan(0.4);
   });
 });

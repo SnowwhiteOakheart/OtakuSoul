@@ -6,7 +6,7 @@ vi.mock('../services/api', () => ({
   },
 }));
 vi.mock('../services/audioPlayer', () => ({
-  audioPlayer: { enqueue: vi.fn(), stop: vi.fn(), waitForIdle: vi.fn(async () => {}), now: vi.fn(() => 10) },
+  audioPlayer: { enqueue: vi.fn(), stop: vi.fn(), waitForIdle: vi.fn(async () => {}), isBusy: vi.fn(() => false), now: vi.fn(() => 10) },
   gainFromVoiceVolume: () => 1,
 }));
 import { StreamingTtsManager } from '../services/streamingTts';
@@ -56,6 +56,23 @@ describe('sentence-wise speech while the reply streams', () => {
     await settle();
     expect(api.synthesizeSpeech).toHaveBeenCalledTimes(1);
     expect(played()).toEqual([]);
+  });
+
+  it('is busy while local speech is held back or still made', async () => {
+    const tts = new StreamingTtsManager();
+    const local = { engine: 'local', local_emotion: false } as VoiceConfig;
+    expect(tts.isBusy()).toBe(false);
+    tts.push('Hallo du. Noch', local);
+    expect(tts.isBusy()).toBe(true);
+    await settle();
+    expect(tts.isBusy()).toBe(true);
+    tts.flush('', local);
+    await tts.waitForIdle();
+    expect(tts.isBusy()).toBe(false);
+    tts.push('Und noch. Was', local);
+    tts.cancel();
+    await settle();
+    expect(tts.isBusy()).toBe(false);
   });
 
   it('plays other engines sentence by sentence right away', async () => {

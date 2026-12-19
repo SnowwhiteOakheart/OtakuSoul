@@ -2,6 +2,11 @@
 
 ## [Unveröffentlicht]
 
+### Neu
+
+- Das Desktop-Pet spricht, wenn Du es streichelst oder anstupst, mit der Stimme der Figur und passendem Gefühl. Nach dem ersten Mal kommen die Sprüche ohne Wartezeit. Es fällt keiner Antwort ins Wort und bleibt beim Fokus und im Spiel still.
+- Am Ende von Timer und Pomodoro-Phasen läutet das Pet mit einer kleinen Glocke und sagt Bescheid. Die Glocke folgt dem Regler „Geräusche“, die Stimme dem Schalter für gesprochene Sprüche.
+
 ### Behoben
 
 - Manche Modelle (etwa Ministral) kürzen den Gefühls-Tag am Ende der Antwort zu „[teasing]“ ab. Er wird jetzt erkannt, ausgeblendet und nicht mehr vorgelesen, und der Avatar zeigt das passende Gefühl.

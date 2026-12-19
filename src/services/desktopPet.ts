@@ -154,6 +154,19 @@ export interface PetSay {
 }
 
 /**
+ * Pet → main: a fixed line to say out loud with the pet's own bubble already there (payload
+ * `PetLine`): stroked or poked, or its timer ended. Main drops a touch's line when something else
+ * is being said and lets the timer's wait for it (`services/petLines.ts`).
+ */
+export const PET_LINE_EVENT = 'pet:line';
+
+export interface PetLine {
+  /** The text, with its mood as `[emotion: …]` at the end (never shown or read). */
+  text: string;
+  kind: 'touch' | 'timer';
+}
+
+/**
  * Pet → main: a fixed line of a game with the pet (a round's result; payload the text), read in
  * the character's voice where it has one. The bubble then follows the voice; without a voice the
  * game's own panel shows the line.

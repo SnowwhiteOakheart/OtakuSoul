@@ -72,6 +72,8 @@ export class StreamingTtsManager {
   private reply: Reply = newReply();
   /** Sentences of the current reply in order, with when they play (for barge-in). */
   private spoken: SpokenSentence[] = [];
+  /** Sentences still on their way to the player. */
+  private waiting = 0;
   private readonly sentenceListeners = new Set<SentenceListener>();
   /** Timers that announce a sentence when its audio starts. */
   private sentenceTimers = new Set<ReturnType<typeof setTimeout>>();
@@ -150,6 +152,7 @@ export class StreamingTtsManager {
     if (!config || config.engine === 'disabled') return;
     const sentence: SpokenSentence = { text, start: null, end: null };
     this.spoken.push(sentence);
+    this.waiting += 1;
     const scheduled = (start: number, end: number) => {
       // The first part of a sentence (narrator and voice may take turns) starts it.
       if (sentence.start === null) this.announceSentence(text, start, end, session);
@@ -179,6 +182,8 @@ export class StreamingTtsManager {
         }
       } catch (error) {
         console.error('Satzweises TTS fehlgeschlagen:', error);
+      } finally {
+        if (session === this.session) this.waiting -= 1;
       }
     });
   }
@@ -210,6 +215,21 @@ export class StreamingTtsManager {
     return heardText(this.spoken, audioPlayer.now());
   }
 
+  /** Something is being spoken or still waits for it (also held-back local speech). */
+  public isBusy(): boolean {
+    return this.waiting > 0 || this.reply.held.length > 0 || audioPlayer.isBusy();
+  }
+
+  /** Plays a line whose audio is already there (the caller checked `isBusy`), announced like a sentence. */
+  public playLine(text: string, audioUrl: string, config: VoiceConfig) {
+    this.begin(config);
+    const session = this.session;
+    audioPlayer.enqueue(audioUrl, gainFromVoiceVolume(config.volume), config.output_device_id, config.effects, (start, end) =>
+      this.announceSentence(text, start, end, session),
+    );
+    this.releaseHeld();
+  }
+
   public async waitForIdle() {
     await this.synthesisChain;
     await audioPlayer.waitForIdle();
@@ -218,6 +238,7 @@ export class StreamingTtsManager {
   public cancel(stopPlayback = true) {
     this.session += 1;
     this.buffer = '';
+    this.waiting = 0;
     this.receivedText = false;
     this.active = false;
     this.config = null;

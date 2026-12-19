@@ -31,6 +31,21 @@ pub async fn synthesize_speech(
     crate::modules::voice::synthesize_speech_in(&text, &config, reply.as_deref()).await
 }
 
+/// A fixed line of the desktop pet as audio, synthesised once per voice and then read from disk.
+#[tauri::command]
+pub async fn pet_line_audio(
+    text: String,
+    config: crate::modules::voice::VoiceConfig,
+) -> Result<String, String> {
+    crate::modules::pet_lines::audio(&text, &config).await
+}
+
+/// Speaks such a line ahead of time where that costs nothing; false when it was not possible.
+#[tauri::command]
+pub async fn prepare_pet_line(text: String, config: crate::modules::voice::VoiceConfig) -> bool {
+    crate::modules::pet_lines::prepare(&text, &config).await
+}
+
 /// The feeling casting of a VoiceDesign voice (`voice_id` + own description), if there is one.
 #[tauri::command(async)]
 pub fn get_voice_cast(
@@ -52,6 +67,7 @@ pub async fn cast_voice_feelings(
 ) -> Result<crate::modules::tts_local::VoiceCast, String> {
     use tauri::Emitter;
     let (description, language) = crate::modules::tts_local::cast_target(&voice_id, &description);
+    crate::modules::pet_lines::clear();
     crate::modules::tts_local::cast_voice(&model_id, &description, &language, &move |p| {
         let _ = app.emit("voice-cast-progress", p);
     })
@@ -62,6 +78,7 @@ pub async fn cast_voice_feelings(
 pub fn delete_voice_cast(model_id: String, voice_id: String, description: String) {
     let (description, language) = crate::modules::tts_local::cast_target(&voice_id, &description);
     crate::modules::tts_local::delete_voice_cast(&model_id, &description, &language);
+    crate::modules::pet_lines::clear();
 }
 
 #[tauri::command(async)]
@@ -150,6 +167,7 @@ pub fn create_cloned_voice(
         .iter()
         .map(|c| f32::from_le_bytes(*c))
         .collect();
+    crate::modules::pet_lines::clear();
     crate::modules::tts_local::create_cloned_voice(
         &name,
         &samples,
@@ -162,6 +180,7 @@ pub fn create_cloned_voice(
 
 #[tauri::command]
 pub fn delete_cloned_voice(voice_id: String) -> Result<(), String> {
+    crate::modules::pet_lines::clear();
     crate::modules::tts_local::delete_cloned_voice(&voice_id)
 }
 

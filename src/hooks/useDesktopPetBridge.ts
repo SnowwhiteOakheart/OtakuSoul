@@ -7,6 +7,9 @@ import { useAppStore } from '../store/useAppStore';
 import { audioPlayer } from '../services/audioPlayer';
 import { streamingTts } from '../services/streamingTts';
 import { PetConversation } from '../services/petConversation';
+import { PetLineSpeaker } from '../services/petLines';
+import { microphoneOpen } from '../services/voiceCapture';
+import { allFixedLines } from '../components/companion/pet/touchLines';
 import { api } from '../services/api';
 import { manualEmotion, resolveVrmPath } from '../components/avatars/avatarMatch';
 import { APP_DEFAULT_COMPANION_NAME } from '../constants/branding';
@@ -14,6 +17,7 @@ import {
   PET_AUDIO_EVENT,
   PET_GAME_LINE_EVENT,
   PET_HELLO_EVENT,
+  PET_LINE_EVENT,
   PET_LABEL,
   PET_MOTIONS_EVENT,
   PET_PICK_EMOTION_EVENT,
@@ -32,6 +36,7 @@ import {
   forgetLegacyPetOpen,
   loadPetPrefs,
   type PetAudioFrame,
+  type PetLine,
   type PetRemark,
   type PetSay,
   type PetSentence,
@@ -243,7 +248,27 @@ export function useDesktopPetBridge(enabled = true) {
       },
     });
 
+    // Its fixed lines (touched, the timer is over) in the character's voice.
+    const lines = new PetLineSpeaker({
+      voice: () => {
+        const voice = useAppStore.getState().activeVoiceConfig;
+        return open && loadPetPrefs().speakRemarks && voice && voice.engine !== 'disabled' ? voice : null;
+      },
+      taken: () =>
+        useAppStore.getState().isGenerating || voiceIsGuests() || conversation.running || microphoneOpen() || streamingTts.isBusy(),
+      mayLoad: async () => {
+        if (useAppStore.getState().selectedBackend !== 'local') return true;
+        await useAppStore.getState().fetchServerStatus();
+        return useAppStore.getState().serverStatus.state !== 'running';
+      },
+      lines: () => allFixedLines(translate).map(({ spoken }) => spoken),
+    });
+    const stopPlayback = audioPlayer.onPlaybackState((state) => {
+      if (open && state === 'idle') lines.prepareSoon();
+    });
+
     const unlisteners: Promise<() => void>[] = [
+      listen<PetLine>(PET_LINE_EVENT, (event) => void lines.say(event.payload)),
       listen<boolean>(PET_VISIBILITY_EVENT, (event) => {
         open = event.payload;
         if (open) send(true);
@@ -397,6 +422,8 @@ export function useDesktopPetBridge(enabled = true) {
       stopReplies();
       stopReopen();
       stopSentences();
+      stopPlayback();
+      lines.close();
       stopFrames();
       audioPlayer.setGainAdjust(() => 1);
       if (conversation.running) void conversation.stop();

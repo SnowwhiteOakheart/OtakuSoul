@@ -50,6 +50,16 @@ export const voiceApi = {
     return await invoke<string>('synthesize_speech', { text, config, reply: reply ?? null });
   },
 
+  /** A fixed line of the desktop pet as audio: synthesised once per voice, then from disk. */
+  petLineAudio: async (text: string, config: VoiceConfig): Promise<string> => {
+    return await invoke<string>('pet_line_audio', { text, config });
+  },
+
+  /** Speaks such a line ahead of time where that costs nothing; false when it was not possible. */
+  preparePetLine: async (text: string, config: VoiceConfig): Promise<boolean> => {
+    return await invoke<boolean>('prepare_pet_line', { text, config });
+  },
+
   /** The feeling casting of a VoiceDesign voice (references per feeling), if there is one. */
   getVoiceCast: async (modelId: string, voiceId: string, description: string): Promise<VoiceCast | null> => {
     return await invoke<VoiceCast | null>('get_voice_cast', { modelId, voiceId, description });

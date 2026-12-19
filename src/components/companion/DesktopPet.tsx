@@ -27,6 +27,7 @@ import { PetBubble } from './PetBubble';
 import { splitSmileys } from './petSmileys';
 import {
   bubbleMs,
+  bubbleText,
   eyeLine,
   headZoneEnd,
   isNightHour,
@@ -66,6 +67,8 @@ import {
   PET_RESIZE_EVENT,
   PET_SAY_EVENT,
   PET_GAME_LINE_EVENT,
+  PET_LINE_EVENT,
+  type PetLine,
   PET_REMARK_EVENT,
   PET_SCREEN_EVENT,
   PET_GUEST_SEND_EVENT,
@@ -128,6 +131,7 @@ import { usePetSurroundings } from './pet/usePetSurroundings';
 import { usePetGame } from './pet/usePetGame';
 import { usePetMenuWindow } from './pet/usePetMenuWindow';
 import { usePetAlarm } from './pet/usePetAlarm';
+import { touchLine } from './pet/touchLines';
 import { PetProps } from './pet/PetProps';
 import { closeAfterHang } from './pet/petHangWindow';
 import { PetMenuLayer } from './pet/PetMenuLayer';
@@ -163,6 +167,8 @@ const TALK_TONE: Record<PetTalkState, string> = {
 const PALM_SPOT = { x: -0.1, below: 0.11, reach: 0.07 };
 /** The pointer resting right before its face this long (ms) makes it shy. */
 const STARED_MS = 3500;
+/** The same reaction to a touch is said out loud at most this often (ms). */
+const TOUCH_VOICE_GAP_MS = 8000;
 /** Desktop sound levels (`pet:audio-level`, 0…1): quiet below, then this loud at once startles it. */
 const LOUD_FROM_QUIET = { quiet: 0.05, loud: 0.4, withinMs: 400 };
 
@@ -367,7 +373,13 @@ export const DesktopPet: React.FC = () => {
     void getCurrentWindow().setIgnoreCursorEvents(ignore).catch(() => {});
   }, []);
 
+  /** The last bubble's text as written. */
+  const bubbleRef = useRef('');
+  /** A long bubble (a message, the timer) stays until then, also when its voice ends before. */
+  const bubbleKeep = useRef(0);
   const say = useCallback((text: string, ms = BUBBLE_MS, chat: PetSay['chat'] | null = null) => {
+    bubbleRef.current = text;
+    bubbleKeep.current = ms >= PROACTIVE_BUBBLE_MS ? performance.now() + ms : 0;
     setBubble({ text, ms, chat });
     if (bubbleTimer.current !== null) window.clearTimeout(bubbleTimer.current);
     bubbleTimer.current = window.setTimeout(() => setBubble(null), ms);
@@ -383,6 +395,16 @@ export const DesktopPet: React.FC = () => {
   const speakGameLine = useCallback((text: string) => {
     if (!IS_GUEST_PET) void emitTo('main', PET_GAME_LINE_EVENT, text).catch(() => {});
   }, []);
+
+  /** A fixed line whose bubble is already up, out loud; not in focus or over a game. */
+  const speakLine = useCallback(
+    (text: string, kind: PetLine['kind']) => {
+      if (IS_GUEST_PET || behavior.quiet || !prefsRef.current.speakRemarks) return;
+      void emitTo('main', PET_LINE_EVENT, { text, kind } satisfies PetLine).catch(() => {});
+    },
+    [behavior],
+  );
+  const speakTimer = useCallback((text: string) => speakLine(text, 'timer'), [speakLine]);
 
   const playLocalGesture = useCallback((role: GestureRequest['role']) => {
     // Negative ids never meet the main window's counter.
@@ -472,13 +494,13 @@ export const DesktopPet: React.FC = () => {
   useEffect(() => {
     lifeRef.current = life;
   });
-  const { alarm, startAlarm, stopAlarm } = usePetAlarm({ behavior, say, awayRef, lifeRef, tRef });
+  const { soundFrame, playSound } = usePetSounds(behavior, prefsRef);
+  const { alarm, startAlarm, stopAlarm } = usePetAlarm({ behavior, say, speak: speakTimer, playSound, awayRef, lifeRef, tRef });
   // Focus mode: in a pomodoro's work phase it sits down with a book and keeps quiet.
   const focus = !IS_GUEST_PET && prefs.focusMode && alarm?.phase === 'work';
   useEffect(() => {
     behavior.setFocus(focus, performance.now());
   }, [behavior, focus]);
-  const { soundFrame } = usePetSounds(behavior, prefsRef);
   const ballWords = useCallback(
     () => (Math.random() < 0.5 ? tRef.current((['pet.ballBack1', 'pet.ballBack2', 'pet.ballBack3'] as const)[Math.floor(Math.random() * 3)]!) : null),
     [tRef],
@@ -720,7 +742,8 @@ export const DesktopPet: React.FC = () => {
             clearActiveSpeechTimeline();
             if (bubbleTimer.current !== null) {
               window.clearTimeout(bubbleTimer.current);
-              bubbleTimer.current = window.setTimeout(() => setBubble(null), BUBBLE_AFTER_VOICE_MS);
+              const rest = Math.max(BUBBLE_AFTER_VOICE_MS, bubbleKeep.current - performance.now());
+              bubbleTimer.current = window.setTimeout(() => setBubble(null), rest);
             }
           }
         }
@@ -730,7 +753,9 @@ export const DesktopPet: React.FC = () => {
         const ms = Math.max(1500, payload.ms + 600);
         setActiveSpeechTimeline(payload.text, Math.max(400, payload.ms));
         behavior.say(performance.now(), ms);
-        if (prefsRef.current.chatBubbles) say(payload.text, ms);
+        // A fixed line's own bubble is already up, as written (with its actions); it only stays longer.
+        const own = bubbleText(bubbleRef.current) === payload.text;
+        if (own ? bubbleKeep.current < performance.now() + ms : prefsRef.current.chatBubbles) say(own ? bubbleRef.current : payload.text, ms);
         setSentenceFace(payload.expression);
         if (sentenceTimer.current !== null) window.clearTimeout(sentenceTimer.current);
         sentenceTimer.current = window.setTimeout(() => setSentenceFace(null), ms);
@@ -1044,18 +1069,19 @@ export const DesktopPet: React.FC = () => {
     return () => window.clearInterval(timer);
   }, [statusOpen, fetchCompanionState]);
 
+  const lastTouchLine = useRef<{ took: TouchReaction | null; at: number }>({ took: null, at: 0 });
   const pat = async (zone: TouchZone = 'head', side: -1 | 1 = 1) => {
     const took = behavior.pat(performance.now(), zone, side);
-    const replies: Record<TouchReaction, string[]> = {
-      blush: [t('pet.headpatReply1'), t('pet.headpatReply2')],
-      melt: [t('pet.patMelt1'), t('pet.patMelt2')],
-      startle: [t('pet.pokeReply1'), t('pet.pokeReply2')],
-      annoyed: [t('pet.pokeAnnoyed1'), t('pet.pokeAnnoyed2')],
-      sulk: [t('pet.pokeSulk1'), t('pet.pokeSulk2')],
-      woken: [t('pet.wokenTouch1'), t('pet.wokenTouch2')],
-    };
-    const words = replies[took];
-    if (!IS_GUEST_PET) say(words[Math.floor(Math.random() * words.length)]!);
+    if (!IS_GUEST_PET) {
+      const line = touchLine(took, t);
+      say(line.text);
+      // Stroked on and on it does not repeat itself out loud; another reaction is heard at once.
+      const now = performance.now();
+      if (lastTouchLine.current.took !== took || now - lastTouchLine.current.at > TOUCH_VOICE_GAP_MS) {
+        lastTouchLine.current = { took, at: now };
+        speakLine(line.spoken, 'touch');
+      }
+    }
     // Pokes it minds are no play (and no bond points).
     if (took !== 'annoyed' && took !== 'sulk') life.care(zone === 'head' ? 'pat' : 'play');
     await applyHormoneInteraction(zone === 'head' ? 'headpat' : 'poke');
