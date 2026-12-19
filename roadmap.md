@@ -1,6 +1,6 @@
 # 🗺️ OtakuSoul – Roadmap (offen)
 
-> Stand: 18.12.2026 (0.8.0 vorbereitet; zuletzt komplett überarbeitet am 06.12.2026).
+> Stand: 19.12.2026 (Pet-Vergleich mit der Konkurrenz als Abschnitt P ergänzt; 0.8.0 vorbereitet; zuletzt komplett überarbeitet am 06.12.2026).
 > Diese Datei ist die **einzige** Liste offener Punkte; `roadmap_abgeschlossen.md` (nur lokal, nicht im Repository)
 > enthält alles Erledigte. Die offenen Punkte der lokalen `Roadmap_DesktopPet.md` stehen jetzt unter C8.
 > Offene Punkte sind Vorschläge, keine zugesagten Features. Erledigtes wird abgehakt und beim nächsten Aufräumen
@@ -37,6 +37,17 @@ zugänglicher oder verlässlicher, und was stärkt den Kern (Pet, Gedächtnis, P
 | B7 | Benachrichtigungsklick unter macOS (Windows und Linux erledigt) | ★ | M | Mac |
 | B8 | Charakter-VRMs: Modelle für die übrigen Hub-Figuren | ★★ | S | – |
 | B17 | Minispiele: im echten Einsatz prüfen (gebaut, auch Hub-Spiele und Verstecken) | ★★ | S | Windows-Desktop, Muttersprachler |
+| **P** | **Desktop-Pet – Lücken gegenüber der Konkurrenz** | | | |
+| P1 | Stimme bei Berührung, Ton und Stimme beim Timer | ★★★ | S–M | – |
+| P2 | Mit Windows starten (freiwillig) | ★★ | S | – |
+| P3 | Profile und kurze Einrichtung statt rund 30 Schaltern | ★★★ | S–M | – |
+| P4 | Tanzmenü, Wechsel der Tänze, mehr freie Tänze | ★★★ | M | frei lizenzierte Bewegungen |
+| P5 | Wecker mit Uhrzeit, eigenem Text und mehreren Timern | ★★ | S | – |
+| P6 | Weckwort und Sprechkürzel am Pet | ★★ | M | – |
+| P7 | Freischaltungen über die Bindung | ★★ | M | P4 |
+| P8 | Live2D- und Bildfiguren als Pet | ★★ | L | Entscheidung, ob „nur 3D“ bleibt |
+| P9 | Speicherbedarf mit Pet senken | ★★ | M | Messung am Release-Build |
+| P10 | Vertrieb über Steam oder Microsoft Store prüfen | ★★★ | M | Konto, Gebühren, Lizenzprüfung |
 | **C** | **Später – größere Vorhaben** | | | |
 | C8 | Desktop-Pet perfektionieren (Fenster-Interaktion bleibt Kern) | ★★★ | L | Zeit, Windows/KDE-Prüfplatz |
 | C1 | Zugriff von unterwegs (Relay), danach Handy-App | ★★★ | XL | Relay-Dienst, Sicherheitskonzept |
@@ -52,7 +63,7 @@ zugänglicher oder verlässlicher, und was stärkt den Kern (Pet, Gedächtnis, P
 | E5 | Lokale Embeddings fürs Gedächtnis | – | M | Messung, dass FTS5 nicht reicht |
 | E6 | VRoid-Anmeldung über `otakusoul://`-Link | – | S | Berichte über belegten Port |
 | E9 | Linux-Abhängigkeiten ohne Wartung: wartet auf zbus-6-Plugins, keyring bzw. Tauri 3 | ★★ | M | stabile Upstream-Versionen |
-| E11 | Mehrere Pets gleichzeitig (früher C6, herabgestuft) | ★ | L | C8 fertig |
+| E11 | Mehrere Pets gleichzeitig (früher C6; Nutzen nach dem Pet-Vergleich angehoben) | ★★ | L | C8 fertig |
 | E12 | Signierte Installer (früher A5) – kein Zertifikat, solange die App unbekannt ist | ★★★ | S–M | Zertifikat bzw. Apple-Konto (Kosten) |
 | E13 | Native Rust-Oberfläche (GPUI) – beobachten, bis VRM in Rust weit genug ist | ★★ | XL | reife VRM-Bibliothek, stabiles GPUI |
 | **F** | **Eingefroren – bleibt, wird aber nicht ausgebaut** (siehe unten) | | | |
@@ -174,6 +185,49 @@ zugänglicher oder verlässlicher, und was stärkt den Kern (Pet, Gedächtnis, P
   - Grenzen der Skript-Schnittstelle (bewusst): nur zwei Spieler, keine verdeckte Information, keine Gruppen; Züge in
     zwei Schritten nur über Auswahlzüge (`buttons`).
 
+## P. Desktop-Pet – Lücken gegenüber der Konkurrenz
+
+> Vergleich vom 19.12.2026 mit acht anderen Desktop-Begleitern. Unser Stand ist im Code geprüft, die anderen nur über
+> Store-Texte, READMEs und Rezensionen (nicht selbst ausprobiert). Vorn liegen wir bei Physik, Fenstern, Griffen, Eigenleben und Gedächtnis; es fehlt an
+> dem, was andere sofort zeigen. Reihenfolge = Vorschlag. Verwandt: C7, C8, D1, E11, E12, E13.
+
+- [ ] **P1 · Stimme bei Berührung, Ton und Stimme beim Timer.** Sprüche beim Streicheln und Stupsen (`pat` in
+  `DesktopPet.tsx`) sind nur Blasen, Spielsprüche werden dagegen schon gesprochen (`speakGameLine` → `pet:game-line`).
+  Feste Sprüche je Figurenstimme vorab erzeugen und zwischenspeichern, damit sie ohne Wartezeit kommen; `speakRemarks`,
+  Nachtlautstärke und laufende Antworten beachten. Das Timer-Ende (`usePetAlarm.ts`) bekommt Klang und Stimme, bisher
+  nur Winken und Blase.
+- [ ] **P2 · Mit Windows starten.** „Beim Start öffnen“ gilt erst, wenn die App läuft. Autostart (z. B.
+  `tauri-plugin-autostart`) mit dem Hauptfenster im Tray, nur auf Wunsch, jederzeit abschaltbar und beim Deinstallieren
+  entfernt: Ungewollter Autostart ist bei solchen Programmen ein häufiger Kritikpunkt.
+- [ ] **P3 · Profile und kurze Einrichtung.** Es gibt rund 30 Einzelschalter, und gerade die lebendigen Funktionen sind ab Werk
+  aus (Ereignis-Sprüche, Programm-Kommentare, Erinnerungen beim Klopfen, Mitfahren auf Fenstern). Beim ersten Öffnen ein
+  Profil wählen – „Ruhig“, „Lebendig“, „Gesprächig“ –, Einzelschalter bleiben dahinter. Das Profil nennt klar, was
+  Modellanfragen kostet und was an einen Cloud-Anbieter geht (Programmname). Aufgabe 9 aus T1 prüft es mit.
+- [ ] **P4 · Tanzen.** Das Bewegungspaket enthält genau einen Tanz. Eigene Tänze (`.vrma`, `.fbx`, `.vmd`) lassen sich
+  importieren, aber am Pet nicht auswählen, und während der Musik bleibt derselbe Clip (`setLoopState`). Menüpunkt
+  „Tanzen“ mit Auswahl und Zufall, Wechsel während der Musik, mehr frei lizenzierte Tänze als Bewegungspaket im Hub;
+  später Pet und Gast im selben Tanz.
+- [ ] **P5 · Wecker.** Bisher 5/15/25/45 Minuten und Pomodoro, jeweils nur einer. Dazu: freie Dauer, Uhrzeit (auch
+  täglich), eigener Text, mehrere gleichzeitig (`petTimer.ts`). Verhältnis zu den Vorhaben der Figur
+  (`memory/intentions.rs`) klären, damit es nicht zwei Arten von Erinnerungen gibt. Baut auf P1 auf.
+- [ ] **P6 · Weckwort und Sprechkürzel am Pet.** Das Gespräch startet nur über das Menü. Weckwort aus dem Sprachanruf
+  (`utils/wakeWord.ts`) in `petConversation.ts` nutzen und ein zweites globales Kürzel zum Sprechen. Weckwort nur auf
+  Wunsch, mit lokaler Spracherkennung und sichtbarer Mikrofonanzeige.
+- [ ] **P7 · Freischaltungen über die Bindung.** Die Stufen (`petBond.ts`) ändern nur das Verhalten. Sichtbares dazu: Posen,
+  Tänze, Zubehör, Szenen mit Dir, jeweils mit kleiner Ankündigung. Nichts geht verloren, kein Zeitdruck, keine
+  Lootboxen und keine Bezahlfiguren.
+- [ ] **P8 · Live2D- und Bildfiguren als Pet.** Heute bewusst nur VRM, glTF und MMD (`isPet3dModel`). Andere
+  Programme können auch 2D. Zuerst entscheiden, ob das so bleibt (Live2D-Lizenz siehe F); sonst einfacher Umfang:
+  Stehen, Ziehen, Blick, Blase, Lippensync, ohne Hängen und Sitzen.
+- [ ] **P9 · Speicherbedarf senken.** Messung 14./15.12.2026: ganze App mit Pet 837–974 MB, ohne Pet rund 400 MB; ein
+  reines Pet-Programm nennt rund 200 MB (Eigenangabe, anderer Umfang). Am Release-Build neu messen (Chat offen, Hauptfenster im Tray), dann
+  Texturgrößen und das versteckte Hauptfenster angehen. Godot ist verworfen, der native Weg steht in E13.
+- [ ] **P10 · Vertrieb über Steam oder Microsoft Store prüfen.** Dort wird nach Desktop-Pets gesucht. Klären: Gebühren, Regeln
+  für KI-Inhalte und 18+, Lizenzen der mitgelieferten und nachgeladenen Teile, Updater im Store-Build. Ein Store-Build
+  könnte auch die Warnung beim ersten Start mildern (E12).
+
+Bewusst nicht: ungefragtes Dauer-Mitschauen (siehe C7), Lootboxen, Bezahlfiguren.
+
 ## C. Später – größere Vorhaben
 
 > Alleinstellungsmerkmal: Das Desktop-Pet zusammen mit Gedächtnis und proaktiven Nachrichten –
@@ -257,6 +311,8 @@ zugänglicher oder verlässlicher, und was stärkt den Kern (Pet, Gedächtnis, P
 - [ ] **E11 · Mehrere Pets** (früher C6, herabgestuft 06.12.2026): Bei Gruppenchats mehrere Figuren gleichzeitig, die sich
   anschauen und nacheinander sprechen (eigene Fenster, gemeinsame Physik). Das dekorative Gast-Pet gibt es schon. Speicher
   je Pet-Webview ~57 MB JS-Heap mit VRM-Figur; erst wenn C8 abgeschlossen ist.
+  19.12.2026: Nutzen auf ★★ angehoben. Mehrere andere Programme zeigen schon mehrere Figuren zugleich, eines wirbt
+  genau mit deren Gruppenchat auf dem Desktop. Vorher P9 (Speicher) klären.
 
 - [ ] **E12 · Signierte Installer** (früher A5; zurückgestellt 06.12.2026, Entscheidung des Nutzers: kein Zertifikat,
   solange die App noch unbekannt ist): Windows-Code-Signierung (gegen die SmartScreen-Warnung) und macOS-Notarisierung
