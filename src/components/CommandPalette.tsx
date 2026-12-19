@@ -125,7 +125,7 @@ export const CommandPalette = ({ open, onOpen, onClose }: CommandPaletteProps) =
       ['setting-nsfw', 'nsfw.title', Settings2, 'nsfw 18+ adult erwachsene erotik freigabe взрослые'],
       ['setting-avatars', 'settings.avatarDefaults', Users, 'avatar vrm live2d аватар'],
       ['setting-avatar-motions', 'motions.title', Users, 'motion bewegung animation vrma geste gesture движение анимация'],
-      ['setting-system', 'settings.systemTitle', Terminal, 'logs version update daten data логи'],
+      ['setting-system', 'settings.systemTitle', Terminal, 'logs version update daten data autostart windows anmelden login start логи автозапуск'],
     ] as const).map(([anchor, label, icon, keywords]) => ({
       id: `option-${anchor}`,
       label: t(label),

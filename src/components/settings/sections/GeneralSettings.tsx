@@ -6,6 +6,7 @@ import { useTranslation } from '../../../i18n';
 import { api } from '../../../services/api';
 import { toast } from '../../ui/feedback';
 import { Toggle } from '../../ui/Toggle';
+import { AutostartToggle } from '../AutostartToggle';
 import { NsfwSettings } from '../NsfwSettings';
 import { ProactiveSettings } from '../ProactiveSettings';
 import { JournalSettings } from '../JournalSettings';
@@ -355,6 +356,8 @@ export const GeneralSettings = () => {
           </h2>
           <p className="text-xs text-slate-400 mt-0.5">{t('settings.systemIntro')}</p>
         </div>
+
+        <AutostartToggle />
 
         <Toggle
           id="setting-close-to-tray"

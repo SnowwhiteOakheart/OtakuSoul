@@ -120,8 +120,11 @@ pub fn run() {
         builder
     } else {
         builder
-            .plugin(tauri_plugin_single_instance::init(|app, _argv, _cwd| {
-                modules::main_window::bring_to_front(app);
+            .plugin(tauri_plugin_single_instance::init(|app, argv, _cwd| {
+                // The login entry while the app already runs: nobody asked for the window.
+                if !modules::autostart::has_hidden_arg(argv) {
+                    modules::main_window::bring_to_front(app);
+                }
             }))
             .plugin(
                 tauri_plugin_window_state::Builder::default()
@@ -197,14 +200,21 @@ pub fn run() {
                 Err(e) => tracing::warn!("Anhänge nicht bereinigt: {e}"),
             });
             if let Some(window) = app.get_webview_window("main") {
+                // Started at login: the window stays in the tray.
+                let hidden = modules::autostart::starts_hidden();
                 // The window-state plugin is only registered outside an isolated profile.
                 #[cfg(desktop)]
                 let restored = modules::paths::isolated_home().is_none()
                     && saved_window_state_exists(app, "main");
                 #[cfg(desktop)]
                 if restored {
-                    use tauri_plugin_window_state::WindowExt;
-                    let _ = window.restore_state(tauri_plugin_window_state::StateFlags::all());
+                    use tauri_plugin_window_state::{StateFlags, WindowExt};
+                    let mut flags = StateFlags::all();
+                    if hidden {
+                        // Both would put the window on the screen.
+                        flags.remove(StateFlags::VISIBLE | StateFlags::FULLSCREEN);
+                    }
+                    let _ = window.restore_state(flags);
                 }
                 // First start: otherwise the window may land at the top edge (X11), with its
                 // title bar out of reach.
@@ -222,7 +232,11 @@ pub fn run() {
                     center_on_active_monitor(&window, size);
                 }
                 // E2E runs: behind the other windows, without taking the focus.
-                modules::test_window::show(&window);
+                if hidden {
+                    modules::main_window::report(&window);
+                } else {
+                    modules::test_window::show(&window);
+                }
 
                 // Closing hides the window into the tray (setting `close_to_tray`); until the user
                 // remembers a choice, the interface asks first (tray or quit).
@@ -509,6 +523,10 @@ pub fn run() {
             commands::desktop_pet::pet_weather,
             commands::app::get_app_paths,
             commands::app::hide_main_window,
+            commands::app::main_window_shown,
+            commands::app::autostart_state,
+            commands::app::set_autostart,
+            commands::app::show_next_start,
             commands::app::notify_chat,
             commands::app::quit_app,
             commands::app::log_frontend,

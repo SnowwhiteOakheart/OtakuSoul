@@ -1,5 +1,6 @@
 pub mod accessories;
 pub mod attachments;
+pub mod autostart;
 pub mod avatar_hub;
 pub mod avatar_library;
 pub mod avatar_models;

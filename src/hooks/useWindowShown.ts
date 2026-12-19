@@ -11,8 +11,15 @@ export function useWindowShown(enabled = true) {
     api
       .onMainWindowShown(setWindowShown)
       .then((fn) => {
-        if (isSubscribed) unlisten = fn;
-        else fn();
+        if (!isSubscribed) {
+          fn();
+          return undefined;
+        }
+        unlisten = fn;
+        // Started in the tray: the report went out before this page was listening.
+        return api.isMainWindowShown().then((shown) => {
+          if (isSubscribed && shown === false) setWindowShown(false);
+        });
       })
       .catch(() => {});
     return () => {

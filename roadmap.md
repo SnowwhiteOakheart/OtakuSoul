@@ -192,9 +192,9 @@ zugänglicher oder verlässlicher, und was stärkt den Kern (Pet, Gedächtnis, P
   sprechen mit der Figurenstimme, der Timer läutet dazu. Das Audio wird je Stimme gespeichert und in ruhigen Momenten
   vorbereitet, sofern das nichts kostet (`petLines.ts`, `pet_lines.rs`). Reaktion auf Berührung und
   Hand-Zeiger vom Nutzer in der App bestätigt (19.12.2026). Offen: Timer-Ende mit echter Stimme und Lautstärke der Glocke.
-- [ ] **P2 · Mit Windows starten.** „Beim Start öffnen“ gilt erst, wenn die App läuft. Autostart (z. B.
-  `tauri-plugin-autostart`) mit dem Hauptfenster im Tray, nur auf Wunsch, jederzeit abschaltbar und beim Deinstallieren
-  entfernt: Ungewollter Autostart ist bei solchen Programmen ein häufiger Kritikpunkt.
+- [ ] **P2 · Mit Windows starten.** Gebaut am 19.12.2026: Schalter unter Einstellungen → Allgemein, ab Werk aus, Start im Tray
+  (`modules/autostart.rs`). Nur im installierten Windows-Build angeboten, Linux und macOS nicht. *Nicht unter echten Bedingungen
+  geprüft*: Offen sind eine echte Anmeldung mit dem nächsten Installer, ein Update aus dem Tray und das Deinstallieren.
 - [ ] **P3 · Profile und kurze Einrichtung.** Es gibt rund 30 Einzelschalter, und gerade die lebendigen Funktionen sind ab Werk
   aus (Ereignis-Sprüche, Programm-Kommentare, Erinnerungen beim Klopfen, Mitfahren auf Fenstern). Beim ersten Öffnen ein
   Profil wählen – „Ruhig“, „Lebendig“, „Gesprächig“ –, Einzelschalter bleiben dahinter. Das Profil nennt klar, was

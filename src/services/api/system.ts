@@ -283,6 +283,24 @@ export const systemApi = {
     await invoke('hide_main_window');
   },
 
+  isMainWindowShown: async (): Promise<boolean> => {
+    return await invoke<boolean>('main_window_shown');
+  },
+
+  /** Start with Windows; `null` where it is not offered. */
+  autostartState: async (): Promise<boolean | null> => {
+    return await invoke<boolean | null>('autostart_state');
+  },
+
+  setAutostart: async (on: boolean): Promise<boolean | null> => {
+    return await invoke<boolean | null>('set_autostart', { on });
+  },
+
+  /** The next start shows the window, also when this run began in the tray. */
+  showNextStart: async (): Promise<void> => {
+    await invoke('show_next_start');
+  },
+
   quitApp: async (): Promise<void> => {
     await invoke('quit_app');
   },

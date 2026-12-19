@@ -70,10 +70,10 @@ export async function live2dCoreBytes() {
   return bytes;
 }
 
-/** `hubFiles`: files the mock serves as the data repository from the start (e.g. catalogs fetched at launch). */
+/** `args`: command line of the app. `hubFiles`: files the mock serves as the data repository from the start (e.g. catalogs fetched at launch). */
 const uiStyle = process.env.OTAKUSOUL_E2E_UI_STYLE ?? 'glow';
 
-export async function launch(settings = {}, { hubFiles, homeFiles = {}, live2dCore = true } = {}) {
+export async function launch(settings = {}, { hubFiles, homeFiles = {}, live2dCore = true, args = [] } = {}) {
   const mock = await startMockLlm();
   if (hubFiles) mock.stats.hubFiles = hubFiles;
   const home = mkdtempSync(path.join(tmpdir(), 'otakusoul-e2e-'));
@@ -161,7 +161,7 @@ export async function launch(settings = {}, { hubFiles, homeFiles = {}, live2dCo
       hostname: '127.0.0.1',
       port: 4444,
       logLevel: 'error',
-      capabilities: { 'tauri:options': { application: binary } },
+      capabilities: { 'tauri:options': { application: binary, args } },
     });
     // Each run gets its own webview storage (<home>/webview): a marker from an earlier run
     // would mean localStorage is shared with other runs or the real installation.

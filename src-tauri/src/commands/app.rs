@@ -190,6 +190,32 @@ pub fn hide_main_window(window: tauri::WebviewWindow) -> Result<(), String> {
         .map_err(|e| crate::err!("backend.app.hideWindow", error = e))
 }
 
+/// Whether the main window is on the screen (it may have started in the tray).
+#[tauri::command]
+pub fn main_window_shown() -> bool {
+    crate::modules::main_window::is_shown()
+}
+
+/// Start with Windows: on or off, `None` where it is not offered.
+#[tauri::command]
+pub fn autostart_state() -> Option<bool> {
+    crate::modules::autostart::state()
+}
+
+/// Switches starting with Windows and returns what the system says afterwards.
+#[tauri::command]
+pub fn set_autostart(on: bool) -> Result<Option<bool>, String> {
+    crate::modules::autostart::set(on)
+        .map_err(|e| crate::err!("backend.app.autostart", error = e))?;
+    Ok(crate::modules::autostart::state())
+}
+
+/// Before an update restarts the app: the window comes back even if this run began in the tray.
+#[tauri::command]
+pub fn show_next_start() -> Result<(), String> {
+    crate::modules::autostart::show_next_start().map_err(|e| e.to_string())
+}
+
 /// Event for the main window when a chat notification was clicked: `{ charId, chatId }`.
 pub const NOTIFICATION_OPEN_CHAT_EVENT: &str = "notification-open-chat";
 

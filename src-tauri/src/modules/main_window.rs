@@ -23,6 +23,11 @@ pub fn report(window: &WebviewWindow) {
     }
 }
 
+/// Whether the main window is on the screen, for a page that loads while it is not.
+pub fn is_shown() -> bool {
+    SHOWN.load(Ordering::SeqCst)
+}
+
 pub fn hide(window: &WebviewWindow) -> tauri::Result<()> {
     window.hide()?;
     super::test_window::hide(window);

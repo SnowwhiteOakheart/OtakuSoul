@@ -4,6 +4,7 @@ import { useTranslation } from '../../i18n';
 import { openUrl } from '@tauri-apps/plugin-opener';
 import { check, type Update } from '@tauri-apps/plugin-updater';
 import { relaunch } from '@tauri-apps/plugin-process';
+import { api } from '../../services/api';
 import { errorMessage } from '../../utils/errors';
 import {
   X,
@@ -43,6 +44,8 @@ export const UpdaterModal: React.FC = () => {
     let downloaded = 0;
     setInstall({ phase: 'downloading', percent: null });
     try {
+      // Restarting keeps the start arguments; without this, an app started at login would come back hidden.
+      await api.showNextStart().catch(() => {});
       await signedUpdate.downloadAndInstall((event) => {
         if (event.event === 'Started') total = event.data.contentLength ?? 0;
         if (event.event === 'Progress') {
