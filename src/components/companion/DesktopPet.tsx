@@ -387,6 +387,14 @@ export const DesktopPet: React.FC = () => {
     bubbleTimer.current = window.setTimeout(() => setBubble(null), ms);
   }, []);
 
+  /** Something it says by itself in passing (greeting, thought, wish): never over a line that must be read. */
+  const sayInPassing = useCallback(
+    (text: string, ms?: number) => {
+      if (performance.now() >= bubbleKeep.current) say(text, ms);
+    },
+    [say],
+  );
+
   const showGameFace = useCallback((face: string | null, ms = 3000) => {
     if (gameFaceTimer.current !== null) window.clearTimeout(gameFaceTimer.current);
     gameFaceTimer.current = null;
@@ -482,7 +490,7 @@ export const DesktopPet: React.FC = () => {
     setSpot,
     setFeeling,
     away,
-    say,
+    say: sayInPassing,
     tRef,
     speakingRef,
     // Only with nothing else open in front of it (the menu, a game, the status, typing).
@@ -1025,6 +1033,7 @@ export const DesktopPet: React.FC = () => {
   const openBubbleChat = () => {
     const chat = bubble?.chat;
     if (!chat) return;
+    bubbleKeep.current = 0;
     setBubble(null);
     behavior.setCarry(false);
     void emitTo('main', NOTIFICATION_OPEN_CHAT_EVENT, chat).catch(() => {});
