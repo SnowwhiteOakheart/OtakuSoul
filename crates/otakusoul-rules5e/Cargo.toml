@@ -2,7 +2,7 @@
 name = "otakusoul-rules5e"
 version = "0.1.0"
 edition = "2024"
-rust-version = "1.99"
+rust-version = "1.100"
 license = "GPL-3.0-only"
 description = "5e-kompatible Regeln (SRD 5.1) für OtakuSoul-Geschichten – gemeinsam für Desktop und Android"
 

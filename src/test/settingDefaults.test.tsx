@@ -9,7 +9,7 @@ import type { LlamaServerConfig, ModelDefaults, SamplingParams } from '../types'
 describe('setting defaults', () => {
   it('counts changed and additionally set sampler values', () => {
     const defaults = samplingDefaults('/m/Mistral.gguf', true);
-    const fresh = { temperature: 0.7, top_p: 0.9, min_p: 0.05, top_k: 40, repeat_penalty: 1.05, max_tokens: 2048, stop_strings: [] };
+    const fresh: SamplingParams = { temperature: 0.7, top_p: 0.9, min_p: 0.05, top_k: 40, repeat_penalty: 1.05, max_tokens: 2048, stop_strings: [] };
     expect(changedFields(fresh, defaults, EXTRA_SAMPLING_FIELDS)).toEqual([]);
     expect(
       changedFields({ ...fresh, temperature: 1.1, repeat_penalty: 1.1, dry_multiplier: 0.8, stop_strings: ['</s>'] }, defaults, EXTRA_SAMPLING_FIELDS),

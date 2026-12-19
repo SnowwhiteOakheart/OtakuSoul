@@ -122,6 +122,8 @@ export const AvatarResizeHandle: React.FC<Props> = ({ containerRef, avatarRight,
       aria-valuemin={MIN}
       aria-valuemax={MAX}
       aria-valuenow={width === null ? undefined : Math.round(width)}
+      // A separator with a value is a window splitter (WAI-ARIA): it has to be focusable.
+      // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex
       tabIndex={0}
       title={t('chat.avatarResizeHint')}
       onPointerDown={onPointerDown}

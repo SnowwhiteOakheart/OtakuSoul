@@ -2,7 +2,7 @@
 name = "otakusoul-stream"
 version = "0.1.0"
 edition = "2024"
-rust-version = "1.99"
+rust-version = "1.100"
 license = "GPL-3.0-only"
 description = "Gemeinsamer SSE-Decoder für die OtakuSoul-Oberflächen"
 
