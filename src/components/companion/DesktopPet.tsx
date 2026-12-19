@@ -281,6 +281,8 @@ export const DesktopPet: React.FC = () => {
   const inFront = screen.fullscreen || screen.ignored;
   const away = screen.locked || (inFront && stepsBack !== screen.summoned);
   const awayRef = useRef(away);
+  /** The pointer was on the figure's pixels at the last look (not on an empty part of the window). */
+  const onFigureRef = useRef(false);
   /** Last word from the backend whether clicks may go through (false: Wayland session). */
   const throughRef = useRef(true);
   const stageRef = useRef<PetFigure | null>(null);
@@ -940,10 +942,9 @@ export const DesktopPet: React.FC = () => {
           return;
         }
         // Without a reliable pointer the pet could not be grabbed again after letting clicks through.
-        if (through === false) {
-          setIgnore(false);
-          return;
-        }
+        if (through === false) setIgnore(false);
+        onFigureRef.current = onFigureRef.current && inside;
+        if (through === false && (!inside || !stage)) return;
         if (!inside) {
           setIgnore(true);
           return;
@@ -960,7 +961,10 @@ export const DesktopPet: React.FC = () => {
         // menu widened the window, the figure keeps its own width in the middle.
         const held = spreadRef.current;
         const shift = held ? (w - held.baseWidth) / 2 : 0;
-        stage.probe(x - shift, sittingRef.current ? y - h * SIT_DROP : y, (hit) => setIgnore(!hit));
+        stage.probe(x - shift, sittingRef.current ? y - h * SIT_DROP : y, (hit) => {
+          onFigureRef.current = hit;
+          if (through !== false) setIgnore(!hit);
+        });
       }),
     ];
     void Promise.all(unlisteners).then(() => {
@@ -1196,6 +1200,8 @@ export const DesktopPet: React.FC = () => {
     menuOpen: () => !!spreadRef.current,
     closeMenu,
     seek: hideGame.seek,
+    onFigure: () => onFigureRef.current,
+    noHand: () => hideGame.phase !== 'off',
     peeking: () => peekRef.current !== 0,
     endPeek,
     beginDrag,

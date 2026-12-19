@@ -43,6 +43,11 @@ export class StrokeDetector {
     this.span = { x: { lo: Infinity, hi: -Infinity }, y: { lo: Infinity, hi: -Infinity } };
   }
 
+  /** It is being stroked right now (wiggling, or a stroke just counted). */
+  strokes(now: number): boolean {
+    return this.turns.length + this.turnsY.length >= 2 || now < this.coolUntil - COOLDOWN_MS + 1000;
+  }
+
   /** A hover move to (`x`,`y`) at `now`; true when this move completes a stroke. */
   move(x: number, y: number, now: number): boolean {
     if (now - this.lastT > IDLE_RESET_MS) {

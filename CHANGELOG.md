@@ -5,6 +5,7 @@
 ### Neu
 
 - Das Desktop-Pet spricht, wenn Du es streichelst oder anstupst, mit der Stimme der Figur und passendem Gefühl. Nach dem ersten Mal kommen die Sprüche ohne Wartezeit. Es fällt keiner Antwort ins Wort und bleibt beim Fokus und im Spiel still.
+- Über dem Desktop-Pet wird der Mauszeiger zur Hand: Am Kopf streichelt sie, am Körper ist sie offen, und beim Anfassen greift sie zu.
 - Am Ende von Timer und Pomodoro-Phasen läutet das Pet mit einer kleinen Glocke und sagt Bescheid. Die Glocke folgt dem Regler „Geräusche“, die Stimme dem Schalter für gesprochene Sprüche.
 
 ### Behoben

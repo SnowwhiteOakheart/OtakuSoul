@@ -353,6 +353,25 @@
   html.pet-window body {
     background: transparent;
   }
+  /* The user's hand over the desktop pet (`pet/petCursor.ts`); three's OrbitControls set `auto` on the canvas itself. */
+  [data-pet-hand] canvas {
+    cursor: inherit !important;
+  }
+  [data-pet-hand='open'] {
+    cursor: url('./assets/cursors/hand-open.svg') 16 17, grab;
+  }
+  [data-pet-hand='closed'] {
+    cursor: url('./assets/cursors/hand-closed.svg') 16 17, grabbing;
+  }
+  [data-pet-hand='pat'] {
+    cursor: url('./assets/cursors/hand-pat.svg') 12 17, pointer;
+  }
+  [data-pet-hand='pat-left'] {
+    cursor: url('./assets/cursors/hand-pat-left.svg') 12 17, pointer;
+  }
+  [data-pet-hand='pat-right'] {
+    cursor: url('./assets/cursors/hand-pat-right.svg') 12 17, pointer;
+  }
   /* Small jump of the desktop pet (petBehavior: pats, waking up, idle hops). */
   .pet-hop {
     animation: pet-hop 0.6s ease-out;

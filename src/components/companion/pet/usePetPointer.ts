@@ -8,8 +8,12 @@ import type { TranslationKey } from '../../../i18n';
 import { HOLD_HAND_MS, touchZoneAt, type PetBehavior, type PetHang, type PetSeat, type TouchZone } from '../petBehavior';
 import type { BondCare } from '../petBond';
 import { StrokeDetector } from '../petStroke';
+import { HandTilt, showHand } from './petCursor';
 import { DRAG_THRESHOLD, SIT_DROP, seatDrop } from './petConstants';
 import { grabbedAt, handGrab, openForHang } from './petHangWindow';
+
+/** The stroking hand is level again when the pointer rests this long (ms). */
+const HAND_REST_MS = 250;
 
 /** A press on the figure until it is let go or becomes a drag. */
 interface Press {
@@ -45,6 +49,10 @@ interface PointerOptions {
   closeMenu: () => Promise<void>;
   /** Hide and seek: a click finds the hidden figure (true: the click is used up). */
   seek?: () => boolean;
+  /** The pointer is on the figure itself, not on an empty part of the window. */
+  onFigure: () => boolean;
+  /** No hand as the pointer (it hides: the hand would give it away). */
+  noHand: () => boolean;
   peeking: () => boolean;
   endPeek: () => void;
   beginDrag: (now: number) => void;
@@ -65,6 +73,28 @@ interface PointerOptions {
 export function usePetPointer(o: PointerOptions) {
   const pressRef = useRef<Press | null>(null);
   const strokeRef = useRef(new StrokeDetector());
+  const tiltRef = useRef(new HandTilt());
+  const restTimer = useRef<number | undefined>(undefined);
+
+  /** Hovering: a stroking hand at the head and while stroking, elsewhere one ready to grab. */
+  const hoverHand = (e: React.PointerEvent) => {
+    const figure = e.currentTarget as HTMLElement;
+    window.clearTimeout(restTimer.current);
+    if (!o.onFigure() || o.noHand() || o.menuOpen() || o.hasFood()) {
+      tiltRef.current.rest();
+      showHand(figure, null);
+      return;
+    }
+    const tilted = tiltRef.current.move(e.clientX);
+    const pats = touchZoneAt(e.clientY / window.innerHeight, o.headEnd()) === 'head' || strokeRef.current.strokes(performance.now());
+    showHand(figure, pats ? tilted : 'open');
+    if (pats) {
+      restTimer.current = window.setTimeout(() => {
+        const level = tiltRef.current.rest();
+        if (figure.dataset.petHand?.startsWith('pat')) showHand(figure, level);
+      }, HAND_REST_MS);
+    }
+  };
 
   /** A quick click on a hand. */
   const highFive = async () => {
@@ -83,6 +113,9 @@ export function usePetPointer(o: PointerOptions) {
     }
     if (o.seek?.()) return;
     o.setHeld(true);
+    window.clearTimeout(restTimer.current);
+    // It stays closed while the system drags the window; the next free move opens it.
+    showHand(e.currentTarget as HTMLElement, o.hasFood() ? null : 'closed');
     // Sitting draws the figure lower than the window: ask where it really is.
     const y = o.sittingRef.current ? e.clientY - window.innerHeight * SIT_DROP : e.clientY;
     const hand = !!o.stageRef.current?.handAt(e.clientX, y);
@@ -108,6 +141,7 @@ export function usePetPointer(o: PointerOptions) {
       if (strokeRef.current.move(e.clientX, e.clientY, performance.now())) {
         void o.pat(touchZoneAt(e.clientY / window.innerHeight, o.headEnd()), e.clientX < window.innerWidth / 2 ? -1 : 1);
       }
+      hoverHand(e);
       return;
     }
     if (!press || press.dragging) return;
@@ -153,6 +187,7 @@ export function usePetPointer(o: PointerOptions) {
     const press = pressRef.current;
     pressRef.current = null;
     o.setHeld(false);
+    hoverHand(e);
     if (!press || press.dragging) return;
     if (press.holdTimer !== undefined) window.clearTimeout(press.holdTimer);
     if (o.peeking()) o.endPeek();

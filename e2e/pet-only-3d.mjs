@@ -58,6 +58,22 @@ try {
     }
     return false;
   }, { timeout: 20_000, interval: 300, timeoutMsg: 'Figur fängt den Klick nicht' });
+  // The pointer there is the user's hand: open over the body, closed while pressed.
+  const hand = (type, buttons) =>
+    browser.execute((kind, pressed) => {
+      const target = document.querySelector('canvas');
+      const { innerWidth: w, innerHeight: h } = window;
+      target.dispatchEvent(new PointerEvent(kind, { bubbles: true, button: kind === 'pointermove' ? -1 : 0, buttons: pressed, clientX: w / 2, clientY: h * 0.7 }));
+      const figure = target.closest('[data-pet-hand]');
+      return figure ? [figure.dataset.petHand, getComputedStyle(target).cursor] : [null, ''];
+    }, type, buttons);
+  const over = await hand('pointermove', 0);
+  assert.equal(over[0], 'open', 'Keine offene Hand über der Figur');
+  assert.match(over[1], /^url\(.+\) 16 17, grab$/, 'Zeigerbild fehlt');
+  const pressed = await hand('pointerdown', 1);
+  assert.equal(pressed[0], 'closed', 'Hand greift nicht zu');
+  assert.match(pressed[1], /^url\(.+\) 16 17, grabbing$/, 'Zeigerbild beim Greifen fehlt');
+  await hand('pointerup', 0);
   // … beside it the click goes through to the desktop.
   await browser.waitUntil(async () => {
     await cursor(4, size[1] * 0.5);
@@ -69,7 +85,7 @@ try {
     return (await clickThrough()) === 'false';
   }, { timeout: 10_000, interval: 300, timeoutMsg: 'Pet unter Wayland nicht greifbar' });
   await browser.saveScreenshot(path.join(screenshotDir, '113-pet-only-3d.png'));
-  console.log('Pet nur mit 3D: 2D-Puppe abgelehnt, GLB angezeigt, Treffertest und Klick-Durchlass bestanden.');
+  console.log('Pet nur mit 3D: 2D-Puppe abgelehnt, GLB angezeigt, Hand-Zeiger, Treffertest und Klick-Durchlass bestanden.');
 } finally {
   await close();
 }
