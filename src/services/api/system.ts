@@ -297,8 +297,8 @@ export const systemApi = {
   },
 
   /** The next start shows the window, also when this run began in the tray. */
-  showNextStart: async (): Promise<void> => {
-    await invoke('show_next_start');
+  showNextStart: async (on: boolean): Promise<void> => {
+    await invoke('show_next_start', { on });
   },
 
   quitApp: async (): Promise<void> => {

@@ -210,10 +210,11 @@ pub fn set_autostart(on: bool) -> Result<Option<bool>, String> {
     Ok(crate::modules::autostart::state())
 }
 
-/// Before an update restarts the app: the window comes back even if this run began in the tray.
+/// Before an update restarts the app: the window comes back even if this run began in the tray
+/// (`false` when the update failed).
 #[tauri::command]
-pub fn show_next_start() -> Result<(), String> {
-    crate::modules::autostart::show_next_start().map_err(|e| e.to_string())
+pub fn show_next_start(on: bool) -> Result<(), String> {
+    crate::modules::autostart::show_next_start(on).map_err(|e| e.to_string())
 }
 
 /// Event for the main window when a chat notification was clicked: `{ charId, chatId }`.

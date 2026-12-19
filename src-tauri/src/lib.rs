@@ -60,6 +60,23 @@ fn create_main_window(app: &tauri::App) -> tauri::Result<()> {
     Ok(())
 }
 
+/// Window state of an isolated profile: only a test that brings its own gets the plugin
+/// (`e2e/start-hidden.mjs`).
+#[cfg(desktop)]
+fn isolated_window_state() -> Option<std::path::PathBuf> {
+    let file = modules::paths::isolated_home()?.join("config/window-state.json");
+    file.exists().then_some(file)
+}
+
+/// Remembers where the windows were.
+#[cfg(desktop)]
+fn window_state_plugin() -> tauri_plugin_window_state::Builder {
+    tauri_plugin_window_state::Builder::default()
+        .with_denylist(&[commands::desktop_pet::PET_LABEL])
+        // `setup` restores the main window itself: the plugin would show it, also at a hidden start.
+        .skip_initial_state("main")
+}
+
 /// Whether the window-state plugin has saved a position for this window.
 #[cfg(desktop)]
 fn saved_window_state_exists(app: &tauri::App, label: &str) -> bool {
@@ -117,7 +134,14 @@ pub fn run() {
     // of starting another llama-server that would compete for VRAM.
     #[cfg(desktop)]
     let builder = if isolated {
-        builder
+        match isolated_window_state() {
+            Some(file) => builder.plugin(
+                window_state_plugin()
+                    .with_filename(file.to_string_lossy())
+                    .build(),
+            ),
+            None => builder,
+        }
     } else {
         builder
             .plugin(tauri_plugin_single_instance::init(|app, argv, _cwd| {
@@ -126,11 +150,7 @@ pub fn run() {
                     modules::main_window::bring_to_front(app);
                 }
             }))
-            .plugin(
-                tauri_plugin_window_state::Builder::default()
-                    .with_denylist(&[commands::desktop_pet::PET_LABEL])
-                    .build(),
-            )
+            .plugin(window_state_plugin().build())
     };
     // Signed in-app updates; the public key and manifest URL are in tauri.conf.json.
     #[cfg(desktop)]
@@ -204,7 +224,8 @@ pub fn run() {
                 let hidden = modules::autostart::starts_hidden();
                 // The window-state plugin is only registered outside an isolated profile.
                 #[cfg(desktop)]
-                let restored = modules::paths::isolated_home().is_none()
+                let restored = (modules::paths::isolated_home().is_none()
+                    || isolated_window_state().is_some())
                     && saved_window_state_exists(app, "main");
                 #[cfg(desktop)]
                 if restored {

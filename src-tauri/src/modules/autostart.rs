@@ -10,6 +10,9 @@ pub const HIDDEN_ARG: &str = "--hidden";
 
 #[cfg(windows)]
 const ENTRY: &str = "OtakuSoul";
+#[cfg(windows)]
+const APPROVED_KEY: &str =
+    r"Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run";
 
 /// Only an installed Windows app: a development build or a test profile would otherwise put
 /// itself into the user's real login.
@@ -27,6 +30,21 @@ fn entry(name: &str, program: &Path) -> Result<auto_launch::AutoLaunch, String> 
         .set_windows_enable_mode(auto_launch::WindowsEnableMode::CurrentUser)
         .build()
         .map_err(|e| e.to_string())
+}
+
+/// Removes the Task Manager's note about the entry, which `disable` leaves behind.
+#[cfg(windows)]
+fn forget_approval(name: &str) {
+    use windows::Win32::System::Registry::{HKEY_CURRENT_USER, RegDeleteKeyValueW};
+    use windows::core::HSTRING;
+    // SAFETY: both strings outlive the call; a missing value is fine.
+    unsafe {
+        let _ = RegDeleteKeyValueW(
+            HKEY_CURRENT_USER,
+            &HSTRING::from(APPROVED_KEY),
+            &HSTRING::from(name),
+        );
+    }
 }
 
 #[cfg(windows)]
@@ -59,8 +77,12 @@ pub fn set(on: bool) -> Result<(), String> {
     #[cfg(windows)]
     {
         let entry = own_entry()?;
-        let done = if on { entry.enable() } else { entry.disable() };
-        done.map_err(|e| e.to_string())?;
+        if on {
+            entry.enable().map_err(|e| e.to_string())?;
+        } else {
+            entry.disable().map_err(|e| e.to_string())?;
+            forget_approval(ENTRY);
+        }
     }
     #[cfg(not(windows))]
     let _ = on;
@@ -73,8 +95,13 @@ fn show_marker() -> PathBuf {
 
 /// Restarting (update) passes the arguments on, so an app started at login would come back
 /// hidden right after the user asked for the update. The next start shows the window.
-pub fn show_next_start() -> std::io::Result<()> {
-    std::fs::write(show_marker(), "")
+pub fn show_next_start(on: bool) -> std::io::Result<()> {
+    let marker = show_marker();
+    if on {
+        std::fs::write(marker, "")
+    } else {
+        std::fs::remove_file(marker)
+    }
 }
 
 /// Whether this start leaves the main window in the tray.
@@ -116,7 +143,9 @@ mod tests {
     #[cfg(windows)]
     #[test]
     fn entry_is_written_quoted_and_removed() {
-        use windows::Win32::System::Registry::{HKEY_CURRENT_USER, RRF_RT_REG_SZ, RegGetValueW};
+        use windows::Win32::System::Registry::{
+            HKEY_CURRENT_USER, RRF_RT_ANY, RRF_RT_REG_SZ, RegGetValueW,
+        };
         use windows::core::HSTRING;
         let name = format!("OtakuSoul-Test-{}", std::process::id());
         let read = || {
@@ -144,6 +173,20 @@ mod tests {
         entry.enable().unwrap();
         let (written, on) = (read(), entry.is_enabled());
         entry.disable().unwrap();
+        forget_approval(&name);
+        // SAFETY: only asks whether the value exists.
+        let approval = unsafe {
+            RegGetValueW(
+                HKEY_CURRENT_USER,
+                &HSTRING::from(APPROVED_KEY),
+                &HSTRING::from(name.as_str()),
+                RRF_RT_ANY,
+                None,
+                None,
+                None,
+            )
+        };
+        assert!(approval.is_err(), "Task-Manager-Eintrag bleibt zurück");
         assert_eq!(
             written.as_deref(),
             Some(r#""C:\Program Files\Otaku Soul\otakusoul.exe" --hidden"#)

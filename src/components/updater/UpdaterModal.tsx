@@ -45,7 +45,7 @@ export const UpdaterModal: React.FC = () => {
     setInstall({ phase: 'downloading', percent: null });
     try {
       // Restarting keeps the start arguments; without this, an app started at login would come back hidden.
-      await api.showNextStart().catch(() => {});
+      await api.showNextStart(true).catch(() => {});
       await signedUpdate.downloadAndInstall((event) => {
         if (event.event === 'Started') total = event.data.contentLength ?? 0;
         if (event.event === 'Progress') {
@@ -56,6 +56,7 @@ export const UpdaterModal: React.FC = () => {
       setInstall({ phase: 'restarting' });
       await relaunch();
     } catch (e) {
+      void api.showNextStart(false).catch(() => {});
       setInstall({ phase: 'failed', error: errorMessage(e) });
     }
   };
