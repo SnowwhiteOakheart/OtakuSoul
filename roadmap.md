@@ -101,9 +101,9 @@ zugänglicher oder verlässlicher, und was stärkt den Kern (Pet, Gedächtnis, P
   ist mit Rust-Tests sowie Ministral 3 8B und Rocinante X 12B am echten llama-server geprüft, aber nicht unter echten
   Bedingungen in der laufenden App. Neuen Chat mit Begrüßung und einen Gruppenchat durchspielen.
 - [ ] **A5 · Higgs Audio v3 unter echten Bedingungen prüfen** (19.12.2026): geprüft sind Rust-Tests, der GPU-Test
-  `higgs_voice` (CUDA und Vulkan), die Lizenzfrage (`voice-higgs.mjs`) und „Vorlesen“ einer Begrüßung in der gebauten App.
+  `higgs_voice` (CUDA und Vulkan) und `higgs_and_qwen_take_turns` (Engine-Wechsel, Klonstimme), die Lizenzfrage (`voice-higgs.mjs`) und „Vorlesen“ einer Begrüßung in der gebauten App.
   Offen: Download und Laufzeit über die Oberfläche, Sprachanruf und längerer Chat neben einem lokalen Chat-Modell,
-  AMD, Linux und macOS.
+  AMD, Linux (dort nur kompiliert, Rust-Tests grün) und macOS.
 - [ ] **A6 · CrispASR gegen audio.cpp** (Wunsch vom 19.12.2026: beides anbieten oder das Bessere automatisch wählen).
   Erste Messung, RTX 5090, Qwen3-TTS 1.7B Q8, 12–16 Sätze: audio.cpp rechnet etwas schneller (Klon 0,17 statt 0,21 s,
   Stil 0,14 statt 0,20 s je Sekunde Ton) bei ähnlichem VRAM. Bei den eingebauten Stimmen kamen aber zweimal Lacher dazu

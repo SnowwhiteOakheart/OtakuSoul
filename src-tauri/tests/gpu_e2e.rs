@@ -343,6 +343,102 @@ async fn higgs_voice() {
     assert!(unclear.is_empty(), "unverständlich: {unclear:?}");
 }
 
+/// Both speech engines in one run: Qwen (CrispASR) → Higgs (audio.cpp) → Qwen. Higgs speaks with a
+/// cloned voice made from a casting in the test's data folder, the feeling of the reply must
+/// change the recording (same seed), and the model must sit on the NVIDIA card.
+#[tokio::test(flavor = "multi_thread")]
+#[ignore = "needs a GPU, both runtimes and a voice casting"]
+async fn higgs_and_qwen_take_turns() {
+    use base64::Engine;
+    use otakusoul_lib::modules::voice::{self, TtsEngine, VoiceConfig};
+    const LINE: &str = "Ich habe den ganzen Abend auf dich gewartet.";
+    let out = out_dir();
+    let mut settings = tts_local::load_settings();
+    settings.allow_noncommercial = true;
+    tts_local::save_settings(&settings).unwrap();
+    for model in ["qwen3-tts-customvoice-1.7b", "higgs-audio-v3"] {
+        tts_local::download_model_with(model, &|_| {})
+            .await
+            .unwrap();
+    }
+    let reference = std::fs::read_dir(
+        PathBuf::from(std::env::var("OTAKUSOUL_HOME").unwrap()).join("data/voices"),
+    )
+    .unwrap()
+    .flatten()
+    .map(|e| e.path())
+    .find(|p| p.to_string_lossy().ends_with("-neutral.wav"))
+    .expect("ein Casting im Datenordner");
+    let mut wav = hound::WavReader::open(&reference).unwrap();
+    let rate = wav.spec().sample_rate;
+    let samples: Vec<f32> = wav
+        .samples::<i16>()
+        .map(|s| f32::from(s.unwrap()) / 32768.0)
+        .collect();
+    let spoken = std::fs::read_to_string(reference.with_extension("txt")).unwrap();
+    let clone = tts_local::create_cloned_voice("E2E", &samples, rate, &spoken, "de", true).unwrap();
+
+    let qwen = VoiceConfig {
+        engine: TtsEngine::Local,
+        local_model_id: Some("qwen3-tts-customvoice-1.7b".into()),
+        voice_id: tts_local::list_models()
+            .into_iter()
+            .find(|m| m.id == "qwen3-tts-customvoice-1.7b")
+            .unwrap()
+            .voices[0]
+            .voice_id
+            .clone(),
+        ..VoiceConfig::default()
+    };
+    let higgs = VoiceConfig {
+        local_model_id: Some("higgs-audio-v3".into()),
+        voice_id: format!("clone:{}", clone.id),
+        ..qwen.clone()
+    };
+    let flat = VoiceConfig {
+        local_emotion: false,
+        ..higgs.clone()
+    };
+    let angry = format!("{LINE} [emotion: angry]");
+    let idle = vram_used_mb();
+    let mut takes = Vec::new();
+    for (name, config) in [
+        ("qwen-1", &qwen),
+        ("higgs-wut", &higgs),
+        ("higgs-wut-2", &higgs),
+        ("higgs-flach", &flat),
+        ("qwen-2", &qwen),
+    ] {
+        let started = Instant::now();
+        let url = voice::synthesize_speech_in(LINE, config, Some(&angry))
+            .await
+            .unwrap();
+        let took = started.elapsed().as_secs_f32();
+        let wav = base64::engine::general_purpose::STANDARD
+            .decode(url.split_once(',').unwrap().1)
+            .unwrap();
+        let path = out.join(format!("wechsel-{name}.wav"));
+        std::fs::write(&path, &wav).unwrap();
+        let heard = transcribe(&path, "de");
+        println!(
+            "[wechsel] {name:<12} {:>5.2}s in {took:>5.2}s {:>4.0} Hz NVIDIA +{} MB → {heard}",
+            wav_seconds(&wav),
+            median_pitch(&wav),
+            vram_used_mb().saturating_sub(idle)
+        );
+        assert!(word_match(LINE, &heard) >= 0.8, "{name}: {heard}");
+        assert!(
+            vram_used_mb() > idle + 1500,
+            "{name} rechnet nicht auf der NVIDIA"
+        );
+        takes.push(wav);
+    }
+    tts_local::engine().stop().await;
+    tts_local::delete_cloned_voice(&clone.id).unwrap();
+    assert!(takes[1] == takes[2], "gleicher Seed, andere Aufnahme");
+    assert!(takes[1] != takes[3], "das Gefühl kommt nicht an");
+}
+
 /// Qwen3-TTS 1.7B CustomVoice through the app's own path (`voice::synthesize_speech`): the
 /// spoken words are always the same, only a roleplay action in front differs (removed before
 /// speaking). Its feeling must change the delivery while the line stays intelligible, and a
