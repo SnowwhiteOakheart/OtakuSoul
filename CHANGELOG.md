@@ -7,6 +7,7 @@
 - Navigationsleiste mit Beschriftung: Sie klappt auf, wenn Du mit der Maus darüberfährst, und zeigt die Namen aller Bereiche. Über die kleine Nadel heftest Du sie dauerhaft an. Wer sie lieber klein wie bisher hat, stellt das unter Einstellungen → Allgemein → „Navigationsleiste“ ein. Im Stil Pop stehen die Namen angeheftet unter den Symbolen, beim Darüberfahren klappt eine Übersicht unter der Leiste auf.
 - Zwei neue Rollenspiel-Modelle in der Empfehlungsliste: Orion 26B-A4B (sehr schnell, ab 20 GB Grafikspeicher, kann Bilder sehen) und Equinox 31B (für 24-GB-Karten).
 - Bei 20 GB Grafikspeicher schlägt die App jetzt Gemma 4 26B-A4B vor statt Qwen3.6 35B-A3B. Es hielt im Test Format und Sprache zuverlässiger, bei ähnlichem Tempo, und kann Bilder sehen. Qwen3.6 bleibt in der Liste.
+- Bei 8 GB Grafikspeicher schlägt die App jetzt eine kompakte Fassung von Gemma 4 12B vor statt Qwen3.5 9B. Sie schrieb im Test das natürlichere Deutsch und kann Bilder sehen, ist aber etwas langsamer. Qwen3.5 9B bleibt in der Liste.
 
 ### Behoben
 

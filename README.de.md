@@ -214,7 +214,7 @@ Die **Einstellungen** starten in einer einfachen Ansicht; der *Expertenmodus* bl
 | Dein PC | Empfehlung |
 |---|---|
 | Keine eigene Grafikkarte / Laptop | **Cloud-KI** über OpenRouter oder mit dem API-Schlüssel Deines Anbieters. |
-| Grafikkarte mit 6–8 GB Speicher | **Lokal** mit einem kompakten Modell (Gemma 4 E4B, Qwen3.5 9B); der Assistent wählt ein passendes. |
+| Grafikkarte mit 6–8 GB Speicher | **Lokal** mit einem kompakten Modell (Gemma 4 E4B, ab 8 GB Gemma 4 12B kompakt); der Assistent wählt ein passendes. |
 | 10–16 GB | **Lokal** mit Gemma 4 12B – schnell, sieht Bilder, mit Platz für gleichzeitige Sprachausgabe und lokale Bilder. |
 | 20 GB oder mehr | **Lokal** mit großen Modellen (Gemma 4 26B-A4B ab 20 GB, Gemma 4 31B ab 24 GB). |
 

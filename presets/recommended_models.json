@@ -1,5 +1,5 @@
 {
-  "version": "3.11.0",
+  "version": "3.12.0",
   "last_updated": "2026-12-19",
   "notes": {
     "de": "Empfohlene Startmodelle für den Einrichtungsassistenten von OtakuSoul. Die App bringt eine Kopie mit und lädt beim Start diese Datei; die höhere `version` gilt. Für neue Empfehlungen hier Einträge ändern und `version` erhöhen. Nur Modelle, die ohne Anmeldung ladbar sind, mit SHA-256 der Datei auf Hugging Face; Modelle ohne freie Lizenz tragen license_note und werden in der App gekennzeichnet; ungültige Einträge überspringt die App. Automatisch empfohlen wird (nur unter frei lizenzierten) das bevorzugte Modell, wenn es in Grafikspeicher − `desktop_reserve_mb` passt, sonst das größte passende. Einträge mit `\"auto_pick\": false` stehen in der Liste, werden aber nie automatisch empfohlen. Keine Modellgewichte in diesem Repository. `model_defaults` legt Server- und Sampler-Werte für Modellfamilien fest (Teiltext im Dateinamen unter `match`); sie gelten für Modelle, für die noch kein Profil gespeichert ist. `chat_loras` sind LoRA-Adapter für Chat-Modelle (`base`: IDs der passenden Modelle, `file`: Pfad im Repository), geladen mit `--lora`; Einträge mit `\"nsfw\": true` zeigt die App nur mit aktiver 18+-Freigabe.",
@@ -51,6 +51,31 @@
         "en": "All-rounder for 8 GB cards: follows characters, instructions and many languages well, long context (measured 6.3 GB at 32K).",
         "ru": "Универсальная модель для карт на 8 ГБ: хорошо держит персонажей, инструкции и разные языки, длинный контекст (6,3 ГБ при 32K).",
         "ja": "8GB GPU向けの万能モデル: キャラクターの再現性や指示への追従性が高く、多言語対応と長いコンテキストを備えています (32Kで実測6.3GB)。"
+      }
+    },
+    {
+      "id": "gemma-4-12b-q3",
+      "name": "Gemma 4 12B (kompakt)",
+      "hf_id": "unsloth/gemma-4-12b-it-GGUF",
+      "file": "gemma-4-12b-it-Q3_K_M.gguf",
+      "size_bytes": 5693872960,
+      "sha256": "dbf58f4c413b82b27106867eb42f7087e4172a172f6f201e2e11598a6582e504",
+      "license": "Apache-2.0",
+      "quantization": "Q3_K_M",
+      "runtime": "standard",
+      "preferred": false,
+      "vram_mb": 6600,
+      "min_vram_gb": 8,
+      "description": {
+        "de": "Gemma 4 12B, stärker komprimiert für 8-GB-Karten: im Test das natürlichste Deutsch dieser Größe, hält Format und Figuren zuverlässig ein (gemessen 6,4 GB bei 32K, mit Bildern 6,6 GB bei 16K). Läuft nebenher viel anderes auf der Grafikkarte, ist Qwen3.5 9B sparsamer. Kann Bilder sehen (die Vision-Datei lädt die App mit).",
+        "en": "Gemma 4 12B, compressed further for 8 GB cards: the most natural German of this size in our test, keeps format and characters reliably (measured 6.4 GB at 32K, 6.6 GB at 16K with pictures). If much else runs on the graphics card, Qwen3.5 9B needs less. Can see pictures (the app downloads the vision file with it).",
+        "ru": "Gemma 4 12B, сжатая сильнее для карт на 8 ГБ: самый естественный немецкий среди моделей этого размера в нашем тесте, надёжно держит формат и персонажей (6,4 ГБ при 32K, с изображениями 6,6 ГБ при 16K). Если видеокарта занята и другими программами, экономнее Qwen3.5 9B. Видит изображения (файл зрения приложение загрузит само).",
+        "ja": "8GB GPU向けにさらに圧縮したGemma 4 12B: テストではこのサイズで最も自然なドイツ語を書き、書式とキャラクターを安定して保ちます (32Kで実測6.4GB、画像認識ありで16K時6.6GB)。他のアプリもGPUを多く使う場合は、Qwen3.5 9Bの方が省メモリです。画像認識に対応 (必要なファイルはアプリが一緒にダウンロードします)。"
+      },
+      "mmproj": {
+        "file": "mmproj-F16.gguf",
+        "size_bytes": 175115840,
+        "sha256": "91f086971e56d7a7d8d39e271873fccdb49541bd259d6e02c401a4f1cb7a219e"
       }
     },
     {

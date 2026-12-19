@@ -1233,7 +1233,8 @@ mod tests {
             "gemma-4-e4b",
             "no tier fits 4 GB, the smallest is offered"
         );
-        assert_eq!(pick(8_192), "qwen3.5-9b");
+        // Qwen3.5 9B needs a little less memory and stays listed; Gemma wrote better German.
+        assert_eq!(pick(8_192), "gemma-4-12b-q3");
         assert_eq!(pick(10_240), "gemma-4-12b");
         // No model is preferred any more: the largest that fits.
         assert_eq!(pick(12_288), "gemma-4-12b");
