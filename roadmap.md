@@ -108,9 +108,6 @@ zugänglicher oder verlässlicher, und was stärkt den Kern (Pet, Gedächtnis, P
   Protokoll-Test gegen eigene Nextcloud: `cargo test --lib real_webdav_server -- --ignored` (siehe
   `docs/ai/memory-sqlite.md`).
 
-- [ ] **A4 · Strenge Chat-Vorlagen in der App prüfen** (19.12.2026): Die Rollenfolge für lokale Modelle (`providers::alternating_turns`)
-  ist mit Rust-Tests sowie Ministral 3 8B und Rocinante X 12B am echten llama-server geprüft, aber nicht unter echten
-  Bedingungen in der laufenden App. Neuen Chat mit Begrüßung und einen Gruppenchat durchspielen.
 - [ ] **A5 · Higgs Audio v3 unter echten Bedingungen prüfen** (19.12.2026): geprüft sind Rust-Tests, der GPU-Test
   `higgs_voice` (CUDA und Vulkan) und `higgs_and_qwen_take_turns` (Engine-Wechsel, Klonstimme), die Lizenzfrage (`voice-higgs.mjs`) und „Vorlesen“ einer Begrüßung in der gebauten App.
   Offen: Download und Laufzeit über die Oberfläche, Sprachanruf und längerer Chat neben einem lokalen Chat-Modell,
