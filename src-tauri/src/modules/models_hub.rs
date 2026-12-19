@@ -1239,7 +1239,8 @@ mod tests {
         assert_eq!(pick(12_288), "gemma-4-12b");
         // The MoE models only fit partly on 16 GB; there Gemma 4 12B tested better and faster.
         assert_eq!(pick(16_384), "gemma-4-12b");
-        assert_eq!(pick(20_480), "qwen3.6-35b-a3b");
+        // Hearthfire and Qwen3.6 need about the same memory, but are listed only (`auto_pick`).
+        assert_eq!(pick(20_480), "gemma-4-26b-a4b");
         assert_eq!(pick(24_576), "gemma-4-31b");
         // Models without an open licence are listed, never picked by themselves.
         assert!(catalog.models.iter().any(|m| m.license_kind() != "open"));

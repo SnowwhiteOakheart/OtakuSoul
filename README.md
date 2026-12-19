@@ -216,7 +216,7 @@ The **settings** start in a simple view; the *expert mode* adds samplers, server
 | No dedicated graphics card / laptop | **Cloud AI** via OpenRouter or your provider’s API key. |
 | Graphics card with 6–8 GB memory | **Local** with a compact model (Gemma 4 E4B, Qwen3.5 9B); the assistant picks a fitting one. |
 | 10–16 GB | **Local** with Gemma 4 12B – fast, sees pictures, with room for voice output and local pictures at the same time. |
-| 20 GB or more | **Local** with large models (Qwen3.6 35B-A3B from 20 GB, Gemma 4 31B from 24 GB). |
+| 20 GB or more | **Local** with large models (Gemma 4 26B-A4B from 20 GB, Gemma 4 31B from 24 GB). |
 
 Disk space: the app itself is small; local models need about 3–22 GB each. Supported graphics cards: NVIDIA (CUDA), AMD and Intel (Vulkan), Apple Silicon (Metal).
 
