@@ -35,10 +35,18 @@ export class PetLineSpeaker {
   private prepareTimer: ReturnType<typeof setTimeout> | undefined;
   private preparing = false;
   private prepared = '';
+  /** Timer lines go one after the other: a second alarm never swallows the first one's words. */
+  private timers: Promise<void> = Promise.resolve();
 
   constructor(private readonly hooks: Hooks) {}
 
-  async say({ text, kind }: PetLine) {
+  say(line: PetLine): Promise<void> {
+    if (line.kind === 'touch') return this.speak(line);
+    this.timers = this.timers.then(() => this.speak(line));
+    return this.timers;
+  }
+
+  private async speak({ text, kind }: PetLine) {
     const voice = this.hooks.voice();
     if (!voice) return;
     const touch = kind === 'touch';

@@ -198,8 +198,15 @@ export function watchAlarms(changed: () => void): () => void {
 }
 
 /** The one that is due now, taken out of the stored list (null: none). Read fresh: both windows write it. */
-export function takeStoredDue(now: number): PetAlarm | null {
-  const { list, due } = takeDue(loadAlarms(), now);
-  if (due) saveAlarms(list);
+export function takeStoredDue(now: number, skip?: (alarm: PetAlarm) => boolean): PetAlarm | null {
+  const all = loadAlarms();
+  const left = skip ? all.filter(skip) : [];
+  const { list, due } = takeDue(skip ? all.filter((alarm) => !left.includes(alarm)) : all, now);
+  if (due) saveAlarms(sorted([...list, ...left]));
   return due;
+}
+
+/** It could not be told: back into the list as it was, for the pet to ring later. */
+export function putBack(alarm: PetAlarm) {
+  saveAlarms(sorted([...loadAlarms().filter(({ id }) => id !== alarm.id), alarm]));
 }

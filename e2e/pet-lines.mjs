@@ -20,13 +20,13 @@ try {
     charId,
     config: { ...config, engine: 'openai', openai_endpoint: mock.url.replace('/chat/completions', '/audio/speech'), openai_model: 'figur' },
   });
-  // A timer that ran out while the pet was closed.
-  await browser.execute(() => localStorage.setItem('otakusoul.desktopPetTimer', JSON.stringify({ phase: 'timer', endsAt: Date.now(), pomodoro: false })));
   await browser.refresh();
   await browser.$('textarea[aria-label="Nachricht"]').waitForDisplayed({ timeout: 30_000 });
   await browser.waitUntil(async () => (await browser.$$('button[aria-label="Vorlesen"]').length) > 0, { timeout: 15_000, timeoutMsg: 'Stimme nicht geladen' });
 
   const [main] = await browser.getWindowHandles();
+  // A timer of an older version that runs out while the pet opens.
+  await browser.execute(() => localStorage.setItem('otakusoul.desktopPetTimer', JSON.stringify({ phase: 'timer', endsAt: Date.now() + 3000, pomodoro: false })));
   await invoke('toggle_desktop_pet', { enable: true, placement: { width: 300, height: 440 } });
   await browser.waitUntil(async () => (await browser.getWindowHandles()).length === 2, { timeout: 20_000 });
   const pet = (await browser.getWindowHandles()).find((handle) => handle !== main);

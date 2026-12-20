@@ -9,6 +9,7 @@ import {
   nextAt,
   parseClock,
   parseMinutes,
+  putBack,
   saveAlarms,
   takeDue,
   takeStoredDue,
@@ -106,6 +107,18 @@ describe('the stored list', () => {
     expect(takeStoredDue(300_000)?.text).toBe('Tee');
     expect(takeStoredDue(300_000)).toBeNull();
     expect(loadAlarms()).toEqual([]);
+  });
+
+  it('keeps one that could not be told, without holding up the others', () => {
+    saveAlarms(addAlarm(addAlarm([], { minutes: 5 }, 'Tee', 0, 'a'), { minutes: 6 }, 'Kuchen', 0, 'b'));
+    const tea = takeStoredDue(900_000)!;
+    putBack(tea);
+    expect(loadAlarms().map(({ id }) => id)).toEqual(['a', 'b']);
+    const skip = (alarm: PetAlarm) => alarm.id === 'a';
+    expect(takeStoredDue(900_000, skip)?.id).toBe('b');
+    expect(takeStoredDue(900_000, skip)).toBeNull();
+    // The pet opens: it rings after all.
+    expect(takeStoredDue(900_000)?.text).toBe('Tee');
   });
 
   it('takes over the single timer of older versions, but not a pomodoro', () => {

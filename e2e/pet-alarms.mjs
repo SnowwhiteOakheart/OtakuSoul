@@ -1,5 +1,6 @@
 // The pet's alarms (P5): set on the card from the ring with words of one's own, several due at
-// once ring one after the other, a daily one moves on to tomorrow, and a small pet has the card too.
+// once ring one after the other, a daily one moves on to tomorrow, and with the pet closed the main
+// window takes over.
 import assert from 'node:assert/strict';
 import path from 'node:path';
 import { launch, screenshotDir } from './harness.mjs';

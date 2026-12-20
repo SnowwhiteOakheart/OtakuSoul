@@ -43,7 +43,7 @@ import {
   type PetTalkUpdate,
   type PetState,
 } from '../services/desktopPet';
-import { alarmWords, takeStoredDue } from '../components/companion/petAlarms';
+import { alarmWords, putBack, takeStoredDue } from '../components/companion/petAlarms';
 import { bubbleText } from '../components/companion/petBehavior';
 import { gameLine } from '../components/companion/pet/gameLines';
 import { loadAsked, pickRecall, saveAsked } from '../components/companion/pet/petRecall';
@@ -51,6 +51,7 @@ import { memoryIdFor } from '../utils/groupChat';
 import { watchNewReplies } from './replyWatcher';
 import { translate } from '../i18n';
 import { notify } from '../services/notifications';
+import { toast } from '../components/ui/feedback';
 import { isNightHour, NIGHT_VOLUME } from '../utils/dayTime';
 import { errorMessage } from '../utils/errors';
 import { llmTarget } from '../store/helpers';
@@ -405,11 +406,20 @@ export function useDesktopPetBridge(enabled = true) {
     ];
 
     const startedAt = Date.now();
+    /** Alarms no notification could be shown for: they wait for the pet, not tried again. */
+    const untold = new Set<string>();
     const alarmTimer = window.setInterval(() => {
       const now = Date.now();
       if (open || now - startedAt < ALARM_START_GRACE_MS) return;
-      const due = takeStoredDue(now - ALARM_LATE_MS);
-      if (due) void notify(translate('pet.alarmYours'), alarmWords(due, now, translate, useAppStore.getState().appLanguage));
+      const due = takeStoredDue(now - ALARM_LATE_MS, ({ id, at }) => untold.has(`${id}@${at}`));
+      if (!due) return;
+      const words = alarmWords(due, now, translate, useAppStore.getState().appLanguage);
+      void notify(translate('pet.alarmYours'), words).then((told) => {
+        if (told) return;
+        untold.add(`${due.id}@${due.at}`);
+        putBack(due);
+        toast.info(`${translate('pet.alarmYours')}: ${words}`);
+      });
     }, 5000);
 
     // Open at start only when the user switched "open at start" on; after the settings, so the

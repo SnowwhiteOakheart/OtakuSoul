@@ -513,7 +513,7 @@ export const DesktopPet: React.FC = () => {
     lifeRef.current = life;
   });
   const { soundFrame, playSound } = usePetSounds(behavior, prefsRef);
-  /** Its bubble could not be seen now (menu open, hiding): an alarm waits for that. */
+  /** Its bubble could not be seen now (menu open, hiding, a reply being written): an alarm waits for that. */
   const alarmHeldRef = useRef(false);
   const { pomodoro, alarms, rung, runPomodoro, stopPomodoro, setAlarm, removeAlarm } = usePetAlarm({
     behavior,
@@ -1223,8 +1223,8 @@ export const DesktopPet: React.FC = () => {
     t,
   });
   useEffect(() => {
-    alarmHeldRef.current = overlay !== null || hideGame.vanished;
-  }, [overlay, hideGame.vanished]);
+    alarmHeldRef.current = overlay !== null || hideGame.vanished || thinking;
+  }, [overlay, hideGame.vanished, thinking]);
 
   const { onPointerDown, onPointerMove, onPointerUp } = usePetPointer({
     behavior,
