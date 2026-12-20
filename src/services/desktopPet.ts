@@ -138,6 +138,17 @@ export const PET_TALK_EVENT = 'pet:talk';
 /** Main → pet: where the spoken conversation is (`error` with the reason). */
 export const PET_TALK_STATE_EVENT = 'pet:talk-state';
 
+/** Pet → main: whether to listen for the wake word (switched on, and the pet visible to show it). */
+export const PET_WAKE_EVENT = 'pet:wake';
+
+/** Backend → main: the talk shortcut was pressed; with what is in front of the desktop. */
+export const PET_TALK_KEY_EVENT = 'pet:talk-key';
+
+export interface PetTalkKey {
+  fullscreen: boolean;
+  ignored: boolean;
+}
+
 export interface PetTalkUpdate {
   state: PetTalkState;
   error?: string;
@@ -451,6 +462,10 @@ export interface PetPrefs {
   nudgeWindows: boolean;
   /** Falls as a ragdoll (free, physical limbs) before getting up (VRM figures; off by default). */
   ragdoll: boolean;
+  /** Listens for its name and begins a conversation then (local speech recognition only; off by default). */
+  wakeWord: boolean;
+  /** Own wake word; empty = the character's name. */
+  wakePhrase: string;
 }
 
 export type PetPose = 'auto' | 'stand' | 'sit';
@@ -500,6 +515,8 @@ const DEFAULT_PREFS: PetPrefs = {
   weatherCity: '',
   nudgeWindows: false,
   ragdoll: false,
+  wakeWord: false,
+  wakePhrase: '',
 };
 
 interface BatteryManagerLike extends EventTarget {
@@ -571,6 +588,8 @@ export function loadPetPrefs(): PetPrefs {
       weatherCity: typeof stored?.weatherCity === 'string' ? stored.weatherCity.slice(0, 80) : DEFAULT_PREFS.weatherCity,
       nudgeWindows: typeof stored?.nudgeWindows === 'boolean' ? stored.nudgeWindows : DEFAULT_PREFS.nudgeWindows,
       ragdoll: typeof stored?.ragdoll === 'boolean' ? stored.ragdoll : DEFAULT_PREFS.ragdoll,
+      wakeWord: typeof stored?.wakeWord === 'boolean' ? stored.wakeWord : DEFAULT_PREFS.wakeWord,
+      wakePhrase: typeof stored?.wakePhrase === 'string' ? stored.wakePhrase.slice(0, 60) : DEFAULT_PREFS.wakePhrase,
     };
   } catch {
     return { ...DEFAULT_PREFS };
@@ -637,7 +656,10 @@ export const isPetWindow = () =>
 /** Moods offered in the pet's menu (GoEmotions names). */
 export const PET_MOODS = ['joy', 'love', 'amusement', 'surprise', 'curiosity', 'embarrassment', 'sadness', 'anger', 'neutral'] as const;
 
-/** The pet's global shortcut as the backend reports it. */
+/** The pet's global shortcuts: show and hide it, talk with it. */
+export type PetShortcutKey = 'toggle' | 'talk';
+
+/** One of the pet's global shortcuts as the backend reports it. */
 export interface PetShortcut {
   shortcut: string;
   default: string;

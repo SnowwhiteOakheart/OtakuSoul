@@ -4,7 +4,7 @@ import { VoiceConfig } from '../../types';
 import { api } from '../../services/api';
 import { audioPlayer } from '../../services/audioPlayer';
 import { streamingTts } from '../../services/streamingTts';
-import { BARGE_IN_DEFAULTS, VoiceCapture, VoiceCaptureResult } from '../../services/voiceCapture';
+import { BARGE_IN_DEFAULTS, holdMicrophone, VoiceCapture, VoiceCaptureResult } from '../../services/voiceCapture';
 import { translate, type TranslationKey } from '../../i18n';
 import { VoiceCallOverlay } from './VoiceCallOverlay';
 import { useCallLook } from './useCallLook';
@@ -84,6 +84,8 @@ export function VoiceCallControls({
 
   const updateCallActive = (active: boolean) => {
     callActiveRef.current = active;
+    // Between its turns too: the pet's wake word stays out of a call.
+    holdMicrophone(callActiveRef, active);
     setCallActive(active);
   };
 
@@ -306,6 +308,7 @@ export function VoiceCallControls({
     return () => {
       mountedRef.current = false;
       callActiveRef.current = false;
+      holdMicrophone(callActiveRef, false);
       turnRef.current += 1;
       void capture.cancel();
     };

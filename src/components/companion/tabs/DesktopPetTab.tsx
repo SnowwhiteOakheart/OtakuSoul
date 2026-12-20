@@ -1,21 +1,22 @@
 import { useEffect, useMemo, useState } from 'react';
 import type React from 'react';
 import { emitTo, listen } from '@tauri-apps/api/event';
-import { useStoreFields } from '../../../store/useAppStore';
+import { useAppStore, useStoreFields } from '../../../store/useAppStore';
 import { useTranslation } from '../../../i18n';
-import { Eye, EyeOff, Footprints, Hand, Keyboard, MousePointerClick, Move, Menu, Settings2, Tv } from 'lucide-react';
+import { Eye, EyeOff, Footprints, Hand, Keyboard, Mic, MousePointerClick, Move, Menu, Settings2, Tv } from 'lucide-react';
 import { Toggle } from '../../ui/Toggle';
 import { LIVELINESS } from '../pet/petTemperament';
 import { PetFramePreview } from '../PetFramePreview';
 import { AccessoryPicker } from '../../avatars/AccessoryPicker';
 import { PetProfileDialog } from '../PetProfileDialog';
 import { PetProfilePicker } from '../PetProfilePicker';
+import { PetShortcutPicker } from '../PetShortcutPicker';
+import { isLocalStt } from '../../../services/petWake';
 import { PROFILE_PREFS, profileOf } from '../../../services/petProfiles';
 import { api } from '../../../services/api';
 import { resolveGuest } from '../../../hooks/useDesktopPetGuestBridge';
 import { petModels } from '../../../hooks/useDesktopPetBridge';
 import {
-  acceleratorFromKey,
   clampPetHeight,
   formatAccelerator,
   FRAME_RATES,
@@ -37,9 +38,12 @@ import {
   savePetPlacement,
   savePetPrefs,
   type PetPrefs,
-  type PetShortcut,
   type PetSize,
 } from '../../../services/desktopPet';
+
+/** The pet's default shortcuts, shown until the backend has answered. */
+const TOGGLE_KEYS = 'CommandOrControl+Alt+Shift+P';
+const TALK_KEYS = 'CommandOrControl+Alt+Shift+T';
 
 const SIZES: PetSize[] = ['small', 'medium', 'large'];
 const SIZE_LABELS = { small: 'pet.sizeSmall', medium: 'pet.sizeMedium', large: 'pet.sizeLarge' } as const;
@@ -125,40 +129,17 @@ export const DesktopPetTab: React.FC = () => {
     else savePetPlacement({ height: next });
   };
 
-  // The global shortcut: shown, recorded from the next key press, reset to the default.
-  const [shortcut, setShortcut] = useState<PetShortcut | null>(null);
-  const [recording, setRecording] = useState(false);
-  const [shortcutError, setShortcutError] = useState<string | null>(null);
-  useEffect(() => {
-    void api.getPetShortcut().then(setShortcut).catch(() => {});
-  }, []);
-  const chooseShortcut = (wanted: string) => {
-    setRecording(false);
-    setShortcutError(null);
-    api
-      .setPetShortcut(wanted)
-      .then(setShortcut)
-      .catch((error: unknown) => setShortcutError(String(error)));
-  };
-  useEffect(() => {
-    if (!recording) return;
-    const onKey = (event: KeyboardEvent) => {
-      event.preventDefault();
-      event.stopPropagation();
-      if (event.key === 'Escape') return setRecording(false);
-      const accelerator = acceleratorFromKey(event);
-      if (accelerator) chooseShortcut(accelerator);
-    };
-    window.addEventListener('keydown', onKey, true);
-    return () => window.removeEventListener('keydown', onKey, true);
-  }, [recording]);
+  // The global shortcuts in use, for the hints below (the pickers read and change them).
+  const [shownShortcut, setShownShortcut] = useState(() => formatAccelerator(TOGGLE_KEYS));
+  const [talkShortcut, setTalkShortcut] = useState(() => formatAccelerator(TALK_KEYS));
+  // The wake word keeps the microphone open: only with speech recognition on this computer.
+  const stt = useAppStore((s) => s.activeVoiceConfig?.stt);
+  const wakeImpossible = prefs.wakeWord && stt && !isLocalStt(stt);
 
   // Only real 3D figures (VRM, glTF, MMD) can be a pet; 2D kinds stay in the chat.
   const previewPath = petModels(store).modelPath;
   const previewFraming = useMemo(() => loadPetFraming(previewPath), [previewPath]);
 
-  // Until the backend answered: the default, so the hint never reads without its keys.
-  const shownShortcut = formatAccelerator(shortcut?.shortcut ?? 'CommandOrControl+Alt+Shift+P');
   const hints = [
     { icon: Move, text: t('pet.hintDrag') },
     { icon: MousePointerClick, text: t('pet.hintClick') },
@@ -166,6 +147,7 @@ export const DesktopPetTab: React.FC = () => {
     { icon: Menu, text: t('pet.hintMenu') },
     { icon: Eye, text: t('pet.hintClickThrough') },
     { icon: Keyboard, text: t('pet.hintShortcut', { shortcut: shownShortcut }) },
+    { icon: Mic, text: t('pet.hintTalk', { shortcut: talkShortcut }) },
     { icon: Footprints, text: t('pet.hintCome') },
   ];
 
@@ -353,6 +335,31 @@ export const DesktopPetTab: React.FC = () => {
                 <Toggle id="pet-chat-bubbles" label={t('pet.chatBubbles')} checked={prefs.chatBubbles} onCheckedChange={(chatBubbles) => update({ chatBubbles })} />
                 <Toggle id="pet-speak-remarks" label={t('pet.speakRemarks')} checked={prefs.speakRemarks} onCheckedChange={(speakRemarks) => update({ speakRemarks })} />
                 <Toggle
+                  id="pet-wake-word"
+                  label={t('pet.wakeWord')}
+                  description={t('pet.wakeWordHint')}
+                  checked={prefs.wakeWord}
+                  onCheckedChange={(wakeWord) => update({ wakeWord })}
+                />
+                {wakeImpossible && (
+                  <p role="status" className="px-2 text-xs text-amber-400">{t('pet.wakeLocalOnly')}</p>
+                )}
+                {prefs.wakeWord && (
+                  <label className="block px-2 pb-2 pt-1 text-xs text-slate-400" htmlFor="pet-wake-phrase">
+                    {t('voice.wake.phrase')}
+                    <input
+                      id="pet-wake-phrase"
+                      type="text"
+                      maxLength={60}
+                      autoComplete="off"
+                      value={prefs.wakePhrase}
+                      placeholder={t('voice.wake.phrasePlaceholder')}
+                      onChange={(e) => update({ wakePhrase: e.target.value })}
+                      className="mt-1 block w-full rounded-lg border border-slate-700 bg-app px-2 py-1 text-xs text-slate-200 placeholder:text-slate-500"
+                    />
+                  </label>
+                )}
+                <Toggle
                   id="pet-event-remarks"
                   label={t('pet.eventRemarks')}
                   checked={prefs.eventRemarks}
@@ -505,34 +512,20 @@ export const DesktopPetTab: React.FC = () => {
             </div>
           </details>
 
-          <div className="space-y-1.5">
-            <p className="text-xs font-semibold text-slate-300">{t('pet.shortcut')}</p>
-            <div className="flex flex-wrap items-center gap-2">
-              <kbd className="rounded-md border border-slate-700 bg-app px-2 py-1 text-xs text-slate-200">
-                {recording ? t('pet.shortcutPress') : shownShortcut || '–'}
-              </kbd>
-              <button type="button" className={chip(recording)} onClick={() => setRecording((on) => !on)}>
-                {t(recording ? 'pet.shortcutCancel' : 'pet.shortcutChange')}
-              </button>
-              <button
-                type="button"
-                className={chip(false)}
-                disabled={!shortcut || shortcut.shortcut === shortcut.default}
-                onClick={() => chooseShortcut('')}
-              >
-                {t('pet.shortcutReset')}
-              </button>
-            </div>
-            {shortcutError && (
-              <p role="alert" className="text-xs text-red-400">
-                {t('pet.shortcutTaken', { error: shortcutError })}
-              </p>
-            )}
-            {shortcut && !shortcut.registered && !shortcutError && (
-              <p role="status" className="text-xs text-amber-400">{t('pet.shortcutNotRegistered')}</p>
-            )}
-            <p className="text-xs text-slate-500">{t('pet.shortcutHint')}</p>
-          </div>
+          <PetShortcutPicker
+            shortcutKey="toggle"
+            label={t('pet.shortcut')}
+            hint={t('pet.shortcutHint')}
+            fallback={TOGGLE_KEYS}
+            onKeys={setShownShortcut}
+          />
+          <PetShortcutPicker
+            shortcutKey="talk"
+            label={t('pet.talkShortcut')}
+            hint={t('pet.talkShortcutHint')}
+            fallback={TALK_KEYS}
+            onKeys={setTalkShortcut}
+          />
         </div>
 
         <figure className="space-y-1.5">

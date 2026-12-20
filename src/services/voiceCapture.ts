@@ -30,6 +30,12 @@ export interface VoiceCaptureOptions {
    * alone decides as before.
    */
   speechModel?: boolean;
+  /** Ends without a result when nobody has spoken for this long (ms). */
+  noSpeechMs?: number;
+  /** Only waits for a wake word: does not count as a recording (`microphoneOpen`). */
+  background?: boolean;
+  /** The microphone went away (unplugged, taken by the system). */
+  onLost?: () => void;
 }
 
 /** Silero's verdict from at least this probability on counts as speech. */
@@ -74,8 +80,23 @@ export function floatSamplesToBase64(samples: Float32Array) {
 }
 
 /** Recordings running in this window (call, conversation, dictation, microphone check). */
-const recording = new Set<VoiceCapture>();
+const recording = new Set<object>();
+const microphoneListeners = new Set<() => void>();
 export const microphoneOpen = () => recording.size > 0;
+
+/** Told whenever `microphoneOpen()` may have changed. Returns the stop function. */
+export function onMicrophoneChange(listener: () => void): () => void {
+  microphoneListeners.add(listener);
+  return () => void microphoneListeners.delete(listener);
+}
+
+/** Holds the microphone as taken from `true` to `false`, also between recordings (a running call). */
+export function holdMicrophone(owner: object, on: boolean) {
+  if (on === recording.has(owner)) return;
+  if (on) recording.add(owner);
+  else recording.delete(owner);
+  for (const listener of microphoneListeners) listener();
+}
 
 export class VoiceCapture {
   private stream: MediaStream | null = null;
@@ -119,6 +140,12 @@ export class VoiceCapture {
     }
 
     this.stream = await navigator.mediaDevices.getUserMedia({ audio: audioConstraints });
+    for (const track of this.stream.getTracks()) {
+      track.addEventListener?.('ended', () => {
+        if (!this.active) return;
+        void this.cancel().then(() => options.onLost?.());
+      });
+    }
     this.context = new AudioContext();
     await this.context.resume();
     this.sourceRate = this.context.sampleRate;
@@ -138,7 +165,7 @@ export class VoiceCapture {
     this.armed = Boolean(options.bargeIn);
     this.loudMs = 0;
     this.active = true;
-    recording.add(this);
+    if (!options.background) holdMicrophone(this, true);
     this.vadReady = false;
     this.verdictAt = 0;
     this.processor.onaudioprocess = (event) => this.handleAudio(event);
@@ -218,7 +245,9 @@ export class VoiceCapture {
 
     const reachedSilence = this.speechDetected &&
       now - this.lastSpeechAt >= (this.options.silenceMs ?? 900);
-    const reachedLimit = now - this.startedAt >= (this.options.maxDurationMs ?? 60_000);
+    const reachedLimit =
+      now - this.startedAt >= (this.options.maxDurationMs ?? 60_000) ||
+      (!this.speechDetected && now - this.startedAt >= (this.options.noSpeechMs ?? Infinity));
     if ((this.options.autoStopOnSilence && reachedSilence) || reachedLimit) {
       const callback = this.options.onAutoStop;
       void this.stop().then((result) => callback?.(result));
@@ -262,7 +291,7 @@ export class VoiceCapture {
   public async stop(): Promise<VoiceCaptureResult | null> {
     if (!this.active) return null;
     this.active = false;
-    recording.delete(this);
+    holdMicrophone(this, false);
     this.closeSpeechModel();
     const durationMs = performance.now() - this.startedAt;
 

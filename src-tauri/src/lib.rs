@@ -155,13 +155,13 @@ pub fn run() {
     // Signed in-app updates; the public key and manifest URL are in tauri.conf.json.
     #[cfg(desktop)]
     let builder = builder.plugin(tauri_plugin_updater::Builder::new().build());
-    // Desktop pet on and off from anywhere (`commands::desktop_pet::PET_SHORTCUT`).
+    // Desktop pet on and off, and talking with it, from anywhere (`commands::desktop_pet::PetKey`).
     #[cfg(desktop)]
     let builder = builder.plugin(
         tauri_plugin_global_shortcut::Builder::new()
-            .with_handler(|app, _shortcut, event| {
+            .with_handler(|app, shortcut, event| {
                 if event.state == tauri_plugin_global_shortcut::ShortcutState::Pressed {
-                    commands::desktop_pet::shortcut_pressed(app);
+                    commands::desktop_pet::shortcut_pressed(app, shortcut);
                 }
             })
             .build(),
@@ -201,7 +201,7 @@ pub fn run() {
                 tauri::async_runtime::spawn(async move { web_server.autostart().await });
             }
             #[cfg(desktop)]
-            commands::desktop_pet::register_shortcut(app.handle());
+            commands::desktop_pet::register_shortcuts(app.handle());
             // Linux and the BSDs: a click on a chat notification opens that chat.
             #[cfg(all(
                 unix,
@@ -525,6 +525,7 @@ pub fn run() {
             commands::desktop_pet::toggle_pet_ball,
             commands::desktop_pet::get_pet_shortcut,
             commands::desktop_pet::set_pet_shortcut,
+            commands::desktop_pet::summon_pet,
             commands::desktop_pet::show_main_window,
             commands::desktop_pet::show_main_for_consent,
             commands::desktop_pet::get_pet_look_targets,

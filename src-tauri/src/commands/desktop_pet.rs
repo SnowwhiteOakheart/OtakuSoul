@@ -483,6 +483,36 @@ pub async fn toggle_pet_ball(
 /// shortcut takes the keys from every other program, and AltGr+P (= Ctrl+Alt) stays free.
 #[cfg(desktop)]
 pub const PET_SHORTCUT: &str = "CommandOrControl+Alt+Shift+P";
+/// The second one: begins talking with the pet by microphone and ends it.
+#[cfg(desktop)]
+pub const PET_TALK_SHORTCUT: &str = "CommandOrControl+Alt+Shift+T";
+
+/// Which of the pet's global shortcuts.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum PetKey {
+    Toggle,
+    Talk,
+}
+
+#[cfg(desktop)]
+impl PetKey {
+    const ALL: [PetKey; 2] = [PetKey::Toggle, PetKey::Talk];
+
+    fn default_keys(self) -> &'static str {
+        match self {
+            PetKey::Toggle => PET_SHORTCUT,
+            PetKey::Talk => PET_TALK_SHORTCUT,
+        }
+    }
+
+    fn other(self) -> PetKey {
+        match self {
+            PetKey::Toggle => PetKey::Talk,
+            PetKey::Talk => PetKey::Toggle,
+        }
+    }
+}
 
 /// Tray menu or shortcut: the main window toggles the pet, so its remembered state ("open at
 /// start") stays in one place.
@@ -490,10 +520,58 @@ pub fn request_toggle(app: &AppHandle) {
     let _ = app.emit_to("main", "pet:toggle", ());
 }
 
-/// The pet's shortcut: on and off - but over a fullscreen window (a game) or an ignored program,
+/// One of the pet's shortcuts was pressed.
+#[cfg(desktop)]
+pub fn shortcut_pressed(app: &AppHandle, pressed: &tauri_plugin_global_shortcut::Shortcut) {
+    match pressed_key(pressed, chosen_shortcut) {
+        Some(PetKey::Toggle) => toggle_pressed(app),
+        Some(PetKey::Talk) => talk_pressed(app),
+        None => {}
+    }
+}
+
+#[cfg(desktop)]
+fn pressed_key(
+    pressed: &tauri_plugin_global_shortcut::Shortcut,
+    chosen: impl Fn(PetKey) -> String,
+) -> Option<PetKey> {
+    PetKey::ALL.into_iter().find(|key| {
+        chosen(*key)
+            .parse::<tauri_plugin_global_shortcut::Shortcut>()
+            .is_ok_and(|shortcut| shortcut.id() == pressed.id())
+    })
+}
+
+/// The talk shortcut: the main window holds the conversation and begins or ends it; it also
+/// learns whether the pet would step back from what is in front, to call it there.
+#[cfg(desktop)]
+fn talk_pressed(app: &AppHandle) {
+    let app = app.clone();
+    std::thread::spawn(move || {
+        #[cfg(windows)]
+        let own = pet_handle(&app);
+        #[cfg(not(windows))]
+        let own = 0;
+        let screen = crate::modules::desktop_windows::screen_state(own);
+        let _ = app.emit_to(
+            "main",
+            "pet:talk-key",
+            serde_json::json!({ "fullscreen": screen.fullscreen, "ignored": screen.ignored }),
+        );
+    });
+}
+
+/// Over a fullscreen window or an ignored program: turns the pet's stepping back around or not.
+#[tauri::command]
+pub fn summon_pet(on: bool) {
+    crate::modules::desktop_windows::set_summon(on);
+}
+
+/// The toggle shortcut: on and off - but over a fullscreen window (a game) or an ignored program,
 /// where the pet steps back, it calls the pet there or sends it away again (`summoned`); a
 /// closed pet opens and shows itself there.
-pub fn shortcut_pressed(app: &AppHandle) {
+#[cfg(desktop)]
+fn toggle_pressed(app: &AppHandle) {
     let app = app.clone();
     // Reading what is in front may ask the session bus (Linux): not on the event loop.
     std::thread::spawn(move || {
@@ -585,35 +663,48 @@ pub fn tray_double_click(app: &AppHandle) {
     request_come(app);
 }
 
-/// File in the config folder with the shortcut the user chose (absent = `PET_SHORTCUT`).
+/// File in the config folder with the shortcut the user chose (absent = the default).
 #[cfg(desktop)]
-fn shortcut_file() -> std::path::PathBuf {
-    crate::modules::paths::base_dirs()
-        .0
-        .join("pet_shortcut.txt")
+fn shortcut_file(key: PetKey) -> std::path::PathBuf {
+    crate::modules::paths::base_dirs().0.join(match key {
+        PetKey::Toggle => "pet_shortcut.txt",
+        PetKey::Talk => "pet_talk_shortcut.txt",
+    })
 }
 
 /// The shortcut in use: the chosen one, else the default.
 #[cfg(desktop)]
-fn chosen_shortcut() -> String {
-    std::fs::read_to_string(shortcut_file())
+fn chosen_shortcut(key: PetKey) -> String {
+    std::fs::read_to_string(shortcut_file(key))
         .map(|text| text.trim().to_string())
         .ok()
         .filter(|text| !text.is_empty())
-        .unwrap_or_else(|| PET_SHORTCUT.to_string())
+        .unwrap_or_else(|| key.default_keys().to_string())
 }
 
 /// A shortcut another program holds already is no reason to fail the start.
 #[cfg(desktop)]
-pub fn register_shortcut(app: &AppHandle) {
+pub fn register_shortcuts(app: &AppHandle) {
     use tauri_plugin_global_shortcut::GlobalShortcutExt;
-    let shortcut = chosen_shortcut();
-    if let Err(e) = app.global_shortcut().register(shortcut.as_str()) {
-        tracing::warn!("Tastenkürzel {shortcut} für das Desktop-Pet nicht belegt: {e}");
+    for key in PetKey::ALL {
+        let shortcut = chosen_shortcut(key);
+        if let Err(e) = app.global_shortcut().register(shortcut.as_str()) {
+            tracing::warn!("Tastenkürzel {shortcut} für das Desktop-Pet nicht belegt: {e}");
+        }
     }
 }
 
-/// The pet's shortcut for the settings tab.
+/// Whether two combinations are the same keys (however they are written).
+#[cfg(desktop)]
+fn same_keys(a: &str, b: &str) -> bool {
+    use tauri_plugin_global_shortcut::Shortcut;
+    match (a.parse::<Shortcut>(), b.parse::<Shortcut>()) {
+        (Ok(a), Ok(b)) => a.id() == b.id(),
+        _ => false,
+    }
+}
+
+/// One of the pet's shortcuts for the settings tab.
 #[derive(serde::Serialize)]
 pub struct PetShortcut {
     pub shortcut: String,
@@ -623,22 +714,24 @@ pub struct PetShortcut {
 }
 
 #[cfg(desktop)]
-fn shortcut_info(app: &AppHandle) -> PetShortcut {
+fn shortcut_info(app: &AppHandle, key: PetKey) -> PetShortcut {
     use tauri_plugin_global_shortcut::GlobalShortcutExt;
-    let shortcut = chosen_shortcut();
+    let shortcut = chosen_shortcut(key);
     let registered = shortcut
         .parse::<tauri_plugin_global_shortcut::Shortcut>()
         .map(|parsed| app.global_shortcut().is_registered(parsed))
-        .unwrap_or(false);
+        .unwrap_or(false)
+        // Both the same (chosen before the second one existed): the keys show and hide it.
+        && (key == PetKey::Toggle || !same_keys(&shortcut, &chosen_shortcut(key.other())));
     PetShortcut {
         shortcut,
-        default: PET_SHORTCUT.to_string(),
+        default: key.default_keys().to_string(),
         registered,
     }
 }
 
 #[cfg(not(desktop))]
-fn shortcut_info(_app: &AppHandle) -> PetShortcut {
+fn shortcut_info(_app: &AppHandle, _key: PetKey) -> PetShortcut {
     PetShortcut {
         shortcut: String::new(),
         default: String::new(),
@@ -647,37 +740,47 @@ fn shortcut_info(_app: &AppHandle) -> PetShortcut {
 }
 
 #[tauri::command]
-pub fn get_pet_shortcut(app: AppHandle) -> PetShortcut {
-    shortcut_info(&app)
+pub fn get_pet_shortcut(app: AppHandle, key: PetKey) -> PetShortcut {
+    shortcut_info(&app, key)
 }
 
 /// Chooses a new shortcut (empty = the default). A combination another program holds, or one
 /// that does not parse, is refused and the old one stays.
 #[tauri::command]
-pub fn set_pet_shortcut(app: AppHandle, shortcut: String) -> Result<PetShortcut, String> {
+pub fn set_pet_shortcut(
+    app: AppHandle,
+    key: PetKey,
+    shortcut: String,
+) -> Result<PetShortcut, String> {
     #[cfg(desktop)]
     {
         use tauri_plugin_global_shortcut::{GlobalShortcutExt, Shortcut};
         let wanted = match shortcut.trim() {
-            "" => PET_SHORTCUT.to_string(),
+            "" => key.default_keys().to_string(),
             text => text.to_string(),
         };
         let parsed: Shortcut = wanted.parse().map_err(|e| format!("{e}"))?;
-        let old = chosen_shortcut();
+        let old = chosen_shortcut(key);
+        let taken = chosen_shortcut(key.other());
+        if same_keys(&wanted, &taken) {
+            return Err(crate::err!("backend.pet.shortcutSame"));
+        }
         if old != wanted {
             let manager = app.global_shortcut();
-            if let Ok(previous) = old.parse::<Shortcut>() {
+            // Both the same so far: the other one keeps its keys.
+            let old_is_own = !same_keys(&old, &taken);
+            if old_is_own && let Ok(previous) = old.parse::<Shortcut>() {
                 let _ = manager.unregister(previous);
             }
             if let Err(e) = manager.register(parsed) {
                 // Back to the old one, which was free a moment ago.
-                if let Ok(previous) = old.parse::<Shortcut>() {
+                if old_is_own && let Ok(previous) = old.parse::<Shortcut>() {
                     let _ = manager.register(previous);
                 }
                 return Err(format!("{e}"));
             }
-            let file = shortcut_file();
-            if wanted == PET_SHORTCUT {
+            let file = shortcut_file(key);
+            if wanted == key.default_keys() {
                 let _ = std::fs::remove_file(&file);
             } else {
                 if let Some(dir) = file.parent() {
@@ -689,7 +792,7 @@ pub fn set_pet_shortcut(app: AppHandle, shortcut: String) -> Result<PetShortcut,
     }
     #[cfg(not(desktop))]
     let _ = &shortcut;
-    Ok(shortcut_info(&app))
+    Ok(shortcut_info(&app, key))
 }
 
 /// "Back to OtakuSoul" from the pet's menu: also brings the main window back from the tray.
@@ -1078,4 +1181,41 @@ pub fn pet_stop_hiding(app: AppHandle) {
 #[tauri::command]
 pub async fn pet_weather(city: String) -> Result<crate::modules::pet_weather::PetWeather, String> {
     crate::modules::pet_weather::weather(&city).await
+}
+
+#[cfg(all(test, desktop))]
+mod shortcut_tests {
+    use super::*;
+    use tauri_plugin_global_shortcut::Shortcut;
+
+    fn keys(text: &str) -> Shortcut {
+        text.parse().expect("gültiges Kürzel")
+    }
+
+    #[test]
+    fn the_pressed_keys_decide_between_showing_and_talking() {
+        let default = |key: PetKey| key.default_keys().to_string();
+        assert_eq!(
+            pressed_key(&keys(PET_SHORTCUT), default),
+            Some(PetKey::Toggle)
+        );
+        assert_eq!(
+            pressed_key(&keys(PET_TALK_SHORTCUT), default),
+            Some(PetKey::Talk)
+        );
+        assert_eq!(pressed_key(&keys("Control+Alt+KeyQ"), default), None);
+        // The same keys for both (chosen before the second one existed): show and hide wins.
+        let same = |_: PetKey| PET_TALK_SHORTCUT.to_string();
+        assert_eq!(
+            pressed_key(&keys(PET_TALK_SHORTCUT), same),
+            Some(PetKey::Toggle)
+        );
+    }
+
+    #[test]
+    fn the_same_keys_count_however_they_are_written() {
+        assert!(same_keys("Control+Alt+Shift+KeyT", "Shift+Alt+Control+T"));
+        assert!(!same_keys(PET_SHORTCUT, PET_TALK_SHORTCUT));
+        assert!(!same_keys("", ""));
+    }
 }

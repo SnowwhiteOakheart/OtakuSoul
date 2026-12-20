@@ -133,6 +133,8 @@ describe('pet menu model', () => {
     weatherCity: '',
     nudgeWindows: false,
     ragdoll: false,
+    wakeWord: false,
+    wakePhrase: '',
   } satisfies PetPrefs;
   const args = (setPrefs = vi.fn()): PetMenuArgs => ({
     pet: null,

@@ -10,7 +10,7 @@ import { PET_FOODS } from './petFood';
 import type { PetEvent } from '../../types/generated/PetEvent';
 import { useAppStore, useStoreFields } from '../../store/useAppStore';
 import { useTranslation, type TranslationKey } from '../../i18n';
-import { Mic } from 'lucide-react';
+import { Ear, Mic } from 'lucide-react';
 import type { PetTalkState } from '../../services/petConversation';
 import { api } from '../../services/api';
 import { errorMessage } from '../../utils/errors';
@@ -75,6 +75,7 @@ import {
   PET_GUEST_SEND_EVENT,
   PET_SEND_EVENT,
   PET_TALK_EVENT,
+  PET_WAKE_EVENT,
   PET_TALK_STATE_EVENT,
   PET_SENTENCE_EVENT,
   PET_STATE_EVENT,
@@ -160,6 +161,7 @@ const CHASE_GAP_MS = 40_000;
 const TALK_TONE: Record<PetTalkState, string> = {
   off: '',
   error: '',
+  waiting: '',
   listening: 'ring-1 ring-emerald-300',
   thinking: 'ring-1 ring-amber-300',
   speaking: 'ring-1 ring-sky-300',
@@ -220,7 +222,7 @@ export const DesktopPet: React.FC = () => {
   const [shellsOnFloor, setShellsOnFloor] = useState(false);
   /** Talking by microphone (state from the main window, which listens). */
   const [talk, setTalk] = useState<PetTalkState>('off');
-  const talking = talk !== 'off' && talk !== 'error' && !IS_GUEST_PET;
+  const talking = talk !== 'off' && talk !== 'error' && talk !== 'waiting' && !IS_GUEST_PET;
   /** The conversation state for the render loop (where it looks while listening or thinking). */
   const talkRef = useRef<PetTalkState>('off');
   useEffect(() => {
@@ -839,6 +841,7 @@ export const DesktopPet: React.FC = () => {
       }),
       listenOwn(PET_HELLO_EVENT, () => {
         void emitTo('main', IS_GUEST_PET ? PET_GUEST_READY_EVENT : PET_READY_EVENT).catch(() => {});
+        if (!IS_GUEST_PET) void emitTo('main', PET_WAKE_EVENT, prefsRef.current.wakeWord && !awayRef.current).catch(() => {});
       }),
       listenOwn<PetScreen>(PET_SCREEN_EVENT, ({ payload }) => {
         setScreen(payload);
@@ -1284,6 +1287,15 @@ export const DesktopPet: React.FC = () => {
     }
   }, [away, setIgnore, syncWindow]);
 
+  // The microphone is only open while the pet can show it: for the wake word, and a conversation
+  // ends when the pet steps back (a fullscreen window, the lock screen).
+  useEffect(() => {
+    if (!IS_GUEST_PET) void emitTo('main', PET_WAKE_EVENT, prefs.wakeWord && !away).catch(() => {});
+  }, [prefs.wakeWord, away]);
+  useEffect(() => {
+    if (away && talkRef.current !== 'off') void emitTo('main', PET_TALK_EVENT, false).catch(() => {});
+  }, [away]);
+
   const onLoops = useCallback(
     (available: Record<LoopRole, boolean>, dancer: Dancer) => {
       behavior.setSitMotion(available.sit);
@@ -1482,7 +1494,18 @@ export const DesktopPet: React.FC = () => {
         </div>
       )}
 
-      {looking && <PetLookBadge target={looking} below={talking && !overlay} t={t} />}
+      {talk === 'waiting' && !IS_GUEST_PET && (
+        <div
+          className="pointer-events-none absolute left-2 top-2 rounded-full bg-black/50 p-1.5 text-white/90"
+          data-talk-state="waiting"
+          role="img"
+          aria-label={t('pet.talkState.waiting')}
+        >
+          <Ear className="h-3.5 w-3.5" aria-hidden />
+        </div>
+      )}
+
+      {looking && <PetLookBadge target={looking} below={(talking && !overlay) || talk === 'waiting'} t={t} />}
 
       {composeOpen && !overlay && (
         <PetComposeForm

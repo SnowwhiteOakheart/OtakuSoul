@@ -3,12 +3,12 @@ import { api } from './api';
 import { streamingTts } from './streamingTts';
 import { BARGE_IN_DEFAULTS, VoiceCapture, type VoiceCaptureResult } from './voiceCapture';
 import { translate } from '../i18n';
-
-/** Where a spoken conversation with the desktop pet is. */
+import { WAKE_WINDOW_MS } from '../utils/wakeWord';
 
 /** Silence that ends a turn in a spoken conversation (ms), at most. */
 const TALK_SILENCE_MS = 600;
-export type PetTalkState = 'off' | 'listening' | 'thinking' | 'speaking' | 'error';
+/** Where a spoken conversation with the desktop pet is; `waiting` = only listening for the wake word. */
+export type PetTalkState = 'off' | 'waiting' | 'listening' | 'thinking' | 'speaking' | 'error';
 
 export interface PetConversationHooks {
   /** The character's voice (speech recognition and voice). */
@@ -37,6 +37,11 @@ export class PetConversation {
   /** Abort and cutting of an interrupted reply; the next send waits for it. */
   private interruption: Promise<void> | null = null;
   private state: PetTalkState = 'off';
+  /**
+   * Begun by the wake word: it ends by itself once nobody has spoken until then (`performance.now()`),
+   * and a voice in the room does not cut her off. `null` = begun by hand, ends by hand.
+   */
+  private quietUntil: number | null = null;
 
   constructor(private readonly hooks: PetConversationHooks) {}
 
@@ -54,7 +59,8 @@ export class PetConversation {
     this.hooks.onState(state, error);
   }
 
-  async start() {
+  /** `request` = she was called by the wake word, with what was said after it (`''` = only her name). */
+  async start(request?: string) {
     if (this.active) return;
     const config = this.hooks.config();
     if (!config || config.stt.engine === 'disabled') {
@@ -62,6 +68,8 @@ export class PetConversation {
       return;
     }
     this.active = true;
+    this.quietUntil = request === undefined ? null : performance.now() + WAKE_WINDOW_MS;
+    if (request) return this.answer(request, this.nextTurn());
     // The recognition model loads while the user starts to speak, not after the first sentence.
     void api.warmSpeechRecognition(config.stt).catch(() => undefined);
     await this.listen(false);
@@ -86,6 +94,8 @@ export class PetConversation {
   private async listen(along: boolean) {
     const config = this.hooks.config();
     if (!config || !this.active) return;
+    const quiet = this.quietUntil === null ? undefined : this.quietUntil - performance.now();
+    if (quiet !== undefined && quiet <= 0) return this.stop();
     if (!along) this.tell('listening');
     try {
       await this.capture.start({
@@ -96,12 +106,18 @@ export class PetConversation {
         speechModel: config.stt.speech_model !== false,
         autoStopOnSilence: true,
         maxDurationMs: 60_000,
+        noSpeechMs: quiet,
         bargeIn: along ? { ...BARGE_IN_DEFAULTS, onBargeIn: () => this.interrupt() } : undefined,
         onAutoStop: (result) => {
           if (result) void this.heard(result);
           else if (this.active) void this.listen(false);
         },
+        onLost: () => {
+          if (this.active) this.fail(translate('pet.micLost'));
+        },
       });
+      // Ended while the microphone was still opening.
+      if (!this.active) await this.capture.cancel();
     } catch (reason) {
       this.fail(reason);
     }
@@ -126,8 +142,7 @@ export class PetConversation {
   private async heard(recording: VoiceCaptureResult) {
     const config = this.hooks.config();
     if (!config || !this.active) return;
-    const turn = ++this.turn;
-    const stale = () => turn !== this.turn || !this.active;
+    const stale = this.nextTurn();
     this.tell('thinking');
     try {
       const heardAt = performance.now();
@@ -136,15 +151,32 @@ export class PetConversation {
       if (stale()) return;
       // Nothing understood (a cough, the room): listen on.
       if (!text) return void (await this.listen(false));
+      await this.answer(text, stale);
+    } catch (reason) {
+      if (!stale()) this.fail(reason);
+    }
+  }
+
+  /** Begins a turn; the result says whether it was overtaken (talked over, ended). */
+  private nextTurn(): () => boolean {
+    const turn = ++this.turn;
+    return () => turn !== this.turn || !this.active;
+  }
+
+  /** Says the words to her, waits until she has answered and listens again. */
+  private async answer(text: string, stale: () => boolean) {
+    this.tell('thinking');
+    try {
       // An interrupted reply is aborted and cut first, so the next turn follows the cut one.
       await this.interruption;
       if (stale()) return;
-      if (config.stt.barge_in !== false) await this.listen(true);
+      if (this.quietUntil === null && this.hooks.config()?.stt.barge_in !== false) await this.listen(true);
       await this.hooks.send(text, stale);
       if (stale()) return;
       this.tell('speaking');
       await streamingTts.waitForIdle();
       if (stale()) return;
+      if (this.quietUntil !== null) this.quietUntil = performance.now() + WAKE_WINDOW_MS;
       if (this.capture.isArmed()) {
         // She finished without being interrupted: the same recording now waits for the user's turn.
         this.capture.disarm();

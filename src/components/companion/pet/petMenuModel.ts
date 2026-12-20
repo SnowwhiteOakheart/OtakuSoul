@@ -445,6 +445,7 @@ export function buildPetMenu(a: PetMenuArgs): PetMenuModel {
         toggle('reactToDesktop', 'pet.reactToDesktop'),
         toggle('eventRemarks', 'pet.eventRemarks'),
         toggle('speakRemarks', 'pet.speakRemarks'),
+        toggle('wakeWord', 'pet.wakeWord'),
         toggle('commentPrograms', 'pet.commentPrograms'),
         toggle('desktopLipSync', 'pet.desktopLipSync'),
       ],

@@ -2,7 +2,7 @@ import { invoke } from '@tauri-apps/api/core';
 import type { PetGuestChatRequest } from '../../types/generated/PetGuestChatRequest';
 import type { PetRemarkRequest } from '../../types/generated/PetRemarkRequest';
 import type { GameRemarkRequest } from '../../types/generated/GameRemarkRequest';
-import type { PetAmbient, PetWeather } from '../desktopPet';
+import type { PetAmbient, PetShortcut, PetShortcutKey, PetWeather } from '../desktopPet';
 import type { HidingSpot } from '../../games/hide';
 import type {
   CompanionPlugin,
@@ -190,14 +190,19 @@ export const companionApi = {
     return await invoke<string>('get_pet_last_app');
   },
 
-  /** The pet's global shortcut (chosen or default) and whether the system accepted it. */
-  getPetShortcut: async (): Promise<{ shortcut: string; default: string; registered: boolean }> => {
-    return await invoke('get_pet_shortcut');
+  /** One of the pet's global shortcuts (chosen or default) and whether the system accepted it. */
+  getPetShortcut: async (key: PetShortcutKey): Promise<PetShortcut> => {
+    return await invoke('get_pet_shortcut', { key });
   },
 
-  /** Chooses the pet's shortcut ('' = default); rejects when another program holds it. */
-  setPetShortcut: async (shortcut: string): Promise<{ shortcut: string; default: string; registered: boolean }> => {
-    return await invoke('set_pet_shortcut', { shortcut });
+  /** Chooses one of the pet's shortcuts ('' = default); rejects when another program holds it. */
+  setPetShortcut: async (key: PetShortcutKey, shortcut: string): Promise<PetShortcut> => {
+    return await invoke('set_pet_shortcut', { key, shortcut });
+  },
+
+  /** Over a fullscreen window or ignored program: whether the pet turns its stepping back around there. */
+  summonPet: async (on: boolean): Promise<void> => {
+    await invoke('summon_pet', { on });
   },
 
   /** What the pet can be shown besides the whole screen: the window used last, a marked part. */

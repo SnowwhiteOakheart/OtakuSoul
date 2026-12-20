@@ -8,7 +8,9 @@ import { audioPlayer } from '../services/audioPlayer';
 import { streamingTts } from '../services/streamingTts';
 import { PetConversation } from '../services/petConversation';
 import { PetLineSpeaker } from '../services/petLines';
-import { microphoneOpen } from '../services/voiceCapture';
+import { PetWakeListener } from '../services/petWake';
+import { microphoneOpen, onMicrophoneChange } from '../services/voiceCapture';
+import { wakeWordsFor } from '../utils/wakeWord';
 import { allFixedLines } from '../components/companion/pet/touchLines';
 import { api } from '../services/api';
 import { manualEmotion, resolveVrmPath } from '../components/avatars/avatarMatch';
@@ -27,7 +29,9 @@ import {
   PET_SAY_EVENT,
   PET_SEND_EVENT,
   PET_TALK_EVENT,
+  PET_TALK_KEY_EVENT,
   PET_TALK_STATE_EVENT,
+  PET_WAKE_EVENT,
   PET_SENTENCE_EVENT,
   PET_STATE_EVENT,
   PET_TOGGLE_EVENT,
@@ -40,6 +44,7 @@ import {
   type PetRemark,
   type PetSay,
   type PetSentence,
+  type PetTalkKey,
   type PetTalkUpdate,
   type PetState,
 } from '../services/desktopPet';
@@ -129,6 +134,8 @@ export const AUDIO_FRAME_MS = 33;
 /** With the pet closed the main window rings; a pet that is just opening does it itself (ms). */
 const ALARM_START_GRACE_MS = 20_000;
 const ALARM_LATE_MS = 5000;
+/** A pet opened by the talk shortcut later than this no longer opens the microphone (ms). */
+const TALK_OPEN_MS = 20_000;
 
 type StoreState = ReturnType<typeof useAppStore.getState>;
 
@@ -206,6 +213,9 @@ export function useDesktopPetBridge(enabled = true) {
       ) {
         send();
       }
+      // Other speech recognition or microphone: the wake word listens with it.
+      if (JSON.stringify(s.activeVoiceConfig?.stt) !== JSON.stringify(prev.activeVoiceConfig?.stt)) wake.restart();
+      else if (s.isGenerating !== prev.isGenerating) wake.sync();
     });
 
     let lastFrameAt = 0;
@@ -251,9 +261,47 @@ export function useDesktopPetBridge(enabled = true) {
         if (s.activeChatId) await s.markReplyInterrupted(s.activeChatId, heard);
       },
       onState: (state, error) => {
-        void emitTo(PET_LABEL, PET_TALK_STATE_EVENT, { state, error } satisfies PetTalkUpdate).catch(() => {});
+        tellTalk({ state, error });
+        wake.sync();
+        // The wake word may be listening again already (the microphone was free a moment before).
+        if (!conversation.running && wake.listening) tellTalk({ state: 'waiting' });
       },
     });
+    const tellTalk = (update: PetTalkUpdate) => void emitTo(PET_LABEL, PET_TALK_STATE_EVENT, update).catch(() => {});
+    const talkState = () => (conversation.running ? conversation.current : wake.listening ? 'waiting' : 'off');
+    const startTalk = (request?: string) => {
+      if (conversation.running) return;
+      if (microphoneOpen()) tellTalk({ state: 'error', error: translate('pet.micBusy') });
+      else void conversation.start(request);
+    };
+
+    // Called by its name (switched on in the menu or the tab) it begins the conversation itself.
+    let wakeAsked = false;
+    const wake = new PetWakeListener({
+      config: () => useAppStore.getState().activeVoiceConfig,
+      wanted: () => open && wakeAsked,
+      busy: () => conversation.running || microphoneOpen() || useAppStore.getState().isGenerating,
+      sounding: () => streamingTts.isBusy() || audioPlayer.isPlaying(),
+      words: () => {
+        const s = useAppStore.getState();
+        const card = s.activeCharacter?.card.data;
+        const names = card ? [localizeCard(card, languageCode(s.replyLanguage)).name, card.name] : [APP_DEFAULT_COMPANION_NAME];
+        return wakeWordsFor(names, loadPetPrefs().wakePhrase);
+      },
+      onCalled: (request) => {
+        startTalk(request);
+        if (!request) void emitTo(PET_LABEL, PET_SAY_EVENT, { text: translate('voice.wake.armed') } satisfies PetSay).catch(() => {});
+      },
+      onListening: () => {
+        if (!conversation.running) tellTalk({ state: talkState() });
+      },
+      onError: (error) => tellTalk({ state: 'error', error }),
+    });
+    const stopMicrophone = onMicrophoneChange(() => wake.sync());
+    const onDevices = () => wake.restart();
+    navigator.mediaDevices?.addEventListener?.('devicechange', onDevices);
+    /** The talk shortcut opened the pet: the conversation begins once it is there. */
+    let talkWhenReadyUntil = 0;
 
     // Its fixed lines (touched, the timer is over) in the character's voice.
     const lines = new PetLineSpeaker({
@@ -280,16 +328,40 @@ export function useDesktopPetBridge(enabled = true) {
         open = event.payload;
         if (open) send(true);
         // Hidden or closed: the microphone goes off.
-        else if (conversation.running) void conversation.stop();
+        else {
+          wakeAsked = false;
+          if (conversation.running) void conversation.stop();
+        }
+        wake.sync();
       }),
       listen<boolean>(PET_TALK_EVENT, (event) => {
-        void (event.payload ? conversation.start() : conversation.stop());
+        if (event.payload) startTalk();
+        else void conversation.stop();
+      }),
+      listen<boolean>(PET_WAKE_EVENT, (event) => {
+        wakeAsked = event.payload;
+        wake.sync();
+      }),
+      // The talk shortcut: begins the conversation (opening the pet, or calling it over the
+      // fullscreen window it stepped back from) and ends it again.
+      listen<PetTalkKey>(PET_TALK_KEY_EVENT, async ({ payload }) => {
+        if (conversation.running) return void conversation.stop();
+        if (payload.fullscreen || payload.ignored) {
+          // Shown there = the wish equals whether it would step back (`away` in the pet).
+          await api.summonPet(payload.ignored || loadPetPrefs().hideInFullscreen).catch(() => {});
+        }
+        if (open) return startTalk();
+        talkWhenReadyUntil = performance.now() + TALK_OPEN_MS;
+        await useAppStore.getState().toggleDesktopPet(true);
       }),
       listen(PET_READY_EVENT, () => {
         open = true;
         send(true);
         // A pet window that opened again shows the conversation still going.
-        if (conversation.running) void emitTo(PET_LABEL, PET_TALK_STATE_EVENT, { state: conversation.current } satisfies PetTalkUpdate).catch(() => {});
+        if (talkState() !== 'off') tellTalk({ state: talkState() });
+        if (performance.now() < talkWhenReadyUntil) startTalk();
+        talkWhenReadyUntil = 0;
+        wake.sync();
       }),
       listen<string>(PET_PICK_EMOTION_EVENT, (event) => {
         useAppStore.getState().setCurrentEmotion(manualEmotion(event.payload));
@@ -444,6 +516,10 @@ export function useDesktopPetBridge(enabled = true) {
       isSubscribed = false;
       window.clearInterval(alarmTimer);
       unsubscribeStore();
+      stopMicrophone();
+      navigator.mediaDevices?.removeEventListener?.('devicechange', onDevices);
+      open = false;
+      wake.sync();
       stopReplies();
       stopReopen();
       stopSentences();
