@@ -152,6 +152,7 @@ describe('pet menu model', () => {
     accessories: [],
     wornAccessories: [],
     toggleAccessory: vi.fn(),
+    undress: vi.fn(),
     peeking: false,
     startPeek: vi.fn(),
     endPeek: vi.fn(),
@@ -202,6 +203,21 @@ describe('pet menu model', () => {
     const ids = (look: PetMenuArgs) => buildPetMenu(look).actions.find((item) => item.id === 'look')!.children!.map((item) => item.id);
     expect(ids(args())).toEqual(['screen', 'window', 'area', 'webcam', 'clipboard', 'status', 'peek']);
     expect(ids({ ...args(), lookTargets: { window: null, area: false } })).toEqual(['screen', 'webcam', 'clipboard', 'status', 'peek']);
+  });
+
+  it('offers accessories once loaded, and taking them off only while something is worn', () => {
+    const figure = (look: Partial<PetMenuArgs>) => buildPetMenu({ ...args(), ...look }).actions.find((item) => item.id === 'figure')!.children!;
+    const ids = (look: Partial<PetMenuArgs>) => figure(look).map((item) => item.id).filter((id) => !id.startsWith('size-'));
+    const accessories = [{ id: 'witch-hat', name: 'Hexenhut' }];
+    expect(ids({})).toEqual([]);
+    expect(ids({ accessories })).toEqual(['accessories']);
+    // A worn one whose file is gone is not on the figure.
+    expect(ids({ accessories, wornAccessories: ['halo'] })).toEqual(['accessories']);
+    const undress = vi.fn();
+    const worn = { accessories, wornAccessories: ['witch-hat'], undress };
+    expect(ids(worn)).toEqual(['accessories', 'undress']);
+    figure(worn).find((item) => item.id === 'undress')!.action!();
+    expect(undress).toHaveBeenCalledOnce();
   });
 
   it('switches through the shared setter', () => {

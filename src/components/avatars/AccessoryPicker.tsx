@@ -1,4 +1,4 @@
-import { Compass, Crown, RotateCcw } from 'lucide-react';
+import { Check, Compass, Crown, RotateCcw, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from '../../i18n';
 import {
@@ -132,14 +132,26 @@ export const AccessoryPicker = ({ modelPath }: { modelPath: string }) => {
                   aria-pressed={on}
                   onClick={() => toggle(item.id)}
                   data-avatar-accessory={item.id}
-                  className={`rounded-full border px-3 py-1 text-xs transition ${
+                  className={`inline-flex items-center gap-1 rounded-full border px-3 py-1 text-xs transition ${
                     on ? 'border-accent-400 bg-accent-600 text-white' : 'border-slate-700 text-slate-300 hover:bg-slate-800'
                   }`}
                 >
+                  {on && <Check className="h-3 w-3" aria-hidden />}
                   {item.name}
                 </button>
               );
             })}
+            {items.some((item) => worn.includes(item.id)) && (
+              <button
+                type="button"
+                onClick={() => saveWornAccessories(modelPath, [])}
+                data-avatar-accessories-off
+                className="inline-flex items-center gap-1 rounded-full px-2 py-1 text-xs text-slate-300 underline hover:text-slate-100"
+              >
+                <X className="h-3 w-3" aria-hidden />
+                {t('accessories.takeOffAll')}
+              </button>
+            )}
           </div>
           {items
             .filter((item) => worn.includes(item.id))

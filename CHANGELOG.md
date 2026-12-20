@@ -10,8 +10,13 @@
 - OtakuSoul kann mit Windows starten (Einstellungen → Allgemein → „Mit Windows starten“, ab Werk aus). Es bleibt dann im Tray, ohne ein Fenster zu öffnen, und das Desktop-Pet erscheint, wenn bei ihm „Beim Start öffnen“ an ist. Auch der Task-Manager kann den Eintrag abschalten, und beim Deinstallieren verschwindet er.
 - Am Ende von Timer und Pomodoro-Phasen läutet das Pet mit einer kleinen Glocke und sagt Bescheid. Die Glocke folgt dem Regler „Geräusche“, die Stimme dem Schalter für gesprochene Sprüche.
 
+### Geändert
+
+- Zubehör wie Hut oder Heiligenschein lässt sich jetzt leicht wieder ablegen: direkt im Hub, wo Du es geladen hast („Anziehen“/„Ablegen“), unter Companion → Desktop-Pet, im Avatar-Manager und am Pet per Rechtsklick → „Figur & Größe“ → „Zubehör ablegen“.
+
 ### Behoben
 
+- Wer Zubehör im Hub löschte, sah es an der Figur noch bis zum nächsten Laden. Es verschwindet jetzt sofort.
 - Manche Modelle (etwa Ministral) kürzen den Gefühls-Tag am Ende der Antwort zu „[teasing]“ ab. Er wird jetzt erkannt, ausgeblendet und nicht mehr vorgelesen, und der Avatar zeigt das passende Gefühl.
 
 ## [0.8.4]

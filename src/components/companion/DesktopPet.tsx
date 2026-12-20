@@ -1119,7 +1119,7 @@ export const DesktopPet: React.FC = () => {
     }
   };
 
-  const { menuContext, loadMenuContext, togglePart, hiddenParts, toggleAccessory, wornAccessories } = usePetMenuContext({
+  const { menuContext, loadMenuContext, togglePart, hiddenParts, toggleAccessory, undress, wornAccessories } = usePetMenuContext({
     modelPath,
     motions: pet ? (pet.motions ?? []) : null,
     language: currentLanguage,
@@ -1162,9 +1162,9 @@ export const DesktopPet: React.FC = () => {
     await openPetContextMenu(model, t);
   };
 
-  /** A ring entry: "More" turns the ring into the card; anything else closes the ring first. */
+  /** A ring entry: "More" and the accessories turn the ring into the card; anything else closes the ring first. */
   const runMenuItem = (item: PetMenuItem) => {
-    if (item.id === 'more') item.action?.();
+    if (item.id === 'more' || item.id === 'accessories') item.action?.();
     else void closeMenu().then(() => item.action?.());
   };
 
@@ -1303,6 +1303,7 @@ export const DesktopPet: React.FC = () => {
     accessories: menuContext.accessories,
     wornAccessories,
     toggleAccessory: (id) => toggleAccessory(id),
+    undress,
     peeking,
     startPeek: () => afterMenu(startPeek),
     endPeek: () => afterMenu(endPeek),

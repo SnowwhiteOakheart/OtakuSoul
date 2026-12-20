@@ -25,7 +25,7 @@ const bytesOf = (path: string) => {
 /** The downloaded accessories (from the hub), named in `language`. */
 export async function installedAccessories(language: string): Promise<AccessoryItem[]> {
   const all = await api.getAccessories(language).catch(() => [] as AccessoryItem[]);
-  return all.filter((item) => !!item.path);
+  return (all ?? []).filter((item) => !!item.path);
 }
 
 /**

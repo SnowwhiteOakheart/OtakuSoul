@@ -150,6 +150,32 @@ export const PetSettingsCard: React.FC<PetSettingsCardProps> = ({ model, left, w
       </div>
 
       <div className="min-h-0 flex-1 space-y-3 overflow-y-auto px-1.5 py-2">
+        {/* On top: what was put on must be easy to take off. */}
+        {parts.accessories.length > 0 && (
+          <section aria-labelledby="pet-settings-accessories" className="space-y-1 px-1.5">
+            <h3 id="pet-settings-accessories" className="text-[10px] font-semibold uppercase tracking-wide text-slate-500">
+              {t('avatars.accessories')}
+            </h3>
+            <div className="flex flex-wrap gap-1">
+              {parts.accessories.map(({ id, name }) => {
+                const worn = parts.worn.includes(id);
+                return (
+                  <button
+                    key={`accessory:${id}`}
+                    type="button"
+                    aria-pressed={worn}
+                    onClick={() => parts.toggleAccessory(id)}
+                    className={chip(worn)}
+                    data-pet-accessory={id}
+                  >
+                    {name}
+                  </button>
+                );
+              })}
+            </div>
+          </section>
+        )}
+
         {model.settings.map((group) => (
           <section key={group.id} aria-labelledby={`pet-settings-${group.id}`} className="space-y-0.5">
             <h3
@@ -198,28 +224,13 @@ export const PetSettingsCard: React.FC<PetSettingsCardProps> = ({ model, left, w
           )}
         </section>
 
-        {(parts.names.length > 1 || parts.accessories.length > 0) && (
+        {parts.names.length > 1 && (
           <section aria-labelledby="pet-settings-parts" className="space-y-1 px-1.5">
             <h3 id="pet-settings-parts" className="text-[10px] font-semibold uppercase tracking-wide text-slate-500">
               {t('pet.parts')}
             </h3>
             <div className="flex flex-wrap gap-1">
-              {parts.accessories.map(({ id, name }) => {
-                const worn = parts.worn.includes(id);
-                return (
-                  <button
-                    key={`accessory:${id}`}
-                    type="button"
-                    aria-pressed={worn}
-                    onClick={() => parts.toggleAccessory(id)}
-                    className={chip(worn)}
-                    data-pet-accessory={id}
-                  >
-                    {name}
-                  </button>
-                );
-              })}
-              {parts.names.length > 1 && parts.names.map((name) => {
+              {parts.names.map((name) => {
                 const shown = !parts.hidden.includes(name);
                 return (
                   <button

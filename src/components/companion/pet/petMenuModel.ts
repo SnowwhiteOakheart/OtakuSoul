@@ -7,6 +7,7 @@ import {
   Clipboard,
   Cookie,
   Crop,
+  Crown,
   Download,
   Eye,
   Hand,
@@ -139,6 +140,8 @@ export interface PetMenuArgs {
   accessories: { id: string; name: string }[];
   wornAccessories: string[];
   toggleAccessory: (id: string) => void;
+  /** Takes off everything worn at once. */
+  undress: () => void;
   peeking: boolean;
   startPeek: () => void;
   endPeek: () => void;
@@ -305,6 +308,13 @@ export function buildPetMenu(a: PetMenuArgs): PetMenuModel {
           checked: a.currentHeight === PET_PRESETS[key],
           action: () => a.resizeTo(PET_PRESETS[key]),
         })),
+        // The way to take a hat off again must not hide at the end of the settings.
+        ...(a.accessories.length > 0
+          ? [{ id: 'accessories', label: t('avatars.accessories'), icon: Crown, action: a.openSettings }]
+          : []),
+        ...(a.accessories.some(({ id }) => a.wornAccessories.includes(id))
+          ? [{ id: 'undress', label: t('accessories.takeOffAll'), icon: X, action: a.undress }]
+          : []),
         ...(a.motionPack
           ? [{ id: 'motions', label: t('pet.loadMotions'), icon: Download, action: () => a.loadMotionPack(a.motionPack!) }]
           : []),

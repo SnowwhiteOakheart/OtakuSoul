@@ -36,16 +36,19 @@ try {
 
   // The hub shows them under avatars, loaded.
   const jsClick = (element) => browser.execute((el) => el.click(), element);
-  await jsClick(await browser.$('button=Hub'));
-  // The hub loads lazily: click its avatars tab until the tab is there.
-  await browser.waitUntil(async () => {
-    if (await browser.$('[data-hub-avatars]').isExisting()) return true;
-    await browser.execute(() => {
-      const tab = [...document.querySelectorAll('.hub-view button')].find((b) => b.textContent?.trim() === 'Avatare');
-      tab?.click();
-    });
-    return false;
-  }, { timeout: 30_000, interval: 500, timeoutMsg: 'Avatar-Reiter im Hub fehlt' });
+  const openHub = async () => {
+    await jsClick(await browser.$('button=Hub'));
+    // The hub loads lazily: click its avatars tab until the tab is there.
+    await browser.waitUntil(async () => {
+      if (await browser.$('[data-hub-avatars]').isExisting()) return true;
+      await browser.execute(() => {
+        const tab = [...document.querySelectorAll('.hub-view button')].find((b) => b.textContent?.trim() === 'Avatare');
+        tab?.click();
+      });
+      return false;
+    }, { timeout: 30_000, interval: 500, timeoutMsg: 'Avatar-Reiter im Hub fehlt' });
+  };
+  await openHub();
   const shelf = await browser.$('[data-accessory-shelf]');
   await shelf.waitForExist({ timeout: 20_000, timeoutMsg: 'Zubehör fehlt im Hub' });
   await shelf.scrollIntoView();
@@ -99,6 +102,11 @@ try {
   await fit.scrollIntoView();
   await browser.pause(1000);
   await browser.saveScreenshot(path.join(screenshotDir, '118-manager-accessory-fit.png'));
+  // Off again with one click, at once in the preview.
+  const previewWears = () => browser.execute(() => document.querySelector('[data-avatar-detail] [data-accessories]')?.getAttribute('data-accessories') ?? null);
+  await clickWhenThere('[data-avatar-accessories-off]');
+  await browser.waitUntil(async () => (await previewWears()) === '', { timeout: 10_000, timeoutMsg: 'Heiligenschein geht im Manager nicht ab' });
+  assert.equal(await browser.$('[data-avatar-accessories-off]').isExisting(), false, 'Ablegen angeboten, obwohl nichts getragen wird');
   const looks = [['halo', 'round-glasses'], ['cat-ears'], ['witch-hat'], ['bunny-ears'], ['crown'], ['horns', 'ribbon'], ['flower-crown']];
   // Each figure wears its look (stored per model, as the pet menu does).
   await browser.execute((key, value) => localStorage.setItem(key, value), 'otakusoul.desktopPetAccessories',
@@ -140,6 +148,83 @@ try {
       await browser.saveScreenshot(path.join(screenshotDir, `118-pet-accessories-${index}-${j}.png`));
     }
   }
+  // The real way: put on in the hub, taken off at the pet (right click, "Figur & Größe").
+  await browser.setWindowSize(1300, 900);
+  await browser.execute(() => {
+    localStorage.removeItem('otakusoul.desktopPetAccessories');
+    // A fullscreen program on this computer must not send the pet away.
+    localStorage.setItem('otakusoul.desktopPetPrefs', JSON.stringify({ hideInFullscreen: false }));
+    window.location.assign(window.location.pathname);
+  });
+  await browser.$('button=Hub').waitForExist({ timeout: 30_000 });
+  await openHub();
+  const wear = '[data-accessory="witch-hat"] [data-accessory-wear]';
+  await clickWhenThere(wear);
+  await browser.$(`${wear}[data-accessory-wear="on"]`).waitForExist({ timeout: 5000, timeoutMsg: 'Hub zeigt den Hexenhut nicht als getragen' });
+  await (await browser.$(wear)).scrollIntoView();
+  await browser.saveScreenshot(path.join(screenshotDir, '143-hub-accessory-worn.png'));
+  const [main] = await browser.getWindowHandles();
+  await invoke('toggle_desktop_pet', { enable: true, placement: { width: 300, height: 440 } });
+  await browser.waitUntil(async () => (await browser.getWindowHandles()).length === 2, { timeout: 20_000 });
+  const petWindow = (await browser.getWindowHandles()).find((handle) => handle !== main);
+  await browser.switchToWindow(petWindow);
+  const petWears = (wanted) => browser.execute((id) => document.querySelector('[data-accessories]')?.getAttribute('data-accessories') === id, wanted);
+  await browser.waitUntil(() => petWears('witch-hat'), { timeout: 60_000, interval: 500, timeoutMsg: 'Pet trägt den Hexenhut nicht' });
+  const ring = (label) =>
+    browser.execute((text) => {
+      const item = [...document.querySelectorAll('[data-pet-solid][aria-label]')].find((el) => el.getAttribute('aria-label') === text);
+      item?.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+      return !!item;
+    }, label);
+  // A real click anywhere closes the ring (someone working here): then it is opened again. Open
+  // without the entry is a failure.
+  const openFigure = () =>
+    browser.waitUntil(
+      async () => {
+        if (await ring('Figur & Größe')) return true;
+        await browser.execute(() => {
+          if (!document.querySelector('[data-pet-radial]')) {
+            document.querySelector('canvas')?.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: 150, clientY: 250 }));
+          }
+        });
+        return false;
+      },
+      { timeout: 20_000, interval: 500, timeoutMsg: '„Figur & Größe“ fehlt im Ring' },
+    );
+  let undressed = false;
+  for (let attempt = 1; attempt <= 4 && !undressed; attempt += 1) {
+    await openFigure();
+    await browser.pause(600);
+    await browser.saveScreenshot(path.join(screenshotDir, '144-pet-ring-accessories.png'));
+    undressed = await ring('Zubehör ablegen');
+    if (undressed) break;
+    const labels = await browser.execute(() => [...document.querySelectorAll('[data-pet-radial] [aria-label]')].map((el) => el.getAttribute('aria-label')));
+    assert.equal(labels.length, 0, `„Zubehör ablegen“ fehlt im offenen Ring: ${labels.join(', ')}`);
+    console.log(`Ring von außen geschlossen (Versuch ${attempt})`);
+  }
+  assert.ok(undressed, 'Ring bleibt nicht offen');
+  await browser.waitUntil(() => petWears(''), { timeout: 10_000, timeoutMsg: 'Zubehör geht am Pet nicht ab' });
+  await browser.switchToWindow(main);
+  await browser.$(`${wear}[data-accessory-wear="off"]`).waitForExist({ timeout: 5000, timeoutMsg: 'Hub merkt das Ablegen am Pet nicht' });
+
+  // Deleted in the hub: off the pet at once.
+  await clickWhenThere(wear);
+  await browser.switchToWindow(petWindow);
+  await browser.waitUntil(() => petWears('witch-hat'), { timeout: 10_000, timeoutMsg: 'Pet setzt den Hexenhut nicht wieder auf' });
+  await browser.switchToWindow(main);
+  await clickWhenThere('[data-accessory="witch-hat"] button[aria-label="„Hexenhut“ entfernen"]');
+  await browser.switchToWindow(petWindow);
+  await browser.waitUntil(() => petWears(''), { timeout: 10_000, timeoutMsg: 'Gelöschter Hexenhut bleibt am Pet' });
+  await browser.switchToWindow(main);
+  await clickWhenThere('button=Companion');
+  const tab = await browser.$('[data-avatar-accessories]');
+  if (!(await tab.isExisting())) await clickWhenThere('button=Desktop-Pet');
+  await tab.waitForExist({ timeout: 20_000, timeoutMsg: 'Zubehör fehlt im Desktop-Pet-Tab' });
+  await clickWhenThere('[data-avatar-accessories] [data-avatar-accessory="crown"]');
+  await browser.waitUntil(() => petWears('crown'), { timeout: 30_000, timeoutMsg: 'Vorschau im Pet-Tab trägt die Krone nicht' });
+  await tab.scrollIntoView({ block: 'center' });
+  await browser.pause(400);
+  await browser.saveScreenshot(path.join(screenshotDir, '145-pet-tab-accessories.png'));
   console.log('Pet-Zubehör: Katalog geladen, gespeicherte Auswahl je Figur angezogen, Bilder gespeichert.');
 } finally {
   await close();

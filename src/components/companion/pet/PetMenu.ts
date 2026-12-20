@@ -6,10 +6,10 @@ import { MAX_MENU_PARTS, type PetMenuItem, type PetMenuModel, type PetSetting } 
 
 type NativeItem = NonNullable<MenuOptions['items']>[number];
 
-/** A ring entry as native item: entries with a sub arc become submenus. */
+/** A ring entry as native item: entries with a sub arc become submenus (accessories have their own below). */
 function nativeItem(item: PetMenuItem): NativeItem {
   const text = item.glyph && !item.icon ? `${item.glyph}  ${item.label}` : item.label;
-  if (item.children) return { text, enabled: item.enabled ?? true, items: item.children.map(nativeItem) };
+  if (item.children) return { text, enabled: item.enabled ?? true, items: item.children.filter((child) => child.id !== 'accessories').map(nativeItem) };
   return {
     text,
     enabled: item.enabled ?? true,

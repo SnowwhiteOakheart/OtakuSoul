@@ -88,10 +88,17 @@ export function usePetMenuContext({ modelPath, motions, language, stageRef, curr
     [modelPath, stageRef],
   );
 
+  const undress = useCallback(() => {
+    if (!modelPath) return;
+    saveWornAccessories(modelPath, []);
+    void wearAccessories(stageRef.current, modelPath, []);
+    setPartsVersion((version) => version + 1);
+  }, [modelPath, stageRef]);
+
   /** The parts hidden for the shown model now (read after each toggle). */
   const hiddenParts = modelPath ? loadHiddenParts(modelPath) : [];
   /** The accessories the shown model wears now. */
   const wornAccessories = modelPath ? loadWornAccessories(modelPath) : [];
 
-  return { menuContext, loadMenuContext, togglePart, hiddenParts, toggleAccessory, wornAccessories };
+  return { menuContext, loadMenuContext, togglePart, hiddenParts, toggleAccessory, undress, wornAccessories };
 }

@@ -7,6 +7,7 @@ import { Eye, EyeOff, Footprints, Hand, Keyboard, MousePointerClick, Move, Menu,
 import { Toggle } from '../../ui/Toggle';
 import { LIVELINESS } from '../pet/petTemperament';
 import { PetFramePreview } from '../PetFramePreview';
+import { AccessoryPicker } from '../../avatars/AccessoryPicker';
 import { PetProfileDialog } from '../PetProfileDialog';
 import { PetProfilePicker } from '../PetProfilePicker';
 import { PROFILE_PREFS, profileOf } from '../../../services/petProfiles';
@@ -211,6 +212,8 @@ export const DesktopPetTab: React.FC = () => {
         <PetProfilePicker active={profile} onPick={(picked) => update(PROFILE_PREFS[picked])} />
         <p className="text-xs text-slate-500">{t('pet.profileHint')}</p>
       </section>
+
+      {previewPath && <AccessoryPicker key={previewPath} modelPath={previewPath} />}
 
       <section className="space-y-2" aria-labelledby="pet-guest-title">
         <h4 id="pet-guest-title" className="text-xs font-bold text-slate-400">

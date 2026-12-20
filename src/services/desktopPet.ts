@@ -808,6 +808,13 @@ export function saveWornAccessories(model: string, ids: string[]) {
   window.dispatchEvent(new CustomEvent<string>(ACCESSORIES_EVENT, { detail: model }));
 }
 
+/** The accessory's file is gone: every figure takes it off. */
+export function takeOffEverywhere(id: string) {
+  for (const [model, ids] of Object.entries(loadPerModel(ACCESSORIES_KEY))) {
+    if (ids.includes(id)) saveWornAccessories(model, ids.filter((worn) => worn !== id));
+  }
+}
+
 /**
  * Calls `listener` when what a model wears (or how it sits) changes, here or in another window (the model, or
  * `undefined` when it is not known which). Returns the function that stops listening.
