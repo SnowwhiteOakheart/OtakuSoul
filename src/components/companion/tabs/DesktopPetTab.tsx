@@ -43,7 +43,7 @@ import {
 
 /** The pet's default shortcuts, shown until the backend has answered. */
 const TOGGLE_KEYS = 'CommandOrControl+Alt+Shift+P';
-const TALK_KEYS = 'CommandOrControl+Alt+Shift+T';
+const TALK_KEYS = 'CommandOrControl+Alt+Shift+M';
 
 const SIZES: PetSize[] = ['small', 'medium', 'large'];
 const SIZE_LABELS = { small: 'pet.sizeSmall', medium: 'pet.sizeMedium', large: 'pet.sizeLarge' } as const;

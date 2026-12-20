@@ -219,7 +219,7 @@ zugänglicher oder verlässlicher, und was stärkt den Kern (Pet, Gedächtnis, P
 - [ ] **P6 · Weckwort und Sprechkürzel am Pet.** Das Gespräch startet nur über das Menü. Weckwort aus dem Sprachanruf
   (`utils/wakeWord.ts`) in `petConversation.ts` nutzen und ein zweites globales Kürzel zum Sprechen. Weckwort nur auf
   Wunsch, mit lokaler Spracherkennung und sichtbarer Mikrofonanzeige.
-  **Gebaut** (`services/petWake.ts`, `PetKey::Talk`, Strg+Alt+Umschalt+T). Offen: Alltagstest mit echtem Mikrofon
+  **Gebaut** (`services/petWake.ts`, `PetKey::Talk`, Strg+Alt+Umschalt+M). Offen: Alltagstest mit echtem Mikrofon
   (erkennt Whisper den Namen zuverlässig, stört die Last beim Mithören?).
 - [ ] **P7 · Freischaltungen über die Bindung.** Die Stufen (`petBond.ts`) ändern nur das Verhalten. Sichtbares dazu: Posen,
   Tänze, Zubehör, Szenen mit Dir, jeweils mit kleiner Ankündigung. Nichts geht verloren, kein Zeitdruck, keine

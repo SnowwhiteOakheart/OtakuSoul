@@ -483,9 +483,10 @@ pub async fn toggle_pet_ball(
 /// shortcut takes the keys from every other program, and AltGr+P (= Ctrl+Alt) stays free.
 #[cfg(desktop)]
 pub const PET_SHORTCUT: &str = "CommandOrControl+Alt+Shift+P";
-/// The second one: begins talking with the pet by microphone and ends it.
+/// The second one: begins talking with the pet by microphone and ends it. Not T: JetBrains IDEs
+/// and Photoshop use that one.
 #[cfg(desktop)]
-pub const PET_TALK_SHORTCUT: &str = "CommandOrControl+Alt+Shift+T";
+pub const PET_TALK_SHORTCUT: &str = "CommandOrControl+Alt+Shift+M";
 
 /// Which of the pet's global shortcuts.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Deserialize)]

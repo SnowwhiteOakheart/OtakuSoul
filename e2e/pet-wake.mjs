@@ -54,7 +54,7 @@ import ctypes, time
 x = ctypes.CDLL('libX11.so.6'); t = ctypes.CDLL('libXtst.so.6')
 x.XOpenDisplay.restype = ctypes.c_void_p
 d = ctypes.c_void_p(x.XOpenDisplay(None))
-codes = [x.XKeysymToKeycode(d, ctypes.c_ulong(k)) for k in (0xffe3, 0xffe9, 0xffe1, 0x74)]
+codes = [x.XKeysymToKeycode(d, ctypes.c_ulong(k)) for k in (0xffe3, 0xffe9, 0xffe1, 0x6d)]
 for c in codes: t.XTestFakeKeyEvent(d, c, 1, 0)
 x.XSync(d, 0); time.sleep(0.1)
 for c in reversed(codes): t.XTestFakeKeyEvent(d, c, 0, 0)
@@ -65,6 +65,18 @@ const pressTalkKeys = async () => {
   const { status, stderr } = spawnSync('python3', ['-c', KEYS], { encoding: 'utf8' });
   assert.equal(status, 0, stderr);
   return undefined;
+};
+
+/** Puts the main window away as the close button does with "keep running in the tray". */
+const hideMain = async () => {
+  const hidden = await browser.execute(async () => {
+    const { invoke: call } = window.__TAURI_INTERNALS__; // oxlint-disable-line no-underscore-dangle -- Tauri IPC
+    const visible = () => call('plugin:window|is_visible', { label: 'main' });
+    await call('hide_main_window');
+    await new Promise((done) => setTimeout(done, 500));
+    return !(await visible());
+  });
+  assert.ok(hidden, 'Hauptfenster ist noch sichtbar');
 };
 
 try {
@@ -127,6 +139,18 @@ try {
   await inMain();
   assert.equal(await microphones(), 1, 'Ein Mikrofon offen');
 
+  // Waiting for its name does not silence its own lines (touched, an alarm).
+  await setPrefs({ speakRemarks: true });
+  const lines = mock.stats.tts ?? 0;
+  await emit('pet:line', { text: 'Wecker: Tee ist fertig.', kind: 'timer' });
+  await browser.waitUntil(() => (mock.stats.tts ?? 0) > lines, { timeout: 15_000, timeoutMsg: 'Feste Sätze bleiben beim Lauschen stumm' });
+  await setPrefs({ speakRemarks: false });
+  await browser.pause(3_000);
+
+  // The main window, which listens, is usually in the tray.
+  await hideMain();
+  await browser.pause(1_000);
+
   // 3. Talk in the room: recognised here, then dropped.
   const requests = () => mock.stats.chatRequests?.length ?? 0;
   const chats = requests();
@@ -174,7 +198,7 @@ try {
 
   // 7. The second shortcut in the backend: refuses the first one's keys.
   const talk = await invoke('get_pet_shortcut', { key: 'talk' });
-  assert.equal(talk.shortcut, 'CommandOrControl+Alt+Shift+T');
+  assert.equal(talk.shortcut, 'CommandOrControl+Alt+Shift+M');
   // Caught in the page: WebKit's driver loses the text of a rejected call.
   const refused = await browser.execute(
     // oxlint-disable-next-line no-underscore-dangle -- Tauri IPC in a disposable profile

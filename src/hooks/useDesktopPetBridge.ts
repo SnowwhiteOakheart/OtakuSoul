@@ -214,7 +214,10 @@ export function useDesktopPetBridge(enabled = true) {
         send();
       }
       // Other speech recognition or microphone: the wake word listens with it.
-      if (JSON.stringify(s.activeVoiceConfig?.stt) !== JSON.stringify(prev.activeVoiceConfig?.stt)) wake.restart();
+      const sttChanged =
+        s.activeVoiceConfig !== prev.activeVoiceConfig &&
+        JSON.stringify(s.activeVoiceConfig?.stt) !== JSON.stringify(prev.activeVoiceConfig?.stt);
+      if (sttChanged) wake.restart();
       else if (s.isGenerating !== prev.isGenerating) wake.sync();
     });
 
