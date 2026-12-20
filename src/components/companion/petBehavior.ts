@@ -202,6 +202,10 @@ export class PetBehavior {
   private saving = false;
   private music = false;
   private beatUntil = 0;
+  /** Dancing because the user asked, until then (0 = not asked). */
+  private danceUntil = 0;
+  /** Told to stop: it sits this music out. */
+  private danceRefused = false;
   private lastGlance = Number.NEGATIVE_INFINITY;
   private physics = true;
   private grounded = true;
@@ -473,7 +477,7 @@ export class PetBehavior {
    * it could not now. Figures without poses of their own wave instead.
    */
   knock(now: number, ownWords = false): boolean {
-    const busy = this.attending || this.focused || this.peeking || this.saving || !this.idleActions || this.plan || this.action?.come;
+    const busy = this.attending || this.focused || this.peeking || this.saving || !this.idleActions || this.danceUntil > 0 || this.plan || this.action?.come;
     if (this.mode !== 'idle' || busy || !this.grounded || this.keptSeat) return false;
     this.react(now, 'happy', HAND_POSE_S.knock * 1000, { x: 0, y: 0.1 });
     if (this.floorSit) this.startHands(now, 'knock');
@@ -489,7 +493,7 @@ export class PetBehavior {
    * it could not now. The last two need a figure with poses of its own.
    */
   pane(now: number, kind: 'breath' | 'nose' | 'palm'): boolean {
-    const busy = this.attending || this.focused || this.peeking || this.saving || !this.idleActions || this.plan || this.action?.come;
+    const busy = this.attending || this.focused || this.peeking || this.saving || !this.idleActions || this.danceUntil > 0 || this.plan || this.action?.come;
     if (this.mode !== 'idle' || busy || !this.grounded || this.keptSeat || (kind !== 'breath' && !this.floorSit)) return false;
     const pose = kind === 'breath' ? 'draw' : kind;
     const ms = HAND_POSE_S[pose] * 1000;
@@ -978,6 +982,35 @@ export class PetBehavior {
   /** Music plays on the computer: the figure looks relaxed and nods on the beats. */
   setMusic(playing: boolean) {
     this.music = playing;
+    if (!playing) this.danceRefused = false;
+  }
+
+  /**
+   * The user asked it to dance, music or not: it drops what it was up to and starts nothing else
+   * meanwhile. False when it cannot now (carried, falling, in focus or a game).
+   */
+  dance(now: number, ms: number): boolean {
+    if (this.mode === 'dragged' || this.mode === 'falling' || this.focused || this.floorGame || this.onLedge) return false;
+    this.lastPointer = now;
+    this.plan = null;
+    this.action = null;
+    this.handPose = null;
+    if (this.mode === 'dozing' || (this.mode === 'reacting' && !this.eating && !this.recovering)) this.mode = 'idle';
+    this.danceRefused = false;
+    this.danceUntil = now + ms;
+    return true;
+  }
+
+  /** Enough danced, also to the music that plays now. */
+  stopDance(now: number) {
+    this.danceUntil = 0;
+    this.danceRefused = this.music;
+    this.nextActionAt = Math.max(this.nextActionAt, now + this.gap());
+  }
+
+  /** It dances, or will again once it is done talking or looking (asked, or to music). */
+  get wantsDance() {
+    return this.danceUntil > 0 || (this.music && !this.danceRefused && !this.saving);
   }
 
   /** A beat of that music. */
@@ -988,7 +1021,7 @@ export class PetBehavior {
   /** Another window came to the front: a quick glance after it (not more often than every 8 s). */
   windowSwitched(now: number, toward: { x: number; y: number } | null = null) {
     // Reading in focus it does not look up (it would get up and sit down anew).
-    if (this.mode !== 'idle' || this.saving || this.focused || now - this.lastGlance < GLANCE_GAP_MS) return;
+    if (this.mode !== 'idle' || this.saving || this.focused || this.danceUntil > 0 || now - this.lastGlance < GLANCE_GAP_MS) return;
     this.lastGlance = now;
     // Over to where the window is, when the caller knows it; else to one side.
     const gaze = toward ?? { x: (this.random() < 0.5 ? -1 : 1) * 0.7, y: 0.05 };
@@ -1243,7 +1276,7 @@ export class PetBehavior {
   /** Seated because the menu says so (and the figure can): on a window's edge or the ground. */
   private get keptSeat(): PetSeat | null {
     if (this.floorGame && this.floorSit && this.grounded && !this.onWindow) return 'floor';
-    if (this.pose !== 'sit' || !this.floorSit || !this.grounded || this.action?.kind === 'walk') return null;
+    if (this.pose !== 'sit' || this.danceUntil > 0 || !this.floorSit || !this.grounded || this.action?.kind === 'walk') return null;
     return this.onWindow ? 'edge' : 'floor';
   }
 
@@ -1324,8 +1357,9 @@ export class PetBehavior {
       !this.peeking &&
       this.pose === 'auto' &&
       this.physics &&
-      // Dancing to music it stays where it is.
-      !this.music
+      // Dancing it stays where it is.
+      !this.music &&
+      this.danceUntil === 0
     );
   }
 
@@ -1840,10 +1874,16 @@ export class PetBehavior {
     }
     if (this.recovering && now >= this.recovering.start + recoverMs(this.recovering)) this.recovering = null;
     this.finishMeal(now);
+    if (this.danceUntil > 0 && (now >= this.danceUntil || this.focused || this.floorGame || this.mode === 'dragged' || this.mode === 'falling')) {
+      this.danceUntil = 0;
+      // After a long dance it does not drop off on the spot.
+      this.lastPointer = now;
+      this.nextActionAt = Math.max(this.nextActionAt, now + this.gap());
+    }
     if (this.mode === 'reacting' && now >= this.modeUntil) this.mode = 'idle';
     const talking = this.speaking || now < this.talkUntil;
     if (this.mode === 'idle' || this.mode === 'talking') this.mode = talking ? 'talking' : 'idle';
-    if (this.mode === 'idle' && !this.focus && this.plan?.kind !== 'social' && this.plan?.kind !== 'fetch' && now - this.lastPointer > this.dozeAfter()) {
+    if (this.mode === 'idle' && !this.focus && this.danceUntil === 0 && this.plan?.kind !== 'social' && this.plan?.kind !== 'fetch' && now - this.lastPointer > this.dozeAfter()) {
       this.mode = 'dozing';
       this.action = null;
       this.cues.push({ kind: 'bubble', text: 'doze' });
@@ -1878,6 +1918,8 @@ export class PetBehavior {
     } else if (this.focused) {
       // Focus or a game: it sits down (to read in focus, where it can) and starts nothing else.
       if (!this.action && !this.attending) this.sitToRead(now);
+    } else if (this.danceUntil > 0) {
+      // Dancing on request: nothing else starts (being called over interrupts it).
     } else if (!this.action && this.pose === 'sit' && !this.attending && this.grounded && this.toCorner(now, 'kept')) {
       // Seated by the menu on a window: to its corner first, the legs over the side.
     } else if (this.plan) {
@@ -2013,12 +2055,13 @@ export class PetBehavior {
         const social = this.action?.social;
         const together: PetSeat | null = social?.act === 'sit' && this.floorSit ? (this.onWindow ? 'edge' : 'floor') : null;
         const seat: PetSeat | null = together ?? (this.action?.kind === 'sitFloor' ? 'floor' : edge && this.floorSit ? 'edge' : kept);
-        const swaying = this.music && !this.action && !this.saving;
+        const asked = this.danceUntil > 0 && !this.action;
+        const swaying = asked || (this.music && !this.action && !this.saving);
         frame = {
           ...still,
           ...this.actionFrame(now),
           // Listening to music: relaxed, the head dips on each beat.
-          ...(swaying ? { expression: 'relaxed', gaze: now < this.beatUntil ? { x: 0, y: -0.55 } : null } : {}),
+          ...(swaying ? { expression: asked ? 'happy' : 'relaxed', gaze: now < this.beatUntil ? { x: 0, y: -0.55 } : null } : {}),
           // Nodding off: heavy-lidded, the head sinking now and then and jerking up again.
           ...(!swaying && !this.action ? this.drowsyFace(now) : {}),
           mode: direction ? 'walking' : sitting || seat ? 'sitting' : 'idle',
@@ -2028,7 +2071,7 @@ export class PetBehavior {
           // Setting off the eyes lead (at once), the body turns after them (the turn is damped).
           turn: direction || setting ? (this.action?.direction ?? 0) * WALK_TURN : social && !seat ? social.side * SOCIAL_TURN : this.seatTurn(seat),
           // Music without anything else to do: it dances (with a dance motion; otherwise it nods along).
-          loop: direction ? 'walk' : sitting ? 'sit' : swaying ? 'dance' : social?.act === 'talk' ? 'talk' : null,
+          loop: direction ? 'walk' : sitting ? 'sit' : swaying && (asked || !this.danceRefused) ? 'dance' : social?.act === 'talk' ? 'talk' : null,
         };
       }
     }

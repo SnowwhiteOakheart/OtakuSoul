@@ -2,14 +2,14 @@ import { Menu, type MenuOptions } from '@tauri-apps/api/menu';
 import { PET_PRESETS, type PetSize } from '../../../services/desktopPet';
 import type { TranslationKey } from '../../../i18n';
 import { PET_FOODS, type PetFood } from '../petFood';
-import { MAX_MENU_PARTS, type PetMenuItem, type PetMenuModel, type PetSetting } from './petMenuModel';
+import { MAX_MENU_PARTS, MAX_RING_DANCES, type PetMenuItem, type PetMenuModel, type PetSetting } from './petMenuModel';
 
 type NativeItem = NonNullable<MenuOptions['items']>[number];
 
 /** A ring entry as native item: entries with a sub arc become submenus (accessories have their own below). */
 function nativeItem(item: PetMenuItem): NativeItem {
   const text = item.glyph && !item.icon ? `${item.glyph}  ${item.label}` : item.label;
-  if (item.children) return { text, enabled: item.enabled ?? true, items: item.children.filter((child) => child.id !== 'accessories').map(nativeItem) };
+  if (item.children) return { text, enabled: item.enabled ?? true, items: item.children.filter((child) => child.id !== 'accessories' && child.id !== 'dance-more').map(nativeItem) };
   return {
     text,
     enabled: item.enabled ?? true,
@@ -47,12 +47,19 @@ export async function openPetContextMenu(
   t: (key: TranslationKey, vars?: Record<string, string | number>) => string,
 ): Promise<void> {
   const { apps, parts } = model;
+  // No arc to fit here: the dance submenu lists them all.
+  const rest = model.dances
+    .slice(MAX_RING_DANCES)
+    .map((dance, i): PetMenuItem => ({ id: `dance-${dance.name}`, label: dance.label, glyph: String(MAX_RING_DANCES + i + 1), checked: dance.chosen, action: dance.start }));
+  const actions = model.actions.map((item) =>
+    item.id === 'dance' && item.children ? { ...item, children: item.children.flatMap((child) => (child.id === 'dance-more' ? rest : [child])) } : item,
+  );
   const menu = await Menu.new({
     items: [
       { text: model.title, enabled: false },
       { item: 'Separator' },
       // "More" opens the settings card of the ring; here the groups follow directly.
-      ...model.actions.filter((item) => item.id !== 'more').map(nativeItem),
+      ...actions.filter((item) => item.id !== 'more').map(nativeItem),
       { item: 'Separator' },
       ...model.settings.map((group) => ({ text: group.title, items: group.items.map(nativeSetting) })),
       {

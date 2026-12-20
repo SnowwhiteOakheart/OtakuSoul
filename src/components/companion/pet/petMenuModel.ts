@@ -13,10 +13,12 @@ import {
   Hand,
   MessageCircle,
   Mic,
+  Music,
   PanelLeftOpen,
   PersonStanding,
   Repeat,
   Settings2,
+  Shuffle,
   Smile,
   Timer,
   Video,
@@ -34,6 +36,7 @@ import {
 } from '../../../services/desktopPet';
 import type { MotionPackItem } from '../../../types/generated/MotionPackItem';
 import type { TranslationKey } from '../../../i18n';
+import { danceLabel, type DanceClip } from '../../../utils/dances';
 import { LIVELINESS } from './petTemperament';
 import { PET_FOODS, type PetFood } from '../petFood';
 import type { PetLookTarget } from './usePetLook';
@@ -42,6 +45,8 @@ import { minutesLeft, TIMER_PRESETS_MIN, type PetTimerState } from '../petTimer'
 
 /** A menu longer than this is unusable; models with more parts show the first ones. */
 export const MAX_MENU_PARTS = 30;
+/** More dances than this do not fit the ring's arc; the settings card lists them all. */
+export const MAX_RING_DANCES = 6;
 
 const TITLE_CHARS = 28;
 const shortTitle = (title: string) => (title.length > TITLE_CHARS ? `${title.slice(0, TITLE_CHARS - 1).trimEnd()}…` : title);
@@ -103,6 +108,13 @@ export interface PetParts {
   toggleAccessory: (id: string) => void;
 }
 
+export interface PetDance {
+  name: string;
+  label: string;
+  chosen: boolean;
+  start: () => void;
+}
+
 export interface PetMenuModel {
   title: string;
   /** The ring's sectors (in the native menu the first items). */
@@ -111,6 +123,8 @@ export interface PetMenuModel {
   settings: PetSettingGroup[];
   apps: PetIgnoredApps;
   parts: PetParts;
+  /** Every dance of the figure, to choose from (a single one needs no choice). */
+  dances: PetDance[];
   openApp: () => void;
   hide: () => void;
 }
@@ -142,6 +156,12 @@ export interface PetMenuArgs {
   toggleAccessory: (id: string) => void;
   /** Takes off everything worn at once. */
   undress: () => void;
+  /** The figure's dances (none: no entry), whether it dances now, and the one chosen (null: any). */
+  dances: DanceClip[];
+  dancing: boolean;
+  danceChoice: string | null;
+  startDance: (clip: DanceClip | null) => void;
+  stopDance: () => void;
   peeking: boolean;
   startPeek: () => void;
   endPeek: () => void;
@@ -208,6 +228,46 @@ export function buildPetMenu(a: PetMenuArgs): PetMenuModel {
     set: (on) => a.setPrefs((p) => ({ ...p, [key]: on })),
   });
 
+  const dances: PetDance[] =
+    a.dances.length > 1
+      ? a.dances.map((clip) => ({
+          name: clip.name,
+          label: danceLabel(clip.name),
+          chosen: a.dancing && a.danceChoice === clip.name,
+          start: () => a.startDance(clip),
+        }))
+      : [];
+  const danceStop: PetMenuItem[] = a.dancing ? [{ id: 'dance-stop', label: t('pet.danceStop'), icon: X, action: a.stopDance }] : [];
+  const danceItems: PetMenuItem[] =
+    a.dances.length === 0
+      ? []
+      : dances.length === 0
+        ? // One dance: nothing to choose.
+          [
+            a.dancing
+              ? { id: 'dance', label: t('pet.danceStop'), icon: Music, checked: true, action: a.stopDance }
+              : { id: 'dance', label: t('pet.dance'), icon: Music, action: () => a.startDance(a.dances[0]!) },
+          ]
+        : [
+            {
+              id: 'dance',
+              label: t('pet.dance'),
+              icon: Music,
+              children: [
+                { id: 'dance-any', label: t('pet.danceAny'), icon: Shuffle, checked: a.dancing && a.danceChoice === null, action: () => a.startDance(null) },
+                ...dances.slice(0, MAX_RING_DANCES).map((dance, i) => ({
+                  id: `dance-${dance.name}`,
+                  label: dance.label,
+                  glyph: String(i + 1),
+                  checked: dance.chosen,
+                  action: dance.start,
+                })),
+                ...(dances.length > MAX_RING_DANCES ? [{ id: 'dance-more', label: t('pet.danceMore'), icon: Settings2, action: a.openSettings }] : []),
+                ...danceStop,
+              ],
+            },
+          ];
+
   const actions: PetMenuItem[] = [
     { id: 'compose', label: t('pet.compose'), icon: MessageCircle, action: a.openCompose },
     { id: 'talk', label: t(a.talking ? 'pet.talkStop' : 'pet.talk'), icon: Mic, checked: a.talking, action: a.toggleTalk },
@@ -222,6 +282,7 @@ export function buildPetMenu(a: PetMenuArgs): PetMenuModel {
     ...(a.playRps ? [{ id: 'rps', label: t('pet.rps'), glyph: '✌️', action: a.playRps }] : []),
     ...(a.playShells ? [{ id: 'shells', label: t('pet.shells'), glyph: '🥤', action: a.playShells }] : []),
     ...(a.playHide ? [{ id: 'hide', label: t('pet.hide.menu'), glyph: '🙈', action: a.playHide }] : []),
+    ...danceItems,
     {
       id: 'feed',
       label: t('pet.feed'),
@@ -442,6 +503,7 @@ export function buildPetMenu(a: PetMenuArgs): PetMenuModel {
       worn: a.wornAccessories,
       toggleAccessory: a.toggleAccessory,
     },
+    dances,
     openApp: a.openApp,
     hide: a.hide,
   };

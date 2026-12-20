@@ -7,6 +7,7 @@
 - Das Desktop-Pet spricht, wenn Du es streichelst oder anstupst, mit der Stimme der Figur und passendem Gefühl. Nach dem ersten Mal kommen die Sprüche ohne Wartezeit. Es fällt keiner Antwort ins Wort und bleibt beim Fokus und im Spiel still.
 - Über dem Desktop-Pet wird der Mauszeiger zur Hand: Am Kopf streichelt sie, am Körper ist sie offen, und beim Anfassen greift sie zu.
 - Das Desktop-Pet hat jetzt Profile: „Ruhig“, „Lebendig“ und „Gesprächig“. Beim ersten Öffnen wählst Du eines, später im Pet-Tab. Jedes zeigt, ob es KI-Anfragen stellt, wie oft und was davon an einen Cloud-Anbieter geht. Die Einzelschalter bleiben darunter erreichbar.
+- Das Desktop-Pet tanzt auf Wunsch, auch ohne Musik: Rechtsklick → „Tanzen“. Hat die Figur mehrere Tänze (eigene als `.vrma`, `.fbx` oder `.vmd`), wählst Du einen aus oder nimmst den Zufall. Läuft Musik, wechselt sie die Tänze jetzt von selbst ab, und mit „Aufhören zu tanzen“ setzt sie aus.
 - OtakuSoul kann mit Windows starten (Einstellungen → Allgemein → „Mit Windows starten“, ab Werk aus). Es bleibt dann im Tray, ohne ein Fenster zu öffnen, und das Desktop-Pet erscheint, wenn bei ihm „Beim Start öffnen“ an ist. Auch der Task-Manager kann den Eintrag abschalten, und beim Deinstallieren verschwindet er.
 - Am Ende von Timer und Pomodoro-Phasen läutet das Pet mit einer kleinen Glocke und sagt Bescheid. Die Glocke folgt dem Regler „Geräusche“, die Stimme dem Schalter für gesprochene Sprüche.
 

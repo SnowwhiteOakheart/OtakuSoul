@@ -176,6 +176,21 @@ export const PetSettingsCard: React.FC<PetSettingsCardProps> = ({ model, left, w
           </section>
         )}
 
+        {model.dances.length > 0 && (
+          <section aria-labelledby="pet-settings-dances" className="space-y-1 px-1.5">
+            <h3 id="pet-settings-dances" className="text-[10px] font-semibold uppercase tracking-wide text-slate-500">
+              {t('pet.dances')}
+            </h3>
+            <div className="flex max-h-28 flex-wrap gap-1 overflow-y-auto">
+              {model.dances.map((dance) => (
+                <button key={dance.name} type="button" aria-pressed={dance.chosen} onClick={dance.start} className={chip(dance.chosen)} data-pet-dance={dance.name}>
+                  {dance.label}
+                </button>
+              ))}
+            </div>
+          </section>
+        )}
+
         {model.settings.map((group) => (
           <section key={group.id} aria-labelledby={`pet-settings-${group.id}`} className="space-y-0.5">
             <h3

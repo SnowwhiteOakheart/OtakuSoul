@@ -48,6 +48,7 @@ export const MmdViewer = ({
   onTouch,
   pet,
   loop = null,
+  dance = null,
 }: AvatarViewerProps) => {
   const { t } = useTranslation();
   const containerRef = useRef<HTMLDivElement>(null);
@@ -227,6 +228,7 @@ export const MmdViewer = ({
 
   const motionCount = useAvatarMotions({
     loop,
+    dance,
     onLoops: pet?.onLoops,
     model: loaded,
     motions: motions.filter((m) => m.kind === 'vmd'),

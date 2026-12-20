@@ -153,6 +153,11 @@ describe('pet menu model', () => {
     wornAccessories: [],
     toggleAccessory: vi.fn(),
     undress: vi.fn(),
+    dances: [],
+    dancing: false,
+    danceChoice: null,
+    startDance: vi.fn(),
+    stopDance: vi.fn(),
     peeking: false,
     startPeek: vi.fn(),
     endPeek: vi.fn(),
@@ -218,6 +223,27 @@ describe('pet menu model', () => {
     expect(ids(worn)).toEqual(['accessories', 'undress']);
     figure(worn).find((item) => item.id === 'undress')!.action!();
     expect(undress).toHaveBeenCalledOnce();
+  });
+
+  it('lets the user choose a dance, or any, and stop again', () => {
+    const named = (count: number) => Array.from({ length: count }, (_, i) => ({ name: `Dance_${i}.vrma`, seconds: 10 }));
+    const dance = (look: Partial<PetMenuArgs>) => buildPetMenu({ ...args(), ...look }).actions.find((item) => item.id === 'dance');
+    expect(dance({})).toBeUndefined();
+    // A single one needs no choice.
+    const startDance = vi.fn();
+    dance({ dances: named(1), startDance })!.action!();
+    expect(startDance).toHaveBeenCalledWith(named(1)[0]);
+    const stopDance = vi.fn();
+    dance({ dances: named(1), dancing: true, stopDance })!.action!();
+    expect(stopDance).toHaveBeenCalledOnce();
+    const two = dance({ dances: named(2), startDance, dancing: true, danceChoice: 'Dance_1.vrma' })!.children!;
+    expect(two.map((item) => [item.label, item.checked])).toEqual([['pet.danceAny', false], ['Dance 0', false], ['Dance 1', true], ['pet.danceStop', undefined]]);
+    two[0]!.action!();
+    expect(startDance).toHaveBeenLastCalledWith(null);
+    // Too many for the ring: the card has them all.
+    const many = buildPetMenu({ ...args(), dances: named(20) });
+    expect(many.dances).toHaveLength(20);
+    expect(many.actions.find((item) => item.id === 'dance')!.children!.at(-1)!.id).toBe('dance-more');
   });
 
   it('switches through the shared setter', () => {

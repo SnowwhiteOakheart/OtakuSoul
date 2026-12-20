@@ -41,6 +41,7 @@ import {
   type TouchReaction,
 } from './petBehavior';
 import type { GestureRequest, LoopRole } from '../../utils/avatarGestures';
+import { danceMs, type DanceClip, type DanceRequest } from '../../utils/dances';
 import type { MotionPackItem } from '../../types/generated/MotionPackItem';
 import { DEFAULT_PET_FRAMING, PET_FEET_SHARE, petFigureTop, type PetFraming } from '../../services/avatarViewState';
 import {
@@ -201,6 +202,10 @@ export const DesktopPet: React.FC = () => {
   const [pet, setPet] = useState<PetState | null>(null);
   const [isSpeaking, setIsSpeaking] = useState(false);
   const [gesture, setGesture] = useState<GestureRequest | null>(null);
+  /** The dances the shown figure has, and the one the user asked for. */
+  const [figureDances, setFigureDances] = useState<{ model: string; list: DanceClip[] }>({ model: '', list: [] });
+  const [dance, setDance] = useState<DanceRequest | null>(null);
+  const [dancing, setDancing] = useState(false);
   const [statusOpen, setStatusOpen] = useState(false);
   /** Quick chat: a small input on the pet that writes into the active chat. */
   const [composeOpen, setComposeOpen] = useState(false);
@@ -645,6 +650,9 @@ export const DesktopPet: React.FC = () => {
       applyFrame(frame);
       soundFrame(frame, now);
       lifeRef.current.settled(frame.mode);
+      // The choice lasts as long as the dancing.
+      setDancing(behavior.wantsDance);
+      if (!behavior.wantsDance) setDance(null);
       ballTick(now);
       const headNow = headEnd();
       setHeadLine((was) => (Math.abs(was - headNow) < 0.004 ? was : headNow));
@@ -1164,7 +1172,7 @@ export const DesktopPet: React.FC = () => {
 
   /** A ring entry: "More" and the accessories turn the ring into the card; anything else closes the ring first. */
   const runMenuItem = (item: PetMenuItem) => {
-    if (item.id === 'more' || item.id === 'accessories') item.action?.();
+    if (item.id === 'more' || item.id === 'accessories' || item.id === 'dance-more') item.action?.();
     else void closeMenu().then(() => item.action?.());
   };
 
@@ -1253,7 +1261,10 @@ export const DesktopPet: React.FC = () => {
   }, [away, setIgnore, syncWindow]);
 
   const onLoops = useCallback(
-    (available: Record<LoopRole, boolean>) => behavior.setSitMotion(available.sit),
+    (available: Record<LoopRole, boolean>, list: DanceClip[]) => {
+      behavior.setSitMotion(available.sit);
+      setFigureDances({ model: modelRef.current, list });
+    },
     [behavior],
   );
   // Only the VRM viewer can pose the figure sitting on the ground; it reports so once loaded.
@@ -1283,6 +1294,12 @@ export const DesktopPet: React.FC = () => {
     if (remembered !== undefined) void resizePet(remembered);
   }, [modelPath, resizePet]);
 
+  const dances = figureDances.model === modelPath ? figureDances.list : [];
+  const startDance = (clip: DanceClip | null) => {
+    if (!behavior.dance(performance.now(), danceMs(clip))) return;
+    setDance((was) => ({ clip: clip?.name ?? null, id: (was?.id ?? 0) + 1 }));
+  };
+
   /** Everything the menu shows and does (the ring builds its model from it while it is open). */
   const menuArgs: PetMenuArgs = {
     pet,
@@ -1304,6 +1321,12 @@ export const DesktopPet: React.FC = () => {
     wornAccessories,
     toggleAccessory: (id) => toggleAccessory(id),
     undress,
+    // Reading in focus or beside a game it would not.
+    dances: focus ? [] : dances,
+    dancing: dancing && dances.length > 0,
+    danceChoice: dance?.clip ?? null,
+    startDance: (clip) => afterMenu(() => startDance(clip)),
+    stopDance: () => afterMenu(() => behavior.stopDance(performance.now())),
     peeking,
     startPeek: () => afterMenu(startPeek),
     endPeek: () => afterMenu(endPeek),
@@ -1379,6 +1402,7 @@ export const DesktopPet: React.FC = () => {
         modelPath={modelPath}
         mode={mode}
         loop={loop}
+        dance={dance}
         seat={seat}
         seatPose={seatPose}
         hang={hang}

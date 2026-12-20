@@ -146,6 +146,7 @@ export const GltfViewer = ({
   onTouch,
   pet,
   loop = null,
+  dance = null,
 }: AvatarViewerProps) => {
   const { t } = useTranslation();
   const containerRef = useRef<HTMLDivElement>(null);
@@ -428,6 +429,7 @@ export const GltfViewer = ({
 
   const motionCount = useAvatarMotions({
     loop,
+    dance,
     onLoops: pet?.onLoops,
     model: loaded,
     motions: motions.filter((m) => m.kind === 'fbx'),

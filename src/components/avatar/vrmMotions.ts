@@ -4,11 +4,16 @@ import type { VRM } from '@pixiv/three-vrm';
 import { createVRMAnimationClip, VRMAnimationLoaderPlugin, type VRMAnimation } from '@pixiv/three-vrm-animation';
 import { api } from '../../services/api';
 import type { AvatarMotion } from '../../types';
+import type { DanceClip } from '../../utils/dances';
 import { bestByMood, pickByMood, type LoopRole, type MotionRole } from '../../utils/avatarGestures';
 
 const FADE_SECONDS = 0.35;
 /** With several idle loops, another one takes over after this long (random within). */
 const IDLE_SWITCH_SECONDS: [number, number] = [18, 40];
+/** With several dances, another one follows at the end of a round after this long (s) … */
+const DANCE_SWITCH_SECONDS = 16;
+/** … or in the middle of a very long one. */
+const DANCE_LONGEST_SECONDS = 75;
 
 /**
  * Reads a motion file and turns it into a clip for this avatar: VRMA directly, Mixamo FBX
@@ -66,11 +71,21 @@ export class AvatarMotionPlayer {
   private mood = 'neutral';
   /** Seconds until the next idle loop takes over (several idle loops only). */
   private idleSwitchIn = IDLE_SWITCH_SECONDS[0];
+  /** The dance the user chose (clip name); null = any, changing now and then. */
+  private danceChoice: string | null = null;
+  /** Seconds the running dance has lasted, and whether it just finished a round. */
+  private danceTime = 0;
+  private roundOver = false;
   /** Called with the clip name whenever the idle loop or a gesture starts (for test hooks). */
   onClipChange?: (kind: 'idle' | 'gesture', name: string) => void;
+  /** Called with the clip name whenever a state loop starts ('' when it ends; for test hooks). */
+  private onLoopClip?: (name: string) => void;
 
   constructor(root: THREE.Object3D, private readonly onGestureEnd?: () => void) {
     this.mixer = new THREE.AnimationMixer(root);
+    this.mixer.addEventListener('loop', (event) => {
+      if (event.action === this.loop) this.roundOver = true;
+    });
     this.mixer.addEventListener('finished', (event) => {
       if (event.action !== this.gesture) return;
       this.onGestureEnd?.();
@@ -114,10 +129,10 @@ export class AvatarMotionPlayer {
     this.loopRole = role;
     const previous = this.loop;
     const options = role ? this.clips.get(role) : undefined;
-    const pick = options?.length ? pickByMood(options.map((clip) => ({ clip, mood: clipMood(clip) })), this.mood) : undefined;
-    if (pick && previous?.getClip() === pick.clip) return true;
-    const from = this.gesture ?? previous ?? this.idle;
-    if (!pick) {
+    const chosen = role === 'dance' ? options?.find((clip) => clip.name === this.danceChoice) : undefined;
+    const clip = chosen ?? (options?.length ? this.anyOf(options) : undefined);
+    if (!clip) {
+      if (previous) this.onLoopClip?.('');
       this.loop = null;
       if (previous && !this.gesture) {
         this.idle?.reset().play();
@@ -126,13 +141,64 @@ export class AvatarMotionPlayer {
       }
       return false;
     }
-    const action = this.mixer.clipAction(pick.clip).setLoop(THREE.LoopRepeat, Infinity);
+    this.enterLoop(clip);
+    return true;
+  }
+
+  /** Reports each state loop that starts (see `onLoopClip`). */
+  watchLoops(listener: (name: string) => void) {
+    this.onLoopClip = listener;
+  }
+
+  /** The dances of this avatar, as the menu offers them. */
+  get dances(): DanceClip[] {
+    return (this.clips.get('dance') ?? []).map((clip) => ({ name: clip.name, seconds: clip.duration }));
+  }
+
+  /**
+   * The user chose a dance (`null`: any); while it dances, that one follows at once. Without `now`
+   * the choice is only noted: an old one ran out, the running dance is left alone.
+   */
+  setDance(name: string | null, now = true) {
+    this.danceChoice = name;
+    if (!now || this.loopRole !== 'dance' || !this.loop) return;
+    const chosen = this.clips.get('dance')?.find((clip) => clip.name === name);
+    if (chosen) this.enterLoop(chosen);
+    else if (name === null) this.nextDance();
+  }
+
+  /** Another dance than the running one, if there is any. */
+  private nextDance() {
+    const others = (this.clips.get('dance') ?? []).filter((clip) => clip !== this.loop?.getClip());
+    if (others.length) this.enterLoop(this.anyOf(others)!);
+  }
+
+  /** Dancing on without a choice of the user: now and then another dance, at the end of a round. */
+  private varyDance(delta: number) {
+    if (this.loopRole !== 'dance' || !this.loop || this.gesture) return;
+    this.danceTime += delta;
+    const due = (this.roundOver && this.danceTime >= DANCE_SWITCH_SECONDS) || this.danceTime >= DANCE_LONGEST_SECONDS;
+    this.roundOver = false;
+    if (due && !this.clips.get('dance')?.some((clip) => clip.name === this.danceChoice)) this.nextDance();
+  }
+
+  private anyOf(clips: THREE.AnimationClip[]): THREE.AnimationClip | undefined {
+    return pickByMood(clips.map((clip) => ({ clip, mood: clipMood(clip) })), this.mood)?.clip;
+  }
+
+  /** The loop of a state fades in over whatever played. */
+  private enterLoop(clip: THREE.AnimationClip) {
+    this.danceTime = 0;
+    this.roundOver = false;
+    if (this.loop?.getClip() === clip) return;
+    const from = this.gesture ?? this.loop ?? this.idle;
+    const action = this.mixer.clipAction(clip).setLoop(THREE.LoopRepeat, Infinity);
     action.reset().play();
     if (from && from !== action) action.crossFadeFrom(from, FADE_SECONDS, false);
     else action.fadeIn(FADE_SECONDS);
     this.loop = action;
     this.gesture = null;
-    return true;
+    this.onLoopClip?.(clip.name);
   }
 
   /** Desktop pet walking: the walk loop plays at this share of its speed (other loops always at 1). */
@@ -221,6 +287,7 @@ export class AvatarMotionPlayer {
 
   update(delta: number) {
     this.varyIdle(delta);
+    this.varyDance(delta);
     this.mixer.update(delta);
   }
 
