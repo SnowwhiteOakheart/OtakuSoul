@@ -92,6 +92,9 @@ try {
   const music = setInterval(() => void toPet('pet:music', true).catch(() => {}), 500);
   try {
     await dances((name) => /dance/i.test(name), 'Tanzt nicht zur Musik');
+    // Another dance follows by itself while the music goes on.
+    const first = await loop();
+    await browser.waitUntil(async () => /dance/i.test(await loop()) && (await loop()) !== first, { timeout: 40_000, interval: 300, timeoutMsg: 'Tanz wechselt während der Musik nicht' });
     await choose('Aufhören zu tanzen');
     await dances((name) => !/dance/i.test(name), 'Hört bei Musik nicht auf');
     await browser.pause(2500);

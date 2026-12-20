@@ -652,7 +652,7 @@ export const DesktopPet: React.FC = () => {
       lifeRef.current.settled(frame.mode);
       // The choice lasts as long as the dancing.
       setDancing(behavior.wantsDance);
-      if (!behavior.wantsDance) setDance(null);
+      if (behavior.danceOver(now)) setDance(null);
       ballTick(now);
       const headNow = headEnd();
       setHeadLine((was) => (Math.abs(was - headNow) < 0.004 ? was : headNow));
@@ -1058,6 +1058,7 @@ export const DesktopPet: React.FC = () => {
 
   const openPetGame = (game: 'rps' | 'shells') => {
     setRpsAsk(null);
+    behavior.dropDance();
     // The shell game on the ground where the figure can sit there; otherwise in the panel.
     setShellsOnFloor(behavior.setFloorGame(game === 'shells'));
     setStatusOpen(false);
@@ -1313,7 +1314,7 @@ export const DesktopPet: React.FC = () => {
     talking,
     toggleTalk: () => afterMenu(() => void emitTo('main', PET_TALK_EVENT, !talking).catch(() => {})),
     pat: () => afterMenu(() => void pat()),
-    ...(IS_GUEST_PET || !pet ? {} : { playRps: () => afterMenu(() => openPetGame('rps')), playShells: () => afterMenu(() => openPetGame('shells')), playHide: prefs.physics ? () => afterMenu(hideGame.start) : undefined }),
+    ...(IS_GUEST_PET || !pet ? {} : { playRps: () => afterMenu(() => openPetGame('rps')), playShells: () => afterMenu(() => openPetGame('shells')), playHide: prefs.physics ? () => afterMenu(() => { behavior.dropDance(); hideGame.start(); }) : undefined }),
     parts: menuContext.parts,
     hiddenParts,
     togglePart: (name) => togglePart(name),
@@ -1322,7 +1323,7 @@ export const DesktopPet: React.FC = () => {
     toggleAccessory: (id) => toggleAccessory(id),
     undress,
     // Reading in focus or beside a game it would not.
-    dances: focus ? [] : dances,
+    dances: focus || screen.fullscreen ? [] : dances,
     dancing: dancing && dances.length > 0,
     danceChoice: dance?.clip ?? null,
     startDance: (clip) => afterMenu(() => startDance(clip)),

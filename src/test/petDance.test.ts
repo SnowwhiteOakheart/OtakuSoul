@@ -120,9 +120,40 @@ describe('PetBehavior asked to dance', () => {
     expect(pet.tick(100).frame.loop).toBe('dance');
     pet.stopDance(200);
     expect(pet.tick(300).frame).toMatchObject({ loop: null, expression: 'relaxed' });
+    // A quiet passage or the gap between two songs is no new music.
     pet.setMusic(false);
+    run(pet, 400, 5000);
     pet.setMusic(true);
-    expect(pet.tick(400).frame.loop).toBe('dance');
+    expect(pet.tick(5100).frame.loop).toBeNull();
+    pet.setMusic(false);
+    run(pet, 5200, 27_000);
+    pet.setMusic(true);
+    expect(pet.tick(27_100).frame.loop).toBe('dance');
+  });
+
+  it('keeps the choice over a short pause of the music', () => {
+    const pet = new PetBehavior(0, () => 0.5);
+    pet.setIdleActions(false);
+    pet.setMusic(true);
+    run(pet, 0, 1000);
+    pet.setMusic(false);
+    run(pet, 1100, 5000);
+    expect(pet.danceOver(5000)).toBe(false);
+    run(pet, 5100, 22_000);
+    expect(pet.danceOver(22_000)).toBe(true);
+    pet.setMusic(true);
+    pet.tick(22_100);
+    pet.stopDance(22_200);
+    expect(pet.danceOver(22_200)).toBe(true);
+  });
+
+  it('leaves the dance for a ball the user throws', () => {
+    const pet = new PetBehavior(0, () => 0.5);
+    pet.dance(0, 60_000);
+    pet.tick(100);
+    expect(pet.fetch(200, [], 900, 300)).toBe(true);
+    const cues = [300, 400, 500].flatMap((now) => pet.tick(now).cues);
+    expect(cues).toContainEqual({ kind: 'walkTo', x: 900 });
   });
 
   it('does not dance while carried, and carrying it off ends the dance', () => {

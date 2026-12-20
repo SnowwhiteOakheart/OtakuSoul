@@ -180,6 +180,9 @@ const STOOD_MS = 3000;
 /** The hands in a game with the user (`setGameHands`). */
 export type GameHands = { kind: 'rps'; shape: RpsShape } | { kind: 'shuffle'; pace: number; floor?: PetHands['floor'] };
 
+/** Music that is silent for longer than this has ended (ms); the watcher reports every short pause. */
+const DANCE_PAUSE_MS = 20_000;
+
 export class PetBehavior {
   private mode: PetMode = 'idle';
   private modeUntil = 0;
@@ -204,8 +207,11 @@ export class PetBehavior {
   private beatUntil = 0;
   /** Dancing because the user asked, until then (0 = not asked). */
   private danceUntil = 0;
-  /** Told to stop: it sits this music out. */
+  /** Told to stop: it sits this music out, over the gaps between songs too (`DANCE_PAUSE_MS`). */
   private danceRefused = false;
+  /** The music (and any asked dance) was last heard then. */
+  private musicAt = Number.NEGATIVE_INFINITY;
+  private danceAt = Number.NEGATIVE_INFINITY;
   private lastGlance = Number.NEGATIVE_INFINITY;
   private physics = true;
   private grounded = true;
@@ -982,7 +988,6 @@ export class PetBehavior {
   /** Music plays on the computer: the figure looks relaxed and nods on the beats. */
   setMusic(playing: boolean) {
     this.music = playing;
-    if (!playing) this.danceRefused = false;
   }
 
   /**
@@ -1004,8 +1009,19 @@ export class PetBehavior {
   /** Enough danced, also to the music that plays now. */
   stopDance(now: number) {
     this.danceUntil = 0;
+    this.danceAt = Number.NEGATIVE_INFINITY;
     this.danceRefused = this.music;
     this.nextActionAt = Math.max(this.nextActionAt, now + this.gap());
+  }
+
+  /** The user starts something else with it: the dance they asked for is over. */
+  dropDance() {
+    this.danceUntil = 0;
+  }
+
+  /** The dancing is really over, not only a quiet passage or the gap between two songs. */
+  danceOver(now: number) {
+    return now - this.danceAt > DANCE_PAUSE_MS;
   }
 
   /** It dances, or will again once it is done talking or looking (asked, or to music). */
@@ -1431,6 +1447,7 @@ export class PetBehavior {
   /** After the ball: down to the ground (`down`), there, and back with it to where it was thrown from. */
   fetch(now: number, down: PlanStep[], ball: number, home: number): boolean {
     if (!this.playful) return false;
+    this.danceUntil = 0;
     const pace = 1.9 + this.traits.eager * 0.5;
     this.action = null;
     this.ballHome = false;
@@ -1459,7 +1476,7 @@ export class PetBehavior {
 
   /** Something with the other pet: works these steps off like a plan; false when it cannot now. */
   meet(now: number, steps: SocialStep[]): boolean {
-    if (!this.sociable) return false;
+    if (!this.sociable || this.danceUntil > 0) return false;
     this.action = null;
     this.plan = { kind: 'social', steps: [...steps], readyAt: now, until: now + PLAN_MS };
     this.socialOn = true;
@@ -1874,6 +1891,9 @@ export class PetBehavior {
     }
     if (this.recovering && now >= this.recovering.start + recoverMs(this.recovering)) this.recovering = null;
     this.finishMeal(now);
+    if (this.music) this.musicAt = now;
+    else if (now - this.musicAt > DANCE_PAUSE_MS) this.danceRefused = false;
+    if (this.wantsDance) this.danceAt = now;
     if (this.danceUntil > 0 && (now >= this.danceUntil || this.focused || this.floorGame || this.mode === 'dragged' || this.mode === 'falling')) {
       this.danceUntil = 0;
       // After a long dance it does not drop off on the spot.

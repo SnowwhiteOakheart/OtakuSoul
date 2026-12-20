@@ -175,9 +175,14 @@ fn spawn_platform_watch(app: AppHandle, label: &'static str) {
             let own = window.hwnd().map(|h| h.0 as isize).unwrap_or_default();
             #[cfg(not(windows))]
             let own = 0;
-            let screen = crate::modules::desktop_windows::with_summon(
-                crate::modules::desktop_windows::screen_state(own),
-            );
+            let mut state = crate::modules::desktop_windows::screen_state(own);
+            if crate::modules::test_window::background() {
+                // A test run goes on beside whatever the user plays: the pet neither steps back
+                // for that game nor rises above it.
+                state.fullscreen = false;
+                state.locked = false;
+            }
+            let screen = crate::modules::desktop_windows::with_summon(state);
             if screen != last_screen || repeat {
                 let _ = window.emit_to(label, "pet:screen", screen);
                 // A game that is itself "always on top" covers the pet when it comes to the
