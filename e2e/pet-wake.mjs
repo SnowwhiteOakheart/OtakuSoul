@@ -175,8 +175,12 @@ try {
   // 7. The second shortcut in the backend: refuses the first one's keys.
   const talk = await invoke('get_pet_shortcut', { key: 'talk' });
   assert.equal(talk.shortcut, 'CommandOrControl+Alt+Shift+T');
-  const refused = await invoke('set_pet_shortcut', { key: 'talk', shortcut: 'Control+Alt+Shift+KeyP' }).then(() => '', String);
-  assert.notEqual(refused, '', 'Gleiches Kürzel wie Ein-/Ausblenden abgelehnt');
+  // Caught in the page: WebKit's driver loses the text of a rejected call.
+  const refused = await browser.execute(
+    // oxlint-disable-next-line no-underscore-dangle -- Tauri IPC in a disposable profile
+    () => window.__TAURI_INTERNALS__.invoke('set_pet_shortcut', { key: 'talk', shortcut: 'Control+Alt+Shift+KeyP' }).then((taken) => `angenommen: ${taken.shortcut}`, (reason) => `abgelehnt: ${reason}`),
+  );
+  assert.match(refused, /^abgelehnt: .*backend\.pet\.shortcutSame/, 'Gleiches Kürzel wie Ein-/Ausblenden abgelehnt');
   console.log(`Pet-Weckwort: aus ohne Schalter, mit Anzeige offen, Gerede verworfen, Zuruf gesendet, Stille beendet; Kürzel (${process.platform === 'linux' ? 'echte Tasten' : 'Ereignis'}) startet, beendet und öffnet das Pet.`);
 } finally {
   await close();

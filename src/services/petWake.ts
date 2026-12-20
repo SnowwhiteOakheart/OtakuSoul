@@ -1,5 +1,6 @@
 import type { SttConfig, VoiceConfig } from '../types';
 import { translate } from '../i18n';
+import { errorMessage } from '../utils/errors';
 import { afterWakeWord } from '../utils/wakeWord';
 import { api } from './api';
 import { VoiceCapture, type VoiceCaptureResult } from './voiceCapture';
@@ -130,7 +131,7 @@ export class PetWakeListener {
         },
       });
     } catch (reason) {
-      if (run === this.run) this.fail(reason instanceof Error ? reason.message : String(reason));
+      if (run === this.run) this.fail(errorMessage(reason));
       return;
     }
     // Switched off while the microphone was opening.
@@ -149,7 +150,7 @@ export class PetWakeListener {
       } catch (reason) {
         if (run !== this.run) return;
         this.fails += 1;
-        if (this.fails >= MAX_FAILS) return this.fail(reason instanceof Error ? reason.message : String(reason));
+        if (this.fails >= MAX_FAILS) return this.fail(errorMessage(reason));
       }
       if (run !== this.run) return;
       const request = afterWakeWord(text, this.hooks.words());

@@ -3,6 +3,7 @@ import { api } from './api';
 import { streamingTts } from './streamingTts';
 import { BARGE_IN_DEFAULTS, VoiceCapture, type VoiceCaptureResult } from './voiceCapture';
 import { translate } from '../i18n';
+import { errorMessage } from '../utils/errors';
 import { WAKE_WINDOW_MS } from '../utils/wakeWord';
 
 /** Silence that ends a turn in a spoken conversation (ms), at most. */
@@ -87,7 +88,7 @@ export class PetConversation {
   private fail(reason: unknown) {
     this.active = false;
     void this.capture.cancel().catch(() => undefined);
-    this.tell('error', reason instanceof Error ? reason.message : String(reason));
+    this.tell('error', errorMessage(reason));
   }
 
   /** Listens for the next turn; `along` = while she answers, only to notice being talked over. */

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import type React from 'react';
 import { useTranslation } from '../../i18n';
 import { api } from '../../services/api';
+import { errorMessage } from '../../utils/errors';
 import { acceleratorFromKey, formatAccelerator, type PetShortcut, type PetShortcutKey } from '../../services/desktopPet';
 
 interface PetShortcutPickerProps {
@@ -39,7 +40,7 @@ export const PetShortcutPicker: React.FC<PetShortcutPickerProps> = ({ shortcutKe
     api
       .setPetShortcut(shortcutKey, wanted)
       .then(setShortcut)
-      .catch((reason: unknown) => setError(String(reason)));
+      .catch((reason: unknown) => setError(errorMessage(reason)));
   };
 
   useEffect(() => {
