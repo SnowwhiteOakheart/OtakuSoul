@@ -207,6 +207,24 @@ try {
   await browser.switchToWindow(main);
   await browser.$(`${wear}[data-accessory-wear="off"]`).waitForExist({ timeout: 5000, timeoutMsg: 'Hub merkt das Ablegen am Pet nicht' });
 
+  // The crown in the ring opens the settings card, accessories on top: on and off there.
+  await browser.switchToWindow(petWindow);
+  const cardHat = (on) => `[data-pet-accessory="witch-hat"][aria-pressed="${on}"]`;
+  for (let attempt = 1; attempt <= 4 && !(await browser.$(cardHat(false)).isExisting()); attempt += 1) {
+    await openFigure();
+    await browser.pause(600);
+    const clicked = await ring('Zubehör');
+    await browser.pause(800);
+    if (clicked) assert.ok(await browser.$(cardHat(false)).isExisting(), '„Zubehör“ im Ring öffnet die Karte nicht');
+    else console.log(`Ring vor „Zubehör“ geschlossen (Versuch ${attempt})`);
+  }
+  await jsClick(await browser.$(cardHat(false)));
+  await browser.waitUntil(() => petWears('witch-hat'), { timeout: 10_000, timeoutMsg: 'Karte am Pet setzt den Hexenhut nicht auf' });
+  await browser.saveScreenshot(path.join(screenshotDir, '146-pet-card-accessories.png'));
+  await jsClick(await browser.$(cardHat(true)));
+  await browser.waitUntil(() => petWears(''), { timeout: 10_000, timeoutMsg: 'Karte am Pet nimmt den Hexenhut nicht ab' });
+  await browser.switchToWindow(main);
+
   // Deleted in the hub: off the pet at once.
   await clickWhenThere(wear);
   await browser.switchToWindow(petWindow);

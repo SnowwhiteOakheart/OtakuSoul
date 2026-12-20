@@ -1,5 +1,6 @@
 import { Check, Crown, Download, Loader2, Trash2, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
+import { APP_DEFAULT_COMPANION_NAME } from '../../constants/branding';
 import { petModels } from '../../hooks/useDesktopPetBridge';
 import { api } from '../../services/api';
 import { translate, useTranslation } from '../../i18n';
@@ -21,7 +22,7 @@ export const AccessoryShelf = () => {
   const store = useStoreFields('activeCharacter', 'scannedVrms', 'activeVrmPath');
   // Only 3D figures wear accessories ('' for any other).
   const { modelPath } = petModels(store);
-  const figure = store.activeCharacter?.card.data.name ?? '';
+  const figure = store.activeCharacter?.card.data.name || APP_DEFAULT_COMPANION_NAME;
   const [, setWornVersion] = useState(0);
   useEffect(() => onWornAccessoriesChange(() => setWornVersion((version) => version + 1)), []);
   const worn = modelPath ? loadWornAccessories(modelPath) : [];
