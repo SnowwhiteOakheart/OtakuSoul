@@ -27,6 +27,8 @@ interface PetBubbleProps {
    */
   width: number;
   title: string;
+  /** Over a card or a game (an alarm). */
+  front?: boolean;
   onClick: () => void;
 }
 
@@ -36,7 +38,7 @@ interface PetBubbleProps {
  * above the head allows; longer sentences scroll by themselves (or by wheel). A figure that fills
  * the window (zoomed in) leaves no room: then the bubble sits at the top as before.
  */
-export function PetBubble({ text, ms, side, room, width, title, onClick }: PetBubbleProps) {
+export function PetBubble({ text, ms, side, room, width, title, front, onClick }: PetBubbleProps) {
   const scrollRef = useRef<HTMLSpanElement>(null);
 
   useEffect(() => {
@@ -79,7 +81,7 @@ export function PetBubble({ text, ms, side, room, width, title, onClick }: PetBu
       data-pet-bubble-above-head={aboveHead}
       aria-live="polite"
       title={title}
-      className={`absolute ${aboveHead ? '' : 'top-2'} rounded-2xl bg-app/95 border border-accent-500/40 px-3 py-2 text-left text-xs text-slate-100 shadow-lg`}
+      className={`absolute ${front ? 'z-40 ' : ''}${aboveHead ? '' : 'top-2'} rounded-2xl bg-app/95 border border-accent-500/40 px-3 py-2 text-left text-xs text-slate-100 shadow-lg`}
       style={{
         left: `calc(50% - ${boxWidth / 2}px + ${lean}px)`,
         width: boxWidth,

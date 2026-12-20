@@ -213,9 +213,9 @@ zugänglicher oder verlässlicher, und was stärkt den Kern (Pet, Gedächtnis, P
     ist offen.
   - *Nicht nutzen:* HY-Motion 1.0 (Lizenz schließt die EU aus), Bandai-Namco-Datensatz (nur nicht kommerziell),
     VRoid-Bewegungspaket (keine Weitergabe als Datei). Shapeweld (30 VRMA, 6 Tänze) nur nach Rückfrage zu Weitergabe und Herkunft.
-- [ ] **P5 · Wecker.** Bisher 5/15/25/45 Minuten und Pomodoro, jeweils nur einer. Dazu: freie Dauer, Uhrzeit (auch
-  täglich), eigener Text, mehrere gleichzeitig (`petTimer.ts`). Verhältnis zu den Vorhaben der Figur
-  (`memory/intentions.rs`) klären, damit es nicht zwei Arten von Erinnerungen gibt. Baut auf P1 auf.
+- [ ] **P5 · Wecker.** Gebaut (`petAlarms.ts`, `PetAlarmCard.tsx`): freie Dauer, Uhrzeit, täglich, eigener Text, mehrere
+  gleichzeitig, Benachrichtigung bei geschlossenem Pet. Getrennt von den Vorhaben der Figur (`memory/intentions.rs`):
+  Wecker klingeln, Vorhaben weiß die Figur. Offen: im Alltag ausprobieren; ob das Pet auch bei Vorhaben mit Uhrzeit läuten soll.
 - [ ] **P6 · Weckwort und Sprechkürzel am Pet.** Das Gespräch startet nur über das Menü. Weckwort aus dem Sprachanruf
   (`utils/wakeWord.ts`) in `petConversation.ts` nutzen und ein zweites globales Kürzel zum Sprechen. Weckwort nur auf
   Wunsch, mit lokaler Spracherkennung und sichtbarer Mikrofonanzeige.

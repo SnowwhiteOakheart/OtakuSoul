@@ -43,12 +43,14 @@ import {
   type PetTalkUpdate,
   type PetState,
 } from '../services/desktopPet';
+import { alarmWords, takeStoredDue } from '../components/companion/petAlarms';
 import { bubbleText } from '../components/companion/petBehavior';
 import { gameLine } from '../components/companion/pet/gameLines';
 import { loadAsked, pickRecall, saveAsked } from '../components/companion/pet/petRecall';
 import { memoryIdFor } from '../utils/groupChat';
 import { watchNewReplies } from './replyWatcher';
 import { translate } from '../i18n';
+import { notify } from '../services/notifications';
 import { isNightHour, NIGHT_VOLUME } from '../utils/dayTime';
 import { errorMessage } from '../utils/errors';
 import { llmTarget } from '../store/helpers';
@@ -122,6 +124,10 @@ export async function talkToPet(text: string, options: { speak?: boolean; stale?
 
 /** Voice frames to the pet at most this often (mouth shapes are smoothed there). */
 export const AUDIO_FRAME_MS = 33;
+
+/** With the pet closed the main window rings; a pet that is just opening does it itself (ms). */
+const ALARM_START_GRACE_MS = 20_000;
+const ALARM_LATE_MS = 5000;
 
 type StoreState = ReturnType<typeof useAppStore.getState>;
 
@@ -398,6 +404,14 @@ export function useDesktopPetBridge(enabled = true) {
       }),
     ];
 
+    const startedAt = Date.now();
+    const alarmTimer = window.setInterval(() => {
+      const now = Date.now();
+      if (open || now - startedAt < ALARM_START_GRACE_MS) return;
+      const due = takeStoredDue(now - ALARM_LATE_MS);
+      if (due) void notify(translate('pet.alarmYours'), alarmWords(due, now, translate, useAppStore.getState().appLanguage));
+    }, 5000);
+
     // Open at start only when the user switched "open at start" on; after the settings, so the
     // right model is known.
     let reopened = false;
@@ -418,6 +432,7 @@ export function useDesktopPetBridge(enabled = true) {
 
     return () => {
       isSubscribed = false;
+      window.clearInterval(alarmTimer);
       unsubscribeStore();
       stopReplies();
       stopReopen();

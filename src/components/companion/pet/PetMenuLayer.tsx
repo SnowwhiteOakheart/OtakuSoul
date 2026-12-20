@@ -4,6 +4,7 @@ import type { TranslationKey } from '../../../i18n';
 import { within } from './petConstants';
 import { buildPetMenu, type PetMenuArgs, type PetMenuItem } from './petMenuModel';
 import { PetRadialMenu } from './PetRadialMenu';
+import { PetAlarmCard, type PetAlarmCardProps } from './PetAlarmCard';
 import { PetSettingsCard } from './PetSettingsCard';
 import { openArc, radialRings, type VisibleBox } from './radialLayout';
 
@@ -52,19 +53,21 @@ export async function spreadWindow(target: number): Promise<Omit<MenuSpread, 'ba
   return { width: target, height, visible };
 }
 
-/** The ring or the settings card over the widened window (geometry from its size and the screen). */
+/** The ring or one of its cards over the widened window (geometry from its size and the screen). */
 export function PetMenuLayer({
   overlay,
   spread,
   args,
+  alarmCard,
   t,
   onRun,
   onBack,
   onClose,
 }: {
-  overlay: 'radial' | 'settings';
+  overlay: 'radial' | 'settings' | 'alarms';
   spread: MenuSpread;
   args: PetMenuArgs;
+  alarmCard: PetAlarmCardProps;
   t: (key: TranslationKey, vars?: Record<string, string | number>) => string;
   onRun: (item: PetMenuItem) => void;
   onBack: () => void;
@@ -73,12 +76,13 @@ export function PetMenuLayer({
   const model = buildPetMenu(args);
   const rings = useMemo(() => radialRings(spread.height, spread.width / 2), [spread.height, spread.width]);
   const arc = useMemo(() => (rings ? openArc(rings, spread.visible) : null), [rings, spread.visible]);
-  if (overlay === 'settings') {
+  if (overlay !== 'radial') {
     // Centred on the figure, kept on the visible part of the window.
     const width = Math.min(SETTINGS_CARD_MAX, spread.width - 16);
     const low = Math.max(8, spread.visible.left + 8);
     const high = Math.max(low, Math.min(spread.width - width - 8, spread.visible.right - width - 8));
     const left = Math.min(high, Math.max(low, (spread.width - width) / 2));
+    if (overlay === 'alarms') return <PetAlarmCard {...alarmCard} left={left} width={width} t={t} onBack={onBack} onClose={onClose} />;
     return <PetSettingsCard model={model} left={left} width={width} t={t} onBack={onBack} onClose={onClose} />;
   }
   if (!rings || !arc) return null;

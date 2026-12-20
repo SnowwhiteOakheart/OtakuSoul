@@ -413,10 +413,11 @@ export const DesktopPet: React.FC = () => {
     if (!IS_GUEST_PET) void emitTo('main', PET_GAME_LINE_EVENT, text).catch(() => {});
   }, []);
 
-  /** A fixed line whose bubble is already up, out loud; not in focus or over a game. */
+  /** A fixed line whose bubble is already up, out loud; a touch not in focus or over a game. */
   const speakLine = useCallback(
     (text: string, kind: PetLine['kind']) => {
-      if (IS_GUEST_PET || behavior.quiet || !prefsRef.current.speakRemarks) return;
+      // What the user set themselves is said in focus and during a game too.
+      if (IS_GUEST_PET || (behavior.quiet && kind !== 'timer') || !prefsRef.current.speakRemarks) return;
       void emitTo('main', PET_LINE_EVENT, { text, kind } satisfies PetLine).catch(() => {});
     },
     [behavior],
@@ -429,7 +430,7 @@ export const DesktopPet: React.FC = () => {
     setGesture({ role, id: localGestureId.current });
   }, []);
 
-  const { overlay, spread, overlayRef, spreadRef, isClosing, closeMenu, resizePet, openRadial, openSettings, backToRing } =
+  const { overlay, spread, overlayRef, spreadRef, isClosing, closeMenu, resizePet, openRadial, openCard, backToRing } =
     usePetMenuWindow({ behavior, holdWindow, resizeTo, syncWindow, awayRef, away });
   /** The left button's last state, to see a new click outside the menu. */
   const lastButton = useRef<boolean | null>(null);
@@ -512,9 +513,21 @@ export const DesktopPet: React.FC = () => {
     lifeRef.current = life;
   });
   const { soundFrame, playSound } = usePetSounds(behavior, prefsRef);
-  const { alarm, startAlarm, stopAlarm } = usePetAlarm({ behavior, say, speak: speakTimer, playSound, awayRef, lifeRef, tRef });
+  /** Its bubble could not be seen now (menu open, hiding): an alarm waits for that. */
+  const alarmHeldRef = useRef(false);
+  const { pomodoro, alarms, rung, runPomodoro, stopPomodoro, setAlarm, removeAlarm } = usePetAlarm({
+    behavior,
+    say,
+    speak: speakTimer,
+    playSound,
+    awayRef,
+    heldRef: alarmHeldRef,
+    lifeRef,
+    tRef,
+    language: currentLanguage,
+  });
   // Focus mode: in a pomodoro's work phase it sits down with a book and keeps quiet.
-  const focus = !IS_GUEST_PET && prefs.focusMode && alarm?.phase === 'work';
+  const focus = !IS_GUEST_PET && prefs.focusMode && pomodoro?.phase === 'work';
   useEffect(() => {
     behavior.setFocus(focus, performance.now());
   }, [behavior, focus]);
@@ -1041,6 +1054,9 @@ export const DesktopPet: React.FC = () => {
   const spoken = useMemo(() => splitSmileys(bubble?.text ?? ''), [bubble]);
   const shownBubble = thinking && prefs.chatBubbles ? '…' : spoken.text || null;
 
+  /** An alarm's words show over a card or a game. */
+  const ringing = !!bubble && bubble.text === rung;
+
   const openBubbleChat = () => {
     const chat = bubble?.chat;
     if (!chat) return;
@@ -1177,7 +1193,7 @@ export const DesktopPet: React.FC = () => {
 
   /** A ring entry: "More" and the accessories turn the ring into the card; anything else closes the ring first. */
   const runMenuItem = (item: PetMenuItem) => {
-    if (item.id === 'more' || item.id === 'accessories' || item.id === 'dance-more') item.action?.();
+    if (item.id === 'more' || item.id === 'accessories' || item.id === 'dance-more' || item.id === 'alarms') item.action?.();
     else void closeMenu().then(() => item.action?.());
   };
 
@@ -1206,6 +1222,9 @@ export const DesktopPet: React.FC = () => {
     away,
     t,
   });
+  useEffect(() => {
+    alarmHeldRef.current = overlay !== null || hideGame.vanished;
+  }, [overlay, hideGame.vanished]);
 
   const { onPointerDown, onPointerMove, onPointerUp } = usePetPointer({
     behavior,
@@ -1342,9 +1361,13 @@ export const DesktopPet: React.FC = () => {
     toggleBall: () => afterMenu(() => toggleBall(!ballOut)),
     startFeeding: (food) => afterMenu(() => startFeeding(food)),
     stopFeeding: () => afterMenu(stopFeeding),
-    timer: alarm,
-    startAlarm: (kind, minutes) => afterMenu(() => startAlarm(kind, minutes)),
-    stopAlarm: () => afterMenu(stopAlarm),
+    timer: pomodoro,
+    alarms,
+    language: currentLanguage,
+    startTimer: (minutes) => afterMenu(() => setAlarm({ minutes }, '')),
+    startPomodoro: () => afterMenu(runPomodoro),
+    stopPomodoro: () => afterMenu(stopPomodoro),
+    openAlarms: () => void openCard('alarms'),
     motionPack: menuContext.motionPack,
     loadMotionPack: (pack) => afterMenu(() => void loadMotionPack(pack)),
     lastApp: menuContext.lastApp,
@@ -1354,7 +1377,7 @@ export const DesktopPet: React.FC = () => {
     lookTargets: menuContext.lookTargets,
     look: (target) => afterMenu(() => void look(target)),
     readClipboard: () => afterMenu(() => void readClipboard()),
-    openSettings: () => void openSettings(),
+    openSettings: () => void openCard('settings'),
     openApp: () => afterMenu(() => void api.showMainWindow().catch(() => {})),
     hide: () =>
       afterMenu(() => {
@@ -1434,9 +1457,10 @@ export const DesktopPet: React.FC = () => {
       <PetFootprints prints={prints} feetShare={1 - PET_FEET_SHARE - framing.lift} />
       <PetFoodLayer meal={hang ? null : meal} feedView={feedView} />
 
-      {shownBubble && !statusOpen && !composeOpen && !petGame && !rpsAsk && !overlay && (
+      {shownBubble && (ringing || (!statusOpen && !composeOpen && !petGame && !rpsAsk)) && !overlay && (
         <PetBubble
           text={shownBubble}
+          front={ringing}
           ms={bubble && shownBubble === spoken.text ? bubble.ms : 0}
           side={bubbleSideNow}
           width={petWindowSize(winHeight).width}
@@ -1542,6 +1566,7 @@ export const DesktopPet: React.FC = () => {
           overlay={overlay}
           spread={spread}
           args={menuArgs}
+          alarmCard={{ alarms, pomodoro, language: currentLanguage, onSet: setAlarm, onRemove: removeAlarm, onStopPomodoro: stopPomodoro }}
           t={t}
           onRun={runMenuItem}
           onBack={backToRing}

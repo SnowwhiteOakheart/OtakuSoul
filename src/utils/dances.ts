@@ -53,6 +53,8 @@ export interface DanceCall {
   dancing: boolean;
   asked: boolean;
   beat: DanceBeat | null;
+  /** Told to stop although the music plays: the guest stops too. */
+  still?: boolean;
 }
 
 /** The guest dances on this long after the pet's last word about it (ms). */
@@ -63,6 +65,7 @@ interface DancingPet {
   dance: (now: number, ms: number) => boolean;
   keepDancing: (now: number, ms: number) => void;
   dropDance: () => void;
+  stopDance: (now: number) => void;
   readonly danceAsked: boolean;
 }
 
@@ -71,9 +74,15 @@ export class DanceFollower {
   private heardAt = Number.NEGATIVE_INFINITY;
   private joined = false;
   private satOut = false;
+  private still = false;
 
   hear(now: number, call: DanceCall, pet: DancingPet, dancer: Dancer | null) {
     this.heardAt = now;
+    if (call.still && !this.still) {
+      pet.stopDance(now);
+      this.joined = false;
+    }
+    this.still = !!call.still;
     // The pet may only be talking in between: the guest dances on until it is back.
     if (call.beat || !call.dancing) dancer?.follow(call.beat);
     if (!call.asked) {

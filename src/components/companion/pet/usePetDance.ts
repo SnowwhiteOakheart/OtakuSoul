@@ -35,7 +35,7 @@ export function usePetDance({ behavior, prefsRef, awayRef, dancerRef }: UsePetDa
         show();
         if (!prefsRef.current.company) return;
         const dancing = behavior.wantsDance && !awayRef.current;
-        const call: DanceCall = { dancing, asked: dancing && behavior.danceAsked, beat: (dancing && dancerRef.current?.beat()) || null };
+        const call: DanceCall = { dancing, asked: dancing && behavior.danceAsked, beat: (dancing && dancerRef.current?.beat()) || null, still: behavior.sitsOut };
         void emitTo(GUEST_LABEL, PET_DANCE_EVENT, call).catch(() => {});
       }, CALL_MS);
       return () => window.clearInterval(timer);

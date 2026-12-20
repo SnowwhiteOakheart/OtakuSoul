@@ -1024,6 +1024,11 @@ export class PetBehavior {
     return this.danceUntil > 0;
   }
 
+  /** Told to stop while the music goes on. */
+  get sitsOut() {
+    return this.danceRefused && this.music;
+  }
+
   /** The user starts something else with it: the dance they asked for is over. */
   dropDance() {
     this.danceUntil = 0;

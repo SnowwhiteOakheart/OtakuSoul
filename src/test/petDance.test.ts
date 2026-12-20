@@ -174,6 +174,13 @@ describe('two figures dancing together', () => {
     expect(run(still, 500)).not.toBe('dance');
     expect(run(asked, 1000)).toBe('dance');
     expect(run(still, 500)).not.toBe('dance');
+    // Told to stop while music plays: the guest, who hears it too, stops as well, until the next dance.
+    guest.setMusic(true);
+    expect(run(still, 1000)).toBe('dance');
+    expect(run({ ...still, still: true }, 2000)).not.toBe('dance');
+    expect(run(asked, 1000)).toBe('dance');
+    guest.setMusic(false);
+    expect(run(still, 1000)).not.toBe('dance');
     // The pet is gone in the middle of it: the guest ends its dance by itself.
     expect(run(asked, 1000)).toBe('dance');
     guest.tick(now + 2000);

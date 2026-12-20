@@ -2,6 +2,7 @@ import type React from 'react';
 import { emitTo } from '@tauri-apps/api/event';
 import {
   Activity,
+  AlarmClock,
   AppWindow,
   Camera,
   Clipboard,
@@ -37,6 +38,7 @@ import {
 import type { MotionPackItem } from '../../../types/generated/MotionPackItem';
 import type { TranslationKey } from '../../../i18n';
 import { danceLabel, type DanceClip } from '../../../utils/dances';
+import { whenLabel, type PetAlarm } from '../petAlarms';
 import { LIVELINESS } from './petTemperament';
 import { PET_FOODS, type PetFood } from '../petFood';
 import type { PetLookTarget } from './usePetLook';
@@ -173,9 +175,17 @@ export interface PetMenuArgs {
   favoriteFood?: PetFood['id'] | null;
   startFeeding: (food: PetFood) => void;
   stopFeeding: () => void;
+  /** The running pomodoro. */
   timer: PetTimerState | null;
-  startAlarm: (kind: 'timer' | 'pomodoro', minutes?: number) => void;
-  stopAlarm: () => void;
+  /** The user's alarms, the next one first. */
+  alarms: PetAlarm[];
+  /** The app's language (times of day). */
+  language: string;
+  startTimer: (minutes: number) => void;
+  startPomodoro: () => void;
+  stopPomodoro: () => void;
+  /** Opens the alarm card, from the ring and from the native menu. */
+  openAlarms: () => void;
   /** Offered when the 3D figure lacks walking or sitting motions. */
   motionPack: MotionPackItem | null;
   loadMotionPack: (pack: MotionPackItem) => void;
@@ -215,6 +225,12 @@ const SIZES: { key: PetSize; label: TranslationKey; glyph: string }[] = [
 
 /** The pet's on/off switches. */
 type PetSwitch = { [K in keyof PetPrefs]: PetPrefs[K] extends boolean ? K : never }[keyof PetPrefs];
+
+/** Time left for the ring's badge: minutes, from 100 on whole hours. */
+const shortLeft = (ms: number) => {
+  const minutes = Math.max(1, Math.ceil(ms / 60_000));
+  return minutes < 100 ? String(minutes) : `${Math.round(minutes / 60)}h`;
+};
 
 /** Builds the pet's whole menu once; the ring, the settings card and the native menu all show it. */
 export function buildPetMenu(a: PetMenuArgs): PetMenuModel {
@@ -268,6 +284,7 @@ export function buildPetMenu(a: PetMenuArgs): PetMenuModel {
             },
           ];
 
+  const nextEnd = Math.min(a.timer?.endsAt ?? Infinity, a.alarms[0]?.at ?? Infinity);
   const actions: PetMenuItem[] = [
     { id: 'compose', label: t('pet.compose'), icon: MessageCircle, action: a.openCompose },
     { id: 'talk', label: t(a.talking ? 'pet.talkStop' : 'pet.talk'), icon: Mic, checked: a.talking, action: a.toggleTalk },
@@ -307,18 +324,21 @@ export function buildPetMenu(a: PetMenuArgs): PetMenuModel {
             phase: t(`pet.timerPhase.${a.timer.phase}` as TranslationKey),
             minutes: minutesLeft(a.timer, Date.now()),
           })
-        : t('pet.timer'),
+        : a.alarms[0]
+          ? t('pet.alarmNext', { when: whenLabel(a.alarms[0].at, Date.now(), a.language) })
+          : t('pet.timer'),
       icon: Timer,
-      badge: a.timer ? String(minutesLeft(a.timer, Date.now())) : undefined,
+      badge: nextEnd === Infinity ? undefined : shortLeft(nextEnd - Date.now()),
       children: [
         ...TIMER_PRESETS_MIN.map((minutes) => ({
           id: `timer-${minutes}`,
           label: t('pet.timerMinutes', { minutes }),
           glyph: String(minutes),
-          action: () => a.startAlarm('timer', minutes),
+          action: () => a.startTimer(minutes),
         })),
-        { id: 'pomodoro', label: t('pet.pomodoro'), icon: Repeat, action: () => a.startAlarm('pomodoro') },
-        ...(a.timer ? [{ id: 'timer-stop', label: t('pet.timerStop'), icon: X, action: a.stopAlarm }] : []),
+        { id: 'pomodoro', label: t('pet.pomodoro'), icon: Repeat, action: a.startPomodoro },
+        ...(a.timer ? [{ id: 'timer-stop', label: t('pet.timerStop'), icon: X, action: a.stopPomodoro }] : []),
+        { id: 'alarms', label: t('pet.alarmNew'), icon: AlarmClock, action: a.openAlarms },
       ],
     },
     {

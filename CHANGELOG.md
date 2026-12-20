@@ -11,6 +11,7 @@
 - Ist ein Gast-Pet da, tanzen beide denselben Tanz im Takt, auf Wunsch und zur Musik. Der Gast setzt über sein eigenes Menü aus.
 - Neues Bewegungspaket „Dance Moves“ im Hub: Macarena, Twist, Cabbage Patch, Egyptian Walk, Charleston, Ententanz, indischer Tanz und Salsa nach echten Bewegungsaufnahmen (Hub → „Avatare“ → Bewegungspakete).
 - OtakuSoul kann mit Windows starten (Einstellungen → Allgemein → „Mit Windows starten“, ab Werk aus). Es bleibt dann im Tray, ohne ein Fenster zu öffnen, und das Desktop-Pet erscheint, wenn bei ihm „Beim Start öffnen“ an ist. Auch der Task-Manager kann den Eintrag abschalten, und beim Deinstallieren verschwindet er.
+- Wecker am Desktop-Pet: in einer beliebigen Zeit, zu einer Uhrzeit oder täglich, mit eigenem Text und mehrere gleichzeitig (Rechtsklick → „Timer & Wecker“ → „Wecker stellen …“). Die Figur sagt Deinen Text mit ihrer Stimme. Ist das Pet zu, bekommst Du eine Benachrichtigung.
 - Am Ende von Timer und Pomodoro-Phasen läutet das Pet mit einer kleinen Glocke und sagt Bescheid. Die Glocke folgt dem Regler „Geräusche“, die Stimme dem Schalter für gesprochene Sprüche.
 
 ### Geändert

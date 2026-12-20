@@ -15,7 +15,7 @@ interface UsePetMenuWindowArgs {
   away: boolean;
 }
 
-export type PetOverlay = 'radial' | 'settings';
+export type PetOverlay = 'radial' | 'settings' | 'alarms';
 
 export interface PetMenuWindow {
   overlay: PetOverlay | null;
@@ -31,9 +31,9 @@ export interface PetMenuWindow {
   resizePet: (height: number) => Promise<void>;
   /** Opens the ring; `prepare` runs before the window widens, `fallback` (the native menu) where it has no room. */
   openRadial: (prepare: () => Promise<unknown>, fallback: () => void) => Promise<void>;
-  /** "More" in the ring: the settings card, with the window wide enough for it. */
-  openSettings: () => Promise<void>;
-  /** From the settings card back to the ring. */
+  /** A card from the ring ("More", the alarms) or from the native menu, with the window wide enough for it. */
+  openCard: (card: 'settings' | 'alarms') => Promise<void>;
+  /** From a card back to the ring (opened from the native menu: closes it). */
   backToRing: () => void;
 }
 
@@ -49,6 +49,8 @@ export function usePetMenuWindow({ behavior, holdWindow, resizeTo, syncWindow, a
   /** Opening and closing run one after the other (each moves the window). */
   const menuQueue = useRef<Promise<unknown>>(Promise.resolve());
   const menuClosing = useRef(false);
+  /** The open card came from the native menu: there may be no room for the ring. */
+  const withoutRing = useRef(false);
   /** A resize asked for while the menu holds the window; done after it closes. */
   const pendingHeight = useRef<number | null>(null);
   const queueMenu = useCallback(<T,>(job: () => Promise<T>): Promise<T> => {
@@ -141,26 +143,41 @@ export function usePetMenuWindow({ behavior, holdWindow, resizeTo, syncWindow, a
     [awayRef, behavior, closeMenu, holdWindow, queueMenu],
   );
 
-  const openSettings = useCallback(
-    () =>
+  const openCard = useCallback(
+    (card: 'settings' | 'alarms') =>
       queueMenu(async () => {
-        const held = spreadRef.current;
-        if (!held || menuClosing.current) return;
-        overlayRef.current = 'settings';
-        setOverlay('settings');
+        if (menuClosing.current || awayRef.current) return;
+        let held = spreadRef.current;
+        withoutRing.current = !held;
+        if (!held) {
+          // From the native menu: the window is still the pet's own.
+          const { innerWidth: width, innerHeight: height } = window;
+          held = { baseWidth: width, width, height, visible: { left: 0, top: 0, right: width, bottom: height } };
+          spreadRef.current = held;
+          setSpread(held);
+          holdWindow(true);
+          behavior.attend(performance.now());
+          void getCurrentWindow().setFocus().catch(() => {});
+        }
+        overlayRef.current = card;
+        setOverlay(card);
         if (held.width >= SETTINGS_WIDTH) return;
         const placed = { baseWidth: held.baseWidth, ...(await spreadWindow(SETTINGS_WIDTH).catch(() => held)) };
         if (spreadRef.current !== held) return;
         spreadRef.current = placed;
         setSpread(placed);
       }),
-    [queueMenu],
+    [awayRef, behavior, holdWindow, queueMenu],
   );
 
   const backToRing = useCallback(() => {
+    if (withoutRing.current) {
+      void closeMenu();
+      return;
+    }
     overlayRef.current = 'radial';
     setOverlay('radial');
-  }, []);
+  }, [closeMenu]);
 
   const isClosing = useCallback(() => menuClosing.current, []);
 
@@ -176,5 +193,5 @@ export function usePetMenuWindow({ behavior, holdWindow, resizeTo, syncWindow, a
     return () => void stop.then((unlisten) => unlisten());
   }, [closeMenu]);
 
-  return { overlay, spread, overlayRef, spreadRef, isClosing, closeMenu, resizePet, openRadial, openSettings, backToRing };
+  return { overlay, spread, overlayRef, spreadRef, isClosing, closeMenu, resizePet, openRadial, openCard, backToRing };
 }

@@ -167,8 +167,12 @@ describe('pet menu model', () => {
     startFeeding: vi.fn(),
     stopFeeding: vi.fn(),
     timer: null,
-    startAlarm: vi.fn(),
-    stopAlarm: vi.fn(),
+    alarms: [],
+    language: 'de',
+    startTimer: vi.fn(),
+    startPomodoro: vi.fn(),
+    stopPomodoro: vi.fn(),
+    openAlarms: vi.fn(),
     motionPack: null,
     loadMotionPack: vi.fn(),
     lastApp: 'editor.exe',
@@ -244,6 +248,19 @@ describe('pet menu model', () => {
     const many = buildPetMenu({ ...args(), dances: named(20) });
     expect(many.dances).toHaveLength(20);
     expect(many.actions.find((item) => item.id === 'dance')!.children!.at(-1)!.id).toBe('dance-more');
+  });
+
+  it('shows the next alarm or pomodoro phase at the timer', () => {
+    const timer = (look: Partial<PetMenuArgs>) => buildPetMenu({ ...args(), ...look }).actions.find((item) => item.id === 'timer')!;
+    const alarm = (minutes: number) => ({ id: 'a', at: Date.now() + minutes * 60_000 - 500, clock: null, daily: false, text: '' });
+    expect(timer({})).toMatchObject({ label: 'pet.timer', badge: undefined });
+    expect(timer({ alarms: [alarm(12)] })).toMatchObject({ label: 'pet.alarmNext', badge: '12' });
+    expect(timer({ alarms: [alarm(600)] }).badge).toBe('10h');
+    const work = { phase: 'work' as const, endsAt: Date.now() + 5 * 60_000 - 500 };
+    expect(timer({ alarms: [alarm(12)], timer: work })).toMatchObject({ label: 'pet.timerRunning', badge: '5' });
+    const ids = (look: Partial<PetMenuArgs>) => timer(look).children!.map((item) => item.id).slice(4);
+    expect(ids({})).toEqual(['pomodoro', 'alarms']);
+    expect(ids({ timer: work })).toEqual(['pomodoro', 'timer-stop', 'alarms']);
   });
 
   it('switches through the shared setter', () => {

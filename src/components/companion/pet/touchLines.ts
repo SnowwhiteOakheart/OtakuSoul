@@ -15,7 +15,6 @@ const TOUCH: Record<TouchReaction, { keys: TranslationKey[]; mood: string }> = {
   woken: { keys: ['pet.wokenTouch1', 'pet.wokenTouch2'], mood: 'relaxed' },
 };
 const TIMER: Record<TimerPhase, TranslationKey> = {
-  timer: 'pet.timerDone',
   work: 'pet.pomodoroBreak',
   break: 'pet.pomodoroWork',
 };
@@ -39,7 +38,11 @@ export function touchLine(took: TouchReaction, t: Translate, pick = Math.random(
 /** What it says when this phase of the timer has ended. */
 export const timerLine = (finished: TimerPhase, t: Translate) => line(t(TIMER[finished]), 'happy');
 
+/** What it says when one of the user's alarms rings. */
+export const alarmLine = (text: string) => line(text, 'happy');
+
 export const allFixedLines = (t: Translate): FixedLine[] => [
   ...Object.values(TOUCH).flatMap(({ keys, mood }) => keys.map((key) => line(t(key), mood))),
   ...(Object.keys(TIMER) as TimerPhase[]).map((phase) => timerLine(phase, t)),
+  alarmLine(t('pet.timerDone')),
 ];
