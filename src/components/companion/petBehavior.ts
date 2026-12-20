@@ -1014,6 +1014,16 @@ export class PetBehavior {
     this.nextActionAt = Math.max(this.nextActionAt, now + this.gap());
   }
 
+  /** Dancing along with the other pet: goes on until then (only while it still does). */
+  keepDancing(now: number, ms: number) {
+    if (this.danceUntil > 0) this.danceUntil = now + ms;
+  }
+
+  /** It dances because it was asked to (not only to music). */
+  get danceAsked() {
+    return this.danceUntil > 0;
+  }
+
   /** The user starts something else with it: the dance they asked for is over. */
   dropDance() {
     this.danceUntil = 0;

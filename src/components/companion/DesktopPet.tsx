@@ -41,7 +41,7 @@ import {
   type TouchReaction,
 } from './petBehavior';
 import type { GestureRequest, LoopRole } from '../../utils/avatarGestures';
-import { danceMs, type DanceClip, type DanceRequest } from '../../utils/dances';
+import { danceMs, type DanceClip, type Dancer, type DanceRequest } from '../../utils/dances';
 import type { MotionPackItem } from '../../types/generated/MotionPackItem';
 import { DEFAULT_PET_FRAMING, PET_FEET_SHARE, petFigureTop, type PetFraming } from '../../services/avatarViewState';
 import {
@@ -121,6 +121,7 @@ import { openPetContextMenu } from './pet/PetMenu';
 import { buildPetMenu, type PetMenuArgs, type PetMenuItem } from './pet/petMenuModel';
 import { PetFigureCanvas } from './pet/PetFigureCanvas';
 import { usePetWindowPhysics } from './pet/usePetWindowPhysics';
+import { usePetDance } from './pet/usePetDance';
 import { usePetPeer } from './pet/usePetPeer';
 import { usePetBall } from './pet/usePetBall';
 import { usePetLook } from './pet/usePetLook';
@@ -205,6 +206,7 @@ export const DesktopPet: React.FC = () => {
   /** The dances the shown figure has, and the one the user asked for. */
   const [figureDances, setFigureDances] = useState<{ model: string; list: DanceClip[] }>({ model: '', list: [] });
   const [dance, setDance] = useState<DanceRequest | null>(null);
+  const dancerRef = useRef<Dancer | null>(null);
   const [dancing, setDancing] = useState(false);
   const [statusOpen, setStatusOpen] = useState(false);
   /** Quick chat: a small input on the pet that writes into the active chat. */
@@ -521,6 +523,7 @@ export const DesktopPet: React.FC = () => {
     [tRef],
   );
   const { ballOut, toggleBall, ballTick, onBallCue } = usePetBall({ behavior, place, wayDown, say, fetched: ballWords });
+  usePetDance({ behavior, prefsRef, awayRef, dancerRef });
   const onPeerCue = usePetPeer({ behavior, nature, prefsRef, awayRef, place, setPeer });
   usePetSurroundings({ behavior, prefs, screen, stageRef, awayRef, speakingRef, prefsRef });
   usePetGame({ behavior, screen, away, prefsRef, speakingRef, say });
@@ -1153,6 +1156,7 @@ export const DesktopPet: React.FC = () => {
         hiddenParts,
         togglePart,
         compose: openCompose,
+        stopDance: behavior.wantsDance && dances.length > 0 ? () => behavior.stopDance(performance.now()) : undefined,
         dismiss: () => void api.togglePetGuest(false),
       });
       return;
@@ -1262,9 +1266,10 @@ export const DesktopPet: React.FC = () => {
   }, [away, setIgnore, syncWindow]);
 
   const onLoops = useCallback(
-    (available: Record<LoopRole, boolean>, list: DanceClip[]) => {
+    (available: Record<LoopRole, boolean>, dancer: Dancer) => {
       behavior.setSitMotion(available.sit);
-      setFigureDances({ model: modelRef.current, list });
+      dancerRef.current = dancer;
+      setFigureDances({ model: modelRef.current, list: dancer.dances });
     },
     [behavior],
   );

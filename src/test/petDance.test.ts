@@ -1,10 +1,10 @@
 import * as THREE from 'three';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 vi.mock('../services/api', async () => (await import('./mockApi')).apiModule);
 import { AvatarMotionPlayer } from '../components/avatar/vrmMotions';
 import { PetBehavior } from '../components/companion/petBehavior';
 import type { MotionRole } from '../utils/avatarGestures';
-import { danceLabel, danceMs } from '../utils/dances';
+import { danceLabel, DanceFollower, danceMs, type DanceCall } from '../utils/dances';
 
 const clip = (name: string, seconds: number) =>
   new THREE.AnimationClip(name, seconds, [new THREE.NumberKeyframeTrack('.position[x]', [0, seconds], [0, 1])]);
@@ -77,6 +77,107 @@ describe('dances of a figure', () => {
     expect(danceLabel('ual_dance.vrma')).toBe('Dance');
     expect(danceLabel('Hip_Hop-Dancing.fbx')).toBe('Hip Hop Dancing');
     expect(danceLabel('.vmd')).toBe('.vmd');
+  });
+});
+
+describe('two figures dancing together', () => {
+  beforeEach(() => void vi.useFakeTimers({ now: 1_000_000 }));
+  afterEach(() => void vi.useRealTimers());
+  const step = (seconds: number, ...players: { player: AvatarMotionPlayer; speed?: number }[]) => {
+    for (let t = 0; t < seconds - 1e-9; t += 0.05) {
+      vi.advanceTimersByTime(50);
+      for (const { player, speed = 1 } of players) player.update(0.05 * speed);
+    }
+  };
+  /** How far apart the two are in their round (s). */
+  const apart = (a: AvatarMotionPlayer, b: AvatarMotionPlayer, length: number) => {
+    const gap = Math.abs(a.beat()!.at - b.beat()!.at) / 1000 % length;
+    return Math.min(gap, length - gap);
+  };
+
+  it('play the same clip in step, whatever the second one would have chosen', () => {
+    const lead = playerWith(clip('a', 5), clip('b', 4));
+    const guest = playerWith(clip('a', 5), clip('b', 4));
+    lead.player.setDance('b');
+    lead.player.setLoopState('dance');
+    step(1.5, lead);
+    guest.player.setDance('a');
+    guest.player.setLoopState('dance');
+    guest.player.follow(lead.player.beat());
+    expect(guest.played.at(-1)).toBe('b');
+    step(0.1, lead, guest);
+    expect(apart(lead.player, guest.player, 4)).toBeLessThan(0.06);
+    // No change of its own while it follows, however long it goes on.
+    for (let i = 0; i < 100; i += 1) {
+      step(1, lead, guest);
+      guest.player.follow(lead.player.beat());
+    }
+    expect(guest.player.beat()!.clip).toBe('b');
+    expect(apart(lead.player, guest.player, 4)).toBeLessThan(0.06);
+  });
+
+  it('keep the beat although one of them runs a little slow', () => {
+    const lead = playerWith(clip('a', 5));
+    const guest = playerWith(clip('a', 5));
+    for (const { player } of [lead, guest]) player.setLoopState('dance');
+    for (let i = 0; i < 60; i += 1) {
+      guest.player.follow(lead.player.beat());
+      step(0.5, lead, { ...guest, speed: 0.95 });
+    }
+    expect(apart(lead.player, guest.player, 5)).toBeLessThan(0.06);
+  });
+
+  it('dance a dance of their own where the other one’s is missing', () => {
+    const guest = playerWith(clip('mine', 5));
+    guest.player.setLoopState('dance');
+    guest.player.follow({ clip: 'a', at: Date.now() });
+    step(2, guest);
+    expect(guest.played).toEqual(['mine']);
+  });
+
+  it('go on in step after a word, but begin a newly chosen dance at its start', () => {
+    const { player } = playerWith(clip('a', 8));
+    player.setDance('a');
+    player.setLoopState('dance');
+    step(2, { player });
+    const before = player.beat()!.at;
+    player.setLoopState(null);
+    step(1, { player });
+    player.setLoopState('dance');
+    expect(player.beat()!.at % 8000).toBeCloseTo(before % 8000, -2);
+    player.setLoopState(null);
+    player.setDance('a');
+    player.setLoopState('dance');
+    expect(player.beat()!.at).toBe(Date.now());
+  });
+
+  it('the guest joins a dance on request, sits out when told, and joins the next one', () => {
+    const guest = new PetBehavior(0, () => 0.5);
+    const { player } = playerWith(clip('a', 5));
+    const follower = new DanceFollower();
+    const asked: DanceCall = { dancing: true, asked: true, beat: { clip: 'a', at: 0 } };
+    const still: DanceCall = { dancing: false, asked: false, beat: null };
+    let now = 0;
+    const run = (call: DanceCall, ms: number) => {
+      let loop = null;
+      for (const end = now + ms; now < end; now += 250) {
+        follower.hear(now, call, guest, player);
+        loop = guest.tick(now).frame.loop;
+      }
+      return loop;
+    };
+    expect(run(asked, 10_000)).toBe('dance');
+    // While the pet says something in between, the guest dances on.
+    expect(run({ ...asked, beat: null }, 3000)).toBe('dance');
+    guest.stopDance(now);
+    expect(run(asked, 5000)).not.toBe('dance');
+    expect(run(still, 500)).not.toBe('dance');
+    expect(run(asked, 1000)).toBe('dance');
+    expect(run(still, 500)).not.toBe('dance');
+    // The pet is gone in the middle of it: the guest ends its dance by itself.
+    expect(run(asked, 1000)).toBe('dance');
+    guest.tick(now + 2000);
+    expect(guest.danceAsked).toBe(false);
   });
 });
 

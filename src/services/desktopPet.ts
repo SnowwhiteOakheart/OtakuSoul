@@ -26,6 +26,8 @@ export const PET_GUEST_VISIBILITY_EVENT = 'pet:guest-visibility';
 /** Pet ↔ guest pet: where each of them stands (`PeerReport`), and their scenes together (`SocialMessage`). */
 export const PET_PEER_EVENT = 'pet:peer';
 export const PET_SOCIAL_EVENT = 'pet:social';
+/** Pet → guest: what it dances and since when, so that the guest joins in (`usePetDance.ts`). */
+export const PET_DANCE_EVENT = 'pet:dance';
 /** The toy ball's window, and the events between it and the pet (`BallNews`, `BallOrder`). */
 export const BALL_LABEL = 'pet_ball';
 export const PET_BALL_EVENT = 'pet:ball';

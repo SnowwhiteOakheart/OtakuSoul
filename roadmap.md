@@ -195,7 +195,7 @@ zugänglicher oder verlässlicher, und was stärkt den Kern (Pet, Gedächtnis, P
 - [ ] **P4 · Tanzen.** Gebaut am 20.12.2026: Menüpunkt „Tanzen“ mit Auswahl, Zufall und Aufhören, auch ohne Musik; während der
   Musik wechseln die Tänze (`utils/dances.ts`). *Nicht unter echten Bedingungen geprüft.* Im Hub liegt
   seitdem das Paket „Dance Moves“ mit acht Tänzen aus der CMU-Bewegungsdatenbank (`cmu_to_vrma.py` im Daten-Repo; frei nutzbar,
-  nur kein Weiterverkauf der Daten). Offen: Pet und Gast im selben Tanz.
+  nur kein Weiterverkauf der Daten). Pet und Gast tanzen denselben Tanz im Takt (`usePetDance.ts`).
   Quellen für Bewegungen (Recherche 19.12.2026: Lizenzen gelesen, nichts ausprobiert):
   - [ ] **Weg 1 · Quaternius ausbauen (CC0):** Universal Animation Library 1 und 2 haben zusammen rund 250 Clips, wir nutzen 8.
     Fürs Pet: Schere/Stein/Papier, umschauen, müde stehen, Arme verschränken, im Sitzen nicken und reden, auf den Boden

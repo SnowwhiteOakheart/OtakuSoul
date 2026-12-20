@@ -8,6 +8,7 @@
 - Über dem Desktop-Pet wird der Mauszeiger zur Hand: Am Kopf streichelt sie, am Körper ist sie offen, und beim Anfassen greift sie zu.
 - Das Desktop-Pet hat jetzt Profile: „Ruhig“, „Lebendig“ und „Gesprächig“. Beim ersten Öffnen wählst Du eines, später im Pet-Tab. Jedes zeigt, ob es KI-Anfragen stellt, wie oft und was davon an einen Cloud-Anbieter geht. Die Einzelschalter bleiben darunter erreichbar.
 - Das Desktop-Pet tanzt auf Wunsch, auch ohne Musik: Rechtsklick → „Tanzen“. Hat die Figur mehrere Tänze (eigene als `.vrma`, `.fbx` oder `.vmd`), wählst Du einen aus oder nimmst den Zufall. Läuft Musik, wechselt sie die Tänze jetzt von selbst ab, und mit „Aufhören zu tanzen“ setzt sie aus.
+- Ist ein Gast-Pet da, tanzen beide denselben Tanz im Takt, auf Wunsch und zur Musik. Der Gast setzt über sein eigenes Menü aus.
 - Neues Bewegungspaket „Dance Moves“ im Hub: Macarena, Twist, Cabbage Patch, Egyptian Walk, Charleston, Ententanz, indischer Tanz und Salsa nach echten Bewegungsaufnahmen (Hub → „Avatare“ → Bewegungspakete).
 - OtakuSoul kann mit Windows starten (Einstellungen → Allgemein → „Mit Windows starten“, ab Werk aus). Es bleibt dann im Tray, ohne ein Fenster zu öffnen, und das Desktop-Pet erscheint, wenn bei ihm „Beim Start öffnen“ an ist. Auch der Task-Manager kann den Eintrag abschalten, und beim Deinstallieren verschwindet er.
 - Am Ende von Timer und Pomodoro-Phasen läutet das Pet mit einer kleinen Glocke und sagt Bescheid. Die Glocke folgt dem Regler „Geräusche“, die Stimme dem Schalter für gesprochene Sprüche.

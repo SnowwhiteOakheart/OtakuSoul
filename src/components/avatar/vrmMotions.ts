@@ -4,7 +4,7 @@ import type { VRM } from '@pixiv/three-vrm';
 import { createVRMAnimationClip, VRMAnimationLoaderPlugin, type VRMAnimation } from '@pixiv/three-vrm-animation';
 import { api } from '../../services/api';
 import type { AvatarMotion } from '../../types';
-import type { DanceClip } from '../../utils/dances';
+import type { DanceBeat, DanceClip, Dancer } from '../../utils/dances';
 import { bestByMood, pickByMood, type LoopRole, type MotionRole } from '../../utils/avatarGestures';
 
 const FADE_SECONDS = 0.35;
@@ -14,6 +14,14 @@ const IDLE_SWITCH_SECONDS: [number, number] = [18, 40];
 const DANCE_SWITCH_SECONDS = 16;
 /** … or in the middle of a very long one. */
 const DANCE_LONGEST_SECONDS = 75;
+/** Back to the same dance within this time, it goes on where it would be (ms). */
+const GO_ON_MS = 30_000;
+/** Dancing along, a small lag is made up by dancing this much faster or slower, a larger one at once (s). */
+const CATCH_UP_SHARE = 0.15;
+const CATCH_UP_SECONDS = 0.4;
+
+/** `time` within one round of this length. */
+const round = (time: number, length: number) => ((time % length) + length) % length;
 
 /**
  * Reads a motion file and turns it into a clip for this avatar: VRMA directly, Mixamo FBX
@@ -59,7 +67,7 @@ const clipMood = (clip: THREE.AnimationClip): string => (clip.userData?.mood as 
  * mood (`clip.userData.mood`) are preferred; the idle loop follows the mood. `bodyWeight` says how
  * much the animations drive the body, so the procedural pose can fill in the rest.
  */
-export class AvatarMotionPlayer {
+export class AvatarMotionPlayer implements Dancer {
   private readonly mixer: THREE.AnimationMixer;
   private idle: THREE.AnimationAction | null = null;
   private gesture: THREE.AnimationAction | null = null;
@@ -76,6 +84,10 @@ export class AvatarMotionPlayer {
   /** Seconds the running dance has lasted, and whether it just finished a round. */
   private danceTime = 0;
   private roundOver = false;
+  /** The dance of the other figure it dances along with (null: on its own). */
+  private led: DanceBeat | null = null;
+  /** The dance it was in last: after a word or a gesture it goes on in step, not from the start. */
+  private lastBeat: (DanceBeat & { seen: number }) | null = null;
   /** Called with the clip name whenever the idle loop or a gesture starts (for test hooks). */
   onClipChange?: (kind: 'idle' | 'gesture', name: string) => void;
   /** Called with the clip name whenever a state loop starts ('' when it ends; for test hooks). */
@@ -92,6 +104,7 @@ export class AvatarMotionPlayer {
       const back = this.loop ?? this.idle;
       if (back) {
         back.reset().play();
+        this.fallIn(back);
         back.crossFadeFrom(event.action, FADE_SECONDS, false);
       } else {
         event.action.fadeOut(FADE_SECONDS);
@@ -129,7 +142,7 @@ export class AvatarMotionPlayer {
     this.loopRole = role;
     const previous = this.loop;
     const options = role ? this.clips.get(role) : undefined;
-    const chosen = role === 'dance' ? options?.find((clip) => clip.name === this.danceChoice) : undefined;
+    const chosen = role === 'dance' ? (this.ledClip ?? options?.find((clip) => clip.name === this.danceChoice)) : undefined;
     const clip = chosen ?? (options?.length ? this.anyOf(options) : undefined);
     if (!clip) {
       if (previous) this.onLoopClip?.('');
@@ -161,10 +174,48 @@ export class AvatarMotionPlayer {
    */
   setDance(name: string | null, now = true) {
     this.danceChoice = name;
-    if (!now || this.loopRole !== 'dance' || !this.loop) return;
+    // Asked for, it begins at its start.
+    if (now) this.lastBeat = null;
+    if (!now || this.ledClip || this.loopRole !== 'dance' || !this.loop) return;
     const chosen = this.clips.get('dance')?.find((clip) => clip.name === name);
     if (chosen) this.enterLoop(chosen);
     else if (name === null) this.nextDance();
+  }
+
+  /** What it dances now and since when (clock time), for another figure to dance along. */
+  beat(): DanceBeat | null {
+    if (this.loopRole !== 'dance' || !this.loop) return null;
+    return { clip: this.loop.getClip().name, at: Date.now() - this.loop.time * 1000 };
+  }
+
+  /** Dances along with another figure, in step; without that dance it keeps to its own. */
+  follow(beat: DanceBeat | null) {
+    this.led = beat;
+    const clip = this.ledClip;
+    if (clip && this.loopRole === 'dance' && this.loop && this.loop.getClip() !== clip) this.enterLoop(clip);
+  }
+
+  private get ledClip(): THREE.AnimationClip | undefined {
+    return this.led ? this.clips.get('dance')?.find((clip) => clip.name === this.led!.clip) : undefined;
+  }
+
+  /** A dance that starts (again) joins its round where the other figure, or it itself, would be by now. */
+  private fallIn(action: THREE.AnimationAction) {
+    if (this.loopRole !== 'dance' || action !== this.loop) return;
+    const { name, duration } = action.getClip();
+    const beat = this.led?.clip === name ? this.led : this.lastBeat?.clip === name && Date.now() - this.lastBeat.seen < GO_ON_MS ? this.lastBeat : null;
+    if (beat && duration > 0) action.time = round((Date.now() - beat.at) / 1000, duration);
+  }
+
+  /** Dancing along it keeps to the beat of the other figure. */
+  private keepStep(delta: number) {
+    if (!this.loop || !this.led || this.gesture || this.loop.getClip() !== this.ledClip) return;
+    const { duration } = this.loop.getClip();
+    if (!(duration > 0)) return;
+    const lag = round((Date.now() - this.led.at) / 1000 - this.loop.time + duration / 2, duration) - duration / 2;
+    const most = CATCH_UP_SHARE * delta;
+    const step = Math.abs(lag) > CATCH_UP_SECONDS ? lag : THREE.MathUtils.clamp(lag, -most, most);
+    this.loop.time = round(this.loop.time + step, duration);
   }
 
   /** Another dance than the running one, if there is any. */
@@ -179,7 +230,7 @@ export class AvatarMotionPlayer {
     this.danceTime += delta;
     const due = (this.roundOver && this.danceTime >= DANCE_SWITCH_SECONDS) || this.danceTime >= DANCE_LONGEST_SECONDS;
     this.roundOver = false;
-    if (due && !this.clips.get('dance')?.some((clip) => clip.name === this.danceChoice)) this.nextDance();
+    if (due && !this.ledClip && !this.clips.get('dance')?.some((clip) => clip.name === this.danceChoice)) this.nextDance();
   }
 
   private anyOf(clips: THREE.AnimationClip[]): THREE.AnimationClip | undefined {
@@ -198,6 +249,7 @@ export class AvatarMotionPlayer {
     else action.fadeIn(FADE_SECONDS);
     this.loop = action;
     this.gesture = null;
+    this.fallIn(action);
     this.onLoopClip?.(clip.name);
   }
 
@@ -289,6 +341,9 @@ export class AvatarMotionPlayer {
     this.varyIdle(delta);
     this.varyDance(delta);
     this.mixer.update(delta);
+    this.keepStep(delta);
+    const beat = this.gesture ? null : this.beat();
+    if (beat) this.lastBeat = { ...beat, seen: Date.now() };
   }
 
   get isPlayingGesture(): boolean {

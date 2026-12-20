@@ -5,7 +5,7 @@ import type { PetFigure } from '../../avatar/avatarStage';
 import { PET_FEET_SHARE } from '../../../services/avatarViewState';
 import { type PetState } from '../../../services/desktopPet';
 import type { GestureRequest, LoopRole } from '../../../utils/avatarGestures';
-import type { DanceClip, DanceRequest } from '../../../utils/dances';
+import type { Dancer, DanceRequest } from '../../../utils/dances';
 import type { PetHang, PetMode, PetRecover, PetSeat, SeatPose } from '../petBehavior';
 import type { PetEat } from '../../avatar/eatTimeline';
 import type { PetHands } from '../../avatar/handTimeline';
@@ -20,7 +20,7 @@ import {
 
 interface PetLink {
   onStage: (stage: PetFigure | null) => void;
-  onLoops: (available: Record<LoopRole, boolean>, dances: DanceClip[]) => void;
+  onLoops: (available: Record<LoopRole, boolean>, dancer: Dancer) => void;
   onFloorSit: (available: boolean) => void;
 }
 

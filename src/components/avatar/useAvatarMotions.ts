@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type RefObject } from 'react';
 import type * as THREE from 'three';
 import type { AvatarMotion } from '../../types';
 import { LOOP_ROLES, type GestureRequest, type LoopRole, type MotionRole } from '../../utils/avatarGestures';
-import type { DanceClip, DanceRequest } from '../../utils/dances';
+import type { Dancer, DanceRequest } from '../../utils/dances';
 import type { AvatarMotionPlayer } from './vrmMotions';
 
 interface Options<Model> {
@@ -28,8 +28,8 @@ interface Options<Model> {
   loop?: LoopRole | null;
   /** The dance the user chose for the `dance` loop (desktop pet). */
   dance?: DanceRequest | null;
-  /** Which state loops this avatar has motions for (after its motions loaded), and its dances. */
-  onLoops?: (available: Record<LoopRole, boolean>, dances: DanceClip[]) => void;
+  /** Which state loops this avatar has motions for (after its motions loaded), and how it dances. */
+  onLoops?: (available: Record<LoopRole, boolean>, dancer: Dancer) => void;
 }
 
 /**
@@ -129,7 +129,7 @@ export function useAvatarMotions<Model>({
       });
     }
     current.setLoopState(loop);
-    onLoopsRef.current?.(Object.fromEntries(LOOP_ROLES.map((role) => [role, current.has(role)])) as Record<LoopRole, boolean>, current.dances);
+    onLoopsRef.current?.(Object.fromEntries(LOOP_ROLES.map((role) => [role, current.has(role)])) as Record<LoopRole, boolean>, current);
     // `player` is stable per viewer; `loaded` changes once the clips are set.
     // oxlint-disable-next-line react-hooks/exhaustive-deps
   }, [loop, loaded]);

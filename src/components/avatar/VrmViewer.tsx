@@ -9,7 +9,7 @@ import { audioPlayer } from '../../services/audioPlayer';
 import { translate, useTranslation } from '../../i18n';
 import { errorMessage } from '../../utils/errors';
 import { mouthTarget, SILENT_VISEMES, type Visemes } from '../../services/lipSync';
-import type { DanceClip, DanceRequest } from '../../utils/dances';
+import type { Dancer, DanceRequest } from '../../utils/dances';
 import type { AvatarMotion } from '../../types';
 import type { GestureRequest, LoopRole } from '../../utils/avatarGestures';
 import { loadMotionClip, AvatarMotionPlayer } from './vrmMotions';
@@ -78,7 +78,7 @@ export interface AvatarViewerProps {
   pet?: {
     onStage: (stage: AvatarStage | null) => void;
     /** Which state loops (walk, sit) this avatar has motions for. */
-    onLoops?: (available: Record<LoopRole, boolean>, dances: DanceClip[]) => void;
+    onLoops?: (available: Record<LoopRole, boolean>, dancer: Dancer) => void;
     /** Whether this viewer can sit the figure on the ground (VRM: yes, once loaded). */
     onFloorSit?: (available: boolean) => void;
   };
