@@ -257,6 +257,14 @@ mod tests {
         assert!(pack.files.iter().all(valid_file));
         assert!(pack.files.iter().any(|f| f.role == "idle"));
         assert!(pack.files.iter().any(|f| f.role == "walk"));
+        let dances = registry.packs.iter().find(|p| p.id == "cmu-dances");
+        assert!(dances.is_some_and(|p| p.files.iter().all(|f| f.role == "dance")));
+        // All packs share one folder: no file may stand for another.
+        let mut names: Vec<_> = registry.packs.iter().flat_map(|p| &p.files).collect();
+        let count = names.len();
+        names.sort_by_key(|f| f.file.to_lowercase());
+        names.dedup_by_key(|f| f.file.to_lowercase());
+        assert_eq!(names.len(), count);
     }
 
     #[test]

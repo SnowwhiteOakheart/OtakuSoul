@@ -1,5 +1,5 @@
 {
-  "version": 1,
+  "version": 2,
   "packs": [
     {
       "id": "quaternius-ual-starter",
@@ -69,6 +69,78 @@
           "url": "https://raw.githubusercontent.com/SnowwhiteOakheart/otakusoul-data/main/avatars/motions/quaternius-ual/ual_dance.vrma",
           "sha256": "c31e69dc802793cbf28040f5a7fc081391221101552e0c058948ea739e19d296",
           "size_bytes": 54580,
+          "role": "dance"
+        }
+      ]
+    },
+    {
+      "id": "cmu-dances",
+      "name": "Dance Moves (CMU Mocap)",
+      "author": "Carnegie Mellon University Graphics Lab",
+      "license": "CMU Mocap: free for all uses, no resale of the data",
+      "license_url": "http://mocap.cs.cmu.edu/",
+      "source_url": "https://github.com/meshula/cmu-mocap",
+      "description": {
+        "de": "Acht Tänze nach echten Bewegungsaufnahmen: Macarena, Twist, Cabbage Patch, Egyptian Walk, Charleston, Ententanz, indischer Tanz und Salsa.",
+        "en": "Eight dances from real motion capture: Macarena, Twist, Cabbage Patch, Egyptian Walk, Charleston, Chicken Dance, Indian dance and salsa.",
+        "ru": "Восемь танцев по настоящему захвату движения: макарена, твист, Cabbage Patch, египетская походка, чарльстон, танец утят, индийский танец и сальса.",
+        "ja": "実際のモーションキャプチャから作った8種類のダンス：マカレナ、ツイスト、キャベッジパッチ、エジプシャンウォーク、チャールストン、チキンダンス、インド舞踊、サルサ。"
+      },
+      "files": [
+        {
+          "file": "Macarena.vrma",
+          "url": "https://raw.githubusercontent.com/SnowwhiteOakheart/otakusoul-data/main/avatars/motions/cmu-dances/Macarena.vrma",
+          "sha256": "1d705d8e8d54af826fef9ffcfaa8670b85ad93d1111c7112a7d3ef346ae881be",
+          "size_bytes": 93768,
+          "role": "dance"
+        },
+        {
+          "file": "Twist.vrma",
+          "url": "https://raw.githubusercontent.com/SnowwhiteOakheart/otakusoul-data/main/avatars/motions/cmu-dances/Twist.vrma",
+          "sha256": "d3a1082c438ff3c40519c951664c03fce6fc538a1256fffece2149bd7db0b784",
+          "size_bytes": 41480,
+          "role": "dance"
+        },
+        {
+          "file": "Cabbage_Patch.vrma",
+          "url": "https://raw.githubusercontent.com/SnowwhiteOakheart/otakusoul-data/main/avatars/motions/cmu-dances/Cabbage_Patch.vrma",
+          "sha256": "7f9c12f35ac92f03c79c0a241137c8cd550a9f2a91b8deb549a5e07ab6d38557",
+          "size_bytes": 35228,
+          "role": "dance"
+        },
+        {
+          "file": "Egyptian_Walk.vrma",
+          "url": "https://raw.githubusercontent.com/SnowwhiteOakheart/otakusoul-data/main/avatars/motions/cmu-dances/Egyptian_Walk.vrma",
+          "sha256": "5877de8618dc8307a250275f9e547a265e117094ed6f351f75838f29c40a84fc",
+          "size_bytes": 35584,
+          "role": "dance"
+        },
+        {
+          "file": "Charleston.vrma",
+          "url": "https://raw.githubusercontent.com/SnowwhiteOakheart/otakusoul-data/main/avatars/motions/cmu-dances/Charleston.vrma",
+          "sha256": "74abe4bb18eec6905b5b82b4797c1ab33c99dce1ee46c2f90debdae185415625",
+          "size_bytes": 52168,
+          "role": "dance"
+        },
+        {
+          "file": "Chicken_Dance.vrma",
+          "url": "https://raw.githubusercontent.com/SnowwhiteOakheart/otakusoul-data/main/avatars/motions/cmu-dances/Chicken_Dance.vrma",
+          "sha256": "ee3cf1cbcf0a6472d24383212eb3035ca2c5889fc15b1580eff2806352318ca9",
+          "size_bytes": 63216,
+          "role": "dance"
+        },
+        {
+          "file": "Indian_Dance.vrma",
+          "url": "https://raw.githubusercontent.com/SnowwhiteOakheart/otakusoul-data/main/avatars/motions/cmu-dances/Indian_Dance.vrma",
+          "sha256": "49b45a50ecd6517b6a04759e168f647fefe7cc90925a947045496fd4caabfa91",
+          "size_bytes": 67644,
+          "role": "dance"
+        },
+        {
+          "file": "Salsa.vrma",
+          "url": "https://raw.githubusercontent.com/SnowwhiteOakheart/otakusoul-data/main/avatars/motions/cmu-dances/Salsa.vrma",
+          "sha256": "488161c29f109ae90fe310df40de0eb4364b361ba629aaa372dbc6e94edcf216",
+          "size_bytes": 36320,
           "role": "dance"
         }
       ]
