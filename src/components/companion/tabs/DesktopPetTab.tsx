@@ -218,7 +218,7 @@ export const DesktopPetTab: React.FC = () => {
           <h4 id="pet-unlocks-title" className="text-xs font-bold text-slate-400">
             {t('pet.unlock.title', { name: store.activeCharacter?.card?.data?.name ?? '' })}
           </h4>
-          <PetUnlockList points={bondPoints} vrm={/\.vrm$/i.test(previewPath)} t={t} />
+          <PetUnlockList points={bondPoints} can={{ vrm: /\.vrm$/i.test(previewPath), head: true }} t={t} />
           <p className="text-xs text-slate-500">{t('pet.unlock.hint')}</p>
         </section>
       )}

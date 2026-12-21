@@ -1,6 +1,7 @@
 // Local pictures of what the bond brings the desktop pet (`petUnlocks.ts`): bow, big heart, their
 // dance, tea for two and the blossom, with real VRM figures in the test window (`?pet=true`).
-// Not part of `npm run e2e`; `OTAKUSOUL_AVATAR=part,part` picks the models of `assets/vrm`.
+// Not part of `npm run e2e`; `OTAKUSOUL_AVATAR=part,part` picks the models of `assets/vrm`,
+// or whole paths (glTF and MMD figures: only the blossom and the tea).
 import path from 'node:path';
 import { launch, screenshotDir } from './harness.mjs';
 
@@ -14,8 +15,9 @@ try {
   await invoke('save_pet_bond', { charId: 'unlock-test', bond: JSON.stringify({ points: 1000, announced: 5, blossom: true, days: 9, day: new Date().toLocaleDateString('sv') }) });
   await browser.execute(() => localStorage.setItem('otakusoul.desktopPetPrefs', JSON.stringify({ physics: false, idleActions: false, pose: 'auto', frameRate: 30 })));
   await browser.setWindowSize(420, 620);
-  for (const name of models) {
-    const model = await invoke('import_vrm_model', { sourcePath: path.resolve('assets/vrm', `${name}.vrm`) });
+  for (const wanted of models) {
+    const name = path.parse(wanted).name;
+    const model = await invoke('import_vrm_model', { sourcePath: /\.\w+$/.test(wanted) ? path.resolve(wanted) : path.resolve('assets/vrm', `${wanted}.vrm`) });
     await browser.execute(() => window.location.assign(`${window.location.pathname}?pet=true`));
     await browser.$('[data-desktop-pet]').waitForExist({ timeout: 30_000 });
     await browser.waitUntil(async () => {

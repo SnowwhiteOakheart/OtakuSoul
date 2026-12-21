@@ -20,16 +20,18 @@ vi.mock('@tauri-apps/api/event', () => ({ emitTo: () => Promise.resolve(), liste
 import { bowBend, HAND_POSE_S, sipLift, SIP_EVERY_S, waltzTurn } from '../components/avatar/handTimeline';
 import { BOND_LEVELS, bondLevel, dayOf, emptyBond, MAX_BOND_LEVEL, parseBond, type PetBondState } from '../components/companion/petBond';
 import { PetBehavior, TEA_MS } from '../components/companion/petBehavior';
-import { PET_UNLOCKS, unlocksFor, untold } from '../components/companion/petUnlocks';
+import { PET_UNLOCKS, unlocksFor, untold, type FigureCan } from '../components/companion/petUnlocks';
 import { usePetLife } from '../components/companion/pet/usePetLife';
 import { loadPetPrefs } from '../services/desktopPet';
+
+const VRM = { vrm: true, head: true };
 
 describe('what the bond brings', () => {
   it('has one thing per level and never takes one back', () => {
     expect(PET_UNLOCKS.map((unlock) => unlock.level)).toEqual([1, 2, 3, 4, 5]);
     let before: string[] = [];
     for (const points of BOND_LEVELS) {
-      const now = unlocksFor(points, true).map((unlock) => unlock.id);
+      const now = unlocksFor(points, VRM).map((unlock) => unlock.id);
       expect(now.slice(0, before.length)).toEqual(before);
       before = now;
     }
@@ -37,9 +39,10 @@ describe('what the bond brings', () => {
   });
 
   it('offers a figure without own poses only what it can do', () => {
-    expect(unlocksFor(1000, false).map((unlock) => unlock.id)).toEqual(['blossom', 'tea']);
-    expect(untold({ points: 40, announced: 0 }, false)).toEqual([]);
-    expect(untold({ points: 40, announced: 1 }, true)).toBeNull();
+    expect(unlocksFor(1000, { vrm: false, head: true }).map((unlock) => unlock.id)).toEqual(['blossom', 'tea']);
+    expect(unlocksFor(1000, { vrm: false, head: false }).map((unlock) => unlock.id)).toEqual(['tea']);
+    expect(untold({ points: 40, announced: 0 }, { vrm: false, head: true })).toEqual([]);
+    expect(untold({ points: 40, announced: 1 }, VRM)).toBeNull();
   });
 
   it('reads bonds from before and refuses nonsense', () => {
@@ -121,7 +124,7 @@ describe('telling about it', () => {
   });
   afterEach(() => vi.useRealTimers());
 
-  const start = (bond: Partial<PetBondState>, over: { canTell?: () => boolean; stillSays?: () => boolean; figure?: 'vrm' | 'other' | null } = {}) => {
+  const start = (bond: Partial<PetBondState>, over: { canTell?: () => boolean; stillSays?: () => boolean; figure?: FigureCan | null } = {}) => {
     saved = JSON.stringify({ ...emptyBond(), day: dayOf(Date.now()), days: 3, ...bond });
     const said: string[] = [];
     const behavior = new PetBehavior(performance.now());
@@ -130,7 +133,7 @@ describe('telling about it', () => {
     const args = {
       behavior, prefs: { ...loadPetPrefs(), knocks: false, needs: false, breakReminder: false, thoughts: false }, characterKey: 'ayu', nature: 'curious' as const,
       tastes: { favorite: 'tea', disliked: 'cake' } as const, place: () => null, setSpot: () => {}, setFeeling: () => {}, away: false,
-      say: (text: string) => void said.push(text), tRef: { current: ((k: string) => k) as never }, speakingRef: { current: false }, figure: 'vrm' as const, ...over,
+      say: (text: string) => void said.push(text), tRef: { current: ((k: string) => k) as never }, speakingRef: { current: false }, figure: VRM, ...over,
     };
     const hook = renderHook(() => usePetLife(args));
     const news = () => said.filter((text) => text.includes('unlock.') || text.includes('bondUp'));
@@ -171,6 +174,13 @@ describe('telling about it', () => {
     expect(stored()).toMatchObject({ announced: 4, blossom: false });
     expect(treat).not.toHaveBeenCalled();
     expect(bondLevel(700)).toBe(4);
+  });
+
+  it('keeps quiet about a level that brings this figure nothing', async () => {
+    const { news } = start({ points: 60 }, { figure: { vrm: false, head: true } });
+    await pass(40_000);
+    expect(news()).toEqual([]);
+    expect(stored().announced).toBe(1);
   });
 
   it('waits while it could not be seen', async () => {

@@ -634,6 +634,7 @@
     .pet-fx-pop-long,
     .pet-fx-draw,
     .pet-prop-in,
+    .pet-sip,
     .pet-build {
       animation-duration: 1ms;
       animation-iteration-count: 1;

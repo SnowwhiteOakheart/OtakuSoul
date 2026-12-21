@@ -13,28 +13,36 @@ import { bondLevel, type PetBondState } from './petBond';
  */
 export type UnlockId = 'bow' | 'blossom' | 'tea' | 'heart' | 'ourDance';
 
+/** What the shown figure allows: poses of its own (VRM), a head bone to put something on. */
+export interface FigureCan {
+  vrm: boolean;
+  head: boolean;
+}
+
 export interface PetUnlock {
   id: UnlockId;
   level: number;
-  /** `vrm`: moves the body in poses only a VRM figure has. */
-  needs: 'vrm' | null;
+  /** `vrm`: moves the body in poses only a VRM figure has; `head`: worn on the head bone. */
+  needs: keyof FigureCan | null;
   glyph: string;
 }
 
 export const PET_UNLOCKS: readonly PetUnlock[] = [
   { id: 'bow', level: 1, needs: 'vrm', glyph: '🙇' },
-  { id: 'blossom', level: 2, needs: null, glyph: '🌸' },
+  { id: 'blossom', level: 2, needs: 'head', glyph: '🌸' },
   { id: 'tea', level: 3, needs: null, glyph: '☕' },
   { id: 'heart', level: 4, needs: 'vrm', glyph: '🫶' },
   { id: 'ourDance', level: 5, needs: 'vrm', glyph: '💃' },
 ];
 
+export const suits = (unlock: PetUnlock, can: FigureCan) => unlock.needs === null || can[unlock.needs];
+
 /** What this figure can do of what the bond brought so far. */
-export const unlocksFor = (points: number, vrm: boolean): PetUnlock[] =>
-  PET_UNLOCKS.filter((unlock) => unlock.level <= bondLevel(points) && (vrm || unlock.needs !== 'vrm'));
+export const unlocksFor = (points: number, can: FigureCan): PetUnlock[] =>
+  PET_UNLOCKS.filter((unlock) => unlock.level <= bondLevel(points) && suits(unlock, can));
 
 /** Levels the user has not been told about yet: what they brought this figure (null: none). */
-export function untold(bond: Pick<PetBondState, 'points' | 'announced'>, vrm: boolean): PetUnlock[] | null {
+export function untold(bond: Pick<PetBondState, 'points' | 'announced'>, can: FigureCan): PetUnlock[] | null {
   if (bondLevel(bond.points) <= bond.announced) return null;
-  return unlocksFor(bond.points, vrm).filter((unlock) => unlock.level > bond.announced);
+  return unlocksFor(bond.points, can).filter((unlock) => unlock.level > bond.announced);
 }

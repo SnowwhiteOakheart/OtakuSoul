@@ -26,7 +26,7 @@ import {
   type PetBondState,
   type Taste,
 } from '../petBond';
-import { PET_UNLOCKS, untold, type UnlockId } from '../petUnlocks';
+import { PET_UNLOCKS, untold, type FigureCan, type UnlockId } from '../petUnlocks';
 import type { PetFood } from '../petFood';
 import { drift, ease, emptyMind, feelingAt, lived, OWN_DOING, thoughtWords, type MomentKind, type PetMind, type Urges } from './petMind';
 import { knockGap, type Nature } from './petTemperament';
@@ -102,8 +102,8 @@ interface UsePetLifeArgs {
    * It wants to play rock-paper-scissors (or comes back after sulking): asks the user; false
    * when that cannot show now (another panel open).
    */
-  /** Which poses the shown figure has (null: still loading, nothing is announced yet). */
-  figure?: 'vrm' | 'other' | null;
+  /** What the shown figure allows (null: still loading, nothing is announced yet). */
+  figure?: FigureCan | null;
   /** Whether a line of its own would be seen now (no menu or panel over it). */
   canTell?: () => boolean;
   /** Whether this line is still the last one it said (nothing took its place). */
@@ -304,14 +304,19 @@ export function usePetLife({ behavior, prefs, characterKey, nature, tastes, plac
       const { figure: kind, canTell: seen, away: hidden } = showing.current;
       if (!keyRef.current || !synced.current || !kind || hidden || speakingRef.current || behavior.quiet || (seen && !seen()) || telling.current) return false;
       const state = bondRef.current;
-      const fresh = untold(state, kind === 'vrm');
+      const fresh = untold(state, kind);
       if (!fresh) return true;
       const level = bondLevel(state.points);
+      // Nothing this figure could show, and no level just reached: no word about it.
+      if (fresh.length === 0 && !rose) {
+        store({ ...state, announced: level });
+        return true;
+      }
       const tr = tRef.current;
       const names = fresh.map((unlock) => tr(`pet.unlock.${unlock.id}`));
       const single = level === state.announced + 1;
       const news = names.length === 0 ? '' : single ? tr('pet.unlock.new', { name: names[0]! }) : tr('pet.unlock.catchUp', { names: names.join(', ') });
-      const line = [(rose || !news) && tr('pet.bondUp', { level }), news].filter(Boolean).join(' ');
+      const line = [rose && tr('pet.bondUp', { level }), news].filter(Boolean).join(' ');
       behavior.levelUp(performance.now());
       say(line, news ? 10_000 : 6000);
       telling.current = true;

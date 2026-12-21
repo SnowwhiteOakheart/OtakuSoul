@@ -1,3 +1,4 @@
+import { PET_UNLOCKS } from '../components/companion/petUnlocks';
 import { describe, expect, it, vi } from 'vitest';
 import {
   mainSlices,
@@ -229,6 +230,17 @@ describe('pet menu model', () => {
     expect(ids(worn)).toEqual(['accessories', 'undress']);
     figure(worn).find((item) => item.id === 'undress')!.action!();
     expect(undress).toHaveBeenCalledOnce();
+  });
+
+  it('offers what the bond brought, the blossom as a switch', () => {
+    const together = (look: Partial<PetMenuArgs>) => buildPetMenu({ ...args(), ...look }).actions.find((item) => item.id === 'together');
+    expect(together({ unlocks: [] })).toBeUndefined();
+    const playUnlock = vi.fn();
+    const unlocks = PET_UNLOCKS.slice(0, 2);
+    const items = together({ unlocks, blossom: true, playUnlock })!.children!;
+    expect(items.map((item) => [item.id, item.checked])).toEqual([['unlock-bow', undefined], ['unlock-blossom', true]]);
+    items[0]!.action!();
+    expect(playUnlock).toHaveBeenCalledWith(unlocks[0]);
   });
 
   it('lets the user choose a dance, or any, and stop again', () => {

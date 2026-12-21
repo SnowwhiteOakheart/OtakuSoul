@@ -28,6 +28,8 @@ interface PetPropsProps {
   nightCap: boolean;
   /** Weather props (umbrella, scarf); null without weather. */
   sky: PetWeather['sky'] | null;
+  /** It has poses to hold a cup in (VRM); others keep theirs on the ground beside them. */
+  holds?: boolean;
   /** Seated on a window's edge: nothing beside it to put a cup on. */
   onEdge?: boolean;
   /** What it thinks of when hungry (its favourite food, if known). */
@@ -265,6 +267,7 @@ export function PetProps({
   nightCap,
   sky,
   onEdge = false,
+  holds = true,
   foodGlyph,
   smileys = [],
   smileysKey = '',
@@ -292,10 +295,10 @@ export function PetProps({
       {hands?.kind === 'carry' && hands.item === 'cup' && (
         <>
           <span
-            className="pet-fx pet-sip"
+            className={`pet-fx ${holds ? 'pet-sip' : 'pet-prop-in'}`}
             data-pet-cup
             style={{
-              ...at(CUP.x * Math.cos(turn) + CUP.front * Math.sin(turn), chest + CUP.y, height),
+              ...(!holds ? at(turn < 0 ? 0.1 : -0.1, feetLine - 0.03, height) : at(CUP.x * Math.cos(turn) + CUP.front * Math.sin(turn), chest + CUP.y, height)),
               fontSize: size * 0.9,
               ['--pet-sip-ms' as string]: `${SIP_EVERY_S * 1000}ms`,
               ['--pet-sip-y' as string]: `${-Math.round(height * CUP.lift)}px`,

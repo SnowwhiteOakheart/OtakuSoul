@@ -1,23 +1,23 @@
 import type React from 'react';
 import type { TranslationKey } from '../../i18n';
 import { bondLevel } from './petBond';
-import { PET_UNLOCKS } from './petUnlocks';
+import { PET_UNLOCKS, suits, type FigureCan } from './petUnlocks';
 
 interface PetUnlockListProps {
   points: number;
-  /** A VRM figure; others lack the poses some of it needs. */
-  vrm: boolean;
+  /** What the figure allows: the short line leaves out the rest, the list says so. */
+  can: FigureCan;
   /** One line (the pet's status card) instead of the whole list. */
   compact?: boolean;
   t: (key: TranslationKey, vars?: Record<string, string | number>) => string;
 }
 
 /** What the bond has brought and what each level still brings: nothing about it is a surprise. */
-export const PetUnlockList: React.FC<PetUnlockListProps> = ({ points, vrm, compact = false, t }) => {
+export const PetUnlockList: React.FC<PetUnlockListProps> = ({ points, can, compact = false, t }) => {
   const level = bondLevel(points);
   if (compact) {
-    const own = PET_UNLOCKS.filter((unlock) => unlock.level <= level);
-    const next = PET_UNLOCKS.find((unlock) => unlock.level > level);
+    const own = PET_UNLOCKS.filter((unlock) => unlock.level <= level && suits(unlock, can));
+    const next = PET_UNLOCKS.find((unlock) => unlock.level > level && suits(unlock, can));
     return (
       <p className="text-[11px] text-slate-400" data-pet-unlocked={own.map((unlock) => unlock.id).join(' ')}>
         {own.map((unlock) => (
@@ -43,7 +43,7 @@ export const PetUnlockList: React.FC<PetUnlockListProps> = ({ points, vrm, compa
               <span className="text-slate-400">
                 {' · '}
                 {has ? t('pet.unlock.has') : t('pet.unlock.atLevel', { level: unlock.level, title: t(`pet.bondTitle${unlock.level}` as TranslationKey) })}
-                {!vrm && unlock.needs === 'vrm' && ` · ${t('pet.unlock.needsVrm')}`}
+                {!can.vrm && unlock.needs === 'vrm' && ` · ${t('pet.unlock.needsVrm')}`}
               </span>
             </span>
           </li>

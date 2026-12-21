@@ -134,7 +134,7 @@ import { usePetGame } from './pet/usePetGame';
 import { usePetMenuWindow } from './pet/usePetMenuWindow';
 import { usePetAlarm } from './pet/usePetAlarm';
 import { wearAccessories } from '../avatar/wornAccessories';
-import { unlocksFor, type PetUnlock } from './petUnlocks';
+import { unlocksFor, type FigureCan, type PetUnlock } from './petUnlocks';
 import { touchLine } from './pet/touchLines';
 import { PetProps } from './pet/PetProps';
 import { closeAfterHang } from './pet/petHangWindow';
@@ -209,6 +209,8 @@ export const DesktopPet: React.FC = () => {
   /** The dances the shown figure has, and the one the user asked for. */
   // Only the VRM viewer can pose the figure sitting on the ground; it reports so once loaded.
   const [sitModel, setSitModel] = useState<string | null>(null);
+  /** It has a head bone: something can be put on it. */
+  const [headed, setHeaded] = useState(false);
   const [figureDances, setFigureDances] = useState<{ model: string; list: DanceClip[] }>({ model: '', list: [] });
   const [dance, setDance] = useState<DanceRequest | null>(null);
   const dancerRef = useRef<Dancer | null>(null);
@@ -492,6 +494,7 @@ export const DesktopPet: React.FC = () => {
   useEffect(() => {
     behavior.setNature(nature, prefs.liveliness);
   }, [behavior, nature, prefs.liveliness]);
+  const figureCan: FigureCan = { vrm: !!modelPath && sitModel === modelPath, head: headed };
   /** Bond, needs, greetings, the break reminder, the night and the weather (see `usePetLife`). */
   const life = usePetLife({
     behavior,
@@ -506,7 +509,7 @@ export const DesktopPet: React.FC = () => {
     say: sayInPassing,
     tRef,
     speakingRef,
-    figure: !modelPath || figureDances.model !== modelPath ? null : sitModel === modelPath ? 'vrm' : 'other',
+    figure: !modelPath || figureDances.model !== modelPath ? null : figureCan,
     stillSays: (text) => bubbleRef.current === text,
     canTell: () => performance.now() >= bubbleKeep.current && !petGame && !composeOpen && !rpsAsk && !overlayRef.current,
     // Only with nothing else open in front of it (the menu, a game, the status, typing).
@@ -683,6 +686,7 @@ export const DesktopPet: React.FC = () => {
       if (behavior.danceOver(now)) setDance(null);
       ballTick(now);
       const headNow = headEnd();
+      setHeaded(!!stageRef.current?.headNow?.());
       setHeadLine((was) => (Math.abs(was - headNow) < 0.004 ? was : headNow));
       setWinHeight((was) => (was === window.innerHeight ? was : window.innerHeight));
       // Footprints behind it while it walks on the floor (they stay where they were left).
@@ -1375,7 +1379,7 @@ export const DesktopPet: React.FC = () => {
       undress();
       if (life.bond.blossom) life.wearBlossom(false);
     },
-    unlocks: IS_GUEST_PET ? [] : unlocksFor(life.bond.points, canSit),
+    unlocks: IS_GUEST_PET ? [] : unlocksFor(life.bond.points, figureCan),
     blossom: life.bond.blossom,
     playUnlock: (unlock) => afterMenu(() => playUnlock(unlock)),
     // Reading in focus or beside a game it would not.
@@ -1435,6 +1439,7 @@ export const DesktopPet: React.FC = () => {
       nightCap={prefs.props && life.night && upright && !recover}
       sky={prefs.props && upright ? life.sky : null}
       onEdge={seat === 'edge'}
+      holds={canSit}
       foodGlyph={favoriteGlyph}
       smileys={!thinking && !statusOpen && !composeOpen && !overlay ? spoken.smileys : []}
       smileysKey={bubble?.text ?? ''}
@@ -1593,7 +1598,7 @@ export const DesktopPet: React.FC = () => {
           bubble={bubble?.text ?? null}
           nature={nature}
           hormones={companionState?.hormones}
-          bond={IS_GUEST_PET ? null : { vrm: canSit, points: life.bond.points, days: life.bond.days, hunger: life.hunger, boredom: life.boredom, habits: life.bond.habits, urges: life.urges, thought: life.thought, last: life.bond.mind.moments.at(-1) ?? null }}
+          bond={IS_GUEST_PET ? null : { can: figureCan, points: life.bond.points, days: life.bond.days, hunger: life.hunger, boredom: life.boredom, habits: life.bond.habits, urges: life.urges, thought: life.thought, last: life.bond.mind.moments.at(-1) ?? null }}
           onClose={() => setStatusOpen(false)}
           onCompose={openCompose}
           onPat={() => void pat()}

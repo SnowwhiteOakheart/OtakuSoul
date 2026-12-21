@@ -99,7 +99,8 @@ describe('game scripts (B17 step 2)', () => {
     expect(await readMeta('var game = { id: "x", name: "X", players: 4 };')).toMatchObject({ ok: false });
     expect(await readMeta('this is not javascript')).toMatchObject({ ok: false });
     expect(await readMeta('var nothing = 1;')).toMatchObject({ ok: false, error: expect.stringContaining('game') });
-  });
+    // Runs into the sandbox's own time limits on purpose: seconds even on an idle machine.
+  }, 20_000);
 
   it('checks the answer: player numbers, legal moves, cells, text', () => {
     const base = { state: {}, current: 0, legal: [1, 2], result: null, view: { cols: 2, rows: 1, cells: [{ move: 1 }, { move: 3 }] } };
