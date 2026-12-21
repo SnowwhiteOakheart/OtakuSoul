@@ -3,6 +3,7 @@
 // they are drawn, change with the mood and move with the voice; without Live2D's core the pet says
 // what is missing instead of breaking. Pictures under 131-*.
 import assert from 'node:assert/strict';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { launch, screenshotDir } from './harness.mjs';
 
@@ -44,7 +45,18 @@ const pictureOf = '[data-avatar-format="picture"] img';
 
 const app = await open();
 try {
-  const { browser, invoke, emit, shot, main } = app;
+  const { browser, home, invoke, emit, shot, main } = app;
+  // An accessory on the disk (never put on here, so the file itself does not matter), and a bond one pat short of the second level.
+  const accessories = path.join(home, 'data', 'accessories');
+  mkdirSync(accessories, { recursive: true });
+  const [hat] = JSON.parse(readFileSync(new URL('../presets/accessories_registry.json', import.meta.url), 'utf8')).items;
+  writeFileSync(path.join(accessories, hat.file), Buffer.alloc(hat.size_bytes));
+  assert.ok((await invoke('get_accessories', { lang: 'de' })).some((item) => item.path), 'Zubehör nicht gefunden');
+  const { active_character_id: charId } = await invoke('load_settings');
+  const now = new Date();
+  const day = [now.getFullYear(), now.getMonth() + 1, now.getDate()].map((n) => String(n).padStart(2, '0')).join('-');
+  await invoke('save_pet_bond', { charId, bond: JSON.stringify({ points: 119, day, days: 5, lastMealAt: Date.now(), lastPlayAt: Date.now(), announced: 1 }) });
+  const bond = async () => JSON.parse(await invoke('get_pet_bond', { charId }));
   await app.openTab();
   const pressed = (kind) => browser.$(`#pet-figure-${kind}`).getAttribute('aria-pressed');
   assert.equal(await pressed('3d'), 'true', '3D ist nicht mehr der Standard');
@@ -107,26 +119,95 @@ try {
   await shot('live2d-spricht');
   await emit('pet:audio', { amplitude: 0, visemes: null });
 
-  // The ring offers the kinds too, and nothing a flat figure cannot do.
-  await browser.execute(() => document.querySelector('canvas').dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: 150, clientY: 250 })));
-  const onRing = (label) =>
-    browser.waitUntil(
-      () =>
-        browser.execute((name) => {
-          const item = [...document.querySelectorAll('[data-pet-solid][aria-label]')].find((el) => el.getAttribute('aria-label') === name);
-          item?.dispatchEvent(new MouseEvent('click', { bubbles: true }));
-          return !!item;
-        }, label),
-      { timeout: 10_000, timeoutMsg: `„${label}“ fehlt im Ring` },
-    );
-  await onRing('Figur & Größe');
-  await browser.pause(700);
-  await shot('live2d-ring');
-  const labels = await browser.execute(() => [...document.querySelectorAll('[data-pet-solid][aria-label]')].map((el) => el.getAttribute('aria-label')));
-  assert.ok(!labels.includes('Zubehör') && !labels.some((label) => /Bewegungen/.test(label)), `Ring bietet Live2D zu viel an: ${labels.join(', ')}`);
-  await onRing('3D-Modell');
+  // The bond reaches its second level: a blossom needs a 3D head, so nothing is announced or worn.
+  const noBlossom = async (when) => assert.equal(await browser.execute(() => /Blüte im Haar/.test(document.body.textContent)), false, `Blüte ohne 3D-Figur angekündigt (${when})`);
+
+  // The ring, entry by entry, for each kind: what a flat figure cannot do is not offered.
+  const items = () => browser.execute(() => [...document.querySelectorAll('[data-pet-radial] [role^="menuitem"]')].map((el) => ({ id: el.id, label: el.getAttribute('aria-label'), group: el.hasAttribute('aria-haspopup') })));
+  const click = (id) => browser.execute((item) => document.getElementById(item)?.dispatchEvent(new MouseEvent('click', { bubbles: true })), id);
+  const openRing = async () => {
+    await browser.waitUntil(async () => {
+      if ((await items()).length) return true;
+      await browser.execute(() => (document.querySelector('canvas') ?? document.querySelector('[data-avatar-format] img')).dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: 150, clientY: 250 })));
+      await browser.pause(500);
+      return (await items()).length > 0;
+    }, { timeout: 15_000, timeoutMsg: 'Ring öffnet nicht' });
+  };
+  const closeRing = async () => {
+    // The first Escape closes only an open sub arc.
+    await browser.waitUntil(async () => {
+      await browser.execute(() => document.querySelector('[data-pet-radial]')?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })));
+      await browser.pause(250);
+      return (await items()).length === 0;
+    }, { timeout: 10_000, interval: 100, timeoutMsg: 'Ring schließt nicht' });
+    await browser.pause(300);
+  };
+  const ring = async () => {
+    await openRing();
+    const all = [];
+    for (const item of await items()) {
+      all.push(item.label);
+      if (!item.group) continue;
+      await click(item.id);
+      await browser.pause(150);
+      all.push(...(await items()).filter((sub) => sub.id.startsWith('pet-radial-sub-')).map((sub) => `${item.label} > ${sub.label}`));
+    }
+    await closeRing();
+    return all;
+  };
+  await openRing();
+  await click((await items()).find((item) => item.label === 'Kraulen').id);
+  await browser.waitUntil(async () => (await bond()).points >= 120, { timeout: 15_000, timeoutMsg: 'Kraulen zählt nicht' });
+  for (let i = 0; i < 8; i += 1) {
+    await browser.pause(1000);
+    await noBlossom(`nach ${i + 1} s`);
+  }
+  const flat = await ring();
+  await choose('picture');
+  await browser.switchToWindow(pet);
+  await browser.$(pictureOf).waitForExist({ timeout: 20_000 });
+  await browser.pause(1500);
+  assert.deepEqual(await ring(), flat, 'Bild und Live2D bieten Verschiedenes an');
+  await choose('3d');
+  await browser.switchToWindow(pet);
   await browser.$('[data-motions]').waitForExist({ timeout: 60_000, timeoutMsg: 'Zurück zum 3D-Modell geht nicht' });
-  assert.equal(Object.values(await browser.execute(() => JSON.parse(localStorage.getItem('otakusoul.desktopPetPrefs')).figures))[0], '3d');
+  await browser.pause(2500);
+  const solid = await ring();
+  const only3d = solid.filter((label) => !flat.includes(label));
+  console.log('Nur 3D:', only3d.join(' | '));
+  console.log('Flach:', flat.join(' | '));
+  assert.ok(only3d.some((label) => /Zubehör/.test(label)), 'Zubehör fehlt bei 3D oder steht auch bei flachen Figuren');
+
+  // Every plain action once with each flat kind: no error, and the figure is still there.
+  for (const [kind, figure] of [['live2d', live2dCanvas], ['picture', pictureOf]]) {
+    await choose(kind);
+    await browser.switchToWindow(pet);
+    await browser.$(figure).waitForExist({ timeout: 40_000 });
+    await browser.pause(1000);
+    await browser.execute(() => {
+      window.petErrors = [];
+      window.addEventListener('error', (e) => window.petErrors.push(String(e.message)));
+      window.addEventListener('unhandledrejection', (e) => window.petErrors.push(String(e.reason)));
+    });
+    for (const label of ['Füttern', 'Winken', 'Tanzen', 'Ball spielen', 'Schere, Stein, Papier', 'Hütchenspiel']) {
+      const known = flat.find((entry) => entry === label || entry.endsWith(`> ${label}`));
+      if (!known) continue;
+      await openRing();
+      const [top] = known.split(' > ');
+      await click((await items()).find((item) => item.label === top)?.id);
+      await browser.pause(200);
+      const subs = (await items()).filter((sub) => sub.id.startsWith('pet-radial-sub-'));
+      const sub = subs.find((item) => known.endsWith(`> ${item.label}`)) ?? subs[0];
+      if (sub) await click(sub.id);
+      await browser.pause(1200);
+      await shot(`${kind}-${label.replace(/\W+/g, '-').toLowerCase()}`);
+      assert.ok(await browser.$(figure).isExisting(), `${kind}: Figur weg nach „${label}“`);
+      await browser.keys('Escape');
+      await closeRing();
+    }
+    assert.deepEqual(await browser.execute(() => window.petErrors), [], `${kind}: Fehler im Pet`);
+  }
+  await browser.switchToWindow(main);
   await invoke('toggle_desktop_pet', { enable: false });
 } finally {
   await app.close();

@@ -645,6 +645,8 @@
     .pet-fx-draw,
     .pet-prop-in,
     .pet-sip,
+    .pet-picture-in,
+    .pet-picture-out,
     .pet-build {
       animation-duration: 1ms;
       animation-iteration-count: 1;

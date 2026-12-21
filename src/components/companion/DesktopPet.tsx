@@ -1317,24 +1317,23 @@ export const DesktopPet: React.FC = () => {
     (available: Record<LoopRole, boolean>, dancer: Dancer) => {
       behavior.setSitMotion(available.sit);
       dancerRef.current = dancer;
-      setFigureDances({ model: modelRef.current, list: dancer.dances });
+      setFigureDances({ model: modelPath, list: dancer.dances });
     },
-    [behavior],
+    [behavior, modelPath],
   );
   const canSit = !!modelPath && sitModel === modelPath;
   const onFloorSit = useCallback(
-    (available: boolean) => {
-      behavior.setFloorSit(available);
-      setSitModel(available ? modelRef.current : null);
-    },
-    [behavior, setSitModel],
+    // Said of the model this link was made for: the viewer before may still report while the next
+    // one is being fetched (React keeps it hidden until then).
+    (available: boolean) => setSitModel((was) => (available ? modelPath : was === modelPath ? null : was)),
+    [modelPath],
   );
   const petLink = useMemo(() => ({ onStage, onLoops, onFloorSit }), [onStage, onLoops, onFloorSit]);
 
   // Another figure: it sits on the ground again only when its viewer says it can.
   useEffect(() => {
-    behavior.setFloorSit(false);
-  }, [behavior, modelPath]);
+    behavior.setFloorSit(canSit);
+  }, [behavior, canSit]);
   // Each model comes back in the size it last had, with its own framing.
   useEffect(() => {
     modelRef.current = modelPath;

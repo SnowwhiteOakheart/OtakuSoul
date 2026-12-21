@@ -28,7 +28,7 @@ try {
   for (let i = 1; i <= 3; i += 1) {
     await browser.pause(350);
     await shot(`walk-${i}`);
-    console.log('Fenster', await browser.execute(() => window.screenX), await browser.execute(() => document.querySelector('[data-desktop-pet]').getAttribute('data-mode')));
+    console.log('Fenster', await browser.execute(() => window.screenX), await browser.execute(() => document.querySelector('[data-desktop-pet]').getAttribute('data-pet-mode')));
   }
   await browser.switchToWindow(main);
   await invoke('toggle_desktop_pet', { enable: false });
