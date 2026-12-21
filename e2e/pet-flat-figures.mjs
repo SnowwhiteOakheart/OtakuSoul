@@ -41,7 +41,8 @@ async function open(options) {
 }
 
 const live2dCanvas = '[data-avatar-format="live2d"] canvas';
-const pictureOf = '[data-avatar-format="picture"] img';
+// Not the one still fading out after the mood changed.
+const pictureOf = '[data-avatar-format="picture"] img.pet-picture-in';
 
 const app = await open();
 try {
@@ -66,6 +67,7 @@ try {
   // Chosen in the tab: preview and pet follow at once.
   const choose = async (kind) => {
     await browser.switchToWindow(main);
+    await browser.$(`#pet-figure-${kind}`).waitForEnabled({ timeout: 20_000 });
     await browser.$(`#pet-figure-${kind}`).click();
     assert.equal(await pressed(kind), 'true');
   };
@@ -91,18 +93,18 @@ try {
   };
   await takesClicksOnlyOnFigure('Bild');
 
-  // Another mood brings its own picture.
-  const usual = await browser.$(pictureOf).getAttribute('data-portrait');
-  await emit('pet:pick-emotion', 'joy');
+  // Another mood brings its own picture (not joy: it may be smiling already, greeting).
+  await emit('pet:pick-emotion', 'sadness');
   await browser.waitUntil(
     async () => {
       const shown = await browser.execute((selector) => [...document.querySelectorAll(selector)].map((img) => img.dataset.portrait), pictureOf);
-      return shown.some((source) => source !== usual);
+      return shown.some((source) => /sad/.test(source));
     },
     { timeout: 15_000, interval: 200, timeoutMsg: 'Bild folgt der Stimmung nicht' },
   );
   await browser.pause(700);
-  await shot('bild-freude');
+  await shot('bild-traurig');
+  await browser.$('.pet-picture-out').waitForExist({ reverse: true, timeout: 5000, timeoutMsg: 'Altes Bild bleibt nach dem Überblenden stehen' });
 
   await choose('live2d');
   await browser.$(`[data-pet-preview] ${live2dCanvas}`).waitForExist({ timeout: 40_000, timeoutMsg: 'Live2D-Vorschau fehlt' });
@@ -142,7 +144,8 @@ try {
     }, { timeout: 10_000, interval: 100, timeoutMsg: 'Ring schließt nicht' });
     await browser.pause(300);
   };
-  const ring = async () => {
+  // The window in front (its title is in the menu) may change meanwhile, on a used desktop.
+  const ring = async (attempt = 1) => {
     await openRing();
     const all = [];
     for (const item of await items()) {
@@ -150,7 +153,10 @@ try {
       if (!item.group) continue;
       await click(item.id);
       await browser.pause(150);
-      all.push(...(await items()).filter((sub) => sub.id.startsWith('pet-radial-sub-')).map((sub) => `${item.label} > ${sub.label}`));
+      const subs = (await items()).filter((sub) => sub.id.startsWith('pet-radial-sub-'));
+      // Closed from outside (another window took the focus): once more from the start.
+      if (!subs.length && attempt < 4) return ring(attempt + 1);
+      all.push(...subs.filter((sub) => !sub.label.startsWith('Fenster ansehen')).map((sub) => `${item.label} > ${sub.label}`));
     }
     await closeRing();
     return all;
@@ -218,6 +224,8 @@ const bare = await open({ live2dCore: false });
 try {
   const { browser } = bare;
   await bare.openTab();
+  // Off until the models on the disk are read.
+  await browser.$('#pet-figure-live2d').waitForEnabled({ timeout: 20_000, timeoutMsg: 'Live2D-Modelle nicht gefunden' });
   await browser.$('#pet-figure-live2d').click();
   await browser.$('[data-pet-preview] [data-live2d-core="missing"]').waitForExist({ timeout: 20_000, timeoutMsg: 'Zustimmung fehlt in der Vorschau' });
   await browser.$('[data-pet-figures]').scrollIntoView({ block: 'start' });
