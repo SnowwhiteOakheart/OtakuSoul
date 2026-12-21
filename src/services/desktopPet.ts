@@ -88,6 +88,8 @@ export interface PetTestHang {
   /** Instead: a pose of the hands as the behaviour would start it (everyday poses, `handTimeline.ts`). */
   hands?: HandPoseKind;
   side?: 'left' | 'right';
+  /** Instead: something the bond brought (`petUnlocks.ts`). */
+  treat?: 'bow' | 'heart' | 'ourDance' | 'tea';
 }
 
 /** Backend → pet: a fullscreen window or the lock screen is in front (Windows only). */

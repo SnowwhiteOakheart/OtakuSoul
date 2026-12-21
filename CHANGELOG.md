@@ -14,6 +14,7 @@
 - Wecker am Desktop-Pet: in einer beliebigen Zeit, zu einer Uhrzeit oder täglich, mit eigenem Text und mehrere gleichzeitig (Rechtsklick → „Timer & Wecker“ → „Wecker stellen …“). Die Figur sagt Deinen Text mit ihrer Stimme. Ist das Pet zu, bekommst Du eine Benachrichtigung.
 - Das Desktop-Pet reagiert auf Wunsch auf seinen Namen: „Hey Ayu, wie spät ist es?“ beginnt das Gespräch, nach 10 Sekunden Stille endet es (Companion → Desktop-Pet oder im Menü am Pet, ab Werk aus). Ein eigenes Weckwort geht auch. Erkannt wird nur auf Deinem Rechner, alles ohne Weckwort wird sofort verworfen, und solange das Mikrofon offen ist, zeigt das Pet ein Ohr.
 - Neues Tastenkürzel zum Reden mit dem Desktop-Pet: `Strg+Alt+Umschalt+M` startet das Gespräch und beendet es wieder, auch wenn das Pet zu ist oder ein Spiel im Vollbild läuft. Es lässt sich im Pet-Tab ändern.
+- Die Bindung zum Desktop-Pet bringt jetzt auf jeder Stufe etwas Neues: eine Verbeugung, eine Blüte im Haar, Tee zu zweit, ein großes Herz und zuletzt Euren eigenen Tanz. Die Figur sagt es Dir, zeigt es, und danach findest Du es per Rechtsklick → „Nur für Dich“. Was noch kommt, steht offen unter Companion → Desktop-Pet. Nichts davon läuft ab oder geht verloren, und wer schon länger zusammen ist, bekommt alles Erreichte sofort. Verbeugung, Herz und Tanz brauchen eine VRM-Figur.
 - Am Ende von Timer und Pomodoro-Phasen läutet das Pet mit einer kleinen Glocke und sagt Bescheid. Die Glocke folgt dem Regler „Geräusche“, die Stimme dem Schalter für gesprochene Sprüche.
 
 ### Geändert

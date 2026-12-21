@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { wearAccessories } from '../avatar/wornAccessories';
 import type React from 'react';
 import { emitTo, listen } from '@tauri-apps/api/event';
 import { getCurrentWindow } from '@tauri-apps/api/window';
@@ -134,6 +133,8 @@ import { usePetSurroundings } from './pet/usePetSurroundings';
 import { usePetGame } from './pet/usePetGame';
 import { usePetMenuWindow } from './pet/usePetMenuWindow';
 import { usePetAlarm } from './pet/usePetAlarm';
+import { wearAccessories } from '../avatar/wornAccessories';
+import { unlocksFor, type PetUnlock } from './petUnlocks';
 import { touchLine } from './pet/touchLines';
 import { PetProps } from './pet/PetProps';
 import { closeAfterHang } from './pet/petHangWindow';
@@ -206,6 +207,8 @@ export const DesktopPet: React.FC = () => {
   const [isSpeaking, setIsSpeaking] = useState(false);
   const [gesture, setGesture] = useState<GestureRequest | null>(null);
   /** The dances the shown figure has, and the one the user asked for. */
+  // Only the VRM viewer can pose the figure sitting on the ground; it reports so once loaded.
+  const [sitModel, setSitModel] = useState<string | null>(null);
   const [figureDances, setFigureDances] = useState<{ model: string; list: DanceClip[] }>({ model: '', list: [] });
   const [dance, setDance] = useState<DanceRequest | null>(null);
   const dancerRef = useRef<Dancer | null>(null);
@@ -503,6 +506,8 @@ export const DesktopPet: React.FC = () => {
     say: sayInPassing,
     tRef,
     speakingRef,
+    figure: !modelPath || figureDances.model !== modelPath ? null : sitModel === modelPath ? 'vrm' : 'other',
+    canTell: () => performance.now() >= bubbleKeep.current && !petGame && !composeOpen && !rpsAsk && !overlayRef.current,
     // Only with nothing else open in front of it (the menu, a game, the status, typing).
     invite: (kind) => {
       if (IS_GUEST_PET || !pet || petGame || composeOpen || statusOpen || rpsAsk || overlayRef.current) return false;
@@ -603,6 +608,8 @@ export const DesktopPet: React.FC = () => {
     climbed: [],
     knock: [],
     kick: [],
+    tea: [],
+    teaOver: [],
   });
   useEffect(() => {
     cueTexts.current = {
@@ -625,6 +632,8 @@ export const DesktopPet: React.FC = () => {
       climbed: [t('pet.climbed1'), t('pet.climbed2')],
       knock: [t('pet.knock1'), t('pet.knock2'), t('pet.knock3'), t('pet.knock4')],
       kick: [t('pet.kick1'), t('pet.kick2')],
+      tea: [t('pet.tea1'), t('pet.tea2')],
+      teaOver: [t('pet.teaOver1'), t('pet.teaOver2')],
     };
   });
 
@@ -1151,6 +1160,7 @@ export const DesktopPet: React.FC = () => {
   };
 
   const { menuContext, loadMenuContext, togglePart, hiddenParts, toggleAccessory, undress, wornAccessories } = usePetMenuContext({
+    blossom: life.bond.blossom && !IS_GUEST_PET,
     modelPath,
     motions: pet ? (pet.motions ?? []) : null,
     language: currentLanguage,
@@ -1304,8 +1314,6 @@ export const DesktopPet: React.FC = () => {
     },
     [behavior],
   );
-  // Only the VRM viewer can pose the figure sitting on the ground; it reports so once loaded.
-  const [sitModel, setSitModel] = useState<string | null>(null);
   const canSit = !!modelPath && sitModel === modelPath;
   const onFloorSit = useCallback(
     (available: boolean) => {
@@ -1337,6 +1345,11 @@ export const DesktopPet: React.FC = () => {
     setDance((was) => ({ clip: clip?.name ?? null, id: (was?.id ?? 0) + 1 }));
   };
 
+  const playUnlock = (unlock: PetUnlock) => {
+    if (unlock.id === 'blossom') life.wearBlossom(!life.bond.blossom);
+    else if (!behavior.treat(performance.now(), unlock.id)) say(t('pet.unlock.notNow'));
+  };
+
   /** Everything the menu shows and does (the ring builds its model from it while it is open). */
   const menuArgs: PetMenuArgs = {
     pet,
@@ -1357,7 +1370,13 @@ export const DesktopPet: React.FC = () => {
     accessories: menuContext.accessories,
     wornAccessories,
     toggleAccessory: (id) => toggleAccessory(id),
-    undress,
+    undress: () => {
+      undress();
+      if (life.bond.blossom) life.wearBlossom(false);
+    },
+    unlocks: IS_GUEST_PET ? [] : unlocksFor(life.bond.points, canSit),
+    blossom: life.bond.blossom,
+    playUnlock: (unlock) => afterMenu(() => playUnlock(unlock)),
     // Reading in focus or beside a game it would not.
     dances: focus || screen.fullscreen ? [] : dances,
     dancing: dancing && dances.length > 0,
@@ -1414,6 +1433,7 @@ export const DesktopPet: React.FC = () => {
       build={upright ? build : null}
       nightCap={prefs.props && life.night && upright && !recover}
       sky={prefs.props && upright ? life.sky : null}
+      onEdge={seat === 'edge'}
       foodGlyph={favoriteGlyph}
       smileys={!thinking && !statusOpen && !composeOpen && !overlay ? spoken.smileys : []}
       smileysKey={bubble?.text ?? ''}
@@ -1572,7 +1592,7 @@ export const DesktopPet: React.FC = () => {
           bubble={bubble?.text ?? null}
           nature={nature}
           hormones={companionState?.hormones}
-          bond={IS_GUEST_PET ? null : { points: life.bond.points, days: life.bond.days, hunger: life.hunger, boredom: life.boredom, habits: life.bond.habits, urges: life.urges, thought: life.thought, last: life.bond.mind.moments.at(-1) ?? null }}
+          bond={IS_GUEST_PET ? null : { vrm: canSit, points: life.bond.points, days: life.bond.days, hunger: life.hunger, boredom: life.boredom, habits: life.bond.habits, urges: life.urges, thought: life.thought, last: life.bond.mind.moments.at(-1) ?? null }}
           onClose={() => setStatusOpen(false)}
           onCompose={openCompose}
           onPat={() => void pat()}

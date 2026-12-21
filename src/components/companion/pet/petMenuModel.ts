@@ -12,6 +12,7 @@ import {
   Download,
   Eye,
   Hand,
+  Heart,
   MessageCircle,
   Mic,
   Music,
@@ -41,6 +42,7 @@ import { danceLabel, type DanceClip } from '../../../utils/dances';
 import { whenLabel, type PetAlarm } from '../petAlarms';
 import { LIVELINESS } from './petTemperament';
 import { PET_FOODS, type PetFood } from '../petFood';
+import type { PetUnlock } from '../petUnlocks';
 import type { PetLookTarget } from './usePetLook';
 import type { PetLookTargets } from './usePetMenuContext';
 import { minutesLeft, TIMER_PRESETS_MIN, type PetTimerState } from '../petTimer';
@@ -158,6 +160,10 @@ export interface PetMenuArgs {
   toggleAccessory: (id: string) => void;
   /** Takes off everything worn at once. */
   undress: () => void;
+  /** What the bond brought this figure so far (none: no entry), the blossom worn, and doing one. */
+  unlocks?: PetUnlock[];
+  blossom?: boolean;
+  playUnlock?: (unlock: PetUnlock) => void;
   /** The figure's dances (none: no entry), whether it dances now, and the one chosen (null: any). */
   dances: DanceClip[];
   dancing: boolean;
@@ -300,6 +306,22 @@ export function buildPetMenu(a: PetMenuArgs): PetMenuModel {
     ...(a.playShells ? [{ id: 'shells', label: t('pet.shells'), glyph: '🥤', action: a.playShells }] : []),
     ...(a.playHide ? [{ id: 'hide', label: t('pet.hide.menu'), glyph: '🙈', action: a.playHide }] : []),
     ...danceItems,
+    ...(a.unlocks?.length
+      ? [
+          {
+            id: 'together',
+            label: t('pet.unlock.menu'),
+            icon: Heart,
+            children: a.unlocks.map((unlock) => ({
+              id: `unlock-${unlock.id}`,
+              label: t(`pet.unlock.${unlock.id}`),
+              glyph: unlock.glyph,
+              checked: unlock.id === 'blossom' ? !!a.blossom : undefined,
+              action: () => a.playUnlock?.(unlock),
+            })),
+          },
+        ]
+      : []),
     {
       id: 'feed',
       label: t('pet.feed'),
@@ -393,7 +415,7 @@ export function buildPetMenu(a: PetMenuArgs): PetMenuModel {
         ...(a.accessories.length > 0
           ? [{ id: 'accessories', label: t('avatars.accessories'), icon: Crown, action: a.openSettings }]
           : []),
-        ...(a.accessories.some(({ id }) => a.wornAccessories.includes(id))
+        ...(a.blossom || a.accessories.some(({ id }) => a.wornAccessories.includes(id))
           ? [{ id: 'undress', label: t('accessories.takeOffAll'), icon: X, action: a.undress }]
           : []),
         ...(a.motionPack

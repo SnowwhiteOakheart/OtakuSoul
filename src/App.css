@@ -549,6 +549,15 @@
     from { opacity: 0; transform: translate(-50%, -50%) scale(0.6); }
     to { opacity: 1; transform: translate(-50%, -50%) scale(1); }
   }
+  /* The cup it drinks from goes up with the hand (`sipLift` in `handTimeline.ts`), four sips long. */
+  .pet-sip {
+    animation: pet-sip var(--pet-sip-ms, 7s) ease-in-out 4;
+  }
+  @keyframes pet-sip {
+    0%, 71% { transform: translate(-50%, -50%); }
+    80%, 90% { transform: translate(-50%, calc(-50% + var(--pet-sip-y, -20px))) rotate(-14deg); }
+    99%, 100% { transform: translate(-50%, -50%); }
+  }
   /* A sandcastle grows while it is built (once, as long as building takes), sand puffs at the start. */
   .pet-build {
     transform-origin: 50% 100%;

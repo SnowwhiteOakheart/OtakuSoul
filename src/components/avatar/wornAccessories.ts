@@ -9,6 +9,14 @@ type Wearer = { setAccessories?: (items: readonly WornAccessory[]) => void };
 /** The newest call of `wearAccessories` per wearer: an older one that finishes later changes nothing. */
 const wearing = new WeakMap<Wearer, number>();
 
+/** Worn besides the stored choice in this window (the pet's blossom, no accessory of the hub). */
+let besides: readonly WornAccessory[] = [];
+
+/** Sets what is worn besides; the next `wearAccessories` puts it on. */
+export function wearBesides(items: readonly WornAccessory[]) {
+  besides = items;
+}
+
 /** Files read once per session (a few KB each). */
 const files = new Map<string, Promise<ArrayBuffer>>();
 
@@ -47,7 +55,7 @@ export async function wearAccessories(stage: Wearer | null, modelPath: string, i
       ),
     ),
   );
-  const items = read.filter((item): item is WornAccessory => item !== null);
+  const items = [...read.filter((item): item is WornAccessory => item !== null), ...besides];
   if (call !== wearing.get(stage)) return items.map((item) => item.id);
   stage.setAccessories(items);
   return items.map((item) => item.id);

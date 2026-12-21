@@ -36,6 +36,7 @@ import {
   fivePress,
   handWeight,
   heartAt,
+  bowBend,
   jumpCrouch,
   kickLift,
   kneeDip,
@@ -46,6 +47,8 @@ import {
   rpsPump,
   shuffleSway,
   sighLift,
+  sipLift,
+  waltzSway,
   stretchArch,
   tuckAt,
   waveSwing,
@@ -888,12 +891,22 @@ export const VrmViewer = ({
             tilt(0.04, (handPose.side === 'left' ? -1 : 1) * (0.1 + 0.05 * Math.sin(elapsed * 9)), spine);
           } else if (handPose.kind === 'flinch' && spine) {
             tilt(-0.12, 0, spine);
+          } else if (handPose.kind === 'bow' && spine) {
+            // From the hips, the head a little further down.
+            const bent = bowBend(handT);
+            tilt(0.55 * bent, 0, spine);
+            tilt(0.3 * bent, 0);
+          } else if (handPose.kind === 'heart') {
+            tilt(-0.04, 0.12);
+          } else if (handPose.kind === 'waltz' && spine) {
+            tilt(-0.04, 0.09 * waltzSway(handT), spine);
+            tilt(0, 0.08 * waltzSway(handT));
           } else if (handPose.kind === 'cross' && spine) {
             tilt(-0.05, 0, spine);
             tilt(-0.06, 0.06);
           }
           // Fingers: a fist rubbing an eye or cheering, half closed at the chin or startled.
-          const curl = { rubEyes: 0.9, cheer: 1.1, chin: 0.6, flinch: 0.45, scratch: 0.5, cross: 0.3 }[handPose.kind as string];
+          const curl = { rubEyes: 0.9, cheer: 1.1, chin: 0.6, flinch: 0.45, scratch: 0.5, cross: 0.3, heart: 0.35 }[handPose.kind as string];
           if (curl) {
             for (const side of ONE_HANDED.includes(handPose.kind) ? [handPose.side ?? 'right'] : ['left', 'right']) {
               const sign = side === 'left' ? -1 : 1;
@@ -1046,6 +1059,29 @@ export const VrmViewer = ({
                 .addScaledVector(upAxis, (handPose.kind === 'cheer' ? 0.27 : 0.19) * modelHeight)
                 .addScaledVector(eatLeft, out * (handPose.kind === 'cheer' ? 0.09 : 0.05) * modelHeight)
                 .addScaledVector(eatFront, 0.11 * modelHeight);
+            } else if (handPose.kind === 'bow') {
+              // Flat on the chest, on the heart's side.
+              const bent = bowBend(handT);
+              hipsNode
+                .getWorldPosition(handTarget)
+                .addScaledVector(upAxis, (0.21 - 0.05 * bent) * modelHeight)
+                .addScaledVector(eatLeft, 0.02 * modelHeight)
+                .addScaledVector(eatFront, (0.09 + 0.08 * bent) * modelHeight);
+            } else if (handPose.kind === 'heart') {
+              // The hands meet over the head, the elbows out: the arms are the heart's outline.
+              head
+                .getWorldPosition(handTarget)
+                .addScaledVector(upAxis, 0.17 * modelHeight)
+                .addScaledVector(eatLeft, out * 0.035 * modelHeight)
+                .addScaledVector(eatFront, 0.03 * modelHeight);
+            } else if (handPose.kind === 'waltz') {
+              // Open to a partner: one hand up at the side, the other out before it, by turns.
+              const swing = waltzSway(handT) * out;
+              head
+                .getWorldPosition(handTarget)
+                .addScaledVector(upAxis, (-0.08 + 0.1 * swing) * modelHeight)
+                .addScaledVector(eatLeft, out * (0.2 + 0.03 * swing) * modelHeight)
+                .addScaledVector(eatFront, (0.1 - 0.04 * swing) * modelHeight);
             } else if (handPose.kind === 'belly') {
               const circle = elapsed * 6;
               hipsNode
@@ -1054,9 +1090,18 @@ export const VrmViewer = ({
                 .addScaledVector(eatFront, 0.085 * modelHeight)
                 .addScaledVector(eatLeft, (0.012 * Math.cos(circle) - 0.01) * modelHeight);
             } else if (handPose.kind === 'carry') {
-              // A letter is held up, the ball lies in the hand.
-              const up = handPose.item === 'ball' ? 0.15 : 0.27;
+              // A letter is held up, the ball lies in the hand, a cup is before the chest.
+              const up = handPose.item === 'ball' ? 0.15 : handPose.item === 'cup' ? 0.2 : 0.27;
               hipsNode.getWorldPosition(handTarget).addScaledVector(upAxis, up * modelHeight).addScaledVector(eatFront, 0.16 * modelHeight).addScaledVector(eatLeft, -0.04 * modelHeight);
+              // Now and then a sip: up to the mouth.
+              if (handPose.item === 'cup') {
+                head
+                  .getWorldPosition(eatOther)
+                  .addScaledVector(upAxis, -0.045 * modelHeight)
+                  .addScaledVector(eatFront, 0.1 * modelHeight)
+                  .addScaledVector(eatLeft, -0.03 * modelHeight);
+                handTarget.lerp(eatOther, sipLift(handT));
+              }
             } else {
               hipsNode.getWorldPosition(handTarget).addScaledVector(upAxis, 0.24 * modelHeight).addScaledVector(eatFront, 0.15 * modelHeight).addScaledVector(eatLeft, out * 0.07 * modelHeight);
             }

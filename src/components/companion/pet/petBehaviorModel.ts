@@ -92,7 +92,7 @@ export interface PetFrame {
 }
 
 /** Effects drawn around the figure by the pet window (every model format). */
-export type PetFxKind = 'hearts' | 'dizzy' | 'sparkle' | 'confetti' | 'thinkFood' | 'thinkPlay' | 'knock' | 'chatter' | 'breath' | 'nose';
+export type PetFxKind = 'hearts' | 'dizzy' | 'sparkle' | 'confetti' | 'thinkFood' | 'thinkPlay' | 'knock' | 'chatter' | 'breath' | 'nose' | 'notes';
 export interface PetFx {
   kind: PetFxKind;
   id: number;
@@ -183,7 +183,10 @@ export type PetBubbleCue =
   | 'caught'
   | 'climbed'
   | 'knock'
-  | 'kick';
+  | 'kick'
+  /** Tea for two begins, and is drunk up. */
+  | 'tea'
+  | 'teaOver';
 
 /** Dragged over the floor it complains again after this long (ms, random within). */
 export const SCRAPE_GAP_MS: [number, number] = [3500, 6500];

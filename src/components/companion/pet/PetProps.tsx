@@ -1,5 +1,5 @@
 import type React from 'react';
-import { DRAW_S, heartAt, KNOCK_HITS_S, type PetHands } from '../../avatar/handTimeline';
+import { DRAW_S, heartAt, KNOCK_HITS_S, SIP_EVERY_S, type PetHands } from '../../avatar/handTimeline';
 import type { PetWeather } from '../../../services/desktopPet';
 import { BallPicture } from '../PetBall';
 import { BUILD_MS, type PetBuild, type PetFx } from '../petBehavior';
@@ -28,6 +28,8 @@ interface PetPropsProps {
   nightCap: boolean;
   /** Weather props (umbrella, scarf); null without weather. */
   sky: PetWeather['sky'] | null;
+  /** Seated on a window's edge: nothing beside it to put a cup on. */
+  onEdge?: boolean;
   /** What it thinks of when hungry (its favourite food, if known). */
   foodGlyph: string;
   /** Smileys of what it says right now (taken out of the speech bubble), shown beside the head. */
@@ -38,6 +40,9 @@ interface PetPropsProps {
 
 /** Where the knocking hand meets the glass: window heights from the middle, and below the top of the head. */
 const KNOCK_SPOT = { x: -0.088, below: 0.1 };
+
+/** The cup in its hand: to the side, before the body and below the chest line, and how far a sip lifts it. */
+const CUP = { x: -0.045, front: 0.12, y: -0.075, lift: 0.045 };
 
 const CHATTER = ['🍰', '🎮', '🌙', '🎵', '🐱', '⭐', '☕', '🌸'];
 
@@ -177,6 +182,21 @@ function Effect({ fx, headTop, height, foodGlyph }: { fx: PetFx; headTop: number
           />
         </svg>
       );
+    case 'notes':
+      // Music only the two of them hear.
+      return (
+        <>
+          {[-0.14, 0.13, -0.1, 0.16, -0.15, 0.11].map((x, i) => (
+            <span
+              key={`${fx.id}-${i}`}
+              className="pet-fx pet-fx-rise text-pink-200 [text-shadow:0_0_4px_rgba(0,0,0,0.8)]"
+              style={{ ...at(x, above + 0.12, height), fontSize: size, animationDelay: `${i * 1.6}s`, ['--pet-fx-dx' as string]: `${x * 90}px` }}
+            >
+              {i % 2 ? '♫' : '♪'}
+            </span>
+          ))}
+        </>
+      );
     case 'nose':
       // Its breath fogs the pane under the flat nose.
       return (
@@ -244,6 +264,7 @@ export function PetProps({
   build,
   nightCap,
   sky,
+  onEdge = false,
   foodGlyph,
   smileys = [],
   smileysKey = '',
@@ -263,10 +284,32 @@ export function PetProps({
           🧣
         </span>
       )}
-      {hands?.kind === 'carry' && (
+      {hands?.kind === 'carry' && hands.item !== 'cup' && (
         <span className="pet-fx pet-prop-in" style={{ ...(hands.item === 'ball' ? at(-0.045 * Math.cos(turn) + 0.17 * Math.sin(turn), chest - 0.04, height) : at(-0.07, chest, height)), fontSize: size }}>
           {hands.item === 'ball' ? <BallPicture size={size * 1.15} /> : '✉️'}
         </span>
+      )}
+      {hands?.kind === 'carry' && hands.item === 'cup' && (
+        <>
+          <span
+            className="pet-fx pet-sip"
+            data-pet-cup
+            style={{
+              ...at(CUP.x * Math.cos(turn) + CUP.front * Math.sin(turn), chest + CUP.y, height),
+              fontSize: size * 0.9,
+              ['--pet-sip-ms' as string]: `${SIP_EVERY_S * 1000}ms`,
+              ['--pet-sip-y' as string]: `${-Math.round(height * CUP.lift)}px`,
+            }}
+          >
+            ☕
+          </span>
+          {/* The other one is for the user, in front of it (nothing to stand on beside a window's edge). */}
+          {!onEdge && (
+            <span className="pet-fx pet-prop-in" data-pet-cup="user" style={{ ...at(turn < 0 ? -0.07 : 0.07, feetLine - 0.03, height), fontSize: size * 1.2 }}>
+              ☕
+            </span>
+          )}
+        </>
       )}
       {hands?.kind === 'read' && (
         <span className="pet-fx pet-prop-in" style={{ ...at(0, chest + 0.02, height), fontSize: size * 1.1 }}>

@@ -3,12 +3,15 @@ import { Camera, Clipboard, Flame, Heart, MessageCircle, Moon, Smile, X, Zap } f
 import type { TranslationKey } from '../../../i18n';
 import type { CompanionState } from '../../../types/generated/CompanionState';
 import { bondProgress } from '../petBond';
+import { PetUnlockList } from '../PetUnlockList';
 import { favoriteSpot, favoriteThing, usualArrival, type PetHabits } from '../petHabits';
 import type { Moment, Urges } from './petMind';
 import { leaning, type Nature } from './petTemperament';
 
 /** The bond, its needs, what it thinks and what it last lived through. */
 interface BondInfo {
+  /** A VRM figure (some unlocks need its poses). */
+  vrm: boolean;
   points: number;
   days: number;
   hunger: number;
@@ -182,6 +185,7 @@ function BondView({
         {t(`pet.bondTitle${level}` as TranslationKey)} • {t('pet.bondDays', { days: bond.days })}
       </p>
       {bar(share, 'bg-pink-400', t('pet.bondLevel', { level }))}
+      <PetUnlockList points={bond.points} vrm={bond.vrm} compact t={t} />
       {bar(bond.hunger, 'bg-amber-400', t('pet.needHunger'))}
       {bond.urges ? (
         <>

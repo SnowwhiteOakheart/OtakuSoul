@@ -224,6 +224,8 @@ zugänglicher oder verlässlicher, und was stärkt den Kern (Pet, Gedächtnis, P
 - [ ] **P7 · Freischaltungen über die Bindung.** Die Stufen (`petBond.ts`) ändern nur das Verhalten. Sichtbares dazu: Posen,
   Tänze, Zubehör, Szenen mit Dir, jeweils mit kleiner Ankündigung. Nichts geht verloren, kein Zeitdruck, keine
   Lootboxen und keine Bezahlfiguren.
+  **Gebaut** (`petUnlocks.ts`): Verbeugung, Blüte im Haar, Tee zu zweit, großes Herz, eigener Tanz, je Stufe eins, mit
+  Ankündigung, Menü „Nur für Dich“ und offener Übersicht. Offen: Alltagstest (kommen die Ankündigungen im richtigen Moment?).
 - [ ] **P8 · Live2D- und Bildfiguren als Pet.** Heute bewusst nur VRM, glTF und MMD (`isPet3dModel`). Andere
   Programme können auch 2D. Zuerst entscheiden, ob das so bleibt (Live2D-Lizenz siehe F); sonst einfacher Umfang:
   Stehen, Ziehen, Blick, Blase, Lippensync, ohne Hängen und Sitzen.

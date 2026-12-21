@@ -26,6 +26,7 @@ import {
   type PetBondState,
   type Taste,
 } from '../petBond';
+import { PET_UNLOCKS, untold, type UnlockId } from '../petUnlocks';
 import type { PetFood } from '../petFood';
 import { drift, ease, emptyMind, feelingAt, lived, OWN_DOING, thoughtWords, type MomentKind, type PetMind, type Urges } from './petMind';
 import { knockGap, type Nature } from './petTemperament';
@@ -45,6 +46,10 @@ const WEATHER_MS = 30 * 60_000;
 const POINTER_ACTIVE_MS = 5000;
 /** Its needs are written down at least this often (ms); moments at once. */
 const MIND_SAVE_MS = 5 * 60_000;
+/** The user moved something this recently (ms): news of the bond will be seen. */
+const SEEN_MS = 60_000;
+/** From this level on a new day begins with the big heart instead of a bow. */
+const HEART_LEVEL = PET_UNLOCKS.find((unlock) => unlock.id === 'heart')!.level;
 /** A thought bubble comes at most this often (ms, random within). */
 const THOUGHT_GAP_MS: [number, number] = [6 * 60_000, 14 * 60_000];
 
@@ -94,6 +99,10 @@ interface UsePetLifeArgs {
    * It wants to play rock-paper-scissors (or comes back after sulking): asks the user; false
    * when that cannot show now (another panel open).
    */
+  /** Which poses the shown figure has (null: still loading, nothing is announced yet). */
+  figure?: 'vrm' | 'other' | null;
+  /** Whether a line of its own would be seen now (no menu or panel over it). */
+  canTell?: () => boolean;
   invite?: (kind: 'invite' | 'comeback') => boolean;
 }
 
@@ -124,6 +133,8 @@ export interface PetLife {
   answerInvite: (answer: 'yes' | 'no' | 'none') => void;
   /** A meal pays the snack owed for a lost match: true when it did. */
   settleDebt: () => boolean;
+  /** Puts the blossom on or off. */
+  wearBlossom: (on: boolean) => void;
 }
 
 /**
@@ -132,7 +143,7 @@ export interface PetLife {
  * uninterrupted work (`petPresence.ts`), the night and, when switched on, the weather. The guest
  * pet only decorates: it keeps no bond and asks for no weather.
  */
-export function usePetLife({ behavior, prefs, characterKey, nature, tastes, place, setSpot, setFeeling, away, say, tRef, speakingRef, invite }: UsePetLifeArgs): PetLife {
+export function usePetLife({ behavior, prefs, characterKey, nature, tastes, place, setSpot, setFeeling, away, say, tRef, speakingRef, invite, figure = null, canTell }: UsePetLifeArgs): PetLife {
   const [bond, setBond] = useState<PetBondState>(emptyBond);
   const bondRef = useRef(bond);
   const keyRef = useRef('');
@@ -162,6 +173,12 @@ export function usePetLife({ behavior, prefs, characterKey, nature, tastes, plac
   useEffect(() => {
     inviteRef.current = invite;
   });
+  const showing = useRef({ figure, canTell, away });
+  useEffect(() => {
+    showing.current = { figure, canTell, away };
+  });
+  /** The bond in the database is known (until then its cache may be behind). */
+  const synced = useRef(false);
   /** When the input stamp last changed: it only asks to play while the user pauses a moment. */
   const inputAt = useRef(0);
   useEffect(() => {
@@ -269,14 +286,34 @@ export function usePetLife({ behavior, prefs, characterKey, nature, tastes, plac
     [behavior, feel, say, speakingRef, store, tRef, went],
   );
 
-  const celebrateLevel = useCallback(
-    (level: number | null) => {
-      if (level === null) return;
+  /**
+   * Tells once what the bond brought (`petUnlocks.ts`) and shows it. When it could not be seen now
+   * (speaking, in focus, a panel open, the figure still loading), the next look tries again.
+   * `rose`: the level has just been reached. Someone who already was far on gets one line for all.
+   */
+  const tellUnlocks = useCallback(
+    (rose = false) => {
+      const { figure: kind, canTell: seen, away: hidden } = showing.current;
+      if (!keyRef.current || !synced.current || !kind || hidden || speakingRef.current || behavior.quiet || (seen && !seen())) return;
+      const state = bondRef.current;
+      const fresh = untold(state, kind === 'vrm');
+      if (!fresh) return;
+      const level = bondLevel(state.points);
+      const tr = tRef.current;
+      const names = fresh.map((unlock) => tr(`pet.unlock.${unlock.id}`));
+      const single = level === state.announced + 1;
+      const news = names.length === 0 ? '' : single ? tr('pet.unlock.new', { name: names[0]! }) : tr('pet.unlock.catchUp', { names: names.join(', ') });
+      const line = [(rose || !news) && tr('pet.bondUp', { level }), news].filter(Boolean).join(' ');
       behavior.levelUp(performance.now());
-      say(tRef.current('pet.bondUp', { level }), 6000);
+      say(line, news ? 10_000 : 6000);
+      const shown: UnlockId | undefined = single ? fresh[0]?.id : undefined;
+      store({ ...state, announced: level, ...(shown === 'blossom' && { blossom: true }) });
+      // It shows its new gesture once; tea waits until the user has time for it.
+      if (shown === 'bow' || shown === 'heart' || shown === 'ourDance') window.setTimeout(() => behavior.treat(performance.now(), shown), 2600);
     },
-    [behavior, say, tRef],
+    [behavior, say, speakingRef, store, tRef],
   );
+  const celebrateLevel = useCallback((level: number | null) => level !== null && tellUnlocks(true), [tellUnlocks]);
 
   /** The user is (back) here after `gap` ms: a new day counts, and it greets fitting to it. */
   const welcome = useCallback(
@@ -298,6 +335,11 @@ export function usePetLife({ behavior, prefs, characterKey, nature, tastes, plac
       if (visited.newDay) window.setTimeout(() => favoriteSpot(bondRef.current.habits) !== null && behavior.settle(), 12_000);
       // A level reached by the new day shows after the greeting.
       if (visited.levelUp !== null) window.setTimeout(() => celebrateLevel(visited.levelUp), 2500);
+      // On a new day friends get a bow with it, the closest ones the big heart.
+      else if (visited.newDay && greeting && visited.state.announced >= 1) {
+        const dear = visited.state.announced >= HEART_LEVEL ? 'heart' : 'bow';
+        window.setTimeout(() => !speakingRef.current && behavior.treat(performance.now(), dear), 3000);
+      }
     },
     [behavior, celebrateLevel, say, speakingRef, store, tRef],
   );
@@ -310,6 +352,7 @@ export function usePetLife({ behavior, prefs, characterKey, nature, tastes, plac
       if (!live) return;
       const first = keyRef.current === '';
       keyRef.current = characterKey;
+      synced.current = false;
       const loaded = loadBond(characterKey);
       bondRef.current = loaded;
       setBond(loaded);
@@ -321,12 +364,15 @@ export function usePetLife({ behavior, prefs, characterKey, nature, tastes, plac
         .getPetBond(characterKey)
         .then((saved) => {
           if (!live || keyRef.current !== characterKey) return;
+          synced.current = true;
           if (saved === null) {
             const local = storedBond(characterKey);
             if (local) void api.savePetBond(characterKey, local).catch(() => {});
             return;
           }
-          const fromDb = parseBond(saved);
+          const stored = parseBond(saved);
+          // What this window has told already is not told again.
+          const fromDb = { ...stored, announced: Math.max(stored.announced, loaded.announced) };
           saveBond(characterKey, fromDb);
           bondRef.current = fromDb;
           setBond(fromDb);
@@ -425,6 +471,8 @@ export function usePetLife({ behavior, prefs, characterKey, nature, tastes, plac
       behavior.setTraces(live.traces, live.needs ? current.boredom : 0);
       if (away) return;
       const tracker = presence.current;
+      // Only with someone there to see it.
+      if (now - Math.max(lastPointerActive.current, inputAt.current) < SEEN_MS) tellUnlocks();
       if (tracker && tracker.workedFor(now) > 0) saveSeen(now);
       // Around the time the user usually comes it waits at its favourite place (once a day).
       if (tracker && tracker.workedFor(now) === 0 && live.habits && bondRef.current.day !== dayOf(now) && waited.current !== dayOf(now)) {
@@ -485,7 +533,7 @@ export function usePetLife({ behavior, prefs, characterKey, nature, tastes, plac
     };
     const timer = window.setInterval(look, LIFE_TICK_MS);
     return () => window.clearInterval(timer);
-  }, [away, behavior, feel, say, speakingRef, tRef, nature, store]);
+  }, [away, behavior, feel, say, speakingRef, tRef, nature, store, tellUnlocks]);
 
   // The weather, only when switched on with a place (only that place goes to the weather service).
   const city = prefs.weather ? prefs.weatherCity.trim() : '';
@@ -569,6 +617,13 @@ export function usePetLife({ behavior, prefs, characterKey, nature, tastes, plac
     return true;
   }, [store]);
 
+  const wearBlossom = useCallback(
+    (on: boolean) => {
+      if (!IS_GUEST_PET && keyRef.current) store({ ...bondRef.current, blossom: on });
+    },
+    [store],
+  );
+
   return {
     bond,
     hunger: view.hunger,
@@ -586,5 +641,6 @@ export function usePetLife({ behavior, prefs, characterKey, nature, tastes, plac
     saveRps,
     answerInvite,
     settleDebt,
+    wearBlossom,
   };
 }

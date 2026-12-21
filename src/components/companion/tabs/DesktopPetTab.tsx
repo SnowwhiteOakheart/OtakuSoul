@@ -11,6 +11,8 @@ import { AccessoryPicker } from '../../avatars/AccessoryPicker';
 import { PetProfileDialog } from '../PetProfileDialog';
 import { PetProfilePicker } from '../PetProfilePicker';
 import { PetShortcutPicker } from '../PetShortcutPicker';
+import { PetUnlockList } from '../PetUnlockList';
+import { parseBond } from '../petBond';
 import { isLocalStt } from '../../../services/petWake';
 import { PROFILE_PREFS, profileOf } from '../../../services/petProfiles';
 import { api } from '../../../services/api';
@@ -138,6 +140,20 @@ export const DesktopPetTab: React.FC = () => {
 
   // Only real 3D figures (VRM, glTF, MMD) can be a pet; 2D kinds stay in the chat.
   const previewPath = petModels(store).modelPath;
+  // What the bond with the active character has brought (the pet writes it while it is open).
+  const bondOf = store.activeCharacter?.id ?? '';
+  const [bondPoints, setBondPoints] = useState(0);
+  useEffect(() => {
+    if (!bondOf) return undefined;
+    let live = true;
+    const read = () => void api.getPetBond(bondOf).then((bond) => live && setBondPoints(parseBond(bond).points), () => {});
+    read();
+    window.addEventListener('focus', read);
+    return () => {
+      live = false;
+      window.removeEventListener('focus', read);
+    };
+  }, [bondOf]);
   const previewFraming = useMemo(() => loadPetFraming(previewPath), [previewPath]);
 
   const hints = [
@@ -196,6 +212,16 @@ export const DesktopPetTab: React.FC = () => {
       </section>
 
       {previewPath && <AccessoryPicker key={previewPath} modelPath={previewPath} />}
+
+      {previewPath && bondOf && (
+        <section className="space-y-2" aria-labelledby="pet-unlocks-title" data-pet-unlocks>
+          <h4 id="pet-unlocks-title" className="text-xs font-bold text-slate-400">
+            {t('pet.unlock.title', { name: store.activeCharacter?.card?.data?.name ?? '' })}
+          </h4>
+          <PetUnlockList points={bondPoints} vrm={/\.vrm$/i.test(previewPath)} t={t} />
+          <p className="text-xs text-slate-500">{t('pet.unlock.hint')}</p>
+        </section>
+      )}
 
       <section className="space-y-2" aria-labelledby="pet-guest-title">
         <h4 id="pet-guest-title" className="text-xs font-bold text-slate-400">

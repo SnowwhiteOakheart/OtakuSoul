@@ -33,6 +33,10 @@ export interface PetBondState {
   mind: PetMind;
   /** Rock-paper-scissors: matches, mood and rivalry (`games/rpsMood.ts`). */
   rps: RpsRivalry;
+  /** The highest level whose unlocks (`petUnlocks.ts`) the user has been told about. */
+  announced: number;
+  /** Wears the blossom of its second level. */
+  blossom: boolean;
 }
 
 export type BondCare = 'pat' | 'feed' | 'favorite' | 'highFive' | 'holdHand' | 'play' | 'pomodoro';
@@ -80,6 +84,8 @@ export const emptyBond = (): PetBondState => ({
   habits: emptyHabits(),
   mind: emptyMind(),
   rps: emptyRivalry(),
+  announced: 0,
+  blossom: false,
 });
 
 /** Local calendar day of a time (ms). */
@@ -273,6 +279,8 @@ export function parseBond(raw: string | null): PetBondState {
       habits: parseHabits(stored.habits),
       mind: parseMind(stored.mind),
       rps: parseRivalry(stored.rps),
+      announced: Math.min(MAX_BOND_LEVEL, Math.floor(num(stored.announced, empty.announced))),
+      blossom: stored.blossom === true,
     };
   } catch {
     return emptyBond();

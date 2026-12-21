@@ -32,6 +32,9 @@
  * - `cheer`: both fists up before the chest, a bounce in the knees (instead of a hop).
  * - `balance`: the window under it is pulled away – the arms out to the sides, the body leaning
  *   against the pull (`side` = the figure's side it leans to).
+ * - `bow`: a bow, the right hand on the chest (`bowBend`).
+ * - `heart`: both arms over the head, a big heart.
+ * - `waltz`: arms open to a partner, swaying in three-four time, one turn each way (`waltzTurn`).
  * - `sigh`: no hands – breathing in the chest rises, breathing out the shoulders and head sink.
  *
  * Times in seconds since the pose started; `carry` and `read` last until the behaviour ends them.
@@ -62,10 +65,13 @@ export type HandPoseKind =
   | 'lean'
   | 'cheer'
   | 'balance'
-  | 'sigh';
+  | 'sigh'
+  | 'bow'
+  | 'heart'
+  | 'waltz';
 
 /** Poses of one hand (the right one unless `side` says otherwise). */
-export const ONE_HANDED: readonly HandPoseKind[] = ['belly', 'carry', 'knock', 'five', 'draw', 'palm', 'rps', 'rubEyes', 'cover', 'wave', 'chin', 'scratch', 'hair'];
+export const ONE_HANDED: readonly HandPoseKind[] = ['belly', 'carry', 'knock', 'five', 'draw', 'palm', 'rps', 'rubEyes', 'cover', 'wave', 'chin', 'scratch', 'hair', 'bow'];
 /** Poses that move no arm (the viewer turns head or spine only). */
 export const NO_HANDS: readonly HandPoseKind[] = ['kick', 'jump', 'lean', 'sigh'];
 
@@ -79,7 +85,7 @@ export interface PetHands {
   /** The hand of a one-handed pose (the right one, unless said otherwise). */
   side?: 'left' | 'right';
   /** What `carry` holds (a letter, unless said otherwise). */
-  item?: 'ball';
+  item?: 'ball' | 'cup';
   /** What the hand shows in `rps`. */
   shape?: RpsShape;
   /** Seconds per swap in `shuffle`. */
@@ -137,6 +143,9 @@ export const HAND_POSE_S: Record<HandPoseKind, number> = {
   cheer: 1.3,
   balance: 1.6,
   sigh: 2.4,
+  bow: 2.8,
+  heart: 3.4,
+  waltz: 11,
 };
 
 const smooth = (x: number) => {
@@ -224,10 +233,36 @@ export const kneeDip = (kind: HandPoseKind, t: number) =>
     ? smooth(t / 0.08) * (1 - smooth((t - 0.12) / 0.35)) * 0.55
     : kind === 'cheer'
       ? Math.max(0, Math.sin((Math.PI * t) / 0.45)) * (1 - smooth((t - 0.8) / 0.3)) * 0.4
-      : 0;
+      : kind === 'waltz'
+        ? // Down on the first beat of each bar.
+          handWeight(kind, t) * 0.18 * (0.5 + 0.5 * Math.cos((2 * Math.PI * t) / WALTZ_BAR_S))
+        : 0;
 
 /** The waving hand: −1 … 1 sideways, a little over two waves a second. */
 export const waveSwing = (t: number) => Math.sin(t * Math.PI * 2 * 2.2);
+
+/** The bow: down, held a moment, up again (0 … 1). */
+export const bowBend = (t: number) => smooth((t - 0.25) / 0.7) * (1 - smooth((t - 1.75) / 0.75));
+
+/** The waltz: one bar of three beats takes this long (s). */
+export const WALTZ_BAR_S = 1.5;
+/** Swaying from side to side, one side per bar (−1 … 1). */
+export const waltzSway = (t: number) => Math.sin((Math.PI * t) / WALTZ_BAR_S);
+/** The two turns (s): out to the right all the way round, later back again. */
+const WALTZ_TURNS_S = [2.4, 6.4] as const;
+const WALTZ_TURN_S = 2.4;
+/** How far the figure has turned (radians): once round, and back the other way. */
+export const waltzTurn = (t: number) =>
+  Math.PI * 2 * (smooth((t - WALTZ_TURNS_S[0]) / WALTZ_TURN_S) - smooth((t - WALTZ_TURNS_S[1]) / WALTZ_TURN_S));
+
+/** Drinking from the cup it carries: a sip every so often (s), up at the mouth in the middle of it. */
+export const SIP_EVERY_S = 7;
+export const SIP_S = 2;
+/** The cup: 0 before the chest, 1 at the mouth. */
+export const sipLift = (t: number) => {
+  const at = (t % SIP_EVERY_S) - (SIP_EVERY_S - SIP_S);
+  return smooth(at / 0.6) * (1 - smooth((at - 1.3) / 0.6));
+};
 
 /** Tucking the hair: 0 at the cheek, 1 behind the ear. */
 export const tuckAt = (t: number) => smooth((t - 0.45) / 0.8);

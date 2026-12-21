@@ -2,7 +2,7 @@ import type { MotionRole } from '../../utils/avatarGestures';
 import type { PetPose } from '../../services/desktopPet';
 import { withoutEmotionTag } from '../../utils/replyTags';
 import { EAT_TOTAL_S, eatMouth, type PetEat } from '../avatar/eatTimeline';
-import { HAND_POSE_S, type HandPoseKind, type PetHands, type RpsShape } from '../avatar/handTimeline';
+import { HAND_POSE_S, SIP_EVERY_S, waltzTurn, type HandPoseKind, type PetHands, type RpsShape } from '../avatar/handTimeline';
 import {
   EDGE_SEAT_POSES,
   FLOOR_SEAT_POSES,
@@ -110,6 +110,8 @@ const DURATION: Record<PetAction, number> = {
 
 /** Touches within this long belong together: pokes add up, strokes deepen (ms). */
 const POKE_MEMORY_MS = 7000;
+/** Tea for two lasts four sips. */
+export const TEA_MS = SIP_EVERY_S * 4 * 1000;
 /** The last share of the time before dozing in which it is visibly sleepy. */
 const DROWSY_SHARE = 0.25;
 /** Before a walk of its own it looks that way this long (ms). */
@@ -264,6 +266,8 @@ export class PetBehavior {
   /** Since when it is held up (for saying something while dangling), and whether it said it. */
   private dragSince = 0;
   private dangleSaid = false;
+  /** Tea for two: the cup's pose id and when it is drunk up. */
+  private tea: { id: number; until: number } | null = null;
   /** A timed hand pose (stretch, belly, ledge) and the held ones (letter, book) with their ids. */
   private handPose: (PetHands & { start: number }) | null = null;
   private handId = 0;
@@ -509,6 +513,53 @@ export class PetBehavior {
     this.palmUntil = kind === 'palm' ? now + ms - 600 : 0;
     this.cues.push({ kind: 'bubble', text: kind });
     return true;
+  }
+
+  /**
+   * Something the bond brought (`petUnlocks.ts`): a bow, the big heart, their dance or tea for two.
+   * False when it cannot now (carried, busy, in focus …, or seated for good and the pose needs its
+   * legs). The first three need a figure with poses of its own.
+   */
+  treat(now: number, kind: 'bow' | 'heart' | 'ourDance' | 'tea'): boolean {
+    const busy =
+      this.attending || this.focused || this.floorGame || this.gameHands || this.peeking || this.eating || this.recovering || this.ballId !== null || this.carryId !== null || this.action?.come;
+    if (busy || !this.grounded || this.onLedge || this.mode === 'dragged' || this.mode === 'falling') return false;
+    if (kind !== 'tea' && !this.floorSit) return false;
+    if ((kind === 'bow' || kind === 'ourDance') && this.keptSeat && !this.tea) return false;
+    this.lastPointer = now;
+    this.plan = null;
+    this.danceUntil = 0;
+    this.tea = null;
+    if (kind === 'tea') {
+      this.mode = 'idle';
+      this.action = null;
+      this.handPose = null;
+      this.handId += 1;
+      this.tea = { id: this.handId, until: now + TEA_MS };
+      this.sitSide = this.seatSide();
+      this.pickSeatPose(now);
+      this.nextActionAt = now + TEA_MS + this.gap();
+      this.cues.push({ kind: 'bubble', text: 'tea' });
+      return true;
+    }
+    const pose = kind === 'ourDance' ? 'waltz' : kind;
+    const ms = HAND_POSE_S[pose] * 1000;
+    this.react(now, 'happy', ms, kind === 'bow' ? null : { x: 0, y: 0.05 });
+    this.startHands(now, pose);
+    if (kind !== 'bow') this.showFx(now, kind === 'heart' ? 'hearts' : 'notes', kind === 'heart' ? 2600 : ms);
+    return true;
+  }
+
+  /** Tea is over: drunk up together, or something came between. */
+  private endTea(now: number) {
+    if (!this.tea) return;
+    const lost = this.mode === 'dragged' || this.mode === 'falling' || this.focused || this.floorGame || this.danceUntil > 0 || this.action?.kind === 'walk';
+    if (!lost && now < this.tea.until) return;
+    this.tea = null;
+    if (lost) return;
+    this.lastPointer = now;
+    this.showFx(now, 'hearts', 2600);
+    this.cues.push({ kind: 'bubble', text: 'teaOver' }, { kind: 'play' });
   }
 
   /** Its hand waits on the pane. */
@@ -1307,6 +1358,7 @@ export class PetBehavior {
   /** Seated because the menu says so (and the figure can): on a window's edge or the ground. */
   private get keptSeat(): PetSeat | null {
     if (this.floorGame && this.floorSit && this.grounded && !this.onWindow) return 'floor';
+    if (this.tea && this.floorSit && this.grounded) return this.onWindow ? 'edge' : 'floor';
     if (this.pose !== 'sit' || this.danceUntil > 0 || !this.floorSit || !this.grounded || this.action?.kind === 'walk') return null;
     return this.onWindow ? 'edge' : 'floor';
   }
@@ -1382,6 +1434,7 @@ export class PetBehavior {
   private get free() {
     return (
       this.pace.plan > 0 &&
+      !this.tea &&
       this.idleActions &&
       !this.saving &&
       !this.focused &&
@@ -1868,6 +1921,7 @@ export class PetBehavior {
     if (this.handPose) return { kind: this.handPose.kind, id: this.handPose.id, side: this.handPose.side };
     if (this.ballId !== null && frame.mode !== 'dragged' && frame.mode !== 'falling') return { kind: 'carry', id: this.ballId, item: 'ball' };
     if (this.carryId !== null && frame.mode !== 'dragged' && frame.mode !== 'falling') return { kind: 'carry', id: this.carryId };
+    if (this.tea && frame.mode !== 'dragged' && frame.mode !== 'falling') return { kind: 'carry', id: this.tea.id, item: 'cup' };
     if (this.readId !== null && frame.mode !== 'dragged' && frame.mode !== 'falling' && frame.mode !== 'walking') {
       return { kind: 'read', id: this.readId };
     }
@@ -1906,6 +1960,7 @@ export class PetBehavior {
     }
     if (this.recovering && now >= this.recovering.start + recoverMs(this.recovering)) this.recovering = null;
     this.finishMeal(now);
+    this.endTea(now);
     if (this.music) this.musicAt = now;
     else if (now - this.musicAt > DANCE_PAUSE_MS) this.danceRefused = false;
     if (this.wantsDance) this.danceAt = now;
@@ -1959,7 +2014,7 @@ export class PetBehavior {
       // Seated by the menu on a window: to its corner first, the legs over the side.
     } else if (this.plan) {
       if (!this.action && !this.attending) this.nextStep(now);
-    } else if (!this.action && this.idleActions && !this.saving && !this.attending && now >= this.nextActionAt) {
+    } else if (!this.action && this.idleActions && !this.saving && !this.attending && !this.tea && now >= this.nextActionAt) {
       this.startAction(now);
     }
     // Held by the collar or a hand a while: it says so (once per grab).
@@ -2091,7 +2146,7 @@ export class PetBehavior {
         const together: PetSeat | null = social?.act === 'sit' && this.floorSit ? (this.onWindow ? 'edge' : 'floor') : null;
         const seat: PetSeat | null = together ?? (this.action?.kind === 'sitFloor' ? 'floor' : edge && this.floorSit ? 'edge' : kept);
         const asked = this.danceUntil > 0 && !this.action;
-        const swaying = asked || (this.music && !this.action && !this.saving);
+        const swaying = asked || (this.music && !this.action && !this.saving && !this.tea);
         frame = {
           ...still,
           ...this.actionFrame(now),
@@ -2130,6 +2185,8 @@ export class PetBehavior {
       frame.eat = this.eating;
       frame.mouth = eatMouth((now - this.eating.start) / 1000);
     }
+    // Their dance turns the whole figure, once each way.
+    if (this.handPose?.kind === 'waltz' && this.mode === 'reacting') frame.turn = waltzTurn((now - this.handPose.start) / 1000);
     frame.hop = now < this.hopUntil && this.mode !== 'dragged';
     frame.mouth = Math.max(frame.mouth, this.sighMouth(now));
     if (frame.seat !== null) {
