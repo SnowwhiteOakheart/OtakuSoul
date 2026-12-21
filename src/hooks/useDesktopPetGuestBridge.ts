@@ -8,9 +8,10 @@ import { translate } from '../i18n';
 import { errorMessage } from '../utils/errors';
 import { languageCode, localizeCard } from '../utils/cardI18n';
 import { visibleSessions } from '../store/slices/chat/helpers';
+import { characterLive2d } from '../components/avatars/avatarMatch';
 import { chatGuests } from '../utils/groupChat';
 import type { GuestLine } from '../types/generated/GuestLine';
-import { AUDIO_FRAME_MS, petModels } from './useDesktopPetBridge';
+import { AUDIO_FRAME_MS, petFigures, PictureSaver } from './useDesktopPetBridge';
 import { audioPlayer } from '../services/audioPlayer';
 import { streamingTts } from '../services/streamingTts';
 import { loadCharacterVoiceConfig } from '../services/characterVoice';
@@ -147,10 +148,11 @@ export function guestState(s: StoreState, characterId: string): PetState | null 
   if (!character) return null;
   return {
     characterName: character.card.data.name,
-    characterId: character.id,
     character: petCharacter(character.id, character.card.data),
     // The chat's own model choice belongs to the active character, not to the guest.
-    ...petModels({ ...s, activeCharacter: character, activeVrmPath: '' }),
+    ...petFigures({ ...s, activeCharacter: character, activeVrmPath: '', activeLive2dPath: '' }),
+    // Without a Live2D model of its own it would get the first one there is.
+    ...(!characterLive2d(character) && { live2dPath: '' }),
     emotion: 'neutral',
     expression: 'neutral',
     motions: s.avatarMotions,
@@ -196,6 +198,7 @@ export function useDesktopPetGuestBridge(enabled = true) {
     if (!enabled) return undefined;
     let open = false;
     let lastKey = '';
+    const pictures = new PictureSaver();
     // While the guest thinks about an answer (the bubble with dots).
     let thinking = false;
 
@@ -205,10 +208,10 @@ export function useDesktopPetGuestBridge(enabled = true) {
       const calm = guestState(s, resolveGuest(s));
       if (!calm) return;
       const state = { ...calm, thinking };
-      const key = JSON.stringify(state);
-      if (!force && key === lastKey) return;
+      const { payload, key, fresh } = pictures.pack(state, force);
+      if (!fresh && key === lastKey) return;
       lastKey = key;
-      void emitTo(GUEST_LABEL, PET_STATE_EVENT, state).catch(() => {});
+      void emitTo(GUEST_LABEL, PET_STATE_EVENT, payload).catch(() => {});
     };
 
     // From the group chat: the guest comes when its chat opens and leaves with it. Only a change
@@ -247,6 +250,7 @@ export function useDesktopPetGuestBridge(enabled = true) {
       if (
         s.availableCharacters !== prev.availableCharacters ||
         s.scannedVrms !== prev.scannedVrms ||
+        s.scannedLive2ds !== prev.scannedLive2ds ||
         s.avatarMotions !== prev.avatarMotions ||
         s.appLanguage !== prev.appLanguage ||
         s.theme !== prev.theme ||

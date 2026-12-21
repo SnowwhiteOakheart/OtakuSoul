@@ -16,6 +16,7 @@
 - Neues Tastenkürzel zum Reden mit dem Desktop-Pet: `Strg+Alt+Umschalt+M` startet das Gespräch und beendet es wieder, auch wenn das Pet zu ist oder ein Spiel im Vollbild läuft. Es lässt sich im Pet-Tab ändern.
 - Die Bindung zum Desktop-Pet bringt jetzt auf jeder Stufe etwas Neues: eine Verbeugung, eine Blüte im Haar, Tee zu zweit, ein großes Herz und zuletzt Euren eigenen Tanz. Die Figur sagt es Dir, zeigt es, und danach findest Du es per Rechtsklick → „Nur für Dich“. Was noch kommt, steht offen unter Companion → Desktop-Pet. Nichts davon läuft ab oder geht verloren, und wer schon länger zusammen ist, bekommt alles Erreichte sofort. Verbeugung, Herz und Tanz brauchen eine VRM-Figur.
 - Am Ende von Timer und Pomodoro-Phasen läutet das Pet mit einer kleinen Glocke und sagt Bescheid. Die Glocke folgt dem Regler „Geräusche“, die Stimme dem Schalter für gesprochene Sprüche.
+- Das Desktop-Pet kann jetzt auch eine Live2D-Figur oder das Bild der Figur sein. Es steht, läuft, schaut Dir nach, spricht und wechselt mit der Stimmung. Du wählst das je Figur im Pet-Tab oder per Rechtsklick → „Figur & Größe“; ab Werk bleibt es beim 3D-Modell, das weiterhin am meisten kann.
 
 ### Geändert
 
@@ -23,6 +24,7 @@
 
 ### Behoben
 
+- Live2D-Figuren bewegen beim Sprechen jetzt auch im Chat den Mund und erröten bei passenden Gefühlen, sofern das Modell das vorsieht.
 - Wer Zubehör im Hub löschte, sah es an der Figur noch bis zum nächsten Laden. Es verschwindet jetzt sofort.
 - Ein Gespräch per Mikrofon endet jetzt auch, wenn das Desktop-Pet hinter ein Vollbild oder den Sperrbildschirm zurücktritt. Bisher blieb das Mikrofon dabei ohne Anzeige offen.
 - Manche Modelle (etwa Ministral) kürzen den Gefühls-Tag am Ende der Antwort zu „[teasing]“ ab. Er wird jetzt erkannt, ausgeblendet und nicht mehr vorgelesen, und der Avatar zeigt das passende Gefühl.

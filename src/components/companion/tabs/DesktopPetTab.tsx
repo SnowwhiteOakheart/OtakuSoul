@@ -17,7 +17,7 @@ import { isLocalStt } from '../../../services/petWake';
 import { PROFILE_PREFS, profileOf } from '../../../services/petProfiles';
 import { api } from '../../../services/api';
 import { resolveGuest } from '../../../hooks/useDesktopPetGuestBridge';
-import { petModels } from '../../../hooks/useDesktopPetBridge';
+import { petFigures } from '../../../hooks/useDesktopPetBridge';
 import {
   clampPetHeight,
   formatAccelerator,
@@ -34,6 +34,10 @@ import {
   PET_PREFS_EVENT,
   PET_PRESETS,
   PET_RESIZE_EVENT,
+  isPet3dModel,
+  PET_FIGURES,
+  petFigurePath,
+  petFigurePaths,
   petIsSetUp,
   petWindowSize,
   saveGuestCharacter,
@@ -62,6 +66,8 @@ export const DesktopPetTab: React.FC = () => {
     'activeCharacter',
     'scannedVrms',
     'activeVrmPath',
+    'scannedLive2ds',
+    'activeLive2dPath',
     'availableCharacters',
     'chatSessions',
     'activeChatId',
@@ -138,8 +144,15 @@ export const DesktopPetTab: React.FC = () => {
   const stt = useAppStore((s) => s.activeVoiceConfig?.stt);
   const wakeImpossible = prefs.wakeWord && stt && !isLocalStt(stt);
 
-  // Only real 3D figures (VRM, glTF, MMD) can be a pet; 2D kinds stay in the chat.
-  const previewPath = petModels(store).modelPath;
+  // What the active character is as a pet: its 3D model unless the user chose another kind here.
+  const { activeCharacter, scannedVrms, activeVrmPath, scannedLive2ds, activeLive2dPath } = store;
+  const figures = useMemo(
+    () => petFigures({ activeCharacter, scannedVrms, activeVrmPath, scannedLive2ds, activeLive2dPath }),
+    [activeCharacter, scannedVrms, activeVrmPath, scannedLive2ds, activeLive2dPath],
+  );
+  const figurePaths = petFigurePaths(figures);
+  const previewPath = petFigurePath(figures, prefs);
+  const solid = isPet3dModel(previewPath);
   // What the bond with the active character has brought (the pet writes it while it is open).
   const bondOf = store.activeCharacter?.id ?? '';
   const [bondPoints, setBondPoints] = useState(0);
@@ -193,7 +206,27 @@ export const DesktopPetTab: React.FC = () => {
           {t(open ? 'pet.hide' : 'pet.show')}
         </button>
       </div>
-      <p className="text-xs text-slate-400" data-pet-only-3d>{t('pet.only3d')}</p>
+      <section className="space-y-2" aria-labelledby="pet-figure-title" data-pet-figures>
+        <h4 id="pet-figure-title" className="text-xs font-bold text-slate-400">
+          {t('pet.figureOf', { name: store.activeCharacter?.card?.data?.name ?? '' })}
+        </h4>
+        <div className="flex flex-wrap gap-1.5" role="group" aria-labelledby="pet-figure-title">
+          {PET_FIGURES.map((kind) => (
+            <button
+              key={kind}
+              id={`pet-figure-${kind}`}
+              type="button"
+              disabled={!figurePaths[kind]}
+              aria-pressed={!!previewPath && figurePaths[kind] === previewPath}
+              onClick={() => update({ figures: { ...prefs.figures, [figures.characterId]: kind } })}
+              className={chip(!!previewPath && figurePaths[kind] === previewPath)}
+            >
+              {t(`pet.figure.${kind}`)}
+            </button>
+          ))}
+        </div>
+        <p className="text-xs text-slate-500">{t('pet.figureHint')}</p>
+      </section>
       {asksProfile && (
         <PetProfileDialog
           onPick={(picked) => openFirst(PROFILE_PREFS[picked])}
@@ -211,14 +244,14 @@ export const DesktopPetTab: React.FC = () => {
         <p className="text-xs text-slate-500">{t('pet.profileHint')}</p>
       </section>
 
-      {previewPath && <AccessoryPicker key={previewPath} modelPath={previewPath} />}
+      {solid && <AccessoryPicker key={previewPath} modelPath={previewPath} />}
 
       {previewPath && bondOf && (
         <section className="space-y-2" aria-labelledby="pet-unlocks-title" data-pet-unlocks>
           <h4 id="pet-unlocks-title" className="text-xs font-bold text-slate-400">
             {t('pet.unlock.title', { name: store.activeCharacter?.card?.data?.name ?? '' })}
           </h4>
-          <PetUnlockList points={bondPoints} can={{ vrm: /\.vrm$/i.test(previewPath), head: true }} t={t} />
+          <PetUnlockList points={bondPoints} can={{ vrm: /\.vrm$/i.test(previewPath) || previewPath.startsWith('vroid:'), head: solid }} t={t} />
           <p className="text-xs text-slate-500">{t('pet.unlock.hint')}</p>
         </section>
       )}
@@ -557,7 +590,7 @@ export const DesktopPetTab: React.FC = () => {
         <figure className="space-y-1.5">
           <figcaption className="text-xs font-semibold text-slate-300">{t('pet.preview')}</figcaption>
           {previewPath ? (
-            <PetFramePreview modelPath={previewPath} framing={previewFraming} />
+            <PetFramePreview modelPath={previewPath} framing={previewFraming} pictures={figures.pictures} />
           ) : (
             <div className="rounded-xl border border-slate-800 bg-app" style={petWindowSize(PET_PRESETS.small)} data-pet-preview>
               <p className="p-3 text-center text-xs text-slate-400">{t('pet.noModel')}</p>

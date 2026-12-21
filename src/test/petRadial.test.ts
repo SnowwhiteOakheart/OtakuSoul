@@ -136,6 +136,7 @@ describe('pet menu model', () => {
     ragdoll: false,
     wakeWord: false,
     wakePhrase: '',
+  figures: {},
   } satisfies PetPrefs;
   const args = (setPrefs = vi.fn()): PetMenuArgs => ({
     pet: null,

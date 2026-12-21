@@ -2,16 +2,18 @@ import { lazy, Suspense, useEffect, useMemo, useRef } from 'react';
 import { VrmViewer } from '../avatar/VrmViewer';
 import type { PetFigure } from '../avatar/avatarStage';
 import { PET_FEET_SHARE, type PetFraming } from '../../services/avatarViewState';
-import { PET_PRESETS, petWindowSize } from '../../services/desktopPet';
+import { isLive2dPath, isPicturePath, PET_PRESETS, petPicture, petWindowSize, type PetPictures } from '../../services/desktopPet';
+import { Live2dCoreGate } from '../avatar/Live2dCoreGate';
+import { Live2DViewer, PictureViewer } from './pet/petConstants';
 
 const MmdViewer = lazy(() => import('../avatar/MmdViewer'));
 const GltfViewer = lazy(() => import('../avatar/GltfViewer'));
 
 /**
- * A 3D model as the desktop pet shows it (whole figure, its framing, the shadow at its feet), in
+ * A figure as the desktop pet shows it (whole figure, its framing, the shadow at its feet), in
  * the pet window's proportions at the small size. Changes of `framing` apply without reloading.
  */
-export function PetFramePreview({ modelPath, framing }: { modelPath: string; framing: PetFraming }) {
+export function PetFramePreview({ modelPath, framing, pictures = null }: { modelPath: string; framing: PetFraming; pictures?: PetPictures | null }) {
   const stageRef = useRef<PetFigure | null>(null);
   const framingRef = useRef(framing);
   useEffect(() => {
@@ -28,7 +30,13 @@ export function PetFramePreview({ modelPath, framing }: { modelPath: string; fra
     [],
   );
 
-  const viewer = /\.(pmx|pmd)$/i.test(modelPath) ? (
+  const viewer = isPicturePath(modelPath) ? (
+    pictures && <PictureViewer key={modelPath} src={petPicture(pictures, [])} pet={pet} />
+  ) : isLive2dPath(modelPath) ? (
+    <Live2dCoreGate>
+      <Live2DViewer key={modelPath} modelPath={modelPath} pet={pet} />
+    </Live2dCoreGate>
+  ) : /\.(pmx|pmd)$/i.test(modelPath) ? (
     <MmdViewer key={modelPath} modelPath={modelPath} pet={pet} />
   ) : /\.(glb|gltf)$/i.test(modelPath) ? (
     <GltfViewer key={modelPath} modelPath={modelPath} pet={pet} />

@@ -13,7 +13,9 @@ import { microphoneOpen, onMicrophoneChange } from '../services/voiceCapture';
 import { wakeWordsFor } from '../utils/wakeWord';
 import { allFixedLines } from '../components/companion/pet/touchLines';
 import { api } from '../services/api';
-import { manualEmotion, resolveVrmPath } from '../components/avatars/avatarMatch';
+import { getPortraitExpressions, resolveCharacterImageSource } from '../utils/characterPortraits';
+import type { CharacterProfile } from '../types';
+import { manualEmotion, resolveLive2dPath, resolveVrmPath } from '../components/avatars/avatarMatch';
 import { APP_DEFAULT_COMPANION_NAME } from '../constants/branding';
 import {
   PET_AUDIO_EVENT,
@@ -41,6 +43,7 @@ import {
   loadPetPrefs,
   type PetAudioFrame,
   type PetLine,
+  type PetPictures,
   type PetRemark,
   type PetSay,
   type PetSentence,
@@ -139,11 +142,7 @@ const TALK_OPEN_MS = 20_000;
 
 type StoreState = ReturnType<typeof useAppStore.getState>;
 
-/**
- * The figure's model for the pet (also the Desktop-Pet tab's preview): only a real 3D model
- * (VRM, glTF, MMD). Live2D and portraits stay in the chat; without a 3D
- * model the pet shows a note instead of a figure.
- */
+/** The figure's 3D model (VRM, glTF, MMD) for the pet and the streaming overlay ('' if none). */
 export function petModels(
   s: Pick<StoreState, 'activeCharacter' | 'scannedVrms' | 'activeVrmPath'>,
 ): Pick<PetState, 'modelPath'> {
@@ -151,12 +150,48 @@ export function petModels(
   return { modelPath: isPet3dModel(vrmPath) ? vrmPath : '' };
 }
 
+/** The character's pictures for the pet, each mood's own where the card has one. */
+export function petPictures(character: CharacterProfile | null): PetPictures | null {
+  if (!character) return null;
+  const moods: Record<string, string> = {};
+  for (const [mood, picture] of Object.entries(getPortraitExpressions(character))) {
+    const url = resolveCharacterImageSource(picture, character.source_path);
+    if (url) moods[mood] = url;
+  }
+  const base = moods.neutral ?? character.avatar_data_url;
+  return base ? { base, moods } : null;
+}
+
+type FigureStore = Pick<StoreState, 'activeCharacter' | 'scannedVrms' | 'activeVrmPath' | 'scannedLive2ds' | 'activeLive2dPath'>;
+
+/** Everything the character can be as a pet (also for the Desktop-Pet tab's preview). */
+export const petFigures = (s: FigureStore) => ({
+  ...petModels(s),
+  characterId: s.activeCharacter?.id ?? '',
+  live2dPath: resolveLive2dPath(s.activeCharacter, s.scannedLive2ds, s.activeLive2dPath),
+  pictures: petPictures(s.activeCharacter),
+});
+
+/** Leaves the pictures out of a state while they are the ones already sent. */
+export class PictureSaver {
+  private sent: string | null = null;
+
+  /** The state to send and the key that says whether anything in it is new. */
+  pack(state: PetState, force: boolean): { payload: PetState; key: string; fresh: boolean } {
+    const { pictures, ...rest } = state;
+    const now = JSON.stringify(pictures ?? null);
+    const fresh = force || now !== this.sent;
+    this.sent = now;
+    return { payload: fresh ? { ...rest, pictures: pictures ?? null } : rest, key: JSON.stringify(rest), fresh };
+  }
+}
+
 function petState(s: StoreState): PetState {
   return {
     characterName: s.activeCharacter?.card.data.name || APP_DEFAULT_COMPANION_NAME,
-    characterId: s.activeCharacter?.id ?? '',
     character: petCharacter(s.activeCharacter?.id ?? '', s.activeCharacter?.card.data),
-    ...petModels(s),
+    ...petFigures(s),
+    portrait: s.currentEmotion.portrait,
     emotion: s.currentEmotion.emotion,
     expression: s.currentEmotion.vrm_expression,
     motions: s.avatarMotions,
@@ -179,15 +214,15 @@ export function useDesktopPetBridge(enabled = true) {
     let isSubscribed = true;
     let open = false;
     let lastSent = '';
+    const pictures = new PictureSaver();
     let staleGestureId: number | null = null;
     const send = (force = false) => {
       if (!open) return;
       const state = petState(useAppStore.getState());
       // A gesture plays once: a freshly opened pet does not repeat the one from before.
       if (force) staleGestureId = state.gesture?.id ?? null;
-      const payload: PetState = { ...state, gesture: state.gesture?.id === staleGestureId ? null : state.gesture };
-      const key = JSON.stringify(payload);
-      if (!force && key === lastSent) return;
+      const { payload, key, fresh } = pictures.pack({ ...state, gesture: state.gesture?.id === staleGestureId ? null : state.gesture }, force);
+      if (!fresh && key === lastSent) return;
       lastSent = key;
       void emitTo(PET_LABEL, PET_STATE_EVENT, payload).catch(() => {});
     };
@@ -201,6 +236,8 @@ export function useDesktopPetBridge(enabled = true) {
         s.activeCharacter !== prev.activeCharacter ||
         s.scannedVrms !== prev.scannedVrms ||
         s.activeVrmPath !== prev.activeVrmPath ||
+        s.scannedLive2ds !== prev.scannedLive2ds ||
+        s.activeLive2dPath !== prev.activeLive2dPath ||
         s.currentEmotion !== prev.currentEmotion ||
         s.avatarMotions !== prev.avatarMotions ||
         s.avatarGesture !== prev.avatarGesture ||

@@ -1,4 +1,4 @@
-// Desktop pet shows only real 3D figures: the pet interface (loaded in the test window with
+// Desktop pet with a 3D figure (Live2D and pictures: `pet-flat-figures.mjs`): the pet interface (loaded in the test window with
 // `?pet=true`) gets its state and pointer as events. A 2D file from an older version is refused (a note
 // instead of the figure); a GLB model shows, and clicks go through outside the figure only (hit
 // test on the drawn pixels).

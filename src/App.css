@@ -550,6 +550,16 @@
     to { opacity: 1; transform: translate(-50%, -50%) scale(1); }
   }
   /* The cup it drinks from goes up with the hand (`sipLift` in `handTimeline.ts`), four sips long. */
+  /* A picture figure's mood changes. */
+  .pet-picture-in {
+    animation: pet-picture-in 0.35s ease-out;
+  }
+  .pet-picture-out {
+    animation: pet-picture-in 0.35s ease-in reverse forwards;
+  }
+  @keyframes pet-picture-in {
+    from { opacity: 0; }
+  }
   .pet-sip {
     animation: pet-sip var(--pet-sip-ms, 7s) ease-in-out 4;
   }

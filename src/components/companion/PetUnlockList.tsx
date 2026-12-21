@@ -44,6 +44,7 @@ export const PetUnlockList: React.FC<PetUnlockListProps> = ({ points, can, compa
                 {' · '}
                 {has ? t('pet.unlock.has') : t('pet.unlock.atLevel', { level: unlock.level, title: t(`pet.bondTitle${unlock.level}` as TranslationKey) })}
                 {!can.vrm && unlock.needs === 'vrm' && ` · ${t('pet.unlock.needsVrm')}`}
+                {!can.head && unlock.needs === 'head' && ` · ${t('pet.unlock.needs3d')}`}
               </span>
             </span>
           </li>

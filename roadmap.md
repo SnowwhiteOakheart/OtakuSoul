@@ -229,6 +229,8 @@ zugänglicher oder verlässlicher, und was stärkt den Kern (Pet, Gedächtnis, P
 - [ ] **P8 · Live2D- und Bildfiguren als Pet.** Heute bewusst nur VRM, glTF und MMD (`isPet3dModel`). Andere
   Programme können auch 2D. Zuerst entscheiden, ob das so bleibt (Live2D-Lizenz siehe F); sonst einfacher Umfang:
   Stehen, Ziehen, Blick, Blase, Lippensync, ohne Hängen und Sitzen.
+  **Gebaut:** je Figur wählbar (3D bleibt Standard), im Pet-Tab und Menü; auch Gehen, Wippen, Stimmung, Klick-Durchlass.
+  Offen: Alltagstest; Live2D-Lizenz („Expandable Application“, siehe F) vor einem Release klären.
 - [ ] **P9 · Speicherbedarf senken.** Messung 14./15.12.2026: ganze App mit Pet 837–974 MB, ohne Pet rund 400 MB; ein
   reines Pet-Programm nennt rund 200 MB (Eigenangabe, anderer Umfang). Am Release-Build neu messen (Chat offen, Hauptfenster im Tray), dann
   Texturgrößen und das versteckte Hauptfenster angehen. Godot ist verworfen, der native Weg steht in E13.

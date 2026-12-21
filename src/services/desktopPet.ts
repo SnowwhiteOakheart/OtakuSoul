@@ -253,10 +253,16 @@ export interface PetState {
   /** Who it is as a pet, by its card (`petCard.ts`). */
   character: PetCharacter;
   /**
-   * The figure's 3D model (VRM, glTF or MMD; "" if none). The pet shows only real 3D figures:
-   * Live2D and portraits stay in the chat.
+   * The figure's 3D model (VRM, glTF or MMD; "" if none). The pet shows this one unless the user
+   * chose another kind for the character (`petFigurePath`).
    */
   modelPath: string;
+  /** Its Live2D model ("" if none). */
+  live2dPath: string;
+  /** Its pictures by mood (null: none). Left out when unchanged since the last state (they may be large). */
+  pictures?: PetPictures | null;
+  /** The extra portrait of the current mood (blush, …), if the feeling has one. */
+  portrait?: string;
   /** GoEmotions name (shown in the status panel). */
   emotion: string;
   /** VRM expression behind it (drives the face). */
@@ -269,6 +275,12 @@ export interface PetState {
   uiStyle: UiStyle;
   /** A reply is being written in the main window. */
   thinking: boolean;
+}
+
+/** What a character's picture can show: one for each mood it has, and the one for all others. */
+export interface PetPictures {
+  base: string;
+  moods: Record<string, string>;
 }
 
 export interface PetAudioFrame {
@@ -468,6 +480,8 @@ export interface PetPrefs {
   wakeWord: boolean;
   /** Own wake word; empty = the character's name. */
   wakePhrase: string;
+  /** What a character is shown as, by its id (not listed: its 3D model). */
+  figures: Record<string, PetFigureKind>;
 }
 
 export type PetPose = 'auto' | 'stand' | 'sit';
@@ -476,8 +490,36 @@ export const PET_POSES: PetPose[] = ['auto', 'stand', 'sit'];
 export type PetFrameRate = 20 | 30 | 60;
 export const FRAME_RATES: PetFrameRate[] = [20, 30, 60];
 
-/** Only real 3D figures (VRM, glTF, MMD) can be a desktop pet. */
+/** A real 3D figure (VRM, glTF, MMD). */
 export const isPet3dModel = (path: string) => /\.(vrm|glb|gltf|pmx|pmd)$/i.test(path) || path.startsWith('vroid:');
+export const isLive2dPath = (path: string) => /\.model3?\.json$/i.test(path);
+/** A picture has no model file: its "path" is a marker that still keys size and framing. */
+const PICTURE_PREFIX = 'portrait:';
+export const isPicturePath = (path: string) => path.startsWith(PICTURE_PREFIX);
+
+/** What a character can be as a pet; 3D is the full pet, the flat ones stand, look and talk. */
+export type PetFigureKind = '3d' | 'live2d' | 'picture';
+export const PET_FIGURES: PetFigureKind[] = ['3d', 'live2d', 'picture'];
+type PetFigures = Pick<PetState, 'characterId' | 'modelPath' | 'live2dPath' | 'pictures'>;
+
+/** The "model path" of each kind this character has ('' if it lacks it). */
+export const petFigurePaths = (state: PetFigures): Record<PetFigureKind, string> => ({
+  '3d': isPet3dModel(state.modelPath) ? state.modelPath : '',
+  live2d: isLive2dPath(state.live2dPath ?? '') ? state.live2dPath : '',
+  picture: state.pictures ? `${PICTURE_PREFIX}${state.characterId}` : '',
+});
+
+/** The figure the pet shows: the kind chosen for this character, else the first one it has. */
+export function petFigurePath(state: PetFigures, prefs: Pick<PetPrefs, 'figures'>): string {
+  const paths = petFigurePaths(state);
+  return paths[prefs.figures[state.characterId] ?? '3d'] || paths['3d'] || paths.live2d || paths.picture;
+}
+
+/** The picture for a face the pet makes itself, else for the mood, else the usual one. */
+export function petPicture(pictures: PetPictures, faces: (string | null | undefined)[]): string {
+  const face = faces.find((name) => name && pictures.moods[name]);
+  return face ? pictures.moods[face]! : pictures.base;
+}
 
 const PREFS_KEY = 'otakusoul.desktopPetPrefs';
 const DEFAULT_PREFS: PetPrefs = {
@@ -519,6 +561,7 @@ const DEFAULT_PREFS: PetPrefs = {
   ragdoll: false,
   wakeWord: false,
   wakePhrase: '',
+  figures: {},
 };
 
 interface BatteryManagerLike extends EventTarget {
@@ -592,6 +635,9 @@ export function loadPetPrefs(): PetPrefs {
       ragdoll: typeof stored?.ragdoll === 'boolean' ? stored.ragdoll : DEFAULT_PREFS.ragdoll,
       wakeWord: typeof stored?.wakeWord === 'boolean' ? stored.wakeWord : DEFAULT_PREFS.wakeWord,
       wakePhrase: typeof stored?.wakePhrase === 'string' ? stored.wakePhrase.slice(0, 60) : DEFAULT_PREFS.wakePhrase,
+      figures: Object.fromEntries(
+        Object.entries(stored?.figures ?? {}).filter((entry): entry is [string, PetFigureKind] => PET_FIGURES.includes(entry[1])),
+      ),
     };
   } catch {
     return { ...DEFAULT_PREFS };

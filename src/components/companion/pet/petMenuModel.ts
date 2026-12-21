@@ -4,15 +4,18 @@ import {
   Activity,
   AlarmClock,
   AppWindow,
+  Box,
   Camera,
   Clipboard,
   Cookie,
   Crop,
   Crown,
   Download,
+  Drama,
   Eye,
   Hand,
   Heart,
+  ImageIcon,
   MessageCircle,
   Mic,
   Music,
@@ -29,9 +32,13 @@ import {
 } from 'lucide-react';
 import {
   FRAME_RATES,
+  PET_FIGURES,
   PET_MOODS,
   PET_PICK_EMOTION_EVENT,
   PET_PRESETS,
+  petFigurePath,
+  petFigurePaths,
+  type PetFigureKind,
   type PetPrefs,
   type PetState,
   type PetSize,
@@ -229,6 +236,8 @@ const SIZES: { key: PetSize; label: TranslationKey; glyph: string }[] = [
   { key: 'large', label: 'pet.sizeLarge', glyph: 'L' },
 ];
 
+const KIND_ICONS: Record<PetFigureKind, LucideIcon> = { '3d': Box, live2d: Drama, picture: ImageIcon };
+
 /** The pet's on/off switches. */
 type PetSwitch = { [K in keyof PetPrefs]: PetPrefs[K] extends boolean ? K : never }[keyof PetPrefs];
 
@@ -289,6 +298,12 @@ export function buildPetMenu(a: PetMenuArgs): PetMenuModel {
               ],
             },
           ];
+
+  const paths = pet && petFigurePaths(pet);
+  const kinds = PET_FIGURES.filter((kind) => paths?.[kind]);
+  const shownKind = kinds.find((kind) => pet && paths?.[kind] === petFigurePath(pet, prefs));
+  const showAs = (kind: PetFigureKind) =>
+    pet && a.setPrefs((p) => ({ ...p, figures: { ...p.figures, [pet.characterId]: kind } }));
 
   const nextEnd = Math.min(a.timer?.endsAt ?? Infinity, a.alarms[0]?.at ?? Infinity);
   const actions: PetMenuItem[] = [
@@ -411,6 +426,16 @@ export function buildPetMenu(a: PetMenuArgs): PetMenuModel {
           checked: a.currentHeight === PET_PRESETS[key],
           action: () => a.resizeTo(PET_PRESETS[key]),
         })),
+        // What it is shown as: only the kinds this character has.
+        ...(kinds.length > 1
+          ? kinds.map((kind) => ({
+              id: `kind-${kind}`,
+              label: t(`pet.figure.${kind}`),
+              icon: KIND_ICONS[kind],
+              checked: shownKind === kind,
+              action: () => showAs(kind),
+            }))
+          : []),
         // The way to take a hat off again must not hide at the end of the settings.
         ...(a.accessories.length > 0
           ? [{ id: 'accessories', label: t('avatars.accessories'), icon: Crown, action: a.openSettings }]

@@ -1,9 +1,18 @@
 import { lazy } from 'react';
 import { PET_EDGE_SINK, PET_FEET_SHARE } from '../../../services/avatarViewState';
+import { loadCubismCore } from '../../../services/live2dRuntime';
 import type { PetSeat } from '../petBehavior';
 
 export const MmdViewer = lazy(() => import('../../avatar/MmdViewer'));
 export const GltfViewer = lazy(() => import('../../avatar/GltfViewer'));
+// The Cubism core has to be there before the Live2D engine (`Live2dCoreGate` in the chat, the note
+// in the pet window).
+export const Live2DViewer = lazy(() =>
+  loadCubismCore()
+    .then(() => import('../../avatar/Live2DViewer'))
+    .then((module) => ({ default: module.Live2DViewer })),
+);
+export const PictureViewer = lazy(() => import('../../avatar/PictureViewer'));
 export const isMmdModel = (path: string) => /\.(pmx|pmd)$/i.test(path);
 
 /**

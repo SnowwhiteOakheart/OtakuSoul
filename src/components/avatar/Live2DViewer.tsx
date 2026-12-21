@@ -1,7 +1,7 @@
 import { answerSnapshots } from '../../services/avatarSnapshot';
 import { isWindowShown, onWindowShownChange } from '../../services/windowShown';
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { Application, extensions, Rectangle } from 'pixi.js';
+import { Application, extensions, Bounds, Rectangle } from 'pixi.js';
 // Lets pixi.js compile shaders without `eval`, so the CSP can forbid 'unsafe-eval'.
 import 'pixi.js/unsafe-eval';
 import { Live2DModel, Live2DPlugin, ModelSettings } from 'untitled-pixi-live2d-engine/cubism';
@@ -17,6 +17,9 @@ import {
   tapMotionCandidates,
 } from './live2dFallbacks';
 import { type FigureTouch } from './avatarTouch';
+import type { GestureRequest } from '../../utils/avatarGestures';
+import { NO_LOOPS, noDances, type LoopReport } from './flatFigure';
+import { FlatSway, type FlatPose } from './flatSway';
 import { touchZoneAt } from '../companion/petBehavior';
 import { Loader2, Sparkles, RefreshCw } from 'lucide-react';
 import { translate, useTranslation } from '../../i18n';
@@ -164,6 +167,36 @@ const playTapMotion = async (model: Live2DModel, zone: 'head' | 'body' = 'body')
   }
 };
 
+/** Drawn frames after which a pet's model has taken its first pose. */
+const SETTLE_FRAMES = 6;
+
+/** Sets a parameter of the shown pose; the engine knows its parameters by id objects, not by name. */
+const setParameter = (model: Live2DModel, id: string, value: number) => {
+  const internal = model.internalModel as unknown as {
+    idManager?: { getId: (id: string) => unknown };
+    coreModel?: { setParameterValueById?: (id: unknown, value: number) => void };
+  };
+  const handle = internal.idManager?.getId(id);
+  if (handle) internal.coreModel?.setParameterValueById?.(handle, value);
+};
+
+/**
+ * Where the model is drawn, in its own coordinates. Many models leave wide empty margins and carry
+ * hidden effects: a pet stands on its feet, not on the canvas' or an effect's edge.
+ */
+const drawnBounds = (model: Live2DModel) => {
+  const internal = model.internalModel;
+  const core = internal.coreModel as { getDrawableOpacity?: (i: number) => number; getDrawableDynamicFlagIsVisible?: (i: number) => boolean };
+  const around = new Bounds();
+  for (let i = internal.getDrawableIDs().length - 1; i >= 0; i -= 1) {
+    if (core.getDrawableDynamicFlagIsVisible?.(i) === false || (core.getDrawableOpacity?.(i) ?? 1) < 0.1) continue;
+    const { x, y, width, height } = internal.getDrawableBounds(i);
+    if ([x, y, width, height].every(Number.isFinite)) around.addFrame(x, y, x + width, y + height, internal.localTransform);
+  }
+  if (around.isValid && around.width > 0 && around.height > 0) return around.rectangle.clone();
+  return new Rectangle(0, 0, internal.width, internal.height);
+};
+
 interface Live2DViewerProps {
   modelPath: string; // Absolute path to .model3.json or .model.json
   emotion?: string;  // e.g. "joy", "anger", "sadness", "surprise", etc.
@@ -172,7 +205,9 @@ interface Live2DViewerProps {
    * Desktop pet: whole figure standing at the bottom of a transparent window, looking where the
    * pet window tells it; no dragging, zooming or tapping. Receives the figure's controls once loaded.
    */
-  pet?: { onStage: (figure: PetFigure | null) => void };
+  pet?: { onStage: (figure: PetFigure | null) => void; onLoops?: LoopReport };
+  /** A gesture asked for (pet): the model plays one of its tap motions. */
+  gesture?: GestureRequest | null;
   /** The figure was tapped (not dragged): a pat on the head or a poke, with its place in the viewer. */
   onTouch?: (touch: FigureTouch) => void;
 }
@@ -182,6 +217,7 @@ export const Live2DViewer: React.FC<Live2DViewerProps> = ({
   emotion = 'neutral',
   isSpeaking: _isSpeaking = false,
   pet,
+  gesture = null,
   onTouch,
 }) => {
   const { t, tEmotion } = useTranslation();
@@ -217,6 +253,13 @@ export const Live2DViewer: React.FC<Live2DViewerProps> = ({
     void applyEmotion(model, emotion);
   }, [emotion]);
 
+  const lastGesture = useRef(gesture?.id ?? 0);
+  useEffect(() => {
+    if (!gesture || gesture.id === lastGesture.current || !modelRef.current) return;
+    lastGesture.current = gesture.id;
+    void playTapMotion(modelRef.current);
+  }, [gesture]);
+
   useEffect(() => {
     const container = containerRef.current;
     if (!container || !modelPath) return;
@@ -250,7 +293,7 @@ export const Live2DViewer: React.FC<Live2DViewerProps> = ({
     let cleanupAudio: (() => void) | null = null;
     let stopSnapshots: (() => void) | null = null;
     let saveTimer: number | null = null;
-    let updateRomanceParams: (() => void) | null = null;
+    let petFigure: PetFigure | null = null;
     let petResize: ResizeObserver | null = null;
 
     const saveViewState = () => {
@@ -322,23 +365,33 @@ export const Live2DViewer: React.FC<Live2DViewerProps> = ({
 
         const petLink = petRef.current;
         if (petLink) {
-          // Desktop pet: the whole figure stands on the window's bottom (feet at the model's
-          // lower edge), the top fifth stays free for speech bubbles; its own framing zooms around
+          // Desktop pet: the whole figure stands on the window's bottom (feet at the lower edge of
+          // what is drawn), the top fifth stays free for speech bubbles; its own framing zooms around
           // the feet and lifts them.
           let framing: PetFraming = DEFAULT_PET_FRAMING;
           let saver = false;
           let petFps = DEFAULT_PET_FRAME_RATE;
           app.ticker.maxFPS = petFps;
+          // Measured once more when the first motion has hidden what does not belong to the pose;
+          // until then nothing shows, so the figure does not jump.
+          let drawn = drawnBounds(model);
+          let settling = SETTLE_FRAMES;
+          app.canvas.style.visibility = 'hidden';
+          const sway = new FlatSway();
+          let turn = 0;
+          let look = 0;
+          let pose: FlatPose = { tilt: 0, lift: 0 };
           // The window's size changes (size presets, Ctrl+wheel): framed from its size each time.
           const framePet = () => {
             const w = container.clientWidth || containerWidth;
             const h = container.clientHeight || containerHeight;
-            const fit = Math.min((h * 0.8) / bounds.height, (w * 0.95) / bounds.width);
+            const fit = Math.min((h * 0.8) / drawn.height, (w * 0.95) / drawn.width);
             baseScaleRef.current = fit;
-            model.anchor.set(0.5, 1);
+            model.pivot.set(drawn.x + drawn.width / 2, drawn.y + drawn.height);
             model.scale.set(fit * framing.zoom);
             model.x = w / 2;
-            model.y = h * (1 - PET_FEET_SHARE - framing.lift);
+            model.y = h * (1 - PET_FEET_SHARE - framing.lift - pose.lift);
+            model.rotation = pose.tilt;
           };
           framePet();
           petResize = new ResizeObserver(framePet);
@@ -375,63 +428,62 @@ export const Live2DViewer: React.FC<Live2DViewerProps> = ({
               petFps = fps >= 60 ? 0 : fps;
               if (!saver) app.ticker.maxFPS = petFps;
             },
-            // Live2D models swing their hair with their own physics.
-            addWindowMove: () => {},
-            // A Live2D model has no turn to the side; it keeps facing the front.
-            setTurn: () => {},
+            addWindowMove: (dx, dy) => {
+              const height = Math.max(1, container.clientHeight * (window.devicePixelRatio || 1));
+              sway.move(dx / height, dy / height);
+            },
+            // A Live2D model has no turn to the side: head and eyes go there as far as they can.
+            setTurn: (yaw) => {
+              turn = yaw;
+            },
             setFraming: (next) => {
               framing = next;
               framePet();
             },
             headLine: () => {
-              const b = model.getBounds();
               const h = container.clientHeight;
-              return h > 0 ? (b.y + b.height * 0.28) / h : null;
+              const tall = drawn.height * model.scale.y;
+              // A whole body or only the upper half (many models end at the hips).
+              const head = drawn.height / drawn.width > 2 ? 0.22 : 0.38;
+              return h > 0 ? (model.y - tall * (1 - head)) / h : null;
             },
             handAt: () => false,
           };
           // The head follows the pointer the pet window reports (-1…1, y up).
-          app.ticker.add(() => focus?.focus?.(figure.mouse.x, figure.mouse.y));
+          app.ticker.add(() => {
+            if (settling > 0 && --settling === 0) {
+              drawn = drawnBounds(model);
+              app.canvas.style.visibility = '';
+            }
+            look += (turn - look) * 0.15;
+            focus?.focus?.(Math.max(-1, Math.min(1, figure.mouse.x + look)), figure.mouse.y);
+            pose = sway.step(app.ticker.elapsedMS / 1000);
+            framePet();
+          });
+          petFigure = figure;
           petLink.onStage(figure);
+          petLink.onLoops?.(NO_LOOPS, noDances);
         }
 
-        // LipSync via Web Audio API amplitude
+        // Mouth, blush and eyelids are laid over motion and expression right before each drawing
+        // (afterwards the engine puts its own values back). Where nothing is to add, theirs stay.
+        const add = (id: string, value: number) => setParameter(model, id, value);
+        let voice = 0;
         cleanupAudio = audioPlayer.onAudioFrame((amplitude) => {
-          const core = model.internalModel?.coreModel as
-            | { setParameterValueById?: (id: string, value: number) => void }
-            | undefined;
-          if (!core) return;
-          try {
-            core.setParameterValueById?.('ParamMouthOpenY', Math.min(1.0, amplitude * 2.2));
-          } catch {}
+          voice = Math.min(1, amplitude * 2.2);
         });
-
-        // Dynamic parameter updates for romance/extra emotions (blush, heart eyes)
         let currentCheek = 0;
         let currentHeart = 0;
-        updateRomanceParams = () => {
-          const core = model.internalModel?.coreModel as
-            | { setParameterValueById?: (id: string, value: number) => void }
-            | undefined;
-          if (!core) return;
+        model.internalModel.on('beforeModelUpdate', () => {
+          if (voice > 0.02) for (const id of ['ParamMouthOpenY', 'PARAM_MOUTH_OPEN_Y']) add(id, voice);
           const mood = currentEmotionRef.current;
-          const targetCheek = CHEEK_EMOTIONS[mood] ?? 0;
-          const targetHeart = mood === 'aroused' || mood === 'ecstasy' ? 1.0 : 0;
-          currentCheek += (targetCheek - currentCheek) * 0.1;
-          currentHeart += (targetHeart - currentHeart) * 0.1;
-
-          for (const id of ['ParamCheek', 'PARAM_CHEEK', 'ParamBlush']) {
-            try {
-              core.setParameterValueById?.(id, currentCheek);
-            } catch {}
-          }
-          for (const id of ['ParamHeartEye', 'ParamEyeHeart', 'PARAM_HEART_EYE']) {
-            try {
-              core.setParameterValueById?.(id, currentHeart);
-            } catch {}
-          }
-        };
-        app.ticker.add(updateRomanceParams);
+          currentCheek += ((CHEEK_EMOTIONS[mood] ?? 0) - currentCheek) * 0.1;
+          currentHeart += ((mood === 'aroused' || mood === 'ecstasy' ? 1 : 0) - currentHeart) * 0.1;
+          if (currentCheek > 0.02) for (const id of ['ParamCheek', 'PARAM_CHEEK', 'ParamBlush']) add(id, currentCheek);
+          if (currentHeart > 0.02) for (const id of ['ParamHeartEye', 'ParamEyeHeart', 'PARAM_HEART_EYE']) add(id, currentHeart);
+          const closed = petFigure?.lids.closed ?? 0;
+          if (closed > 0.02) for (const id of ['ParamEyeLOpen', 'ParamEyeROpen', 'PARAM_EYE_L_OPEN', 'PARAM_EYE_R_OPEN']) add(id, 1 - closed);
+        });
 
         // Set initial expression
         if (currentEmotionRef.current && currentEmotionRef.current !== 'neutral') {
@@ -567,11 +619,6 @@ export const Live2DViewer: React.FC<Live2DViewerProps> = ({
       if (!petMode) saveViewState();
       petResize?.disconnect();
       if (cleanupAudio) cleanupAudio();
-      if (updateRomanceParams) {
-        try {
-          app.ticker.remove(updateRomanceParams);
-        } catch {}
-      }
       stopFollowingWindow();
       stopSnapshots?.();
       if (petMode) petRef.current?.onStage(null);
@@ -625,7 +672,12 @@ export const Live2DViewer: React.FC<Live2DViewerProps> = ({
   if (pet) {
     return (
       <div className="relative w-full h-full overflow-hidden select-none">
-        <div ref={containerRef} className="w-full h-full touch-none" />
+        <div ref={containerRef} className="w-full h-full touch-none" data-avatar-format="live2d" />
+        {error && (
+          <p role="alert" data-pet-solid className="absolute inset-x-3 bottom-3 rounded-2xl border border-slate-700 bg-app/85 p-3 text-center text-xs text-slate-300">
+            {t('avatar.live2dError')}: {error}
+          </p>
+        )}
       </div>
     );
   }

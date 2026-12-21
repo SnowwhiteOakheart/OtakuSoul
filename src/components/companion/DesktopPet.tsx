@@ -79,6 +79,7 @@ import {
   PET_SENTENCE_EVENT,
   PET_STATE_EVENT,
   isPet3dModel,
+  petFigurePath,
   petWindowSize,
   listenOwn,
   loadHiddenParts,
@@ -261,8 +262,8 @@ export const DesktopPet: React.FC = () => {
   const [prints, setPrints] = useState<PetFootprint[]>([]);
   /** The window's width before it widened for hanging (logical px); null when it has its own width. */
   const widenedFrom = useRef<number | null>(null);
-  // Only real 3D figures (VRM, glTF, MMD): anything else shows the note instead.
-  const modelPath = pet && isPet3dModel(pet.modelPath) ? pet.modelPath : '';
+  // Its 3D model unless the user chose another kind; a character without any shows the note.
+  const modelPath = pet ? petFigurePath(pet, prefs) : '';
   /** The shown model, whose size a resize remembers. */
   const modelRef = useRef(modelPath);
   /** Live framing overrides broadcast by the avatar manager while the model stays shown. */
@@ -770,7 +771,8 @@ export const DesktopPet: React.FC = () => {
     const unlisteners = [
       listenOwn<PetState>(PET_STATE_EVENT, ({ payload }) => {
         if (!isSubscribed) return;
-        setPet(payload);
+        // The pictures come only when they changed.
+        setPet((current) => (payload.pictures === undefined ? { ...payload, pictures: current?.pictures ?? null } : payload));
         if (payload.gesture) setGesture(payload.gesture);
         const store = useAppStore.getState();
         if (payload.appLanguage && payload.appLanguage !== store.appLanguage) store.setAppLanguage(payload.appLanguage);
@@ -1167,7 +1169,7 @@ export const DesktopPet: React.FC = () => {
   const { menuContext, loadMenuContext, togglePart, hiddenParts, toggleAccessory, undress, wornAccessories } = usePetMenuContext({
     blossom: life.bond.blossom && !IS_GUEST_PET,
     modelPath,
-    motions: pet ? (pet.motions ?? []) : null,
+    motions: pet && isPet3dModel(modelPath) ? (pet.motions ?? []) : null,
     language: currentLanguage,
     stageRef,
     currentHeight,
@@ -1488,6 +1490,7 @@ export const DesktopPet: React.FC = () => {
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
         onPointerUp={onPointerUp}
+        noLive2dLabel={t('pet.live2dCore')}
         noModelLabel={t('pet.noModel')}
       />
       </div>

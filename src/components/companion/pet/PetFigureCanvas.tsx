@@ -1,9 +1,11 @@
-import { Suspense } from 'react';
+import { Suspense, useSyncExternalStore } from 'react';
 import type React from 'react';
 import { VrmViewer } from '../../avatar/VrmViewer';
 import type { PetFigure } from '../../avatar/avatarStage';
 import { PET_FEET_SHARE } from '../../../services/avatarViewState';
-import { type PetState } from '../../../services/desktopPet';
+import { isLive2dPath, isPicturePath, petPicture, type PetState } from '../../../services/desktopPet';
+import { getLive2dCoreState, subscribeLive2dCore } from '../../../services/live2dRuntime';
+import { EXPRESSION_EMOTIONS } from '../../avatar/flatFigure';
 import type { GestureRequest, LoopRole } from '../../../utils/avatarGestures';
 import type { Dancer, DanceRequest } from '../../../utils/dances';
 import type { PetHang, PetMode, PetRecover, PetSeat, SeatPose } from '../petBehavior';
@@ -12,7 +14,9 @@ import type { PetHands } from '../../avatar/handTimeline';
 import { SIT_DOWN_S } from '../../avatar/sitTimeline';
 import {
   GltfViewer,
+  Live2DViewer,
   MmdViewer,
+  PictureViewer,
   SIT_DROP,
   isGltfModel,
   isMmdModel,
@@ -53,7 +57,27 @@ interface PetFigureCanvasProps {
   onPointerMove: (e: React.PointerEvent) => void;
   onPointerUp: (e: React.PointerEvent) => void;
   noModelLabel: string;
+  /** Shown instead of a Live2D model until the user has agreed to Live2D's license in the app. */
+  noLive2dLabel: string;
 }
+
+/** Stands in the window instead of a figure. */
+const PetNote = ({ name, text }: { name: string; text: string }) => (
+  <div
+    data-pet-solid
+    className="absolute inset-x-3 bottom-3 rounded-2xl bg-app/85 border border-slate-700 p-3 text-center text-xs text-slate-300"
+  >
+    <p className="font-semibold text-slate-100">{name}</p>
+    <p className="mt-1">{text}</p>
+  </div>
+);
+
+/** A Live2D model once Live2D's core is there; it is installed in the app, not in the small pet window. */
+const Live2dFigure = ({ name, note, children }: { name: string; note: string; children: React.ReactNode }) => {
+  const core = useSyncExternalStore(subscribeLive2dCore, getLive2dCoreState, () => 'checking' as const);
+  if (core === 'missing') return <PetNote name={name} text={note} />;
+  return core === 'ready' ? children : null;
+};
 
 export const PetFigureCanvas: React.FC<PetFigureCanvasProps> = ({
   pet,
@@ -80,7 +104,10 @@ export const PetFigureCanvas: React.FC<PetFigureCanvasProps> = ({
   onPointerMove,
   onPointerUp,
   noModelLabel,
+  noLive2dLabel,
 }) => {
+  const face = faceOverride ?? sentenceFace;
+  const flat = isLive2dPath(modelPath) || isPicturePath(modelPath);
   const viewerProps = {
     modelPath,
     // Only VRM models have a blush; glTF and MMD show their relaxed face instead.
@@ -112,7 +139,7 @@ export const PetFigureCanvas: React.FC<PetFigureCanvasProps> = ({
           className={`pet-shadow ${loop === 'sit' ? 'pet-shadow-sit' : ''} ${
             mode === 'dragged' || mode === 'falling'
               ? 'pet-shadow-off'
-              : `${hop ? 'pet-shadow-hop' : ''} opacity-35`
+              : `${hop ? 'pet-shadow-hop' : ''} ${flat ? '' : 'opacity-35'}`
           }`}
         />
       )}
@@ -130,7 +157,26 @@ export const PetFigureCanvas: React.FC<PetFigureCanvasProps> = ({
       >
         {pet && modelPath ? (
           <Suspense fallback={null}>
-            {isMmdModel(modelPath) ? (
+            {isPicturePath(modelPath) ? (
+              pet.pictures && (
+                <PictureViewer
+                  key={modelPath}
+                  src={petPicture(pet.pictures, [face, pet.portrait, pet.emotion, pet.expression])}
+                  emotion={pet.emotion}
+                  pet={petLink}
+                />
+              )
+            ) : isLive2dPath(modelPath) ? (
+              <Live2dFigure name={pet.characterName} note={noLive2dLabel}>
+                <Live2DViewer
+                  key={modelPath}
+                  modelPath={modelPath}
+                  emotion={(face && EXPRESSION_EMOTIONS[face]) || pet.emotion || 'neutral'}
+                  gesture={gesture}
+                  pet={petLink}
+                />
+              </Live2dFigure>
+            ) : isMmdModel(modelPath) ? (
               <MmdViewer key={modelPath} {...viewerProps} />
             ) : isGltfModel(modelPath) ? (
               <GltfViewer key={modelPath} {...viewerProps} />
@@ -139,13 +185,7 @@ export const PetFigureCanvas: React.FC<PetFigureCanvasProps> = ({
             )}
           </Suspense>
         ) : pet ? (
-          <div
-            data-pet-solid
-            className="absolute inset-x-3 bottom-3 rounded-2xl bg-app/85 border border-slate-700 p-3 text-center text-xs text-slate-300"
-          >
-            <p className="font-semibold text-slate-100">{pet.characterName}</p>
-            <p className="mt-1">{noModelLabel}</p>
-          </div>
+          <PetNote name={pet.characterName} text={noModelLabel} />
         ) : null}
         {overlay}
       </div>
