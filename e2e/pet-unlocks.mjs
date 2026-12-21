@@ -39,7 +39,7 @@ try {
     for (const label of labels) await onRing(label);
   };
   const worn = () => browser.execute(() => (document.querySelector('[data-accessories]')?.getAttribute('data-accessories') ?? '').split(' ').filter(Boolean));
-  const seesText = (text, timeoutMsg) => browser.waitUntil(() => browser.execute((wanted) => document.body.textContent.includes(wanted), text), { timeout: 15_000, interval: 100, timeoutMsg });
+  const seesText = (text, timeoutMsg, timeout = 15_000) => browser.waitUntil(() => browser.execute((wanted) => document.body.textContent.includes(wanted), text), { timeout, interval: 100, timeoutMsg });
 
   assert.deepEqual(await worn(), []);
   await browser.pause(3000);
@@ -50,11 +50,12 @@ try {
   // A pat reaches the level: named once, and the blossom is on.
   await browser.$('button=Kraulen').click();
   await browser.$('[data-pet-unlocked="bow blossom"]').waitForExist({ timeout: 10_000, timeoutMsg: 'Stufe 2 schaltet nichts frei' });
-  await browser.waitUntil(async () => (await bond()).announced === 2, { timeout: 40_000, timeoutMsg: 'Freischaltung nicht angekündigt' });
-  await seesText('das ist neu: Blüte im Haar', 'Ankündigung fehlt');
+  await seesText('das ist neu: Blüte im Haar', 'Ankündigung fehlt', 40_000);
   await browser.waitUntil(async () => (await worn()).includes('pet-blossom'), { timeout: 15_000, timeoutMsg: 'Blüte wird nicht getragen' });
   await browser.pause(700);
   await browser.saveScreenshot(path.join(screenshotDir, '130-pet-freischaltung.png'));
+  // Told once it could be read.
+  await browser.waitUntil(async () => (await bond()).announced === 2, { timeout: 60_000, timeoutMsg: 'Ankündigung nicht vermerkt' });
   await browser.$('button[aria-label="Status ausblenden"]').click();
 
   // Off and on again by the menu; the bond remembers it.

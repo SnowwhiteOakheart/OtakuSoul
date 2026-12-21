@@ -121,7 +121,7 @@ describe('telling about it', () => {
   });
   afterEach(() => vi.useRealTimers());
 
-  const start = (bond: Partial<PetBondState>, over: { canTell?: () => boolean; figure?: 'vrm' | 'other' | null } = {}) => {
+  const start = (bond: Partial<PetBondState>, over: { canTell?: () => boolean; stillSays?: () => boolean; figure?: 'vrm' | 'other' | null } = {}) => {
     saved = JSON.stringify({ ...emptyBond(), day: dayOf(Date.now()), days: 3, ...bond });
     const said: string[] = [];
     const behavior = new PetBehavior(performance.now());
@@ -143,6 +143,9 @@ describe('telling about it', () => {
     const { result, news, treat } = start({ points: 39 });
     await pass(100);
     act(() => result.current.care('pat'));
+    // The words for the pat come first.
+    expect(news()).toEqual([]);
+    await pass(2600);
     expect(news()).toEqual(['pet.bondUp pet.unlock.new']);
     await pass(3000);
     expect(treat).toHaveBeenCalledWith(expect.any(Number), 'bow');
@@ -155,6 +158,7 @@ describe('telling about it', () => {
     const { result } = start({ points: 119, announced: 1 });
     await pass(100);
     act(() => result.current.care('pat'));
+    await pass(8000);
     expect(stored()).toMatchObject({ announced: 2, blossom: true });
     act(() => result.current.wearBlossom(false));
     expect(stored().blossom).toBe(false);
@@ -162,7 +166,7 @@ describe('telling about it', () => {
 
   it('tells a long friendship everything in one line', async () => {
     const { news, treat } = start({ points: 700 });
-    await pass(60_000);
+    await pass(70_000);
     expect(news()).toEqual(['pet.unlock.catchUp']);
     expect(stored()).toMatchObject({ announced: 4, blossom: false });
     expect(treat).not.toHaveBeenCalled();
@@ -178,6 +182,18 @@ describe('telling about it', () => {
     open = false;
     await pass(30_000);
     expect(news()).toHaveLength(1);
+  });
+
+  it('tells it again when other words took its place', async () => {
+    let read = false;
+    const { news } = start({ points: 700 }, { stillSays: () => read });
+    await pass(36_000);
+    expect(news()).toHaveLength(1);
+    expect(saved && stored().announced).toBe(0);
+    read = true;
+    await pass(90_000);
+    expect(news()).toHaveLength(2);
+    expect(stored().announced).toBe(4);
   });
 
   it('says nothing before the stored bond and the figure are there', async () => {

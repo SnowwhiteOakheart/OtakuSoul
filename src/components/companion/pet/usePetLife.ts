@@ -48,6 +48,9 @@ const POINTER_ACTIVE_MS = 5000;
 const MIND_SAVE_MS = 5 * 60_000;
 /** The user moved something this recently (ms): news of the bond will be seen. */
 const SEEN_MS = 60_000;
+/** News of the bond count as told once they stood this long (ms); they come this long after other words. */
+const READ_MS = 5000;
+const AFTER_WORDS_MS = 2500;
 /** From this level on a new day begins with the big heart instead of a bow. */
 const HEART_LEVEL = PET_UNLOCKS.find((unlock) => unlock.id === 'heart')!.level;
 /** A thought bubble comes at most this often (ms, random within). */
@@ -103,6 +106,8 @@ interface UsePetLifeArgs {
   figure?: 'vrm' | 'other' | null;
   /** Whether a line of its own would be seen now (no menu or panel over it). */
   canTell?: () => boolean;
+  /** Whether this line is still the last one it said (nothing took its place). */
+  stillSays?: (text: string) => boolean;
   invite?: (kind: 'invite' | 'comeback') => boolean;
 }
 
@@ -143,7 +148,7 @@ export interface PetLife {
  * uninterrupted work (`petPresence.ts`), the night and, when switched on, the weather. The guest
  * pet only decorates: it keeps no bond and asks for no weather.
  */
-export function usePetLife({ behavior, prefs, characterKey, nature, tastes, place, setSpot, setFeeling, away, say, tRef, speakingRef, invite, figure = null, canTell }: UsePetLifeArgs): PetLife {
+export function usePetLife({ behavior, prefs, characterKey, nature, tastes, place, setSpot, setFeeling, away, say, tRef, speakingRef, invite, figure = null, canTell, stillSays }: UsePetLifeArgs): PetLife {
   const [bond, setBond] = useState<PetBondState>(emptyBond);
   const bondRef = useRef(bond);
   const keyRef = useRef('');
@@ -173,10 +178,12 @@ export function usePetLife({ behavior, prefs, characterKey, nature, tastes, plac
   useEffect(() => {
     inviteRef.current = invite;
   });
-  const showing = useRef({ figure, canTell, away });
+  const showing = useRef({ figure, canTell, stillSays, away });
   useEffect(() => {
-    showing.current = { figure, canTell, away };
+    showing.current = { figure, canTell, stillSays, away };
   });
+  /** A line about the bond is up right now. */
+  const telling = useRef(false);
   /** The bond in the database is known (until then its cache may be behind). */
   const synced = useRef(false);
   /** When the input stamp last changed: it only asks to play while the user pauses a moment. */
@@ -288,16 +295,17 @@ export function usePetLife({ behavior, prefs, characterKey, nature, tastes, plac
 
   /**
    * Tells once what the bond brought (`petUnlocks.ts`) and shows it. When it could not be seen now
-   * (speaking, in focus, a panel open, the figure still loading), the next look tries again.
+   * (speaking, in focus, a panel open, the figure still loading) or something took its place before
+   * it could be read, it is told again later: false until it has been said.
    * `rose`: the level has just been reached. Someone who already was far on gets one line for all.
    */
   const tellUnlocks = useCallback(
-    (rose = false) => {
+    (rose = false): boolean => {
       const { figure: kind, canTell: seen, away: hidden } = showing.current;
-      if (!keyRef.current || !synced.current || !kind || hidden || speakingRef.current || behavior.quiet || (seen && !seen())) return;
+      if (!keyRef.current || !synced.current || !kind || hidden || speakingRef.current || behavior.quiet || (seen && !seen()) || telling.current) return false;
       const state = bondRef.current;
       const fresh = untold(state, kind === 'vrm');
-      if (!fresh) return;
+      if (!fresh) return true;
       const level = bondLevel(state.points);
       const tr = tRef.current;
       const names = fresh.map((unlock) => tr(`pet.unlock.${unlock.id}`));
@@ -306,14 +314,33 @@ export function usePetLife({ behavior, prefs, characterKey, nature, tastes, plac
       const line = [(rose || !news) && tr('pet.bondUp', { level }), news].filter(Boolean).join(' ');
       behavior.levelUp(performance.now());
       say(line, news ? 10_000 : 6000);
+      telling.current = true;
+      const teller = keyRef.current;
+      window.setTimeout(() => {
+        telling.current = false;
+        if (keyRef.current !== teller || showing.current.stillSays?.(line) === false) return;
+        store({ ...bondRef.current, announced: Math.max(bondRef.current.announced, level) });
+      }, READ_MS);
       const shown: UnlockId | undefined = single ? fresh[0]?.id : undefined;
-      store({ ...state, announced: level, ...(shown === 'blossom' && { blossom: true }) });
+      if (shown === 'blossom') store({ ...state, blossom: true });
       // It shows its new gesture once; tea waits until the user has time for it.
       if (shown === 'bow' || shown === 'heart' || shown === 'ourDance') window.setTimeout(() => behavior.treat(performance.now(), shown), 2600);
+      return true;
     },
     [behavior, say, speakingRef, store, tRef],
   );
-  const celebrateLevel = useCallback((level: number | null) => level !== null && tellUnlocks(true), [tellUnlocks]);
+  /** A level has just been reached: told once the words (and voice) of what led to it are over. */
+  const celebrateLevel = useCallback(
+    (level: number | null) => {
+      if (level === null) return;
+      const attempt = (left: number) =>
+        window.setTimeout(() => {
+          if (!tellUnlocks(true) && left > 0) attempt(left - 1);
+        }, AFTER_WORDS_MS);
+      attempt(5);
+    },
+    [tellUnlocks],
+  );
 
   /** The user is (back) here after `gap` ms: a new day counts, and it greets fitting to it. */
   const welcome = useCallback(

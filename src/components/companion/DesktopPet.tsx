@@ -507,6 +507,7 @@ export const DesktopPet: React.FC = () => {
     tRef,
     speakingRef,
     figure: !modelPath || figureDances.model !== modelPath ? null : sitModel === modelPath ? 'vrm' : 'other',
+    stillSays: (text) => bubbleRef.current === text,
     canTell: () => performance.now() >= bubbleKeep.current && !petGame && !composeOpen && !rpsAsk && !overlayRef.current,
     // Only with nothing else open in front of it (the menu, a game, the status, typing).
     invite: (kind) => {
