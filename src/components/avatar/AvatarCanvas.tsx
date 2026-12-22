@@ -14,6 +14,8 @@ import { AvatarSkeleton } from '../ui';
 import { audioPlayer } from '../../services/audioPlayer';
 import { FigureTouchFlash, useFigureTouch } from './FigureTouchReaction';
 import { zoneInViewer } from './avatarTouch';
+import { forgetIdleAvatars } from './avatarCache';
+import { useAwayInTray } from '../../hooks/useAwayInTray';
 import { breathSeconds, PORTRAIT_FPS, PORTRAIT_SPEAKING_FPS, portraitPose } from '../../utils/portraitMotion';
 
 // MMD brings its own loader and physics; only loaded for MMD avatars.
@@ -236,6 +238,12 @@ export const AvatarCanvas: React.FC<AvatarCanvasProps> = ({
   const { t, tEmotion } = useTranslation();
   const { flash, onTouch, clear: clearFlash } = useFigureTouch();
   const rootRef = useRef<HTMLDivElement>(null);
+  // In the tray the 3D figure is taken down: it would hold its model and textures a second time next
+  // to the desktop pet. The viewer hands the model to the cache first (effects clean up children first).
+  const away = useAwayInTray();
+  useEffect(() => {
+    if (away) forgetIdleAvatars();
+  }, [away]);
 
   // 1. Resolve VRM path (Character override or global setting). A character's model that is no
   // longer in the list (removed in the settings) falls back to the default avatar.
@@ -366,7 +374,7 @@ export const AvatarCanvas: React.FC<AvatarCanvasProps> = ({
       {avatarMode === '3d' && missingVrm && <MissingVrmHint key={missingVrm} vrm={missingVrm} />}
 
       {/* Main Avatar Viewport */}
-      {avatarMode === '3d' ? (
+      {avatarMode === '3d' && away ? null : avatarMode === '3d' ? (
         isMmdModel(vrmPath) ? (
           <Suspense fallback={<AvatarSkeleton label={t('avatar.vrmLoading')} />}>
             <MmdViewer

@@ -1,5 +1,6 @@
 import { leaseAvatar, releaseAvatar, takeAvatar } from './avatarCache';
 import { avatarTimer } from './avatarTiming';
+import { limitTextures, PET_TEXTURE_EDGE } from './textureLimit';
 import { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
@@ -325,6 +326,7 @@ export const VrmViewer = ({
           VRMUtils.removeUnnecessaryVertices(gltf.scene);
           VRMUtils.combineSkeletons(gltf.scene);
           VRMUtils.rotateVRM0(parsed);
+          if (petRef.current) await limitTextures(gltf.scene, PET_TEXTURE_EDGE);
           leaseAvatar(modelPath, parsed, parsed.scene, () => {
             parsed.humanoid.resetNormalizedPose();
             parsed.expressionManager?.resetValues();

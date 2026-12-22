@@ -43,7 +43,14 @@ try {
   await invoke('show_main_window');
   await browser.waitUntil(async () => (await framesPerSecond()) > 10, { timeout: 15_000, timeoutMsg: 'Figur steht nach dem Zurückholen still' });
   assert.ok(await browser.$('[data-motions]').isExisting());
-  console.log('Tray: 3D-Figur pausiert und läuft nach dem Zurückholen weiter.');
+
+  // Longer in the tray (TRAY_RELEASE_MS, 30 s) the figure gives its memory back; it returns with the window.
+  await invoke('hide_main_window');
+  await browser.waitUntil(async () => !(await browser.$('[data-motions]').isExisting()), { timeout: 60_000, interval: 1000, timeoutMsg: 'Figur bleibt im Tray geladen' });
+  await invoke('show_main_window');
+  await browser.$('[data-motions]').waitForExist({ timeout: 60_000, timeoutMsg: 'Figur kommt nach dem Tray nicht zurück' });
+  await browser.waitUntil(async () => (await framesPerSecond()) > 10, { timeout: 15_000, timeoutMsg: 'Neu geladene Figur steht still' });
+  console.log('Tray: 3D-Figur pausiert, gibt nach einer Weile ihren Speicher frei und kommt mit dem Fenster zurück.');
 } finally {
   await close();
 }

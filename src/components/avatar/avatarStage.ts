@@ -739,6 +739,9 @@ export function createAvatarStage(container: HTMLElement, modelPath: string, opt
       }
       environment?.dispose();
       renderer.dispose();
+      // The model may live on in the avatar cache, so its textures are not disposed one by one: giving
+      // up the context frees them now instead of whenever the canvas is collected.
+      renderer.forceContextLoss();
       renderer.domElement.remove();
     },
   };

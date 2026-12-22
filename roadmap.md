@@ -128,6 +128,9 @@ zugänglicher oder verlässlicher, und was stärkt den Kern (Pet, Gedächtnis, P
   Datei gearbeitet wird, und nur entlang klarer Nähte (Reiter, Abschnitte, Download vs. Prozess).
   Stand 11.12.2026: `CharacterVoiceModal.tsx` (42 → ~34 KB) – Reiter Spracherkennung (`voice/SttTab.tsx`) und RVC
   (`voice/RvcTab.tsx`) ausgelagert, gemeinsame Feldklassen in `voice/voiceForm.ts`; der Reiter Sprachausgabe bleibt.
+  Stand 22.12.2026: `CharacterEditorModal.tsx` (48 → 34 KB: Porträts, Begrüßungen, Lorebooks, Modell-Links),
+  `SceneLobbyModal.tsx` (40 → 34 KB: Dialoge), `models_hub.rs` (50 → 28 KB: `download.rs`, `loras.rs`). Offen:
+  `StageView.tsx`, `VrmViewer.tsx`, `local_image.rs`, `runtimes.rs`, `llama_manager.rs`.
 
 ## T. Wartet auf Tester – erst nach deren Rückmeldung
 
@@ -231,12 +234,16 @@ zugänglicher oder verlässlicher, und was stärkt den Kern (Pet, Gedächtnis, P
   Stehen, Ziehen, Blick, Blase, Lippensync, ohne Hängen und Sitzen.
   **Gebaut:** je Figur wählbar (3D bleibt Standard), im Pet-Tab und Menü; auch Gehen, Wippen, Stimmung, Klick-Durchlass.
   Offen: Alltagstest; Live2D-Lizenz („Expandable Application“, siehe F) vor einem Release klären.
-- [ ] **P9 · Speicherbedarf senken.** Messung 14./15.12.2026: ganze App mit Pet 837–974 MB, ohne Pet rund 400 MB; ein
-  reines Pet-Programm nennt rund 200 MB (Eigenangabe, anderer Umfang). Am Release-Build neu messen (Chat offen, Hauptfenster im Tray), dann
-  Texturgrößen und das versteckte Hauptfenster angehen. Godot ist verworfen, der native Weg steht in E13.
+  Bedingungen am 22.12.2026 gelesen, Einzelheiten nur lokal (`roadmap_abgeschlossen.md`, „Recherche“).
+- [ ] **P9 · Speicherbedarf senken.** Am Release-Build gemessen (22.12.2026, Shiori Amane, privater Speicher der ganzen App,
+  `e2e/pet-memory.mjs`; vorher ein Lauf, nachher zwei): 2D-Chat mit Pet 863 → 709–729 MB, 3D-Chat mit Pet 1721 → 1514–1525 MB,
+  im Tray mit Pet 842 → 683–730 MB (2D) und 1401 → 945–953 MB (3D); ohne Pet weiter gut 400 MB. Wege: Texturen am Pet
+  höchstens 1024 px, die 3D-Figur des Chats wird nach 30 s im Tray abgebaut, verworfene Modelle geben ihre Bilder sofort frei.
+  Offen: MMD-Texturen am Pet, Alltagstest. Godot ist verworfen, der native Weg steht in E13.
 - [ ] **P10 · Vertrieb über Steam oder Microsoft Store prüfen.** Dort wird nach Desktop-Pets gesucht. Klären: Gebühren, Regeln
   für KI-Inhalte und 18+, Lizenzen der mitgelieferten und nachgeladenen Teile, Updater im Store-Build. Ein Store-Build
   könnte auch die Warnung beim ersten Start mildern (E12).
+  Regeln am 22.12.2026 gelesen, Einzelheiten nur lokal (`roadmap_abgeschlossen.md`, „Recherche“). **Entscheidung offen.**
 
 Bewusst nicht: ungefragtes Dauer-Mitschauen (siehe C7), Lootboxen, Bezahlfiguren.
 

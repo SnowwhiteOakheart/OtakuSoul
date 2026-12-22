@@ -1,4 +1,5 @@
 import type * as THREE from 'three';
+import { freeModel } from './textureLimit';
 
 /**
  * Parsed 3D avatars kept for a while after their viewer closed: switching between the chat and the
@@ -60,6 +61,14 @@ function restore(states: NodeState[]) {
   states[0]?.node.updateMatrixWorld(true);
 }
 
+/** Drops the waiting model of `key` and frees what it holds. */
+function drop(key: string) {
+  const waiting = idle.get(key);
+  if (!waiting) return;
+  idle.delete(key);
+  freeModel(waiting.entry.root);
+}
+
 /** The model of `key` if one is waiting, now leased to the caller; else `null` (load it). */
 export function takeAvatar<T>(key: string): T | null {
   const waiting = idle.get(key);
@@ -85,14 +94,19 @@ export function releaseAvatar(value: unknown) {
   entry.root.removeFromParent();
   restore(entry.pristine);
   entry.reset?.();
-  idle.delete(entry.key);
+  drop(entry.key);
   idle.set(entry.key, { value, entry });
-  while (idle.size > AVATAR_CACHE_SIZE) idle.delete(idle.keys().next().value!);
+  while (idle.size > AVATAR_CACHE_SIZE) drop(idle.keys().next().value!);
 }
 
 /** Drops a waiting model (its file was replaced by an import or removed). */
 export function forgetAvatar(key: string) {
-  idle.delete(key);
+  drop(key);
+}
+
+/** Drops all waiting models (the window went to the tray; nobody switches back to them soon). */
+export function forgetIdleAvatars() {
+  for (const key of [...idle.keys()]) drop(key);
 }
 
 /** For tests: how many models wait. */

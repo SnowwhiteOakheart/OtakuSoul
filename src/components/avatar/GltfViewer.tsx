@@ -1,5 +1,6 @@
 import type { GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { leaseAvatar, releaseAvatar, takeAvatar } from './avatarCache';
+import { limitTextures, PET_TEXTURE_EDGE } from './textureLimit';
 import { avatarTimer } from './avatarTiming';
 import { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
@@ -234,6 +235,7 @@ export const GltfViewer = ({
             setLoading(false);
             return;
           }
+          if (petRef.current) await limitTextures(parsed.scene, PET_TEXTURE_EDGE);
           leaseAvatar(modelPath, parsed, parsed.scene, () => applyToonLook(parsed.scene, false));
           gltf = parsed;
         }

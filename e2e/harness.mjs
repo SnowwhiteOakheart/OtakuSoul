@@ -15,7 +15,10 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 // frontend (it would try to load the Vite dev server). With OTAKUSOUL_E2E_DEV=1 the test runs
 // exactly that dev binary instead – like `npm run tauri dev`, so the Vite server must be running.
 const exe = process.platform === 'win32' ? 'otakusoul.exe' : 'otakusoul';
-const binary = process.env.OTAKUSOUL_E2E_DEV === '1'
+// OTAKUSOUL_E2E_BINARY names another build (e.g. a release build to measure).
+const binary = process.env.OTAKUSOUL_E2E_BINARY
+  ? path.resolve(process.env.OTAKUSOUL_E2E_BINARY)
+  : process.env.OTAKUSOUL_E2E_DEV === '1'
   ? path.join(root, 'target', 'debug', exe)
   : path.join(root, 'target', 'e2e', 'debug', exe);
 export const screenshotDir = path.join(root, 'e2e', 'screenshots');

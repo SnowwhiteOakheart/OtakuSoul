@@ -21,6 +21,7 @@
 ### Geändert
 
 - Zubehör wie Hut oder Heiligenschein lässt sich jetzt leicht wieder ablegen: direkt im Hub, wo Du es geladen hast („Anziehen“/„Ablegen“), unter Companion → Desktop-Pet, im Avatar-Manager und am Pet per Rechtsklick → „Figur & Größe“ → „Zubehör ablegen“.
+- OtakuSoul braucht mit Desktop-Pet weniger Arbeitsspeicher und Grafikspeicher, vor allem im Tray: Die 3D-Figur im Chat wird dort nach 30 Sekunden entladen und kommt mit dem Fenster zurück.
 
 ### Behoben
 

@@ -6,6 +6,8 @@
 
 Die Test-App öffnet ihre Fenster im Hintergrund (`OTAKUSOUL_E2E_BACKGROUND=1`, setzt `harness.mjs`): unter Windows hinter allen anderen Fenstern, ohne Fokus, Pets ohne „immer im Vordergrund“; WebView2 läuft dabei ohne Verdeckungserkennung weiter (`modules/test_window.rs`). Zum Zusehen `OTAKUSOUL_E2E_FOREGROUND=1` setzen.
 
+`OTAKUSOUL_E2E_BINARY=<pfad>` testet ein anderes Programm als den Debug-Build. `node e2e/pet-memory.mjs` misst damit den Speicher mit und ohne Pet am Release-Build (nur Windows, nicht Teil von `e2e`).
+
 `npm run e2e:filter -- [--build|--list|--keep-going|--json|--verbose] <muster>` führt gezielt passende Skripte aus `e2e:run` aus (standardmäßig kompakt: 1 Statuszeile je bestandenem Test, Fehlerdiagnose nur bei Fehlschlag; `harness.mjs` puffert `tauri-driver`-Logs, sofern nicht `OTAKUSOUL_E2E_VERBOSE=1` gesetzt ist).
 
 Die Suite verwendet WebdriverIO 10 mit strengen Selektoren: `$` muss genau ein Element finden; für eine bewusst gewählte erste Karte `$$` verwenden. Asynchrone Seitenskripte über `execute(async () => …)` ausführen und Navigation über `browser.refresh()` abwarten. Ein sichtbares Eingabefeld garantiert noch keine angelegte Chat-Sitzung; dafür auf den entsprechenden Zustand warten. Die unterstützten Node-Versionen stehen in `package.json` unter `engines`.
