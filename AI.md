@@ -70,7 +70,7 @@ Backend `src-tauri/src/`: `lib.rs` (Plugins, Command-Registrierung), `state.rs` 
 | Avatare | `avatar_library.rs`, `avatar_models.rs`, `avatar_motions.rs`, `motion_packs.rs`, `avatar_hub.rs`, `vroid_hub.rs` (OAuth/PKCE, verschlüsselte Modelle), `live2d.rs`, `emotions.rs` |
 | Stimme, Musik, Bild | `voice/` (Edge-TTS, TTS/STT, Filter), `kokoro.rs`, `vad.rs` (Silero), `music_gen.rs`/`songs.rs` (ACE-Step), `image_studio.rs`, `studio_files.rs`, `image_generator.rs` |
 | Begleiter & Desktop | `companion.rs` (Hormone treiben das Pet), `companion_tools.rs` + `mcp_client.rs` (Websuche, MCP; kein Code-Ausführen), `desktop_windows.rs` (Fenster-Scan, Vollbild/Sperre), `kwin_bridge.rs` (KDE Wayland), `desktop_audio.rs`, `pet_remark.rs`, `pet_weather.rs` |
-| Hub & Verbindungen | `hub/` (Registries, Chub, Pins), `hub_installed.rs`, `models_hub.rs`, `model_catalog.rs`, `contribution.rs` (Beitrag per Issue), `nsfw.rs`, `ui_locales.rs`, `content_lang.rs`, `updater.rs`, `web_server.rs` + `mobile.rs` (Handy-Web-Client) + `overlay.rs` (OBS), `logger.rs` |
+| Hub & Verbindungen | `hub/` (Registries, Chub, Pins), `hub_installed.rs`, `models_hub/` (`download.rs`, `loras.rs`), `model_catalog.rs`, `contribution.rs` (Beitrag per Issue), `nsfw.rs`, `ui_locales.rs`, `content_lang.rs`, `updater.rs`, `web_server.rs` + `mobile.rs` (Handy-Web-Client) + `overlay.rs` (OBS), `logger.rs` |
 
 Frontend `src/`: `services/api.ts` (Barrel über Domänenmodule `services/api/*.ts`, ein Wrapper je Command), `store/slices/*.ts` (Zustand, Zugriff per
 `useStoreFields('a','b')`; `chatSlice.ts` komponiert `store/slices/chat/*.ts`), `store/helpers.ts` (`resolvePromptWithLore`, `llmTarget`), `components/<bereich>/`,
