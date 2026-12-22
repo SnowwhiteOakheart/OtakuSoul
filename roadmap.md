@@ -200,10 +200,9 @@ zugänglicher oder verlässlicher, und was stärkt den Kern (Pet, Gedächtnis, P
   seitdem das Paket „Dance Moves“ mit acht Tänzen aus der CMU-Bewegungsdatenbank (`cmu_to_vrma.py` im Daten-Repo; frei nutzbar,
   nur kein Weiterverkauf der Daten). Pet und Gast tanzen denselben Tanz im Takt (`usePetDance.ts`).
   Quellen für Bewegungen (Recherche 19.12.2026: Lizenzen gelesen, nichts ausprobiert):
-  - [ ] **Weg 1 · Quaternius ausbauen (CC0):** Universal Animation Library 1 und 2 haben zusammen rund 250 Clips, wir nutzen 8.
-    Fürs Pet: Schere/Stein/Papier, umschauen, müde stehen, Arme verschränken, im Sitzen nicken und reden, auf den Boden
-    setzen, trinken, weinen, jubeln, hinlegen. Umwandeln mit `ual_to_vrma.py` (Daten-Repo). Vorher klären, welche Clips
-    in der kostenlosen Version stecken; weitere Tänze sind in der eingesehenen Clip-Liste nicht dabei.
+  - [x] **Weg 1 · Quaternius ausbauen (CC0):** erledigt 22.12.2026. Die kostenlosen Fassungen enthalten je 42 Clips, überwiegend
+    Kampf, Farm und Schwimmen. Brauchbar waren drei: Daumen hoch, Kopfschütteln, verschränkte Arme (Hub-Paket „Quaternius
+    Gestures“, an Shiori geprüft). Schere/Stein/Papier, Weinen und Jubeln fehlen dort.
   - [ ] **Weg 2 · Tänze selbst erzeugen mit [NVIDIA Kimodo](https://huggingface.co/nvidia/Kimodo-SOMA-RP-v1.2)** (Text zu Bewegung, bis
     10 s): viele erzeugen, die besten von Hand auswählen und nur die VRMA-Dateien über den Hub ausliefern. Nur die
     SOMA-Modelle (NVIDIA Open Model License: kommerziell erlaubt, keine Ansprüche an den Ergebnissen), nicht SMPL-X. Lokal über

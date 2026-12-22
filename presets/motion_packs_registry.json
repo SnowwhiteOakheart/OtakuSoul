@@ -1,5 +1,5 @@
 {
-  "version": 2,
+  "version": 3,
   "packs": [
     {
       "id": "quaternius-ual-starter",
@@ -142,6 +142,43 @@
           "sha256": "488161c29f109ae90fe310df40de0eb4364b361ba629aaa372dbc6e94edcf216",
           "size_bytes": 36320,
           "role": "dance"
+        }
+      ]
+    },
+    {
+      "id": "quaternius-ual-gestures",
+      "name": "Quaternius Gestures",
+      "author": "Quaternius",
+      "license": "CC0 1.0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "source_url": "https://quaternius.itch.io/universal-animation-library-2",
+      "description": {
+        "de": "Drei Gesten aus der Universal Animation Library 2: Daumen hoch bei Zustimmung, Kopfschütteln bei Ärger und verschränkte Arme beim Nachdenken.",
+        "en": "Three gestures from the Universal Animation Library 2: thumbs up when agreeing, shaking the head when angry and folded arms while thinking.",
+        "ru": "Три жеста из Universal Animation Library 2: большой палец вверх в знак согласия, покачивание головой при злости и скрещённые руки в раздумьях.",
+        "ja": "Universal Animation Library 2 の3つのジェスチャー：同意のサムズアップ、怒ったときの首振り、考えごとの腕組み。"
+      },
+      "files": [
+        {
+          "file": "ual_thumbs_up.vrma",
+          "url": "https://raw.githubusercontent.com/SnowwhiteOakheart/otakusoul-data/main/avatars/motions/quaternius-ual2/ual_thumbs_up.vrma",
+          "sha256": "b728ea2463f17232977d4c7d08f0b6e755348d0de9804c140a297a2437a2db1b",
+          "size_bytes": 92800,
+          "role": "nod"
+        },
+        {
+          "file": "ual_shake_head.vrma",
+          "url": "https://raw.githubusercontent.com/SnowwhiteOakheart/otakusoul-data/main/avatars/motions/quaternius-ual2/ual_shake_head.vrma",
+          "sha256": "e8d64353982b2a70a786c2c38765f0d5eef1912b6ace8236ed6e25d81e1638c5",
+          "size_bytes": 92808,
+          "role": "angry"
+        },
+        {
+          "file": "ual_fold_arms.vrma",
+          "url": "https://raw.githubusercontent.com/SnowwhiteOakheart/otakusoul-data/main/avatars/motions/quaternius-ual2/ual_fold_arms.vrma",
+          "sha256": "97c53df17bc2276a41bfb70c882ac63d8ba6634526d713a4100659611bd73cee",
+          "size_bytes": 92816,
+          "role": "thinking"
         }
       ]
     }
