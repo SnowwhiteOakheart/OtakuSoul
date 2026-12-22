@@ -1,5 +1,5 @@
 import type { GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js';
-import { leaseAvatar, releaseAvatar, takeAvatar } from './avatarCache';
+import { avatarKey, leaseAvatar, releaseAvatar, takeAvatar } from './avatarCache';
 import { limitTextures, PET_TEXTURE_EDGE } from './textureLimit';
 import { avatarTimer } from './avatarTiming';
 import { useEffect, useRef, useState } from 'react';
@@ -220,7 +220,7 @@ export const GltfViewer = ({
     const load = async () => {
       try {
         // A model shown a moment ago is still parsed (avatarCache).
-        let gltf = takeAvatar<GLTF>(modelPath);
+        let gltf = takeAvatar<GLTF>(avatarKey(modelPath, !!petRef.current));
         const fromCache = !!gltf;
         if (!gltf) {
           const parsed = await loadGltfAvatar(modelPath);
@@ -236,7 +236,7 @@ export const GltfViewer = ({
             return;
           }
           if (petRef.current) await limitTextures(parsed.scene, PET_TEXTURE_EDGE);
-          leaseAvatar(modelPath, parsed, parsed.scene, () => applyToonLook(parsed.scene, false));
+          leaseAvatar(avatarKey(modelPath, !!petRef.current), parsed, parsed.scene, () => applyToonLook(parsed.scene, false));
           gltf = parsed;
         }
         held = gltf;

@@ -1,4 +1,4 @@
-import { leaseAvatar, releaseAvatar, takeAvatar } from './avatarCache';
+import { avatarKey, leaseAvatar, releaseAvatar, takeAvatar } from './avatarCache';
 import { avatarTimer } from './avatarTiming';
 import { limitTextures, PET_TEXTURE_EDGE } from './textureLimit';
 import { useEffect, useRef, useState } from 'react';
@@ -307,7 +307,7 @@ export const VrmViewer = ({
       try {
         const lap = avatarTimer(modelPath);
         // A model shown a moment ago is still parsed (avatarCache).
-        let loaded = takeAvatar<VRM>(modelPath);
+        let loaded = takeAvatar<VRM>(avatarKey(modelPath, !!petRef.current));
         if (loaded) {
           lap('cache');
         } else {
@@ -327,7 +327,7 @@ export const VrmViewer = ({
           VRMUtils.combineSkeletons(gltf.scene);
           VRMUtils.rotateVRM0(parsed);
           if (petRef.current) await limitTextures(gltf.scene, PET_TEXTURE_EDGE);
-          leaseAvatar(modelPath, parsed, parsed.scene, () => {
+          leaseAvatar(avatarKey(modelPath, !!petRef.current), parsed, parsed.scene, () => {
             parsed.humanoid.resetNormalizedPose();
             parsed.expressionManager?.resetValues();
             parsed.springBoneManager?.reset();

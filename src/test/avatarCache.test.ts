@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import * as THREE from 'three';
-import { AVATAR_CACHE_SIZE, forgetAvatar, idleAvatarCount, leaseAvatar, releaseAvatar, takeAvatar } from '../components/avatar/avatarCache';
+import { AVATAR_CACHE_SIZE, avatarKey, forgetAvatar, idleAvatarCount, leaseAvatar, releaseAvatar, takeAvatar } from '../components/avatar/avatarCache';
 
 const model = () => {
   const root = new THREE.Group();
@@ -34,6 +34,15 @@ describe('avatar cache', () => {
     expect(m.mesh.morphTargetInfluences).toEqual([0, 0]);
     expect(resets).toBe(1);
     expect(takeAvatar('a')).toBe(m);
+  });
+
+  it('keeps the reduced copy of a pet apart from the chat', () => {
+    const pet = model();
+    leaseAvatar(avatarKey('a', true), pet, pet.root);
+    releaseAvatar(pet);
+    expect(takeAvatar(avatarKey('a', false))).toBeNull();
+    forgetAvatar('a');
+    expect(takeAvatar(avatarKey('a', true))).toBeNull();
   });
 
   it('lends a model to one viewer at a time', () => {

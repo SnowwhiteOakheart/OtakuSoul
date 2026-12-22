@@ -9,10 +9,16 @@ import { freeModel } from './textureLimit';
  * its own copy), so one object never sits in two scenes. On release it goes back to the pose it was
  * loaded in (every node's transform and morph weights as recorded at the first lease, plus the
  * viewer's own `reset`) and waits for the next viewer; the oldest beyond `AVATAR_CACHE_SIZE` are
- * dropped. GPU resources belong to each viewer's renderer and are freed with it; the cache only
- * keeps the parsed scene (geometry and decoded textures in memory).
+ * dropped and freed at once. GPU resources belong to each viewer's renderer and are freed with it;
+ * the cache only keeps the parsed scene (geometry and decoded textures in memory).
  */
 export const AVATAR_CACHE_SIZE = 2;
+
+/**
+ * Key of a model file. As a desktop pet (also in its preview in the main window) it has smaller
+ * textures and waits apart, so the chat never gets the reduced copy.
+ */
+export const avatarKey = (path: string, pet: boolean) => (pet ? `pet:${path}` : path);
 
 interface NodeState {
   node: THREE.Object3D;
@@ -99,9 +105,10 @@ export function releaseAvatar(value: unknown) {
   while (idle.size > AVATAR_CACHE_SIZE) drop(idle.keys().next().value!);
 }
 
-/** Drops a waiting model (its file was replaced by an import or removed). */
-export function forgetAvatar(key: string) {
-  drop(key);
+/** Drops the waiting models of a file (it was replaced by an import or removed). */
+export function forgetAvatar(path: string) {
+  drop(avatarKey(path, false));
+  drop(avatarKey(path, true));
 }
 
 /** Drops all waiting models (the window went to the tray; nobody switches back to them soon). */
