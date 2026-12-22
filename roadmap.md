@@ -239,7 +239,8 @@ zugänglicher oder verlässlicher, und was stärkt den Kern (Pet, Gedächtnis, P
   `e2e/pet-memory.mjs`; vorher ein Lauf, nachher zwei): 2D-Chat mit Pet 863 → 709–729 MB, 3D-Chat mit Pet 1721 → 1514–1525 MB,
   im Tray mit Pet 842 → 683–730 MB (2D) und 1401 → 945–953 MB (3D); ohne Pet weiter gut 400 MB. Wege: Texturen am Pet
   höchstens 1024 px, die 3D-Figur des Chats wird nach 30 s im Tray abgebaut, verworfene Modelle geben ihre Bilder sofort frei.
-  Offen: MMD-Texturen am Pet, Alltagstest. Godot ist verworfen, der native Weg steht in E13.
+  Offen: MMD-Texturen am Pet, Messung unter Linux (Tests dort grün, Ersparnis ungeprüft), große Pet-Größen ansehen,
+  Alltagstest (auch Gespräch mit dem Pet, während OtakuSoul länger im Tray liegt). Godot ist verworfen, der native Weg steht in E13.
 - [ ] **P10 · Vertrieb über Steam oder Microsoft Store prüfen.** Dort wird nach Desktop-Pets gesucht. Klären: Gebühren, Regeln
   für KI-Inhalte und 18+, Lizenzen der mitgelieferten und nachgeladenen Teile, Updater im Store-Build. Ein Store-Build
   könnte auch die Warnung beim ersten Start mildern (E12).
