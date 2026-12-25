@@ -4,31 +4,31 @@
 
 1. **Shiori Amane.vrm** (VRM 1.0)
    - Urheber: Snowwhite Oakheart ((C) 2026 Snowwhite Oakheart)
-   - Lizenz: Creative Commons Attribution 4.0 International (CC BY 4.0)
-     https://creativecommons.org/licenses/by/4.0/
+   - Lizenz / License: OtakuSoul Avatar License 1.0 (nicht die GPL der App / not the app's GPL)
+     https://github.com/SnowwhiteOakheart/otakusoul-data/blob/main/avatars/vrm/OTAKUSOUL-AVATAR-LICENSE.md
    - Herkunft: Erstellt mit VRoid Studio (Standard-Presets, pixiv Inc., https://vroid.com/en/studio/guidelines), Custom-Texturen und Blender 5.3.
-   - Bedingungen: Weitergabe und Bearbeitung erlaubt (`allowRedistribution: true`, `modification: allowModificationRedistribution`, `creditNotation: required`, `commercialUsage: personalNonProfit`).
+   - Bedingungen: Nur in den von Snowwhite Oakheart veröffentlichten Apps (OtakuSoul, OtakuSoul für Android, Nudgeling), nicht in Forks oder selbst gebauten Fassungen; keine Weitergabe der Datei, keine Bearbeitung, keine Einnahmen. / Only in the apps published by Snowwhite Oakheart, not in forks or self-built versions; no redistribution, modification or revenue.
 
 2. **Sota Minase.vrm** (VRM 1.0)
    - Urheber: Snowwhite Oakheart ((C) 2026 Snowwhite Oakheart)
-   - Lizenz: Creative Commons Attribution 4.0 International (CC BY 4.0)
-     https://creativecommons.org/licenses/by/4.0/
+   - Lizenz / License: OtakuSoul Avatar License 1.0 (nicht die GPL der App / not the app's GPL)
+     https://github.com/SnowwhiteOakheart/otakusoul-data/blob/main/avatars/vrm/OTAKUSOUL-AVATAR-LICENSE.md
    - Herkunft: Erstellt mit VRoid Studio (Standard-Presets, pixiv Inc.), Custom-Texturen und Blender 5.3.
-   - Bedingungen: Weitergabe und Bearbeitung erlaubt (`allowRedistribution: true`, `modification: allowModificationRedistribution`, `creditNotation: required`, `commercialUsage: personalNonProfit`).
+   - Bedingungen: Nur in den von Snowwhite Oakheart veröffentlichten Apps (OtakuSoul, OtakuSoul für Android, Nudgeling), nicht in Forks oder selbst gebauten Fassungen; keine Weitergabe der Datei, keine Bearbeitung, keine Einnahmen. / Only in the apps published by Snowwhite Oakheart, not in forks or self-built versions; no redistribution, modification or revenue.
 
 3. **Lirwen.vrm** (VRM 1.0)
    - Urheber: Snowwhite Oakheart ((C) 2026 Snowwhite Oakheart)
-   - Lizenz: Creative Commons Attribution 4.0 International (CC BY 4.0)
-     https://creativecommons.org/licenses/by/4.0/
+   - Lizenz / License: OtakuSoul Avatar License 1.0 (nicht die GPL der App / not the app's GPL)
+     https://github.com/SnowwhiteOakheart/otakusoul-data/blob/main/avatars/vrm/OTAKUSOUL-AVATAR-LICENSE.md
    - Herkunft: Erstellt mit VRoid Studio (Standard-Presets, pixiv Inc.), Custom-Texturen und Blender 5.3.
-   - Bedingungen: Weitergabe und Bearbeitung erlaubt (`allowRedistribution: true`, `modification: allowModificationRedistribution`, `creditNotation: required`, `commercialUsage: personalNonProfit`).
+   - Bedingungen: Nur in den von Snowwhite Oakheart veröffentlichten Apps (OtakuSoul, OtakuSoul für Android, Nudgeling), nicht in Forks oder selbst gebauten Fassungen; keine Weitergabe der Datei, keine Bearbeitung, keine Einnahmen. / Only in the apps published by Snowwhite Oakheart, not in forks or self-built versions; no redistribution, modification or revenue.
 
 4. **Faelion.vrm** (VRM 1.0)
    - Urheber: Snowwhite Oakheart ((C) 2026 Snowwhite Oakheart)
-   - Lizenz: Creative Commons Attribution 4.0 International (CC BY 4.0)
-     https://creativecommons.org/licenses/by/4.0/
+   - Lizenz / License: OtakuSoul Avatar License 1.0 (nicht die GPL der App / not the app's GPL)
+     https://github.com/SnowwhiteOakheart/otakusoul-data/blob/main/avatars/vrm/OTAKUSOUL-AVATAR-LICENSE.md
    - Herkunft: Erstellt mit VRoid Studio (Standard-Presets, pixiv Inc.), Custom-Texturen und Blender 5.3.
-   - Bedingungen: Weitergabe und Bearbeitung erlaubt (`allowRedistribution: true`, `modification: allowModificationRedistribution`, `creditNotation: required`, `commercialUsage: personalNonProfit`).
+   - Bedingungen: Nur in den von Snowwhite Oakheart veröffentlichten Apps (OtakuSoul, OtakuSoul für Android, Nudgeling), nicht in Forks oder selbst gebauten Fassungen; keine Weitergabe der Datei, keine Bearbeitung, keine Einnahmen. / Only in the apps published by Snowwhite Oakheart, not in forks or self-built versions; no redistribution, modification or revenue.
 
 5. **Seed-san.vrm** (シードさん)
    - Urheber: VRM Consortium / pixiv Inc.
@@ -39,7 +39,7 @@
 
 ## Weitere Modelle im Daten-Repository (`otakusoul-data`)
 
-- **Hinata Sakurai.vrm** (VRM 1.0, © 2026 Snowwhite Oakheart, CC BY 4.0): Über den Hub / `otakusoul-data` beziehbar.
+- **Hinata Sakurai.vrm** (VRM 1.0, © 2026 Snowwhite Oakheart, OtakuSoul Avatar License 1.0): Über den Hub / `otakusoul-data` beziehbar.
 
 ## Mitgelieferte MMD-Modelle (PMX, im Repository versioniert)
 

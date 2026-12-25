@@ -22,6 +22,8 @@
 ### Geändert
 
 - Zubehör wie Hut oder Heiligenschein lässt sich jetzt leicht wieder ablegen: direkt im Hub, wo Du es geladen hast („Anziehen“/„Ablegen“), unter Companion → Desktop-Pet, im Avatar-Manager und am Pet per Rechtsklick → „Figur & Größe“ → „Zubehör ablegen“.
+- Alle eigenen 3D-Figuren sind überarbeitet: Haare, Kleidung und Zubehör sitzen besser und stechen seltener durch. Schon geladene Figuren aktualisierst Du im Hub unter „Avatare“.
+- Die eigenen 3D-Figuren stehen jetzt unter der OtakuSoul Avatar License 1.0: Du darfst sie in OtakuSoul, OtakuSoul für Android und Nudgeling verwenden, aber nicht außerhalb, nicht in Forks und nicht für Veröffentlichungen mit Einnahmen. Beim Teilen einer Figur wird ihr 3D-Modell deshalb nicht mehr mitgepackt.
 - OtakuSoul braucht mit Desktop-Pet weniger Arbeitsspeicher und Grafikspeicher, vor allem im Tray: Die 3D-Figur im Chat wird dort nach 30 Sekunden entladen und kommt mit dem Fenster zurück.
 
 ### Behoben
