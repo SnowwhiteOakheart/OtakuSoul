@@ -63,7 +63,7 @@ zugänglicher oder verlässlicher, und was stärkt den Kern (Pet, Gedächtnis, P
 | E9 | Linux-Abhängigkeiten ohne Wartung: wartet auf zbus-6-Plugins, keyring bzw. Tauri 3 | ★★ | M | stabile Upstream-Versionen |
 | E11 | Mehrere Pets gleichzeitig (früher C6; Nutzen nach dem Pet-Vergleich angehoben) | ★★ | L | C8 fertig |
 | E12 | Signierte Installer (früher A5) – kein Zertifikat, solange die App unbekannt ist | ★★★ | S–M | Zertifikat bzw. Apple-Konto (Kosten) |
-| E13 | Native Rust-Oberfläche (GPUI) – beobachten, bis VRM in Rust weit genug ist | ★★ | XL | reife VRM-Bibliothek, stabiles GPUI |
+| E13 | Native Rust-Oberfläche – Pet mit eigenem Fenster machbar, Komplettumstieg weiter geparkt | ★★ | XL | Entscheidung, ob weniger CPU ein zweites Pet wert ist |
 | **F** | **Eingefroren – bleibt, wird aber nicht ausgebaut** (siehe unten) | | | |
 | **X** | **Verworfen bzw. entfernt** (siehe unten) | | | |
 
@@ -349,10 +349,37 @@ Bewusst nicht: ungefragtes Dauer-Mitschauen (siehe C7), Lootboxen, Bezahlfiguren
     [`bevy_vrm`](https://github.com/unavi-xyz/bevy_vrm) (VRM 0/1, noch ohne Ausdrücke).
   - *Beobachten, übrige Formate:* Live2D mit [Ayagami](https://github.com/AyagamiDev/ayagami) und
     [Mocari](https://github.com/Eatgrapes/Mocari), MMD mit `mmd-anim` (Animation und Physik, kein Renderer).
-  - *Wiederaufnehmen, wenn alles zutrifft:* (1) eine gepflegte Bibliothek kann VRM 0.x **und** 1.0 mit MToon samt Outlines,
-    Federknochen mit Kollision, Ausdrücken, Blickrichtung und VRMA; (2) sie läuft ohne Bevy oder lässt sich sauber in ein
-    GPUI-Fenster einbetten; (3) GPUI zeichnet unter Windows stabil und nimmt eine fremde GPU-Textur ohne Umweg über den
-    Arbeitsspeicher an. Erster Schritt ist dann ein natives Desktop-Pet, nicht die Chat-Seite.
+  - *Neu bewertet am 25.12.2026 mit der Rust-Figur aus Nudgeling* (eigenes Projekt, MIT; eigenes Fenster mit winit, wgpu und
+    egui, ohne GPUI, Bevy oder Godot). Release-Builds unter Windows, privater Speicher, CPU in Prozent eines Kerns:
+
+    | | RAM | CPU | NVIDIA-Speicher |
+    |---|---|---|---|
+    | Nudgeling-Figur, Shiori | 410–455 MB | 5–7 % | 0 MB |
+    | Nudgeling-Figur, Shiori, sparsame Grafik | 375–385 MB | ca. 4 % | 0 MB |
+    | Nudgeling-Figur, Miku | 420 MB | – | 0 MB |
+    | GPUI-Prototyp, Chat mit Miku | 833–843 MB | 21–31 % | 529 MB |
+    | OtakuSoul, 2D-Chat ohne Pet | 452 MB | 10 % | – |
+    | OtakuSoul, 2D-Chat mit Pet (Shiori) | 700 MB | 62 % | – |
+
+    - *RAM:* kein Gewinn. Das Webview-Pet kostet rund 250 MB zusätzlich, die native Figur rund 410 MB (davon 216 MB schon mit
+      einer Platzhalterfigur, rund 50 MB für Texturen, die nach dem Hochladen im RAM bleiben).
+    - *CPU:* deutlich weniger, aber nur die Reihenfolge ist belastbar: Der Rechner war nebenbei beschäftigt, die OtakuSoul-Werte
+      sind Einzelmessungen (Messungen vom 14./15.12.: 14–32 Prozentpunkte für das Pet).
+    - *Grenzen:* Der Prototyp enthält auch die Chat-Oberfläche und zeichnet auf der NVIDIA-Karte; in einem von drei Läufen
+      belegte er ungeklärt 3,1 GB. Linux ist nicht gemessen.
+  - *Kriterien, Stand 25.12.2026:*
+    1. VRM 0.x und 1.0 mit MToon samt Outlines, Federknochen mit Kollision, Ausdrücken, Blickrichtung und VRMA:
+       **weitgehend erfüllt**, durch eigenen Code statt einer fremden Bibliothek. Zehn Modelle im Standbild und Miku live
+       angesehen; Federknochen, Mimik und VRMA nur im Code gesehen. Es fehlen die Blickvorgaben der VRM-Datei, Material- und
+       Texturänderungen durch Ausdrücke, Ausdrucks-Vorrang (Overrides), Shading-Shift-Textur und UV-Animationen.
+    2. Läuft ohne Bevy: **erfüllt**.
+    3. GPUI zeichnet unter Windows stabil und nimmt eine fremde GPU-Textur ohne Umweg über den Arbeitsspeicher an: **offen**, aber
+       nur noch für die Figur im Chatfenster nötig, nicht für ein Pet mit eigenem Fenster.
+  - *Natives Pet neben Tauri:* machbar; lohnt sich nur für weniger CPU-Last. Dagegen steht ein zweites Pet in der Pflege
+    (`components/companion/` hat rund 16.700 Zeilen); MMD, Live2D, FBX und VMD kann die Nudgeling-Figur nicht. RAM spart es
+    voraussichtlich erst, wenn im Tray der ganze Webview endet; dafür müsste die Pet- und Chat-Logik nach Rust (nicht gemessen).
+  - *Komplettumstieg:* weiter nicht. Billiger wird nur der VRM-Teil; Oberfläche, übrige Formate, OBS-Overlay, E2E-Tests und die
+    Figur im Chatfenster bleiben. Erster Schritt wäre in jedem Fall das Pet, nicht die Chat-Seite.
 
 ## F. Eingefroren – bleibt, wird aber nicht ausgebaut
 
