@@ -125,6 +125,7 @@ export const PetFigureCanvas: React.FC<PetFigureCanvasProps> = ({
     seat,
     seatPose,
     hang,
+    falling: mode === 'falling',
     recover,
   };
 

@@ -60,7 +60,7 @@ import { HangRig, isSkirtJoint } from './petHang';
 import { GaitMeter } from './gait';
 import type { Hang, Recover } from './hangTimeline';
 import { useAvatarMotions } from './useAvatarMotions';
-import { createWingClips, wingReach, type WingWish } from './wingClips';
+import { createWingClips, wingReach, wingWish } from './wingClips';
 import { createWingIdle } from './wingIdle';
 
 export interface AvatarViewerProps {
@@ -100,6 +100,8 @@ export interface AvatarViewerProps {
   seatPose?: SeatPose | null;
   /** Desktop pet held up: hangs from where it was grabbed (VRM only; see `petHang.ts`). */
   hang?: Hang | null;
+  /** Desktop pet let go: it still hangs in its pose, but falls (wings glide). */
+  falling?: boolean;
   /** Desktop pet getting up after a hard landing (VRM only). */
   recover?: Recover | null;
   /** Desktop pet eating what it was fed: the right hand brings it to the mouth (VRM only). */
@@ -127,8 +129,6 @@ const FEET_BELOW_ANKLES = 0.015;
 /** The air pose comes and goes at these rates (1/s). */
 const AIR_IN = 10;
 const AIR_OUT = 14;
-/** In the air: the wings beat this long (a jump, the start of a fall), then the figure glides (s). */
-const WINGS_BEAT_S = 0.9;
 /** Hanging from a window's edge, the legs swing this often (1/s). */
 const LEDGE_SWING_HZ = 0.4;
 /** Crouching (to jump, landing) lowers the hips by up to this share of the model height. */
@@ -215,6 +215,7 @@ export const VrmViewer = ({
   seat: seatMode = null,
   seatPose = null,
   hang = null,
+  falling = false,
   recover = null,
   eat = null,
   hands = null,
@@ -253,6 +254,10 @@ export const VrmViewer = ({
   useEffect(() => {
     hangRef.current = hang;
   }, [hang]);
+  const fallingRef = useRef(falling);
+  useEffect(() => {
+    fallingRef.current = falling;
+  }, [falling]);
   const eatRef = useRef(eat);
   useEffect(() => {
     eatRef.current = eat;
@@ -1259,12 +1264,13 @@ export const VrmViewer = ({
           const state = loopRef.current;
           const handKind = handsRef.current?.kind;
           airTime = state === 'fall' ? airTime + delta : 0;
-          let wish: WingWish = null;
           const reach = wingReach(container.clientWidth / Math.max(1, container.clientHeight));
-          if (seatRef.current || recoverRef.current || handKind === 'ledge' || handKind === 'waltz') wish = 'folded';
-          else if (hangRef.current) wish = 'flutter';
-          else if (state === 'fall') wish = airTime < WINGS_BEAT_S ? 'beat' : 'glide';
-          else if (state === 'walk' || state === 'sit' || state === 'sleep') wish = 'folded';
+          const wish = wingWish({
+            grounded: Boolean(seatRef.current || recoverRef.current) || handKind === 'ledge' || handKind === 'waltz',
+            held: Boolean(hangRef.current) && !fallingRef.current,
+            loop: state,
+            airTime,
+          });
           wingsRest = wingClips.update(delta, wish, idle, reach);
           container.toggleAttribute('data-wings-moved', !wingsRest);
         }

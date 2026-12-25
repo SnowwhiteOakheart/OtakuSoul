@@ -6,6 +6,20 @@ import { AnimationClip, MathUtils, PropertyBinding, Quaternion, type Object3D } 
  */
 export type WingWish = 'open' | 'folded' | 'beat' | 'flutter' | 'glide' | null;
 
+/** In the air: the wings beat this long (a jump, the start of a fall), then the figure glides (s). */
+const TAKE_OFF_BEAT_S = 0.9;
+
+/**
+ * What the wings do in this state. `held`: hanging from the pointer; let go it keeps its hanging
+ * pose until it lands, but glides. `airTime`: seconds of the `fall` loop so far.
+ */
+export function wingWish(state: { grounded: boolean; held: boolean; loop: string | null; airTime: number }): WingWish {
+  if (state.grounded) return 'folded';
+  if (state.held) return 'flutter';
+  if (state.loop === 'fall') return state.airTime < TAKE_OFF_BEAT_S ? 'beat' : 'glide';
+  return state.loop === 'walk' || state.loop === 'sit' || state.loop === 'sleep' ? 'folded' : null;
+}
+
 /** Seconds to fold, to spread, and to spread in a hurry before flying. */
 const FOLD_S = 1.2;
 const TAKE_OFF_S = 0.4;
@@ -54,8 +68,8 @@ class Track {
 
 /**
  * Wings that move by the clips of their figure's own file (`Wings_Fold`, `Wings_Folded_Idle`,
- * `Wings_Flap`, `Wings_Glide`; so far only Snowwhite Oakheart). Same behaviour as Nudgeling's
- * `wings.rs`. Null unless all four are there for the same bones. Runs before the spring bones.
+ * `Wings_Flap`, `Wings_Glide`; so far only Snowwhite Oakheart). Like Nudgeling's `wings.rs`, which
+ * beats fully when held (its window has the room). Null unless all four are there for the same bones. Runs before the spring bones.
  */
 export function createWingClips(scene: Object3D, clips: readonly AnimationClip[]) {
   const find = (name: string) => clips.find((clip) => clip.name === name);

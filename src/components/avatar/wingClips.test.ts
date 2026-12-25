@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { AnimationClip, Group, Object3D, Quaternion, QuaternionKeyframeTrack, Vector3 } from 'three';
-import { createWingClips, wingReach } from './wingClips';
+import { createWingClips, wingReach, wingWish } from './wingClips';
 
 const Z = new Vector3(0, 0, 1);
 /** Turns the wing around Z by these degrees over `seconds`. */
@@ -69,6 +69,16 @@ describe('wing clips', () => {
     play(3, 'folded');
     wings.reset();
     expect(wing.quaternion.angleTo(new Quaternion())).toBeCloseTo(0);
+  });
+
+  it('flutters while held, glides once let go', () => {
+    const air = { grounded: false, loop: 'fall', airTime: 5 };
+    expect(wingWish({ ...air, held: true })).toBe('flutter');
+    expect(wingWish({ ...air, held: false })).toBe('glide');
+    expect(wingWish({ ...air, held: false, airTime: 0.2 })).toBe('beat');
+    expect(wingWish({ ...air, held: false, grounded: true })).toBe('folded');
+    expect(wingWish({ ...air, held: false, loop: 'walk' })).toBe('folded');
+    expect(wingWish({ ...air, held: false, loop: null })).toBeNull();
   });
 
   it('moves out less far where the view is narrow', () => {
