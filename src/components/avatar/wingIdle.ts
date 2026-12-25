@@ -9,7 +9,10 @@ const POSES = [
   { time: DURATION, sweep: 0, lift: 0 },
 ] as const;
 
-/** Snowwhite's two root bones drive the flap. The VRM spring joints handle the outer feathers. */
+/**
+ * Snowwhite's two root bones drive the flap. The VRM spring joints handle the outer feathers.
+ * With the clips of her file (`wingClips.ts`), those put the wings back to rest every frame.
+ */
 export function createWingIdle(scene: Object3D) {
   const root = (side: string) => {
     const name = 'Snowwhite_Wing_Root.' + side;
@@ -64,6 +67,12 @@ export function createWingIdle(scene: Object3D) {
           .multiply(rotation.setFromAxisAngle(hinge.lift, lift));
       }
       return true;
+    },
+    /** Breaks the stroke off: something else moves the wings. */
+    stop() {
+      if (time === 0) return;
+      wait = MathUtils.randFloat(11, 19);
+      time = 0;
     },
     reset,
   };

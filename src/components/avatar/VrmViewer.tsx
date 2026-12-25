@@ -60,6 +60,7 @@ import { HangRig, isSkirtJoint } from './petHang';
 import { GaitMeter } from './gait';
 import type { Hang, Recover } from './hangTimeline';
 import { useAvatarMotions } from './useAvatarMotions';
+import { createWingClips, wingReach, type WingWish } from './wingClips';
 import { createWingIdle } from './wingIdle';
 
 export interface AvatarViewerProps {
@@ -126,6 +127,8 @@ const FEET_BELOW_ANKLES = 0.015;
 /** The air pose comes and goes at these rates (1/s). */
 const AIR_IN = 10;
 const AIR_OUT = 14;
+/** In the air: the wings beat this long (a jump, the start of a fall), then the figure glides (s). */
+const WINGS_BEAT_S = 0.9;
 /** Hanging from a window's edge, the legs swing this often (1/s). */
 const LEDGE_SWING_HZ = 0.4;
 /** Crouching (to jump, landing) lowers the hips by up to this share of the model height. */
@@ -299,6 +302,8 @@ export const VrmViewer = ({
     loader.register((parser) => new VRMLoaderPlugin(parser));
 
     let wingIdle: ReturnType<typeof createWingIdle> = null;
+    let wingClips: ReturnType<typeof createWingClips> = null;
+    let airTime = 0;
     const loadModel = async () => {
       if (!modelPath.trim()) {
         setLoading(false);
@@ -323,6 +328,8 @@ export const VrmViewer = ({
             setLoading(false);
             return;
           }
+          // Kept with the model, also in the cache.
+          parsed.scene.animations = gltf.animations;
           VRMUtils.removeUnnecessaryVertices(gltf.scene);
           VRMUtils.combineSkeletons(gltf.scene);
           VRMUtils.rotateVRM0(parsed);
@@ -353,6 +360,7 @@ export const VrmViewer = ({
 
         loaded.scene.updateMatrixWorld(true);
         wingIdle = createWingIdle(loaded.scene);
+        wingClips = createWingClips(loaded.scene, loaded.scene.animations);
         const head = loaded.humanoid.getRawBoneNode('head');
         modelHeight = new THREE.Box3().setFromObject(loaded.scene).max.y;
         hipsRestY = loaded.humanoid.getNormalizedBoneNode('hips')?.position.y ?? null;
@@ -1246,7 +1254,22 @@ export const VrmViewer = ({
       if (wingIdle) {
         const idle = !loopRef.current && !seatRef.current && !hangRef.current && !recoverRef.current
           && !eatRef.current && !isSpeakingRef.current && !audioPlayer.isPlaying() && !motionPlayer?.isPlayingGesture;
-        const flapping = wingIdle.update(delta, idle);
+        let wingsRest = true;
+        if (wingClips) {
+          const state = loopRef.current;
+          const handKind = handsRef.current?.kind;
+          airTime = state === 'fall' ? airTime + delta : 0;
+          let wish: WingWish = null;
+          const reach = wingReach(container.clientWidth / Math.max(1, container.clientHeight));
+          if (seatRef.current || recoverRef.current || handKind === 'ledge' || handKind === 'waltz') wish = 'folded';
+          else if (hangRef.current) wish = 'flutter';
+          else if (state === 'fall') wish = airTime < WINGS_BEAT_S ? 'beat' : 'glide';
+          else if (state === 'walk' || state === 'sit' || state === 'sleep') wish = 'folded';
+          wingsRest = wingClips.update(delta, wish, idle, reach);
+          container.toggleAttribute('data-wings-moved', !wingsRest);
+        }
+        if (!wingsRest) wingIdle.stop();
+        const flapping = wingsRest && wingIdle.update(delta, idle);
         if (container.hasAttribute('data-wing-flap') !== flapping) {
           container.toggleAttribute('data-wing-flap', flapping);
         }
@@ -1270,6 +1293,8 @@ export const VrmViewer = ({
       // Back to the cache in its loaded pose, for the next viewer of this model.
       hangRig?.reset();
       wingIdle?.reset();
+      wingClips?.reset();
+      container.removeAttribute('data-wings-moved');
       container.removeAttribute('data-wing-flap');
       if (vrm) releaseAvatar(vrm);
       setLoadedVrm(null);

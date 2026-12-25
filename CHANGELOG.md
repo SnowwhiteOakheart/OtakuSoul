@@ -18,6 +18,7 @@
 - Die Bindung zum Desktop-Pet bringt jetzt auf jeder Stufe etwas Neues: eine Verbeugung, eine Blüte im Haar, Tee zu zweit, ein großes Herz und zuletzt Euren eigenen Tanz. Die Figur sagt es Dir, zeigt es, und danach findest Du es per Rechtsklick → „Nur für Dich“. Was noch kommt, steht offen unter Companion → Desktop-Pet. Nichts davon läuft ab oder geht verloren, und wer schon länger zusammen ist, bekommt alles Erreichte sofort. Verbeugung, Herz und Tanz brauchen eine VRM-Figur.
 - Am Ende von Timer und Pomodoro-Phasen läutet das Pet mit einer kleinen Glocke und sagt Bescheid. Die Glocke folgt dem Regler „Geräusche“, die Stimme dem Schalter für gesprochene Sprüche.
 - Das Desktop-Pet kann jetzt auch eine Live2D-Figur oder das Bild der Figur sein. Es steht, läuft, schaut Dir nach, spricht und wechselt mit der Stimmung. Du wählst das je Figur im Pet-Tab oder per Rechtsklick → „Figur & Größe“; ab Werk bleibt es beim 3D-Modell, das weiterhin am meisten kann.
+- Snowwhite Oakheart benutzt ihre Flügel: Sie schlägt damit, wenn Du sie am Desktop hochhebst oder sie springt, gleitet beim Fallen und legt sie beim Gehen, Sitzen und Schlafen an. Dafür die Figur im Hub unter „Avatare“ aktualisieren.
 
 ### Geändert
 
